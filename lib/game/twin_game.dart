@@ -9,7 +9,6 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
-import '../content/world.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
 
