@@ -113,7 +113,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.shop) ShopView(ctrl: ctrl),
             if (mode == Mode.board) GuildBoardView(ctrl: ctrl),
             Positioned(
-              top: 8,
+              // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
+              top: mode == Mode.explore ? 64 : 8,
               left: 0,
               right: 0,
               child: SafeArea(child: Center(child: ToastLayer(ctrl: ctrl))),

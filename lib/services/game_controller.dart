@@ -1147,6 +1147,11 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.hero.weapon ??= 'short_sword';
     }
     s.chapter = c;
+    s.objective = switch (c) {
+      1 => 'Утром прийти на урок к Рокси в кабинет (справа в доме). Спать — в своей кровати.',
+      2 => 'Пол учит мечу во дворе — подойди к нему утром. Можно гулять по деревне.',
+      _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
+    };
     toast('Глава $c, тебе ${s.ageText}');
     worldVersion++;
     notifyListeners();

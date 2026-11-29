@@ -216,13 +216,13 @@ class _SkyPainter extends CustomPainter {
       final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height * 0.75);
       canvas.drawCircle(p, rnd.nextDouble() * 1.3 + 0.3, star);
     }
-    // две луны — близнецы
-    final m1 = Offset(size.width * 0.78, size.height * 0.2);
-    canvas.drawCircle(m1, 34, Paint()..color = const Color(0x33E8D8A0));
-    canvas.drawCircle(m1, 26, Paint()..color = const Color(0xFFE8D8A0));
-    final m2 = Offset(size.width * 0.86, size.height * 0.3);
-    canvas.drawCircle(m2, 22, Paint()..color = const Color(0x33A8C8F0));
-    canvas.drawCircle(m2, 16, Paint()..color = const Color(0xFFA8C8F0));
+    // две луны — близнецы (над заголовком, чтобы не мешать кнопкам)
+    final m1 = Offset(size.width * 0.37, size.height * 0.09);
+    canvas.drawCircle(m1, 20, Paint()..color = const Color(0x33E8D8A0));
+    canvas.drawCircle(m1, 14, Paint()..color = const Color(0xFFE8D8A0));
+    final m2 = Offset(size.width * 0.37 + 26, size.height * 0.09 + 10);
+    canvas.drawCircle(m2, 14, Paint()..color = const Color(0x33A8C8F0));
+    canvas.drawCircle(m2, 9, Paint()..color = const Color(0xFFA8C8F0));
     // холмы
     final hills = Path()..moveTo(0, size.height);
     for (var x = 0.0; x <= size.width; x += 8) {
