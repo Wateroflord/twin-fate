@@ -1,0 +1,8 @@
+run=2 sha=3d287fc772b0bb373d162f42a260270b483d6899 status=success
+total 70064
+drwxr-xr-x  2 runner runner     4096 Nov 29 21:38 .
+drwxr-xr-x 16 runner runner     4096 Nov 29 21:38 ..
+-rw-r--r--  1 runner runner 18205703 Nov 29 21:38 Twin-Fate-arm64-v8a.apk
+-rw-r--r--  1 runner runner 15625229 Nov 29 21:38 Twin-Fate-armeabi-v7a.apk
+-rw-r--r--  1 runner runner 19696638 Nov 29 21:38 Twin-Fate-x86_64.apk
+-rw-r--r--  1 runner runner 18205703 Nov 29 21:38 Twin-Fate.apk

@@ -1,0 +1,30 @@
+
+::group::✅ Passing tests
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: ранги: экзамен нужен для Святого
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой детерминирован: одинаковые ходы — одинаковый результат
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: каст без слов срабатывает сразу, вслух — в конце раунда
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: вода + ветер = обледенение, враг пропускает ход
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: стойка Бога Воды гасит удар и контратакует
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: побег зависит от ловкости, без случайности
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: предметы в бою тратятся и лечат
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: сохранить → загрузить даёт то же самое
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: старый формат 0 переносится, новый — понятная ошибка
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: перенос текстом между телефонами
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: каст без слов: учится повторением и Контролем маны
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: мана растёт от тренировки только в детстве
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: язык: тарабарщина стабильна, а выученный — понятен
+✅ /home/runner/work/twin-fate/twin-fate/test/core_test.dart: уровни дают очки характеристик
+✅ /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: сюжет проходится от рождения до гильдии в Роа
+✅ /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: проигрыш в обычном бою возвращает домой, без смерти
+✅ /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: переходы: закрытая дверь не пускает, открытая — переносит
+✅ /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: сундук открывается один раз, трава вырастает снова
+✅ /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: меню разработчика: главы и бои не ломают игру
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: у каждой карты есть файл, строки ровные, тайлы известны
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все точки на картах существуют, NPC и монстры стоят на проходимых клетках
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: у героя есть, где проснуться
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: сцены: все переходы ведут в существующие узлы, бои — в существующие группы
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: враги, группы, задания и магазины ссылаются на существующее
+✅ /home/runner/work/twin-fate/twin-fate/test/content_test.dart: сцены, где герой спит или открывает магазин, существуют
+::endgroup::
+
+🎉 25 tests passed.
