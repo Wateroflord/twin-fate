@@ -273,8 +273,8 @@ class _BattleViewState extends State<BattleView> {
           for (final s in sheet!.knownSpells)
             _SpellButton(
               spell: s,
-              silent: sheet!.canSilent(s),
-              progress: silentProgress(sheet!, s),
+              silent: sheet.canSilent(s),
+              progress: silentProgress(sheet, s),
               enabled: m.mp >= s.mp,
               onTap: () => _pick(_Pending.spell(s)),
             ),
