@@ -1,0 +1,1214 @@
+/// Главный «мозг» игры: состояние, диалоги, бои, сейвы. Интерфейс и Flame только показывают.
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show Offset;
+
+import 'package:flutter/foundation.dart';
+
+import '../content/cast.dart';
+import '../content/story.dart';
+import '../content/world.dart';
+import '../core/battle.dart';
+import '../core/character.dart';
+import '../core/dialogue.dart';
+import '../core/enemies.dart';
+import '../core/game_state.dart';
+import '../core/items.dart';
+import '../core/languages.dart';
+import '../core/magic.dart';
+import '../core/progression.dart';
+import '../core/quests.dart';
+import '../core/races.dart';
+import '../core/save_codec.dart';
+import '../core/sword.dart';
+import '../core/world.dart';
+import 'save_service.dart';
+import 'world_assets.dart';
+
+const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
+
+enum Mode { title, explore, dialogue, battle, menu, shop, board }
+
+enum BattlePhase { choosing, log, result }
+
+class ChoiceView {
+  ChoiceView(this.index, this.text, this.enabled, this.need);
+  final int index;
+  final String text;
+  final bool enabled;
+  final String? need;
+}
+
+class DialogueView {
+  DialogueView({
+    required this.speaker,
+    required this.text,
+    required this.sprite,
+    required this.choices,
+    required this.bg,
+    required this.foreign,
+  });
+  final String? speaker;
+  final String text;
+  final String? sprite;
+  final List<ChoiceView> choices;
+  final String bg;
+
+  /// Речь на плохо знакомом языке.
+  final bool foreign;
+}
+
+class Toast {
+  Toast(this.text) : at = DateTime.now();
+  final String text;
+  final DateTime at;
+}
+
+class GameController extends ChangeNotifier implements EffectHost {
+  GameController(this.assets, this.saves);
+
+  final WorldAssets assets;
+  final SaveService saves;
+  Settings settings = Settings();
+
+  GameState? _state;
+  @override
+  GameState get state => _state!;
+  bool get inGame => _state != null;
+
+  Mode mode = Mode.title;
+  Mode? _pendingMode;
+
+  /// Растёт при смене карты — Flame перезагружает карту.
+  int mapVersion = 0;
+
+  /// Растёт, когда меняются NPC/монстры/предметы на карте.
+  int worldVersion = 0;
+
+  Offset joystick = Offset.zero;
+  bool actionRequested = false;
+  final ValueNotifier<String?> actionHint = ValueNotifier(null);
+  final ValueNotifier<List<Toast>> toasts = ValueNotifier(const []);
+
+  /// После побега монстры не нападают несколько секунд.
+  DateTime graceUntil = DateTime.fromMillisecondsSinceEpoch(0);
+  bool noClip = false;
+  bool godMode = false;
+
+  MapDef get mapDef => mapDefs[state.mapId]!;
+  MapData get mapData => assets.maps[state.mapId]!;
+
+  // ------------------------------------------------------------------ запуск
+
+  Future<void> init() async {
+    settings = await saves.loadSettings();
+  }
+
+  void newGame(String name, {bool skipPrologue = false}) {
+    final s = GameState(heroName: name.trim().isEmpty ? 'Рейн' : name.trim());
+    s.characters['hero'] = makeHero(s.heroName);
+    s.characters['rudeus'] = makeRudeus();
+    s.languages['human'] = 0;
+    _state = s;
+    _placeAt('greyrat_house', 'hero_wake');
+    _resetSession();
+    mode = Mode.explore;
+    if (skipPrologue) {
+      s.languages['human'] = 70;
+      s.day = 1080;
+      s.chapter = 1;
+      s.hero.stats[Stat.intel] = 4;
+      s.hero.stats[Stat.ctrl] = 4;
+      playScene('roxy_arrives');
+    } else {
+      playScene('prologue');
+    }
+    notifyListeners();
+  }
+
+  Future<String?> loadSlot(String slot) async {
+    final text = await saves.read(slot);
+    if (text == null) return 'Сейв не найден или повреждён';
+    try {
+      _state = decodeSave(text);
+    } on SaveException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Не удалось загрузить: $e';
+    }
+    if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
+      _placeAt(state.homeMap, state.homePoint);
+    }
+    _resetSession();
+    mode = Mode.explore;
+    mapVersion++;
+    worldVersion++;
+    notifyListeners();
+    return null;
+  }
+
+  void _resetSession() {
+    _scene = null;
+    _node = null;
+    _queue.clear();
+    battle = null;
+    _battleCall = null;
+    _battleSpawn = null;
+    shopId = null;
+    joystick = Offset.zero;
+  }
+
+  void toTitle() {
+    autosave();
+    _state = null;
+    _resetSession();
+    mode = Mode.title;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ сейвы
+
+  String get placeName => inGame ? (mapDefs[state.mapId]?.name ?? state.mapId) : '';
+
+  Future<void> saveTo(String slot) async {
+    if (!inGame) return;
+    await saves.write(slot, encodeSave(state, place: placeName, build: buildNumber));
+  }
+
+  void autosave() {
+    if (!inGame || mode == Mode.battle) return;
+    if (_scene != null) return;
+    unawaited(saveTo('auto'));
+  }
+
+  Future<String> exportCurrent() async => exportSave(encodeSave(state, place: placeName, build: buildNumber));
+
+  Future<String?> importToSlot(String text, String slot) async {
+    try {
+      final json = importSave(text);
+      await saves.write(slot, json);
+      return null;
+    } on SaveException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Это не похоже на сейв';
+    }
+  }
+
+  void tickSecond() {
+    if (inGame && mode != Mode.title) state.playSeconds++;
+  }
+
+  // ------------------------------------------------------------------ позиция и карта
+
+  void _placeAt(String mapId, String point) {
+    final data = assets.maps[mapId] ?? assets.maps['greyrat_house']!;
+    final p = data.hasPoint(point) ? data.point(point) : [data.w ~/ 2, data.h ~/ 2];
+    state.mapId = data.id;
+    state.x = p[0] * tileSize + tileSize / 2;
+    state.y = p[1] * tileSize + tileSize - 3;
+    state.facing = 'down';
+  }
+
+  @override
+  void teleport(String mapId, String point) {
+    _placeAt(mapId, point);
+    mapVersion++;
+    worldVersion++;
+    notifyListeners();
+  }
+
+  /// Результат шага на клетку перехода. true — игрок может стоять здесь.
+  bool onWarp(WarpDef w) {
+    if (_scene != null) return false;
+    final ok = w.when == null || w.when!(state);
+    if (ok) {
+      if (w.toMap.isEmpty) return true;
+      teleport(w.toMap, w.toPoint);
+      autosave();
+      checkBeats();
+      return true;
+    }
+    if (w.blockedScene != null) {
+      playScene(w.blockedScene!);
+    } else if (w.blocked.isNotEmpty) {
+      toast(w.blocked);
+    }
+    return false;
+  }
+
+  void onTrigger(TriggerDef t) {
+    if (_scene != null || mode != Mode.explore) return;
+    final key = 'trig_${state.mapId}_${t.scene}';
+    if (t.once && state.flag(key)) return;
+    if (t.when != null && !t.when!(state)) return;
+    if (t.once) state.setFlag(key);
+    playScene(t.scene);
+  }
+
+  bool npcVisible(NpcDef n) => n.when == null || n.when!(state);
+  bool npcMarked(NpcDef n) => n.mark != null && n.mark!(state);
+
+  bool spawnActive(SpawnDef sp) {
+    if (sp.when != null && !sp.when!(state)) return false;
+    final d = state.defeated[sp.id];
+    if (d == null) return true;
+    if (d < 0) return false;
+    return state.day >= d;
+  }
+
+  bool objectAvailable(ObjDef o) {
+    if (o.when != null && !o.when!(state)) return false;
+    if (o.kind == ObjKind.herb) {
+      final d = state.defeated['obj:${o.id}'];
+      return d == null || (d >= 0 && state.day >= d);
+    }
+    return true;
+  }
+
+  bool chestOpened(ObjDef o) => state.flag('chest_${o.id}');
+
+  // ------------------------------------------------------------------ взаимодействие
+
+  void interactNpc(NpcDef npc) {
+    if (_scene != null || mode != Mode.explore) return;
+    for (final t in npc.talk) {
+      if (t.when == null || t.when!(state)) {
+        playScene(t.scene);
+        return;
+      }
+    }
+  }
+
+  void interactObject(ObjDef o) {
+    if (_scene != null || mode != Mode.explore) return;
+    switch (o.kind) {
+      case ObjKind.chest:
+        {
+          if (chestOpened(o)) {
+            toast('Пусто.');
+            return;
+          }
+          state.setFlag('chest_${o.id}');
+          final got = <String>[];
+          o.loot.forEach((id, n) {
+            state.addItem(id, n);
+            got.add('${itemById[id]?.name ?? id}${n > 1 ? ' ×$n' : ''}');
+          });
+          if (o.money > 0) {
+            state.money += o.money;
+            got.add(formatMoney(o.money));
+          }
+          toast('Сундук: ${got.join(', ')}');
+          worldVersion++;
+          notifyListeners();
+        }
+      case ObjKind.herb:
+        if (!objectAvailable(o)) return;
+        o.loot.forEach((id, n) => state.addItem(id, n));
+        state.defeated['obj:${o.id}'] = o.respawnDays > 0 ? state.day + o.respawnDays : -1;
+        toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}');
+        worldVersion++;
+        notifyListeners();
+      case ObjKind.board:
+        if (!state.flag('guild_member')) {
+          toast('Сначала зарегистрируйся у регистратора за стойкой.');
+          return;
+        }
+        openGuildBoard();
+        _applyPendingMode();
+      default:
+        for (final t in o.talk) {
+          if (t.when == null || t.when!(state)) {
+            playScene(t.scene);
+            return;
+          }
+        }
+    }
+  }
+
+  void _applyPendingMode() {
+    if (_pendingMode != null) {
+      mode = _pendingMode!;
+      _pendingMode = null;
+      notifyListeners();
+    }
+  }
+
+  void encounter(SpawnDef sp) {
+    if (mode != Mode.explore || _scene != null) return;
+    if (DateTime.now().isBefore(graceUntil)) return;
+    final g = groupById[sp.group];
+    if (g == null) return;
+    _battleSpawn = sp;
+    _startBattle(g);
+  }
+
+  // ------------------------------------------------------------------ диалоги
+
+  Scene? _scene;
+  Node? _node;
+  int _line = 0;
+  final List<String> _queue = [];
+  bool _justWoke = false;
+
+  bool get inScene => _scene != null;
+
+  @override
+  void playScene(String id) {
+    if (_scene != null) {
+      _queue.add(id);
+      return;
+    }
+    final sc = allScenes[id];
+    if (sc == null) {
+      toast('Нет сцены «$id»');
+      return;
+    }
+    _scene = sc;
+    mode = Mode.dialogue;
+    joystick = Offset.zero;
+    _enterNode(sc.start);
+  }
+
+  void _enterNode(String id) {
+    final sc = _scene;
+    if (sc == null) return;
+    final node = sc.nodes[id];
+    if (node == null) {
+      _endScene();
+      return;
+    }
+    _node = node;
+    _line = 0;
+    for (final fx in node.fx) {
+      fx(this);
+    }
+    if (_scene != sc) return;
+    if (node.lines.isEmpty) {
+      _afterLines();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void _afterLines() {
+    final node = _node!;
+    if (node.choices.isNotEmpty) {
+      _line = node.lines.length;
+      notifyListeners();
+      return;
+    }
+    if (node.battle != null) {
+      final g = groupById[node.battle!.group];
+      if (g != null) {
+        _battleCall = node.battle;
+        _startBattle(g);
+        return;
+      }
+    }
+    if (node.next != null) {
+      _enterNode(node.next!);
+    } else {
+      _endScene();
+    }
+  }
+
+  /// Нажатие на диалог: следующая реплика.
+  void advance() {
+    final node = _node;
+    if (node == null || mode != Mode.dialogue) return;
+    if (_line < node.lines.length) {
+      _line++;
+      if (_line >= node.lines.length) {
+        _afterLines();
+      } else {
+        notifyListeners();
+      }
+    }
+  }
+
+  List<Choice> get _visibleChoices {
+    final node = _node;
+    if (node == null) return const [];
+    return node.choices.where((c) => !c.hide || c.when == null || c.when!(state)).toList();
+  }
+
+  void choose(int index) {
+    final choices = _visibleChoices;
+    if (index < 0 || index >= choices.length) return;
+    final c = choices[index];
+    if (c.when != null && !c.when!(state)) return;
+    final sc = _scene;
+    for (final fx in c.fx) {
+      fx(this);
+    }
+    if (_scene != sc) return;
+    if (c.to != null) {
+      _enterNode(c.to!);
+    } else {
+      _endScene();
+    }
+  }
+
+  void _endScene() {
+    _scene = null;
+    _node = null;
+    if (_queue.isNotEmpty) {
+      playScene(_queue.removeAt(0));
+      return;
+    }
+    mode = _pendingMode ?? Mode.explore;
+    _pendingMode = null;
+    final wake = _justWoke;
+    _justWoke = false;
+    worldVersion++;
+    notifyListeners();
+    checkBeats(wake: wake);
+    if (_scene == null && mode == Mode.explore) autosave();
+  }
+
+  String _fill(String t) => t.replaceAll('{name}', state.heroName);
+
+  DialogueView? get dialogue {
+    final sc = _scene;
+    final node = _node;
+    if (sc == null || node == null) return null;
+    final bg = node.bg ?? sc.bg ?? 'map';
+    if (_line < node.lines.length) {
+      final l = node.lines[_line];
+      final who = l.who == null ? null : _fill(l.who!);
+      var text = _fill(l.text);
+      var foreign = false;
+      if (l.lang != null) {
+        final k = state.lang(l.lang!);
+        if (k < fluent) {
+          text = garble(text, l.lang!, k);
+          foreign = true;
+        }
+      }
+      final sprite = l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null);
+      return DialogueView(speaker: who, text: text, sprite: sprite, choices: const [], bg: bg, foreign: foreign);
+    }
+    final last = node.lines.isEmpty ? null : node.lines.last;
+    final choices = <ChoiceView>[];
+    final vis = _visibleChoices;
+    for (var i = 0; i < vis.length; i++) {
+      final c = vis[i];
+      final ok = c.when == null || c.when!(state);
+      choices.add(ChoiceView(i, _fill(c.text), ok, c.need));
+    }
+    return DialogueView(
+      speaker: last?.who == null ? null : _fill(last!.who!),
+      text: last == null ? '' : _fill(last.text),
+      sprite: last == null ? null : (last.sprite ?? speakerSprites[last.who]),
+      choices: choices,
+      bg: bg,
+      foreign: false,
+    );
+  }
+
+  void checkBeats({bool wake = false}) {
+    if (!inGame || _scene != null || mode == Mode.battle) return;
+    for (final b in beats) {
+      if (state.flag('beat_${b.id}')) continue;
+      if (b.onWake && !wake) continue;
+      if (b.when(state)) {
+        state.setFlag('beat_${b.id}');
+        _justWoke = false;
+        playScene(b.scene);
+        return;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ бой
+
+  Battle? battle;
+  BattlePhase battlePhase = BattlePhase.choosing;
+  String battleBg = 'field';
+  BattleCall? _battleCall;
+  SpawnDef? _battleSpawn;
+  final Map<String, BattleCommand> commands = {};
+  int memberIndex = 0;
+  List<String> roundLog = const [];
+  List<String> resultLines = const [];
+
+  Combatant? get currentMember {
+    final b = battle;
+    if (b == null || battlePhase != BattlePhase.choosing) return null;
+    if (memberIndex < 0 || memberIndex >= b.party.length) return null;
+    return b.party[memberIndex];
+  }
+
+  void startBattleDev(String groupId) {
+    final g = groupById[groupId];
+    if (g == null) return;
+    _battleSpawn = null;
+    _startBattle(g);
+  }
+
+  void _startBattle(EncounterGroup g) {
+    battle = Battle(group: g, partySheets: state.partySheets, items: state.items);
+    battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
+    battlePhase = BattlePhase.choosing;
+    commands.clear();
+    memberIndex = -1;
+    _nextMember();
+    roundLog = ['${g.enemies.map((e) => enemyById[e]?.name ?? e).toSet().join(', ')} — бой!'];
+    resultLines = const [];
+    mode = Mode.battle;
+    joystick = Offset.zero;
+    notifyListeners();
+  }
+
+  void _nextMember() {
+    final b = battle!;
+    var i = memberIndex + 1;
+    while (i < b.party.length && !b.party[i].alive) {
+      i++;
+    }
+    memberIndex = i;
+    if (i >= b.party.length) _resolve();
+  }
+
+  /// Команда для текущего участника.
+  void command(BattleCommand cmd) {
+    final m = currentMember;
+    if (m == null) return;
+    commands[m.key] = cmd;
+    if (cmd is FleeCmd) {
+      _resolve();
+    } else {
+      _nextMember();
+    }
+    notifyListeners();
+  }
+
+  /// Вернуться к выбору команды предыдущего участника.
+  void commandBack() {
+    final b = battle;
+    if (b == null || battlePhase != BattlePhase.choosing) return;
+    var i = memberIndex - 1;
+    while (i >= 0 && !b.party[i].alive) {
+      i--;
+    }
+    if (i >= 0) {
+      memberIndex = i;
+      commands.remove(b.party[i].key);
+      notifyListeners();
+    }
+  }
+
+  void _resolve() {
+    final b = battle!;
+    roundLog = b.resolveRound(Map.of(commands));
+    if (godMode) {
+      for (final p in b.party) {
+        p.hp = p.maxHp;
+        p.mp = p.maxMp;
+      }
+      if (b.outcome == BattleOutcome.lost) b.outcome = BattleOutcome.ongoing;
+    }
+    commands.clear();
+    battlePhase = BattlePhase.log;
+    notifyListeners();
+  }
+
+  /// После показа лога раунда.
+  void battleContinue() {
+    final b = battle;
+    if (b == null) return;
+    if (battlePhase == BattlePhase.log) {
+      if (b.outcome == BattleOutcome.ongoing) {
+        battlePhase = BattlePhase.choosing;
+        memberIndex = -1;
+        _nextMember();
+      } else {
+        _finishBattle();
+      }
+      notifyListeners();
+    } else if (battlePhase == BattlePhase.result) {
+      _closeBattle();
+    }
+  }
+
+  void _finishBattle() {
+    final b = battle!;
+    b.writeBack();
+    final lines = <String>[];
+    // предметы, потраченные в бою
+    b.usedItems.forEach((id, n) => state.addItem(id, -n));
+    // опыт заклинаний и приёмов
+    for (final u in b.usage) {
+      final sheet = state.characters[u.member];
+      if (sheet == null) continue;
+      if (u.spellId != null) {
+        final sp = spellById[u.spellId!];
+        if (sp != null) lines.addAll(onSpellCast(sheet, sp, silentCast: u.silent, age: state.age));
+      }
+      if (u.techId != null) {
+        final t = techniqueById[u.techId!];
+        if (t != null) lines.addAll(gainSwordXp(sheet, t.school, 8 + t.rank * 4));
+      }
+    }
+    if (b.outcome == BattleOutcome.won) {
+      final xpAmount = b.xpReward;
+      lines.insert(0, 'Опыт: +$xpAmount');
+      for (final sh in state.partySheets) {
+        lines.addAll(gainXp(sh, xpAmount));
+      }
+      if (b.moneyReward > 0) {
+        state.money += b.moneyReward;
+        lines.add('Деньги: +${formatMoney(b.moneyReward)}');
+      }
+      b.drops.forEach((id, n) {
+        state.addItem(id, n);
+        lines.add('Добыча: ${itemById[id]?.name ?? id}${n > 1 ? ' ×$n' : ''}');
+      });
+      for (final eid in b.defeatedEnemyIds) {
+        final race = enemyById[eid]?.race;
+        if (race != null) meetRace(race);
+        for (final e in state.quests.entries) {
+          final def = questById[e.key];
+          if (def == null || def.type != QuestType.kill || def.target != eid || e.value.status != 'active') continue;
+          if (e.value.progress < def.count) {
+            e.value.progress++;
+            lines.add('${def.title}: ${e.value.progress}/${def.count}');
+          }
+        }
+      }
+      final sp = _battleSpawn;
+      if (sp != null) {
+        state.defeated[sp.id] = sp.respawnDays < 0 ? -1 : state.day + sp.respawnDays;
+      }
+    } else if (b.outcome == BattleOutcome.fled) {
+      graceUntil = DateTime.now().add(const Duration(seconds: 3));
+      lines.add('Ты сбежал.');
+    } else if (b.outcome == BattleOutcome.lost && !b.group.nonLethal) {
+      lines.add('Ты теряешь сознание…');
+    }
+    resultLines = lines;
+    battlePhase = BattlePhase.result;
+  }
+
+  void _closeBattle() {
+    final b = battle!;
+    final call = _battleCall;
+    final lost = b.outcome == BattleOutcome.lost;
+    final lethalLoss = lost && !b.group.nonLethal;
+    battle = null;
+    _battleCall = null;
+    _battleSpawn = null;
+    worldVersion++;
+    if (call != null && _scene != null) {
+      mode = Mode.dialogue;
+      _enterNode(lost ? call.lose : call.win);
+      notifyListeners();
+      return;
+    }
+    mode = Mode.explore;
+    if (lethalLoss) _defeat();
+    notifyListeners();
+    checkBeats();
+    autosave();
+  }
+
+  void _defeat() {
+    final lost = state.money ~/ 10;
+    state.money -= lost;
+    teleport(state.homeMap, state.homePoint);
+    state.day += 1;
+    healParty();
+    toast(lost > 0 ? 'Ты очнулся дома. Потеряно ${formatMoney(lost)}.' : 'Ты очнулся дома. Голова гудит.');
+  }
+
+  // ------------------------------------------------------------------ магазин, предметы, снаряжение
+
+  String? shopId;
+
+  int priceOf(String itemId) {
+    final base = itemById[itemId]?.price ?? 0;
+    final cha = state.hero.stat(Stat.cha);
+    final discount = ((cha - 3) * 0.02).clamp(0.0, 0.2);
+    return math.max(1, (base * (1 - discount)).round());
+  }
+
+  int sellPrice(String itemId) => (itemById[itemId]?.price ?? 0) ~/ 2;
+
+  void buy(String itemId) {
+    final p = priceOf(itemId);
+    if (state.money < p) {
+      toast('Не хватает денег');
+      return;
+    }
+    state.money -= p;
+    state.addItem(itemId);
+    toast('Куплено: ${itemById[itemId]?.name}');
+    notifyListeners();
+  }
+
+  void sell(String itemId) {
+    final def = itemById[itemId];
+    if (def == null || def.kind == ItemKind.key || !state.has(itemId)) return;
+    state.addItem(itemId, -1);
+    state.money += sellPrice(itemId);
+    notifyListeners();
+  }
+
+  void closePanel() {
+    shopId = null;
+    mode = Mode.explore;
+    notifyListeners();
+    autosave();
+  }
+
+  void equip(String memberId, String itemId) {
+    final c = state.characters[memberId];
+    final def = itemById[itemId];
+    if (c == null || def == null || !def.equippable || !state.has(itemId)) return;
+    String? old;
+    switch (def.kind) {
+      case ItemKind.weapon:
+        old = c.weapon;
+        c.weapon = itemId;
+      case ItemKind.armor:
+        old = c.armor;
+        c.armor = itemId;
+      default:
+        old = c.accessory;
+        c.accessory = itemId;
+    }
+    state.addItem(itemId, -1);
+    if (old != null) state.addItem(old);
+    c.clampVitals();
+    notifyListeners();
+  }
+
+  void unequip(String memberId, ItemKind slot) {
+    final c = state.characters[memberId];
+    if (c == null) return;
+    String? old;
+    switch (slot) {
+      case ItemKind.weapon:
+        old = c.weapon;
+        c.weapon = null;
+      case ItemKind.armor:
+        old = c.armor;
+        c.armor = null;
+      default:
+        old = c.accessory;
+        c.accessory = null;
+    }
+    if (old != null) state.addItem(old);
+    c.clampVitals();
+    notifyListeners();
+  }
+
+  /// Использовать предмет из меню (вне боя).
+  void useItem(String itemId, String memberId) {
+    final def = itemById[itemId];
+    final c = state.characters[memberId];
+    if (def == null || c == null || !state.has(itemId)) return;
+    if (def.kind == ItemKind.consumable) {
+      c.hp = math.min(c.maxHp, c.hp + def.hp);
+      c.mp = math.min(c.maxMp, c.mp + def.mp);
+      state.addItem(itemId, -1);
+      toast('${c.name}: ${def.name}');
+    } else if (def.kind == ItemKind.book) {
+      _readBook(def);
+    }
+    notifyListeners();
+  }
+
+  void _readBook(ItemDef def) {
+    final key = 'book_${def.id}';
+    if (state.flagValue(key) == state.day + 1) {
+      toast('Сегодня ты уже читал эту книгу. Голова не резиновая.');
+      return;
+    }
+    state.setFlag(key, state.day + 1);
+    switch (def.id) {
+      case 'book_demon':
+        learnLanguage('demon', 12);
+      case 'book_beast':
+        learnLanguage('beast', 12);
+      case 'book_races':
+        for (final r in ['elf', 'dwarf', 'halfling', 'beastfolk', 'migurd', 'heavenfolk', 'seafolk']) {
+          meetRace(r);
+        }
+        toast('Энциклопедия рас пополнена.');
+      case 'book_magic':
+        addMagicXp('hero', MagicElement.water, 10);
+      default:
+        toast('Ты листаешь «${def.name}».');
+    }
+  }
+
+  void allocate(String memberId, Stat s) {
+    final c = state.characters[memberId];
+    if (c == null || c.statPoints <= 0) return;
+    c.statPoints--;
+    c.stats[s] = c.stat(s) + 1;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ гильдия
+
+  List<QuestDef> get boardQuests => quests
+      .where((q) => q.guild && q.minRank <= state.guildRank + 1)
+      .where((q) {
+        final st = state.quests[q.id];
+        return st == null || st.status == 'active' || q.repeatable;
+      })
+      .toList();
+
+  void acceptQuest(String id) {
+    final def = questById[id];
+    if (def == null) return;
+    if (def.minRank > state.guildRank) {
+      toast('Нужен ранг ${guildRanks[def.minRank]}');
+      return;
+    }
+    startQuest(id);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ EffectHost
+
+  @override
+  void toast(String text) {
+    final list = [...toasts.value, Toast(text)];
+    toasts.value = list.length > 4 ? list.sublist(list.length - 4) : list;
+  }
+
+  @override
+  void giveItem(String id, [int n = 1]) {
+    state.addItem(id, n);
+    final name = itemById[id]?.name ?? id;
+    toast('Получено: $name${n > 1 ? ' ×$n' : ''}');
+  }
+
+  @override
+  void takeItem(String id, [int n = 1]) => state.addItem(id, -n);
+
+  @override
+  void addMoney(int copper) {
+    state.money = math.max(0, state.money + copper);
+    if (copper > 0) toast('+${formatMoney(copper)}');
+  }
+
+  @override
+  void addXp(String who, int xp) {
+    final c = state.characters[who];
+    if (c == null) return;
+    for (final m in gainXp(c, xp)) {
+      toast(m);
+    }
+  }
+
+  @override
+  void addMagicXp(String who, MagicElement e, int xp) {
+    final c = state.characters[who];
+    if (c == null) return;
+    final msgs = gainMagicXp(c, e, xp);
+    if (who == 'hero') {
+      for (final m in msgs) {
+        toast(m);
+      }
+    }
+  }
+
+  @override
+  void addSwordXp(String who, SwordSchool s, int xp) {
+    final c = state.characters[who];
+    if (c == null) return;
+    final msgs = gainSwordXp(c, s, xp);
+    if (who == 'hero') {
+      for (final m in msgs) {
+        toast(m);
+      }
+    }
+  }
+
+  @override
+  void addStat(String who, Stat s, int d) {
+    final c = state.characters[who];
+    if (c == null || d == 0) return;
+    c.stats[s] = math.max(1, c.stat(s) + d);
+  }
+
+  @override
+  void learnLanguage(String id, int points) {
+    final before = state.lang(id);
+    final after = math.min(100, before + points);
+    state.languages[id] = after;
+    final name = languageById[id]?.name ?? id;
+    if (id == 'human' && state.chapter == 0) return;
+    if (before < fluent && after >= fluent) {
+      toast('Теперь ты понимаешь: $name!');
+    } else {
+      toast('$name: $after%');
+    }
+  }
+
+  @override
+  void affinity(String who, int d) {
+    state.affinity[who] = state.aff(who) + d;
+  }
+
+  @override
+  void startQuest(String id) {
+    final def = questById[id];
+    if (def == null) return;
+    final prev = state.quests[id];
+    state.quests[id] = QuestState(times: prev?.times ?? 0);
+    if (id == 'g_letter') state.addItem('letter_roa');
+    toast('Новое задание: ${def.title}');
+  }
+
+  @override
+  void completeQuest(String id) {
+    final def = questById[id];
+    final st = state.quests[id];
+    if (def == null || st == null || st.status != 'active') return;
+    if (def.type == QuestType.collect) state.addItem(def.target, -def.count);
+    st.status = 'done';
+    st.times++;
+    if (def.money > 0) state.money += def.money;
+    for (final sh in state.partySheets) {
+      for (final m in gainXp(sh, def.xp)) {
+        toast(m);
+      }
+    }
+    def.rewardItems.forEach((k, v) => state.addItem(k, v));
+    final rankBefore = state.guildRank;
+    state.guildPoints += def.guildPoints;
+    final parts = <String>[
+      if (def.money > 0) formatMoney(def.money),
+      if (def.xp > 0) '${def.xp} опыта',
+      for (final e in def.rewardItems.entries) '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}',
+      if (def.guildPoints > 0) '${def.guildPoints} очков гильдии',
+    ];
+    toast('Задание «${def.title}» выполнено: ${parts.join(', ')}');
+    if (state.guildRank > rankBefore) toast('Ранг гильдии повышен: ${guildRanks[state.guildRank]}!');
+    notifyListeners();
+  }
+
+  @override
+  void setObjective(String text) {
+    state.objective = text;
+    toast('Цель: $text');
+  }
+
+  @override
+  void advanceDays(int days) {
+    state.day += days;
+    worldVersion++;
+  }
+
+  @override
+  void healParty() {
+    for (final c in state.partySheets) {
+      c.restore();
+    }
+    for (final c in state.characters.values) {
+      c.restore();
+    }
+  }
+
+  @override
+  void joinParty(String id) {
+    if (!state.characters.containsKey(id)) {
+      if (id == 'rudeus') state.characters['rudeus'] = makeRudeus();
+      if (id == 'sylphie') state.characters['sylphie'] = makeSylphie();
+    }
+    if (!state.party.contains(id) && state.characters.containsKey(id)) {
+      if (state.party.length >= 3) {
+        toast('В отряде уже трое.');
+        return;
+      }
+      state.party.add(id);
+      state.characters[id]!.restore();
+      toast('${state.characters[id]!.name} в отряде');
+    }
+    worldVersion++;
+  }
+
+  @override
+  void leaveParty(String id) {
+    if (id == 'hero') return;
+    if (state.party.remove(id)) toast('${state.characters[id]?.name ?? id} уходит из отряда');
+    worldVersion++;
+  }
+
+  @override
+  void meetRace(String id) {
+    if (state.knownRaces.add(id)) {
+      toast('Энциклопедия: ${raceById[id]?.name ?? id}');
+    }
+  }
+
+  @override
+  void openShop(String id) {
+    shopId = id;
+    _pendingMode = Mode.shop;
+  }
+
+  @override
+  void openGuildBoard() {
+    _pendingMode = Mode.board;
+  }
+
+  @override
+  void openSaveMenu() {
+    _pendingMode = Mode.menu;
+    menuTab = 'save';
+  }
+
+  String menuTab = 'hero';
+
+  void openMenu([String tab = 'hero']) {
+    if (mode != Mode.explore) return;
+    menuTab = tab;
+    mode = Mode.menu;
+    joystick = Offset.zero;
+    notifyListeners();
+  }
+
+  void closeMenu() {
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  @override
+  void setHome(String mapId, String point) {
+    state.homeMap = mapId;
+    state.homePoint = point;
+  }
+
+  @override
+  void sleep() {
+    state.day += 1;
+    healParty();
+    if (state.chapter == 1 && state.flag('roxy_here')) state.setFlag('lesson_ready');
+    if (state.chapter >= 2) state.setFlag('paul_ready');
+    if (state.flag('met_sylphie')) state.setFlag('sylphie_ready');
+    state.flags.remove('read_today');
+    _justWoke = true;
+    worldVersion++;
+    toast('Новый день. Тебе ${state.ageText}. Здоровье и мана восстановлены.');
+    unawaited(saveTo('auto'));
+  }
+
+  @override
+  void trainMana() {
+    for (final m in manaTraining(state.hero, state.age)) {
+      toast(m);
+    }
+  }
+
+  // ------------------------------------------------------------------ разработчик
+
+  void devSetChapter(int c) {
+    final s = state;
+    switch (c) {
+      case 1:
+        s.day = math.max(s.day, 1080);
+        s.languages['human'] = math.max(s.lang('human'), 70);
+        s.setFlag('roxy_here');
+        s.setFlag('lesson_ready');
+      case 2:
+        s.day = math.max(s.day, 1800);
+        s.languages['human'] = math.max(s.lang('human'), 70);
+        s.setFlag('roxy_here');
+        s.setFlag('roxy_lessons', 6);
+        s.setFlag('roxy_left');
+        s.setFlag('paul_ready');
+        for (final e in [MagicElement.water, MagicElement.fire, MagicElement.wind, MagicElement.earth, MagicElement.heal]) {
+          if (!s.hero.knows(e)) gainMagicXp(s.hero, e, 80);
+        }
+        joinParty('rudeus');
+      case 3:
+        devSetChapter(2);
+        s.day = math.max(s.day, 2520);
+        for (final f in ['forest_ok', 'met_sylphie', 'lilia_done', 'lilia_stays', 'sisters_born', 'road_ok', 'to_roa']) {
+          s.setFlag(f);
+        }
+        for (final b in beats) {
+          s.setFlag('beat_${b.id}');
+        }
+        s.setFlag('paul_lessons', 4);
+        gainSwordXp(s.hero, SwordSchool.swordGod, 120);
+        gainSwordXp(s.hero, SwordSchool.waterGod, 80);
+        gainSwordXp(s.hero, SwordSchool.northGod, 80);
+        s.hero.weapon ??= 'short_sword';
+    }
+    s.chapter = c;
+    toast('Глава $c, тебе ${s.ageText}');
+    worldVersion++;
+    notifyListeners();
+  }
+
+  void devTeleport(String mapId) {
+    final data = assets.maps[mapId];
+    if (data == null) return;
+    const prefer = ['entry', 'greyrat_front', 'hero_wake', 'from_buena'];
+    final point = prefer.firstWhere(data.hasPoint, orElse: () => data.points.keys.first);
+    teleport(mapId, point);
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  void devLevelUp() {
+    for (final c in state.partySheets) {
+      gainXp(c, CharacterSheet.xpForLevel(c.level) - c.xp);
+    }
+    toast('Уровень +1 всему отряду');
+    notifyListeners();
+  }
+
+  void devLearnAll() {
+    final h = state.hero;
+    for (final e in MagicElement.values) {
+      gainMagicXp(h, e, 300);
+    }
+    for (final s in SwordSchool.values) {
+      gainSwordXp(h, s, 300);
+    }
+    h.manaBonus += 40;
+    h.restore();
+    toast('Вся магия и меч — до Высшего ранга');
+    notifyListeners();
+  }
+
+  void devNewDay() {
+    sleep();
+    _justWoke = false;
+    notifyListeners();
+    checkBeats(wake: true);
+  }
+
+  void devMoney() {
+    state.money += 1000;
+    notifyListeners();
+  }
+
+  void devLanguages() {
+    for (final l in languages) {
+      state.languages[l.id] = 100;
+    }
+    toast('Все языки выучены');
+    notifyListeners();
+  }
+
+  void devResetSpawns() {
+    state.defeated.clear();
+    worldVersion++;
+    notifyListeners();
+  }
+
+  void refresh() => notifyListeners();
+}

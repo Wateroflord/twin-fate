@@ -1,0 +1,138 @@
+/// Задания: деревенские и гильдии авантюристов.
+library;
+
+enum QuestType {
+  /// Победить N врагов вида target.
+  kill,
+
+  /// Принести N предметов target (сдаются при сдаче).
+  collect,
+
+  /// Поговорить с NPC target (ставит флаг 'talked_<target>').
+  talk,
+}
+
+class QuestDef {
+  const QuestDef({
+    required this.id,
+    required this.title,
+    required this.desc,
+    required this.type,
+    required this.target,
+    this.count = 1,
+    this.money = 0,
+    this.xp = 0,
+    this.guildPoints = 0,
+    this.rewardItems = const {},
+    this.minRank = 0,
+    this.guild = false,
+    this.repeatable = false,
+    this.giver = '',
+  });
+
+  final String id;
+  final String title;
+  final String desc;
+  final QuestType type;
+  final String target;
+  final int count;
+  final int money;
+  final int xp;
+  final int guildPoints;
+  final Map<String, int> rewardItems;
+
+  /// Минимальный ранг гильдии (индекс в guildRanks).
+  final int minRank;
+
+  /// Задание с доски гильдии.
+  final bool guild;
+  final bool repeatable;
+  final String giver;
+}
+
+const List<String> guildRanks = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+const List<int> guildRankPoints = [0, 30, 90, 200, 450, 1000, 2400];
+
+int guildRankFor(int points) {
+  var r = 0;
+  for (var i = 0; i < guildRankPoints.length; i++) {
+    if (points >= guildRankPoints[i]) r = i;
+  }
+  return r;
+}
+
+const List<QuestDef> quests = [
+  // --- Буэна
+  QuestDef(
+      id: 'v_wolves', title: 'Волки у полей', giver: 'Фермер Ханс',
+      desc: 'Волки повадились к восточному полю. Ханс просит прогнать троих в лесу.',
+      type: QuestType.kill, target: 'wolf', count: 3, money: 40, xp: 25, rewardItems: {'bread': 3}),
+  QuestDef(
+      id: 'v_herbs', title: 'Травы для бабушки Марты', giver: 'Бабушка Марта',
+      desc: 'Бабушке Марте нужны 4 лечебные травы из леса — для мази.',
+      type: QuestType.collect, target: 'herb', count: 4, money: 25, xp: 20, rewardItems: {'honey': 2}),
+  QuestDef(
+      id: 'v_boar', title: 'Кабан в пшенице', giver: 'Фермер Ханс',
+      desc: 'Кабан топчет западное поле. Нужен его клык как доказательство.',
+      type: QuestType.collect, target: 'boar_tusk', count: 1, money: 60, xp: 30),
+  // --- Гильдия (Роа)
+  QuestDef(
+      id: 'g_pelts', title: 'Шкуры для кожевника', guild: true, minRank: 0, repeatable: true,
+      desc: 'Кожевник в Роа купит 3 волчьи шкуры. Волки водятся в лесу у Буэны и на дороге.',
+      type: QuestType.collect, target: 'wolf_pelt', count: 3, money: 70, xp: 20, guildPoints: 8),
+  QuestDef(
+      id: 'g_rabbits', title: 'Рогатые кролики', guild: true, minRank: 0, repeatable: true,
+      desc: 'Кролики подрывают огороды. Победи 4.',
+      type: QuestType.kill, target: 'rabbit', count: 4, money: 40, xp: 18, guildPoints: 6),
+  QuestDef(
+      id: 'g_herbs', title: 'Травы для лекаря', guild: true, minRank: 0, repeatable: true,
+      desc: 'Лекарю нужны 5 лечебных трав.',
+      type: QuestType.collect, target: 'herb', count: 5, money: 50, xp: 18, guildPoints: 7),
+  QuestDef(
+      id: 'g_letter', title: 'Письмо в Буэну', guild: true, minRank: 0,
+      desc: 'Отнеси письмо старосте Буэны и вернись за наградой.',
+      type: QuestType.talk, target: 'elder_letter', money: 60, xp: 20, guildPoints: 10),
+  QuestDef(
+      id: 'g_boars', title: 'Кабаны на дороге', guild: true, minRank: 1, repeatable: true,
+      desc: 'Кабаны пугают лошадей торговцев. Победи 3.',
+      type: QuestType.kill, target: 'boar', count: 3, money: 120, xp: 45, guildPoints: 16),
+  QuestDef(
+      id: 'g_slimes', title: 'Слизь в пруду', guild: true, minRank: 1, repeatable: true,
+      desc: 'В лесном пруду развелись слизни. Принеси 3 желе.',
+      type: QuestType.collect, target: 'slime_gel', count: 3, money: 90, xp: 35, guildPoints: 12),
+  QuestDef(
+      id: 'g_bandits', title: 'Разбойники на дороге', guild: true, minRank: 1,
+      desc: 'На дороге между Роа и Буэной грабят путников. Победи двоих разбойников.',
+      type: QuestType.kill, target: 'bandit', count: 2, money: 220, xp: 70, guildPoints: 30,
+      rewardItems: {'potion': 2}),
+  QuestDef(
+      id: 'g_treant', title: 'Ожившее дерево', guild: true, minRank: 2,
+      desc: 'В лесу у Буэны ходит древень. Принеси кору.',
+      type: QuestType.collect, target: 'treant_bark', count: 1, money: 200, xp: 60, guildPoints: 28),
+  QuestDef(
+      id: 'g_leader', title: 'Вожак стаи', guild: true, minRank: 2,
+      desc: 'В глубине леса у Буэны поселился огромный чёрный волк. Принеси его клык.',
+      type: QuestType.collect, target: 'leader_fang', count: 1, money: 500, xp: 150, guildPoints: 60,
+      rewardItems: {'mana_ring': 1}),
+];
+
+final Map<String, QuestDef> questById = {for (final q in quests) q.id: q};
+
+class QuestState {
+  QuestState({this.status = 'active', this.progress = 0, this.times = 0});
+
+  /// active — взято, ready — можно сдавать (для kill/talk), done — сдано.
+  String status;
+  int progress;
+
+  /// Сколько раз сдано (для повторяемых).
+  int times;
+
+  Map<String, dynamic> toJson() => {'status': status, 'progress': progress, 'times': times};
+
+  static QuestState fromJson(Map<String, dynamic> j) => QuestState(
+        status: j['status'] as String? ?? 'active',
+        progress: (j['progress'] as num?)?.toInt() ?? 0,
+        times: (j['times'] as num?)?.toInt() ?? 0,
+      );
+}

@@ -1,0 +1,136 @@
+/// Автопилот для проверки на эмуляторе (сборка с --dart-define=SMOKE=true).
+/// Сам проходит пролог, открывает меню, дерётся, сохраняет и загружает.
+/// В обычной игре выключен.
+library;
+
+import 'dart:async';
+import 'dart:ui' show Offset;
+
+import 'package:flutter/foundation.dart';
+
+import '../core/battle.dart';
+import '../services/game_controller.dart';
+
+class SmokePilot {
+  SmokePilot(this.ctrl);
+  final GameController ctrl;
+
+  static const bool enabled = bool.fromEnvironment('SMOKE');
+
+  Future<void> _wait(double s) => Future.delayed(Duration(milliseconds: (s * 1000).round()));
+
+  void _log(String s) => debugPrint('SMOKE: $s');
+
+  Future<void> _playDialogues({int max = 200, double pace = 0.7}) async {
+    for (var i = 0; i < max; i++) {
+      if (ctrl.mode == Mode.battle) {
+        await _fight();
+        continue;
+      }
+      if (ctrl.mode != Mode.dialogue) return;
+      final d = ctrl.dialogue;
+      if (d == null) return;
+      if (d.choices.isNotEmpty) {
+        final c = d.choices.firstWhere((c) => c.enabled, orElse: () => d.choices.first);
+        _log('выбор: ${c.text}');
+        ctrl.choose(c.index);
+      } else {
+        _log('${d.speaker ?? '—'}: ${d.text}');
+        ctrl.advance();
+      }
+      await _wait(pace);
+    }
+  }
+
+  Future<void> _fight() async {
+    for (var round = 0; round < 30 && ctrl.mode == Mode.battle; round++) {
+      final b = ctrl.battle;
+      if (b == null) break;
+      switch (ctrl.battlePhase) {
+        case BattlePhase.choosing:
+          final m = ctrl.currentMember;
+          if (m == null) break;
+          final target = b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first);
+          final spells = m.sheet?.knownSpells.where((s) => !s.onAllies && m.mp >= s.mp).toList() ?? const [];
+          if (spells.isNotEmpty && round.isOdd) {
+            final s = spells.first;
+            ctrl.command(SpellCmd(s.id, target.key, silent: m.sheet!.canSilent(s)));
+          } else {
+            ctrl.command(AttackCmd(target.key));
+          }
+        case BattlePhase.log:
+          _log('бой: ${ctrl.roundLog.join(' | ')}');
+          ctrl.battleContinue();
+        case BattlePhase.result:
+          _log('итог: ${ctrl.resultLines.join(' | ')}');
+          await _wait(1.5);
+          ctrl.battleContinue();
+      }
+      await _wait(0.9);
+    }
+  }
+
+  Future<void> _walk(Offset dir, double seconds) async {
+    ctrl.joystick = dir;
+    await _wait(seconds);
+    ctrl.joystick = Offset.zero;
+  }
+
+  Future<void> run() async {
+    try {
+      _log('старт');
+      await _wait(5);
+      ctrl.newGame('Тест');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      _log('пролог пройден, карта ${ctrl.state.mapId}, глава ${ctrl.state.chapter}');
+      await _wait(2);
+      await _walk(const Offset(1, 0), 1.2);
+      await _walk(const Offset(0, 1), 1.0);
+      await _wait(1);
+      ctrl.openMenu('hero');
+      await _wait(2.5);
+      ctrl.menuTab = 'magic';
+      ctrl.refresh();
+      await _wait(2.5);
+      ctrl.closeMenu();
+
+      ctrl.devSetChapter(2);
+      ctrl.devTeleport('buena');
+      await _wait(3);
+      await _walk(const Offset(1, 0.3), 2);
+      await _wait(1);
+      ctrl.startBattleDev('wolves2');
+      await _wait(2);
+      await _fight();
+      await _wait(2);
+
+      ctrl.devSetChapter(3);
+      ctrl.state.setFlag('guild_member');
+      ctrl.devTeleport('guild');
+      await _wait(3);
+      ctrl.openGuildBoard();
+      ctrl.mode = Mode.board;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.devTeleport('roa');
+      await _wait(3);
+      ctrl.devTeleport('forest');
+      await _wait(3);
+      ctrl.playScene('roa_plan');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+
+      await ctrl.saveTo('slot1');
+      final err = await ctrl.loadSlot('slot1');
+      _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');
+      await _wait(3);
+      ctrl.toTitle();
+      await _wait(3);
+      _log('SMOKE DONE');
+    } catch (e, st) {
+      _log('SMOKE FAIL $e\n$st');
+    }
+  }
+}

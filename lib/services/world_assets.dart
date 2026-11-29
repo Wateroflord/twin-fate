@@ -1,0 +1,40 @@
+/// Загружает карты и описание спрайтов при старте игры.
+library;
+
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
+
+import '../core/world.dart';
+
+class WorldAssets {
+  WorldAssets(this.manifest, this.maps);
+
+  final SpriteManifest manifest;
+  final Map<String, MapData> maps;
+
+  static const List<String> mapIds = [
+    'buena',
+    'greyrat_house',
+    'buena_store',
+    'buena_elder',
+    'forest',
+    'road',
+    'roa',
+    'guild',
+    'roa_inn',
+  ];
+
+  static Future<WorldAssets> load() async {
+    final manifest = SpriteManifest.fromJson(
+        (jsonDecode(await rootBundle.loadString('assets/images/sprites.json')) as Map).cast<String, dynamic>());
+    final maps = <String, MapData>{};
+    for (final id in mapIds) {
+      final j = (jsonDecode(await rootBundle.loadString('assets/maps/$id.json')) as Map).cast<String, dynamic>();
+      maps[id] = MapData.fromJson(j);
+    }
+    return WorldAssets(manifest, maps);
+  }
+
+  bool solidAt(MapData m, int x, int y) => manifest.tiles[m.tileAt(x, y)]?.solid ?? true;
+}

@@ -1,0 +1,221 @@
+/// Магазин и доска заданий гильдии.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../content/story.dart';
+import '../core/dialogue.dart' show isQuestReady;
+import '../core/items.dart';
+import '../core/quests.dart';
+import '../services/game_controller.dart';
+import 'theme.dart';
+
+class ShopView extends StatefulWidget {
+  const ShopView({super.key, required this.ctrl});
+  final GameController ctrl;
+
+  @override
+  State<ShopView> createState() => _ShopViewState();
+}
+
+class _ShopViewState extends State<ShopView> {
+  bool _selling = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final shop = shops[ctrl.shopId];
+    final s = ctrl.state;
+    final sellable = s.items.entries
+        .where((e) => e.value > 0 && (itemById[e.key]?.kind ?? ItemKind.key) != ItemKind.key && (itemById[e.key]?.price ?? 0) > 0)
+        .toList();
+    return _Frame(
+      title: '${shop?.title ?? 'Магазин'} · у тебя ${s.moneyText}',
+      onClose: ctrl.closePanel,
+      tabs: Row(
+        children: [
+          ChoiceChip(label: const Text('Купить'), selected: !_selling, onSelected: (_) => setState(() => _selling = false)),
+          const SizedBox(width: 6),
+          ChoiceChip(label: const Text('Продать'), selected: _selling, onSelected: (_) => setState(() => _selling = true)),
+        ],
+      ),
+      children: [
+        if (!_selling && shop != null)
+          for (final id in shop.items)
+            if (itemById[id] != null)
+              _ItemRow(
+                item: itemById[id]!,
+                right: '${formatMoney(ctrl.priceOf(id))}${s.count(id) > 0 ? '  (есть ${s.count(id)})' : ''}',
+                action: 'Купить',
+                enabled: s.money >= ctrl.priceOf(id),
+                onTap: () => setState(() => ctrl.buy(id)),
+              ),
+        if (_selling)
+          for (final e in sellable)
+            _ItemRow(
+              item: itemById[e.key]!,
+              right: '${formatMoney(ctrl.sellPrice(e.key))} · ×${e.value}',
+              action: 'Продать',
+              enabled: true,
+              onTap: () => setState(() => ctrl.sell(e.key)),
+            ),
+        if (_selling && sellable.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text('Харизма снижает цены (до 20%).', style: TextStyle(color: Pal.dim, fontSize: 11)),
+        ),
+      ],
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({required this.item, required this.right, required this.action, required this.enabled, required this.onTap});
+  final ItemDef item;
+  final String right;
+  final String action;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: panelBox(color: Pal.panel2, radius: 6),
+      child: Row(
+        children: [
+          SizedBox(width: 28, child: Text(item.icon, style: const TextStyle(fontSize: 18))),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(item.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+              ],
+            ),
+          ),
+          Text(right, style: const TextStyle(fontSize: 13)),
+          const SizedBox(width: 8),
+          GoldButton(action, dense: true, onTap: enabled ? onTap : null),
+        ],
+      ),
+    );
+  }
+}
+
+class GuildBoardView extends StatefulWidget {
+  const GuildBoardView({super.key, required this.ctrl});
+  final GameController ctrl;
+
+  @override
+  State<GuildBoardView> createState() => _GuildBoardViewState();
+}
+
+class _GuildBoardViewState extends State<GuildBoardView> {
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final s = ctrl.state;
+    final rank = s.guildRank;
+    return _Frame(
+      title: 'Доска заданий · ранг ${guildRanks[rank]} · очков ${s.guildPoints}',
+      onClose: ctrl.closePanel,
+      children: [
+        for (final q in ctrl.boardQuests)
+          Builder(builder: (context) {
+            final st = s.quests[q.id];
+            final active = st?.status == 'active';
+            final ready = isQuestReady(s, q.id);
+            final locked = q.minRank > rank;
+            final progress = switch (q.type) {
+              QuestType.kill => '${st?.progress ?? 0}/${q.count}',
+              QuestType.collect => '${s.count(q.target).clamp(0, q.count)}/${q.count}',
+              QuestType.talk => s.flag('talked_${q.target}') ? 'готово' : '',
+            };
+            return Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.all(10),
+              decoration: panelBox(color: const Color(0xFF2A2418), radius: 4, border: const Color(0xFF8A6A3A)),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    alignment: Alignment.center,
+                    child: Text(guildRanks[q.minRank],
+                        style: TextStyle(color: locked ? Pal.dim : Pal.gold, fontWeight: FontWeight.bold, fontSize: 20)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${q.title}${active ? ' — $progress' : ''}${q.repeatable ? '  ↻' : ''}',
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(q.desc, style: const TextStyle(fontSize: 12, color: Color(0xFFD8CDB0))),
+                        Text(
+                          'Награда: ${formatMoney(q.money)}, ${q.xp} опыта, ${q.guildPoints} очков'
+                          '${q.rewardItems.isEmpty ? '' : ', ${q.rewardItems.keys.map((k) => itemById[k]?.name ?? k).join(', ')}'}',
+                          style: const TextStyle(fontSize: 11, color: Pal.gold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (locked)
+                    Text('нужен ранг ${guildRanks[q.minRank]}', style: const TextStyle(color: Pal.dim, fontSize: 12))
+                  else if (!active)
+                    GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.acceptQuest(q.id)))
+                  else
+                    GoldButton('Сдать', dense: true, onTap: ready ? () => setState(() => ctrl.completeQuest(q.id)) : null),
+                ],
+              ),
+            );
+          }),
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text('↻ — можно брать снова. Задания на сбор сдаются, когда нужные предметы в сумке.',
+              style: TextStyle(color: Pal.dim, fontSize: 11)),
+        ),
+      ],
+    );
+  }
+}
+
+class _Frame extends StatelessWidget {
+  const _Frame({required this.title, required this.onClose, required this.children, this.tabs});
+  final String title;
+  final VoidCallback onClose;
+  final List<Widget> children;
+  final Widget? tabs;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xCC000000),
+      child: SafeArea(
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 760),
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(12),
+            decoration: panelBox(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 16))),
+                    IconButton(onPressed: onClose, icon: const Icon(Icons.close, color: Pal.gold)),
+                  ],
+                ),
+                if (tabs != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: tabs),
+                Expanded(child: ListView(children: children)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

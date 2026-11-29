@@ -1,0 +1,200 @@
+/// Всё, что сохраняется в сейв. Чистый Dart — потом то же самое сможет хранить сервер.
+library;
+
+import 'character.dart';
+import 'items.dart';
+import 'quests.dart';
+
+/// Дней в году (12 месяцев по 30 дней).
+const int daysPerYear = 360;
+
+class GameState {
+  GameState({
+    required this.heroName,
+    this.pastLife = '',
+    this.day = 0,
+    this.chapter = 0,
+    this.mapId = 'greyrat_house',
+    this.x = 0,
+    this.y = 0,
+    this.facing = 'down',
+    Map<String, CharacterSheet>? characters,
+    List<String>? party,
+    Map<String, int>? items,
+    this.money = 0,
+    Map<String, int>? flags,
+    Map<String, int>? affinity,
+    Map<String, int>? languages,
+    Map<String, QuestState>? quests,
+    this.guildPoints = 0,
+    Map<String, int>? defeated,
+    Set<String>? knownRaces,
+    this.objective = '',
+    this.playSeconds = 0,
+    this.homeMap = 'greyrat_house',
+    this.homePoint = 'hero_wake',
+  })  : characters = characters ?? {},
+        party = party ?? ['hero'],
+        items = items ?? {},
+        flags = flags ?? {},
+        affinity = affinity ?? {},
+        languages = languages ?? {},
+        quests = quests ?? {},
+        defeated = defeated ?? {},
+        knownRaces = knownRaces ?? {'human'};
+
+  String heroName;
+  String pastLife;
+
+  /// Дней с рождения близнецов.
+  int day;
+  int chapter;
+  String mapId;
+
+  /// Позиция героя в пикселях карты (центр ног).
+  double x;
+  double y;
+  String facing;
+
+  /// hero, rudeus и другие спутники.
+  final Map<String, CharacterSheet> characters;
+
+  /// Кто в отряде (порядок — порядок в бою).
+  final List<String> party;
+  final Map<String, int> items;
+
+  /// Медные монеты.
+  int money;
+  final Map<String, int> flags;
+
+  /// Отношения с персонажами: rudeus, paul, zenith, lilia, roxy, sylphie …
+  final Map<String, int> affinity;
+
+  /// Знание языков 0..100.
+  final Map<String, int> languages;
+  final Map<String, QuestState> quests;
+  int guildPoints;
+
+  /// Побеждённые монстры на карте: id → день, когда появятся снова (-1 — никогда).
+  final Map<String, int> defeated;
+  final Set<String> knownRaces;
+  String objective;
+  int playSeconds;
+
+  /// Где просыпаться после поражения или сна.
+  String homeMap;
+  String homePoint;
+
+  CharacterSheet get hero => characters['hero']!;
+  int get age => day ~/ daysPerYear;
+  int get monthOfYear => (day % daysPerYear) ~/ 30 + 1;
+
+  bool flag(String f) => (flags[f] ?? 0) != 0;
+  int flagValue(String f) => flags[f] ?? 0;
+  void setFlag(String f, [int v = 1]) => flags[f] = v;
+
+  int aff(String who) => affinity[who] ?? 0;
+  int lang(String id) => languages[id] ?? 0;
+  int count(String item) => items[item] ?? 0;
+  bool has(String item, [int n = 1]) => count(item) >= n;
+
+  void addItem(String id, [int n = 1]) {
+    final v = count(id) + n;
+    if (v <= 0) {
+      items.remove(id);
+    } else {
+      items[id] = v;
+    }
+  }
+
+  List<CharacterSheet> get partySheets => [
+        for (final id in party)
+          if (characters[id] != null) characters[id]!,
+      ];
+
+  int get guildRank => guildRankFor(guildPoints);
+
+  String get ageText {
+    final y = age;
+    if (y == 0) return 'младенец';
+    final w = (y % 10 == 1 && y % 100 != 11)
+        ? 'год'
+        : (y % 10 >= 2 && y % 10 <= 4 && (y % 100 < 10 || y % 100 >= 20))
+            ? 'года'
+            : 'лет';
+    return '$y $w';
+  }
+
+  String get moneyText => formatMoney(money);
+
+  Map<String, dynamic> toJson() => {
+        'heroName': heroName,
+        'pastLife': pastLife,
+        'day': day,
+        'chapter': chapter,
+        'mapId': mapId,
+        'x': x,
+        'y': y,
+        'facing': facing,
+        'characters': {for (final e in characters.entries) e.key: e.value.toJson()},
+        'party': party,
+        'items': items,
+        'money': money,
+        'flags': flags,
+        'affinity': affinity,
+        'languages': languages,
+        'quests': {for (final e in quests.entries) e.key: e.value.toJson()},
+        'guildPoints': guildPoints,
+        'defeated': defeated,
+        'knownRaces': knownRaces.toList(),
+        'objective': objective,
+        'playSeconds': playSeconds,
+        'homeMap': homeMap,
+        'homePoint': homePoint,
+      };
+
+  static Map<String, int> _ints(dynamic m) =>
+      ((m as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+
+  static GameState fromJson(Map<String, dynamic> j) {
+    final chars = <String, CharacterSheet>{};
+    ((j['characters'] as Map?) ?? const {}).forEach((k, v) {
+      chars[k as String] = CharacterSheet.fromJson((v as Map).cast<String, dynamic>());
+    });
+    final qs = <String, QuestState>{};
+    ((j['quests'] as Map?) ?? const {}).forEach((k, v) {
+      qs[k as String] = QuestState.fromJson((v as Map).cast<String, dynamic>());
+    });
+    final s = GameState(
+      heroName: j['heroName'] as String? ?? 'Герой',
+      pastLife: j['pastLife'] as String? ?? '',
+      day: (j['day'] as num?)?.toInt() ?? 0,
+      chapter: (j['chapter'] as num?)?.toInt() ?? 0,
+      mapId: j['mapId'] as String? ?? 'greyrat_house',
+      x: (j['x'] as num?)?.toDouble() ?? 0,
+      y: (j['y'] as num?)?.toDouble() ?? 0,
+      facing: j['facing'] as String? ?? 'down',
+      characters: chars,
+      party: ((j['party'] as List?) ?? const ['hero']).cast<String>().toList(),
+      items: _ints(j['items']),
+      money: (j['money'] as num?)?.toInt() ?? 0,
+      flags: _ints(j['flags']),
+      affinity: _ints(j['affinity']),
+      languages: _ints(j['languages']),
+      quests: qs,
+      guildPoints: (j['guildPoints'] as num?)?.toInt() ?? 0,
+      defeated: _ints(j['defeated']),
+      knownRaces: ((j['knownRaces'] as List?) ?? const ['human']).cast<String>().toSet(),
+      objective: j['objective'] as String? ?? '',
+      playSeconds: (j['playSeconds'] as num?)?.toInt() ?? 0,
+      homeMap: j['homeMap'] as String? ?? 'greyrat_house',
+      homePoint: j['homePoint'] as String? ?? 'hero_wake',
+    );
+    if (!s.characters.containsKey('hero')) {
+      s.characters['hero'] = CharacterSheet(id: 'hero', name: s.heroName);
+    }
+    s.party.removeWhere((id) => !s.characters.containsKey(id));
+    if (s.party.isEmpty) s.party.add('hero');
+    return s;
+  }
+}

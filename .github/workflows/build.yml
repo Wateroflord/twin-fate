@@ -1,0 +1,135 @@
+# Сборка и выпуск APK. Подпись — тем же постоянным ключом, что у всех приложений Winter
+# (секрет WINTER_SIGNING), поэтому обновление ставится поверх и сейвы остаются.
+# Скрипты подписи и разбора ошибок берутся из winter-hub/ci.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'tools/smoke/**'
+      - '.github/workflows/check.yml'
+      - '.github/workflows/smoke.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Выпустить релиз (выключи, чтобы только проверить сборку)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shared CI tools (winter-hub/ci)
+        uses: actions/checkout@v4
+        with:
+          repository: Wateroflord/winter-hub
+          path: .winter
+          sparse-checkout: /ci/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Create Android project
+        run: |
+          flutter create --project-name twin_fate --org com.winter --platforms android .
+          rm -f test/widget_test.dart
+          python3 tools/patch_android.py > /dev/null
+          flutter pub get
+          dart run flutter_launcher_icons || true
+      - name: Analyze
+        run: |
+          mkdir -p ci-out
+          rc=0
+          flutter analyze --no-fatal-infos --no-fatal-warnings > ci-out/analyze.txt 2>&1 || rc=$?
+          cat ci-out/analyze.txt
+          python3 .winter/ci/annotate.py ci-out/analyze.txt "analyze"
+          exit $rc
+      - name: Tests
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee ci-out/test.txt || { python3 .winter/ci/annotate.py ci-out/test.txt "tests"; exit 1; }
+      - name: Build APKs
+        run: |
+          set -o pipefail
+          ok=
+          for attempt in 1 2 3; do
+            if flutter build apk --release --split-per-abi \
+                --dart-define=BUILD=${{ github.run_number }} \
+                --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }} 2>&1 | tee ci-out/build.txt; then
+              ok=1; break
+            fi
+            if [ "$attempt" -lt 3 ] && grep -qE "(status|response) code:? (429|5[0-9][0-9])|Could not (GET|HEAD) |Connection reset|Read timed out|Connect timed out" ci-out/build.txt; then
+              sleep $((attempt * 60)); continue
+            fi
+            break
+          done
+          [ -n "$ok" ] || { python3 .winter/ci/annotate.py ci-out/build.txt "build"; exit 1; }
+          mkdir -p dist
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "dist/Twin-Fate-$abi.apk"
+          done
+      - name: Sign APKs
+        env:
+          WINTER_SIGNING: ${{ secrets.WINTER_SIGNING }}
+        run: |
+          for f in dist/*.apk; do python3 .winter/ci/sign_apk.py "$f" | tee -a ci-out/sign.txt; done
+          cp dist/Twin-Fate-arm64-v8a.apk dist/Twin-Fate.apk
+          ls -la dist
+      - name: Release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_KEY: ${{ secrets.WINTER_SIGNING != '' }}
+        run: |
+          {
+            echo "**Ставь поверх старой версии — сейвы сохранятся.** Удалять игру не нужно."
+            echo
+            echo "- \`Twin-Fate-arm64-v8a.apk\` — почти все телефоны. **Если не знаешь — бери этот.**"
+            echo "- \`Twin-Fate-armeabi-v7a.apk\` — очень старые телефоны."
+            echo "- \`Twin-Fate-x86_64.apk\` — эмуляторы на ПК."
+            if [ "$HAS_KEY" != "true" ]; then
+              echo
+              echo "⚠ Сборка подписана временным ключом (в репозитории ещё нет секрета WINTER_SIGNING). Следующие сборки с постоянным ключом всё равно встанут поверх."
+            fi
+          } > notes.md
+          gh release create "build-${{ github.run_number }}" dist/* -R "${{ github.repository }}" \
+            --title "Mushoku: Twin Fate, сборка ${{ github.run_number }}" --notes-file notes.md --latest
+      - name: Save pubspec.lock
+        if: env.PUBLISH == 'true'
+        continue-on-error: true
+        run: |
+          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1 && git diff --quiet -- pubspec.lock; then exit 0; fi
+          git config user.name "twin-fate-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f pubspec.lock
+          git commit -q -m "pubspec.lock: версии пакетов сборки ${{ github.run_number }}"
+          for i in 1 2 3; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+      - name: Report (ветка ci-status)
+        if: always()
+        run: |
+          mkdir -p /tmp/report && cp -r ci-out/* /tmp/report/ 2>/dev/null || true
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} status=${{ job.status }}" > /tmp/report/status.txt
+          ls -la dist >> /tmp/report/status.txt 2>/dev/null || true
+          cd /tmp/report
+          git init -q -b ci-status
+          git config user.name "twin-fate-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "build ${{ github.run_number }} ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-status

@@ -1,0 +1,162 @@
+// Проверка содержимого: карты, точки, переходы, сцены, бои — всё ссылается на существующее.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/content/story.dart';
+import 'package:twin_fate/content/world.dart';
+import 'package:twin_fate/core/enemies.dart';
+import 'package:twin_fate/core/items.dart';
+import 'package:twin_fate/core/quests.dart';
+import 'package:twin_fate/core/world.dart';
+
+Map<String, dynamic> _json(String path) => (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, dynamic>();
+
+void main() {
+  final manifest = SpriteManifest.fromJson(_json('assets/images/sprites.json'));
+  final maps = <String, MapData>{
+    for (final id in mapDefs.keys) id: MapData.fromJson(_json('assets/maps/$id.json')),
+  };
+
+  bool solid(MapData m, int x, int y) => manifest.tiles[m.tileAt(x, y)]?.solid ?? true;
+  bool hasArea(MapData m, String name) => m.points.containsKey(name) || m.rects.containsKey(name);
+
+  test('у каждой карты есть файл, строки ровные, тайлы известны', () {
+    for (final m in maps.values) {
+      expect(m.rows.length, m.h, reason: m.id);
+      for (final r in m.rows) {
+        expect(r.length, m.w, reason: '${m.id}: строка «$r»');
+        for (final ch in r.split('')) {
+          expect(manifest.tiles.containsKey(ch), isTrue, reason: '${m.id}: неизвестный тайл «$ch»');
+        }
+      }
+    }
+  });
+
+  test('все точки на картах существуют, NPC и монстры стоят на проходимых клетках', () {
+    for (final def in mapDefs.values) {
+      final m = maps[def.id]!;
+      for (final n in def.npcs) {
+        expect(m.points.containsKey(n.point), isTrue, reason: '${def.id}: NPC ${n.id} → точка ${n.point}');
+        final p = m.point(n.point);
+        expect(solid(m, p[0], p[1]), isFalse, reason: '${def.id}: NPC ${n.id} в стене');
+        expect(manifest.chars.containsKey(n.sprite), isTrue, reason: 'спрайт ${n.sprite}');
+        for (final t in n.talk) {
+          expect(allScenes.containsKey(t.scene), isTrue, reason: '${n.id} → сцена ${t.scene}');
+        }
+      }
+      for (final o in def.objects) {
+        expect(m.points.containsKey(o.point), isTrue, reason: '${def.id}: объект ${o.id} → ${o.point}');
+        for (final t in o.talk) {
+          expect(allScenes.containsKey(t.scene), isTrue, reason: '${o.id} → сцена ${t.scene}');
+        }
+        for (final it in o.loot.keys) {
+          expect(itemById.containsKey(it), isTrue, reason: '${o.id}: предмет $it');
+        }
+      }
+      for (final s in def.spawns) {
+        expect(m.points.containsKey(s.point), isTrue, reason: '${def.id}: монстр ${s.id}');
+        final p = m.point(s.point);
+        expect(solid(m, p[0], p[1]), isFalse, reason: '${def.id}: монстр ${s.id} в стене');
+        expect(groupById.containsKey(s.group), isTrue, reason: 'группа ${s.group}');
+        final sp = s.sprite;
+        if (sp.startsWith('mob:')) {
+          expect(manifest.mobs.containsKey(sp.substring(4)), isTrue, reason: sp);
+        } else {
+          expect(manifest.chars.containsKey(sp.substring(5)), isTrue, reason: sp);
+        }
+      }
+      for (final t in def.triggers) {
+        expect(hasArea(m, t.area), isTrue, reason: '${def.id}: зона ${t.area}');
+        expect(allScenes.containsKey(t.scene), isTrue, reason: 'сцена ${t.scene}');
+      }
+      for (final w in def.warps) {
+        expect(hasArea(m, w.at), isTrue, reason: '${def.id}: переход ${w.at}');
+        if (w.blockedScene != null) expect(allScenes.containsKey(w.blockedScene), isTrue, reason: w.blockedScene);
+        if (w.toMap.isEmpty) continue;
+        expect(maps.containsKey(w.toMap), isTrue, reason: 'карта ${w.toMap}');
+        final target = maps[w.toMap]!;
+        expect(target.points.containsKey(w.toPoint), isTrue, reason: '${w.toMap}: точка ${w.toPoint}');
+        final p = target.point(w.toPoint);
+        expect(solid(target, p[0], p[1]), isFalse, reason: '${w.toMap}.${w.toPoint} в стене');
+        // точка прибытия не должна сама быть переходом (иначе вечный телепорт)
+        final back = mapDefs[w.toMap]!.warps.where((x) {
+          final pp = target.points[x.at];
+          final rr = target.rects[x.at];
+          if (pp != null) return pp[0] == p[0] && pp[1] == p[1];
+          if (rr != null) return p[0] >= rr[0] && p[0] < rr[0] + rr[2] && p[1] >= rr[1] && p[1] < rr[1] + rr[3];
+          return false;
+        });
+        expect(back, isEmpty, reason: '${w.toMap}.${w.toPoint} стоит на переходе');
+      }
+    }
+  });
+
+  test('у героя есть, где проснуться', () {
+    expect(maps['greyrat_house']!.points.containsKey('hero_wake'), isTrue);
+    expect(maps['roa_inn']!.points.containsKey('beds'), isTrue);
+  });
+
+  test('сцены: все переходы ведут в существующие узлы, бои — в существующие группы', () {
+    for (final sc in allScenes.values) {
+      for (final node in sc.nodes.values) {
+        if (node.next != null) {
+          expect(sc.nodes.containsKey(node.next), isTrue, reason: '${sc.id}.${node.id} → ${node.next}');
+        }
+        for (final c in node.choices) {
+          if (c.to != null) expect(sc.nodes.containsKey(c.to), isTrue, reason: '${sc.id}.${node.id} → ${c.to}');
+        }
+        final b = node.battle;
+        if (b != null) {
+          expect(groupById.containsKey(b.group), isTrue, reason: '${sc.id}: группа ${b.group}');
+          expect(sc.nodes.containsKey(b.win), isTrue, reason: '${sc.id}: win ${b.win}');
+          expect(sc.nodes.containsKey(b.lose), isTrue, reason: '${sc.id}: lose ${b.lose}');
+        }
+      }
+    }
+    for (final b in beats) {
+      expect(allScenes.containsKey(b.scene), isTrue, reason: 'событие ${b.id}');
+    }
+  });
+
+  test('враги, группы, задания и магазины ссылаются на существующее', () {
+    for (final g in encounterGroups) {
+      for (final e in g.enemies) {
+        expect(enemyById.containsKey(e), isTrue, reason: '${g.id}: $e');
+      }
+    }
+    for (final e in enemies) {
+      for (final d in e.drops.keys) {
+        expect(itemById.containsKey(d), isTrue, reason: '${e.id}: добыча $d');
+      }
+      expect(e.pattern, isNotEmpty, reason: e.id);
+    }
+    for (final q in quests) {
+      if (q.type == QuestType.kill) expect(enemyById.containsKey(q.target), isTrue, reason: q.id);
+      if (q.type == QuestType.collect) expect(itemById.containsKey(q.target), isTrue, reason: q.id);
+      for (final r in q.rewardItems.keys) {
+        expect(itemById.containsKey(r), isTrue, reason: '${q.id}: награда $r');
+      }
+    }
+    for (final s in shops.values) {
+      for (final i in s.items) {
+        expect(itemById.containsKey(i), isTrue, reason: '${s.id}: $i');
+        expect(itemById[i]!.price, greaterThan(0), reason: '${s.id}: $i без цены');
+      }
+    }
+  });
+
+  test('сцены, где герой спит или открывает магазин, существуют', () {
+    for (final id in ['prologue', 'roxy_arrives', 'roxy_exam_ready', 'paul_lesson', 'sylphie_bullies', 'roa_plan', 'clerk']) {
+      expect(allScenes.containsKey(id), isTrue, reason: id);
+    }
+    // Choice без when не должен быть скрыт навсегда
+    for (final sc in allScenes.values) {
+      for (final node in sc.nodes.values) {
+        for (final c in node.choices) {
+          if (c.hide) expect(c.when, isNotNull, reason: '${sc.id}.${node.id}: «${c.text}»');
+        }
+      }
+    }
+  });
+}

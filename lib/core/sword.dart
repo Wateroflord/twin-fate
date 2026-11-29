@@ -1,0 +1,107 @@
+/// Три школы меча и их приёмы.
+library;
+
+enum SwordSchool {
+  swordGod('Бог Меча', 'Стиль Бога Меча', 'Нападение и скорость: бей первым и сильно.'),
+  waterGod('Бог Воды', 'Стиль Бога Воды', 'Защита и контратака: прими удар и верни его.'),
+  northGod('Бог Севера', 'Стиль Бога Севера', 'Хитрость и неожиданность: финты, грязные приёмы.');
+
+  const SwordSchool(this.title, this.style, this.desc);
+  final String title;
+  final String style;
+  final String desc;
+
+  static SwordSchool? byName(String n) {
+    for (final s in values) {
+      if (s.name == n) return s;
+    }
+    return null;
+  }
+}
+
+enum TechKind {
+  /// Удар с множителем урона.
+  strike,
+
+  /// Несколько ударов подряд.
+  multi,
+
+  /// Удар, который всегда идёт первым в раунде.
+  first,
+
+  /// Стойка Бога Воды: следующий удар по тебе отражается.
+  counter,
+
+  /// Финт: защита врага падает.
+  feint,
+
+  /// Грязный приём: враг слепнет и промахивается.
+  blind,
+
+  /// Удар по всем врагам.
+  sweep,
+}
+
+class Technique {
+  const Technique({
+    required this.id,
+    required this.name,
+    required this.school,
+    required this.rank,
+    required this.kind,
+    required this.desc,
+    this.mult = 1.0,
+    this.hits = 1,
+    this.cooldown = 0,
+  });
+
+  final String id;
+  final String name;
+  final SwordSchool school;
+  final int rank;
+  final TechKind kind;
+  final String desc;
+  final double mult;
+  final int hits;
+
+  /// Сколько раундов ждать до следующего применения.
+  final int cooldown;
+}
+
+const List<Technique> techniques = [
+  // Бог Меча
+  Technique(
+      id: 'lunge', name: 'Выпад', school: SwordSchool.swordGod, rank: 0, kind: TechKind.first, mult: 1.25,
+      desc: 'Быстрый выпад: бьёшь раньше всех.'),
+  Technique(
+      id: 'double_cut', name: 'Двойной разрез', school: SwordSchool.swordGod, rank: 1, kind: TechKind.multi,
+      mult: 0.85, hits: 2, cooldown: 1, desc: 'Два удара подряд.'),
+  Technique(
+      id: 'light_blade', name: 'Клинок света', school: SwordSchool.swordGod, rank: 2, kind: TechKind.first,
+      mult: 2.3, cooldown: 2, desc: 'Удар быстрее взгляда. Огромный урон, идёт первым.'),
+  Technique(
+      id: 'storm_slash', name: 'Рассекающий вихрь', school: SwordSchool.swordGod, rank: 3, kind: TechKind.sweep,
+      mult: 1.6, cooldown: 2, desc: 'Круговой удар по всем врагам.'),
+  // Бог Воды
+  Technique(
+      id: 'flow_stance', name: 'Стойка течения', school: SwordSchool.waterGod, rank: 0, kind: TechKind.counter,
+      mult: 1.0, desc: 'Ждёшь удара и отвечаешь. Чем выше ранг, тем меньше урона проходит.'),
+  Technique(
+      id: 'parry_strike', name: 'Ответный разрез', school: SwordSchool.waterGod, rank: 1, kind: TechKind.strike,
+      mult: 1.15, desc: 'Аккуратный удар, после которого ты в защите.'),
+  Technique(
+      id: 'mirror_flow', name: 'Зеркальная вода', school: SwordSchool.waterGod, rank: 2, kind: TechKind.counter,
+      mult: 1.8, cooldown: 1, desc: 'Полностью принимаешь удар и возвращаешь его почти вдвое сильнее.'),
+  // Бог Севера
+  Technique(
+      id: 'feint', name: 'Финт', school: SwordSchool.northGod, rank: 0, kind: TechKind.feint, mult: 0.8,
+      desc: 'Обманный удар: защита врага падает на 2 раунда.'),
+  Technique(
+      id: 'sand_throw', name: 'Песок в глаза', school: SwordSchool.northGod, rank: 1, kind: TechKind.blind,
+      mult: 0.4, cooldown: 2, desc: 'Грязно, но работает: враг промахнётся следующим ударом.'),
+  Technique(
+      id: 'wild_rush', name: 'Безумный натиск', school: SwordSchool.northGod, rank: 2, kind: TechKind.multi,
+      mult: 0.7, hits: 3, cooldown: 2, desc: 'Три непредсказуемых удара.'),
+];
+
+final Map<String, Technique> techniqueById = {for (final t in techniques) t.id: t};

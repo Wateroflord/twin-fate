@@ -1,0 +1,286 @@
+{
+ "tile": 16,
+ "tilesPerRow": 16,
+ "tiles": {
+  " ": {
+   "i": 0,
+   "solid": true,
+   "name": "пустота"
+  },
+  ".": {
+   "i": 1,
+   "solid": false,
+   "name": "трава"
+  },
+  ",": {
+   "i": 2,
+   "solid": false,
+   "name": "тёмная трава"
+  },
+  "\"": {
+   "i": 3,
+   "solid": false,
+   "name": "цветы"
+  },
+  ":": {
+   "i": 4,
+   "solid": false,
+   "name": "тропа"
+  },
+  "=": {
+   "i": 5,
+   "solid": false,
+   "name": "мостовая"
+  },
+  "~": {
+   "i": 6,
+   "solid": true,
+   "name": "вода"
+  },
+  "B": {
+   "i": 7,
+   "solid": false,
+   "name": "мост"
+  },
+  "T": {
+   "i": 8,
+   "solid": true,
+   "name": "дерево"
+  },
+  "Y": {
+   "i": 9,
+   "solid": true,
+   "name": "тёмное дерево"
+  },
+  "t": {
+   "i": 10,
+   "solid": true,
+   "name": "куст"
+  },
+  "o": {
+   "i": 11,
+   "solid": true,
+   "name": "камень"
+  },
+  "f": {
+   "i": 12,
+   "solid": true,
+   "name": "забор"
+  },
+  "w": {
+   "i": 13,
+   "solid": false,
+   "name": "пшеница"
+  },
+  "R": {
+   "i": 14,
+   "solid": true,
+   "name": "крыша красная"
+  },
+  "Q": {
+   "i": 15,
+   "solid": true,
+   "name": "крыша синяя"
+  },
+  "H": {
+   "i": 16,
+   "solid": true,
+   "name": "стена дома"
+  },
+  "W": {
+   "i": 17,
+   "solid": true,
+   "name": "окно"
+  },
+  "D": {
+   "i": 18,
+   "solid": false,
+   "name": "дверь"
+  },
+  "S": {
+   "i": 19,
+   "solid": true,
+   "name": "каменная стена"
+  },
+  "g": {
+   "i": 20,
+   "solid": false,
+   "name": "ворота"
+  },
+  "#": {
+   "i": 21,
+   "solid": true,
+   "name": "стена внутри"
+  },
+  "-": {
+   "i": 22,
+   "solid": false,
+   "name": "деревянный пол"
+  },
+  "+": {
+   "i": 23,
+   "solid": false,
+   "name": "каменный пол"
+  },
+  "m": {
+   "i": 24,
+   "solid": false,
+   "name": "ковёр"
+  },
+  "b": {
+   "i": 25,
+   "solid": true,
+   "name": "кровать"
+  },
+  "k": {
+   "i": 26,
+   "solid": true,
+   "name": "книжная полка"
+  },
+  "c": {
+   "i": 27,
+   "solid": true,
+   "name": "сундук"
+  },
+  "x": {
+   "i": 28,
+   "solid": true,
+   "name": "стол"
+  },
+  "h": {
+   "i": 29,
+   "solid": false,
+   "name": "стул"
+  },
+  "n": {
+   "i": 30,
+   "solid": true,
+   "name": "стойка"
+  },
+  "q": {
+   "i": 31,
+   "solid": true,
+   "name": "доска заданий"
+  },
+  "u": {
+   "i": 32,
+   "solid": true,
+   "name": "колодец"
+  },
+  "y": {
+   "i": 33,
+   "solid": true,
+   "name": "табличка"
+  },
+  "d": {
+   "i": 34,
+   "solid": true,
+   "name": "манекен"
+  },
+  "p": {
+   "i": 35,
+   "solid": true,
+   "name": "растение в горшке"
+  },
+  "L": {
+   "i": 36,
+   "solid": true,
+   "name": "большое дерево"
+  },
+  "_": {
+   "i": 37,
+   "solid": false,
+   "name": "песок"
+  },
+  "F": {
+   "i": 38,
+   "solid": true,
+   "name": "камин"
+  },
+  "E": {
+   "i": 39,
+   "solid": false,
+   "name": "выход"
+  },
+  "M": {
+   "i": 40,
+   "solid": true,
+   "name": "прилавок"
+  },
+  "C": {
+   "i": 41,
+   "solid": true,
+   "name": "ящик"
+  },
+  "G": {
+   "i": 42,
+   "solid": false,
+   "name": "лесная подстилка"
+  },
+  "v": {
+   "i": 43,
+   "solid": false,
+   "name": "камень пещеры"
+  },
+  "K": {
+   "i": 44,
+   "solid": false,
+   "name": "синий ковёр"
+  },
+  "O": {
+   "i": 45,
+   "solid": true,
+   "name": "основание фонтана"
+  }
+ },
+ "chars": {
+  "hero": 0,
+  "rudeus": 1,
+  "father": 2,
+  "mother": 3,
+  "maid": 4,
+  "tutor": 5,
+  "kid_quiet": 6,
+  "kid_bully": 7,
+  "kid_b": 8,
+  "villager_m": 9,
+  "villager_f": 10,
+  "old_woman": 11,
+  "farmer": 12,
+  "guard": 13,
+  "clerk": 14,
+  "merchant": 15,
+  "adv_m": 16,
+  "adv_f": 17,
+  "beast_warrior": 18,
+  "noble_girl": 19,
+  "noble_m": 20,
+  "priest": 21,
+  "goblin": 22,
+  "bandit": 23,
+  "baby": 24
+ },
+ "mobs": {
+  "wolf": 0,
+  "pack_leader": 1,
+  "rabbit": 2,
+  "boar": 3,
+  "slime": 4,
+  "dummy": 5,
+  "treant": 6
+ },
+ "decor": {
+  "bigtree": [
+   0,
+   0,
+   48,
+   48
+  ],
+  "fountain": [
+   48,
+   0,
+   32,
+   32
+  ]
+ }
+}

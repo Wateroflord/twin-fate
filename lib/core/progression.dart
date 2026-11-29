@@ -1,0 +1,129 @@
+/// Рост персонажа: уровни, ранги, каст без слов, рост маны в детстве.
+/// Всё детерминировано — решают статы и опыт, а не кубики.
+library;
+
+import 'character.dart';
+import 'magic.dart';
+import 'ranks.dart';
+import 'sword.dart';
+
+/// Возраст, до которого мана растёт от тренировок (как в каноне — в детстве).
+const int manaGrowthAge = 10;
+
+/// Опыт персонажа. Возвращает сообщения о новых уровнях.
+List<String> gainXp(CharacterSheet c, int amount) {
+  final msgs = <String>[];
+  if (amount <= 0) return msgs;
+  c.xp += amount;
+  while (c.xp >= CharacterSheet.xpForLevel(c.level)) {
+    c.xp -= CharacterSheet.xpForLevel(c.level);
+    c.level++;
+    c.statPoints += 2;
+    c.restore();
+    msgs.add('${c.name}: уровень ${c.level}! +2 очка характеристик.');
+  }
+  return msgs;
+}
+
+/// Опыт стихии. Изучает стихию, если она была незнакома.
+List<String> gainMagicXp(CharacterSheet c, MagicElement e, int amount) {
+  final msgs = <String>[];
+  final before = c.magicRank(e);
+  if (!c.knows(e)) {
+    c.magicXp[e] = 0;
+    msgs.add('${c.name} изучает магию ${e.genitive}!');
+  }
+  c.magicXp[e] = c.magicXp[e]! + amount;
+  final after = c.magicRank(e);
+  if (after > before && before >= 0) {
+    msgs.add('${c.name}: магия ${e.genitive} — ранг «${rankName(after)}»!');
+  }
+  final raw = rawRankForXp(c.magicXp[e]!);
+  final key = '_exam_hint_${e.name}';
+  if (raw >= saintRank && (c.certs[e.name] ?? 0) < saintRank && !c.spellUses.containsKey(key)) {
+    c.spellUses[key] = 1;
+    msgs.add('${c.name} готов к экзамену на Святой ранг магии ${e.genitive}. Нужен наставник.');
+  }
+  return msgs;
+}
+
+List<String> gainSwordXp(CharacterSheet c, SwordSchool s, int amount) {
+  final msgs = <String>[];
+  final before = c.swordRank(s);
+  if (!c.swordXp.containsKey(s)) {
+    c.swordXp[s] = 0;
+    msgs.add('${c.name} начинает учить ${s.style}!');
+  }
+  c.swordXp[s] = c.swordXp[s]! + amount;
+  final after = c.swordRank(s);
+  if (after > before && before >= 0) {
+    msgs.add('${c.name}: ${s.style} — ранг «${rankName(after)}»!');
+  }
+  return msgs;
+}
+
+/// Сколько раз надо прочитать заклинание вслух, чтобы научиться без слов.
+int silentUsesNeeded(CharacterSheet c, Spell s) => c.silentTalent ? 2 + s.rank * 2 : 8 + s.rank * 6;
+
+/// Какой нужен Контроль маны для каста без слов.
+int silentCtrlNeeded(Spell s) => 4 + s.rank * 3;
+
+/// Заклинание прочитано (вслух или без слов). Даёт опыт стихии, учит каст без слов,
+/// растит ману в детстве.
+List<String> onSpellCast(CharacterSheet c, Spell s, {required bool silentCast, required int age}) {
+  final msgs = <String>[];
+  msgs.addAll(gainMagicXp(c, s.element, 6 + s.rank * 4 + (silentCast ? 2 : 0)));
+  if (!silentCast && !c.canSilent(s)) {
+    final uses = (c.spellUses[s.id] ?? 0) + 1;
+    c.spellUses[s.id] = uses;
+    if (uses >= silentUsesNeeded(c, s) && c.stat(Stat.ctrl) >= silentCtrlNeeded(s)) {
+      c.silent.add(s.id);
+      msgs.add('${c.name} научился читать «${s.name}» без слов!');
+    }
+  }
+  if (age < manaGrowthAge) {
+    final key = '_manaTicks';
+    final t = (c.spellUses[key] ?? 0) + s.mp;
+    final grow = t ~/ 12;
+    c.spellUses[key] = t % 12;
+    if (grow > 0) c.manaBonus += grow;
+  }
+  return msgs;
+}
+
+/// Почему заклинание пока не выходит без слов (для подсказки в меню).
+String silentProgress(CharacterSheet c, Spell s) {
+  if (c.canSilent(s)) return 'без слов';
+  final uses = c.spellUses[s.id] ?? 0;
+  final need = silentUsesNeeded(c, s);
+  final ctrl = silentCtrlNeeded(s);
+  final parts = <String>['вслух ${uses.clamp(0, need)}/$need'];
+  if (c.stat(Stat.ctrl) < ctrl) parts.add('нужен Контроль маны $ctrl');
+  return parts.join(', ');
+}
+
+/// Тренировка маны перед сном: тратишь всю ману — в детстве максимум растёт.
+List<String> manaTraining(CharacterSheet c, int age) {
+  final msgs = <String>[];
+  if (c.mp <= 0) {
+    msgs.add('Маны не осталось — сегодня тренировать нечего.');
+    return msgs;
+  }
+  final spent = c.mp;
+  c.mp = 0;
+  if (age < manaGrowthAge) {
+    final grow = 1 + spent ~/ 10 + (c.silentTalent ? 1 : 0);
+    c.manaBonus += grow;
+    msgs.add('${c.name} выжимает из себя всю ману, до головокружения. Максимум маны +$grow.');
+  } else {
+    msgs.add('Мана уже почти не растёт: тело выросло. Но контроль становится тоньше.');
+    final key = '_ctrlTicks';
+    final t = (c.spellUses[key] ?? 0) + 1;
+    c.spellUses[key] = t % 5;
+    if (t >= 5) {
+      c.stats[Stat.ctrl] = c.stat(Stat.ctrl) + 1;
+      msgs.add('Контроль маны +1.');
+    }
+  }
+  return msgs;
+}

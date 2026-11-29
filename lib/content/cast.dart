@@ -1,0 +1,99 @@
+/// Персонажи истории: кто как выглядит в диалогах и с какими статами вступает в отряд.
+library;
+
+import '../core/character.dart';
+import '../core/magic.dart';
+
+/// Имя говорящего → строка спрайта в chars.png (для портрета в диалоге).
+const Map<String, String> speakerSprites = {
+  'Рудеус': 'rudeus',
+  'Пол': 'father',
+  'Зенит': 'mother',
+  'Лилия': 'maid',
+  'Рокси': 'tutor',
+  'Сильфи': 'kid_quiet',
+  'Сомаль': 'kid_bully',
+  'Мальчишка': 'kid_b',
+  'Ханс': 'farmer',
+  'Бабушка Марта': 'old_woman',
+  'Староста Ульрих': 'villager_m',
+  'Анна': 'villager_f',
+  'Регистратор Мира': 'clerk',
+  'Стражник': 'guard',
+  'Торговец': 'merchant',
+  'Воительница': 'beast_warrior',
+  'Авантюрист': 'adv_m',
+  'Авантюристка': 'adv_f',
+  'Хозяин таверны': 'merchant',
+  'Горожанин': 'villager_m',
+  'Бард': 'adv_m',
+  'Деревенский мальчик': 'kid_b',
+  'Жительница': 'villager_f',
+};
+
+CharacterSheet makeHero(String name) => CharacterSheet(
+      id: 'hero',
+      name: name,
+      sprite: 'hero',
+      weapon: null,
+      armor: 'cloth',
+    );
+
+CharacterSheet makeRudeus() => CharacterSheet(
+      id: 'rudeus',
+      name: 'Рудеус',
+      sprite: 'rudeus',
+      stats: {
+        Stat.str: 2,
+        Stat.agi: 3,
+        Stat.vit: 3,
+        Stat.intel: 7,
+        Stat.ctrl: 8,
+        Stat.cha: 3,
+      },
+      magicXp: {MagicElement.water: 40},
+      allSilent: true,
+      silentTalent: true,
+      manaBonus: 20,
+      armor: 'cloth',
+    );
+
+CharacterSheet makeSylphie() => CharacterSheet(
+      id: 'sylphie',
+      name: 'Сильфи',
+      sprite: 'kid_quiet',
+      level: 3,
+      stats: {
+        Stat.str: 2,
+        Stat.agi: 6,
+        Stat.vit: 3,
+        Stat.intel: 5,
+        Stat.ctrl: 6,
+        Stat.cha: 5,
+      },
+      magicXp: {MagicElement.wind: 140, MagicElement.heal: 110},
+      silentTalent: true,
+      silent: {'wind_blade', 'heal'},
+      manaBonus: 12,
+      armor: 'cloth',
+    );
+
+/// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.
+class PastLife {
+  const PastLife(this.id, this.title, this.desc, this.bonus);
+  final String id;
+  final String title;
+  final String desc;
+  final Map<Stat, int> bonus;
+}
+
+const List<PastLife> pastLives = [
+  PastLife('cashier', 'Кассир в маленьком магазине', 'Привык к людям, к счёту и к длинным сменам.',
+      {Stat.cha: 1, Stat.intel: 1}),
+  PastLife('student', 'Студент', 'Голова работает, даже когда не хочется.', {Stat.intel: 2}),
+  PastLife('athlete', 'Ходил в зал и бегал по лесу', 'Тело помнит нагрузку, даже новое.', {Stat.str: 1, Stat.vit: 1}),
+  PastLife('musician', 'Играл на гитаре', 'Чувство ритма и терпение — то же, что нужно для маны.',
+      {Stat.cha: 1, Stat.ctrl: 1}),
+  PastLife('gamer', 'Сидел в играх ночами', 'Знаешь, как устроены системы, и быстро реагируешь.',
+      {Stat.ctrl: 1, Stat.agi: 1}),
+];

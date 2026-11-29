@@ -1,0 +1,32 @@
+name: twin_fate
+description: Mushoku Twin Fate — пиксельная пошаговая RPG по миру «Реинкарнации безработного» (фан-игра для себя и друзей).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: ^1.18.0
+  path_provider: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/maps/
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#101828"
+  adaptive_icon_foreground: "assets/icon/icon.png"
+  min_sdk_android: 21

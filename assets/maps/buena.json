@@ -1,0 +1,250 @@
+{
+"id": "buena",
+"w": 64,
+"h": 48,
+"rows": [
+"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTT",
+"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTT",
+"TT\",,.,...o.,...,.....,,,.,.t.........t.,...._~~_..,.,\"..,....TT",
+"TT..ffffffffffffffffffff....,,.t..........,.,_~~_..t...\"\"\"\"t..TT",
+"TT.,f..RRRRRRRRRRRR....f,,.....,..\",........._~~_...\"\"\"\"\"\"\"\"..TT",
+"TT.,f..RRRRRRRRRRRR...Tf...,.,.......,.,..\",._~~_...\"\"\"\"\"\"\"\"\".TT",
+"TT.,f..RRRRRRRRRRRR....f,.o...........,.\"..c._~~_.,\"\"\"\"\"\"\"\"\"\"\"TT",
+"TT..f..RRRRRRRRRRRR....f.....t..........,.,.._~~_.\"\"\"\"\"\"\"\"\"\"\"\"TT",
+"TT,.f..RRRRRRRRRRRR.\"..f.................\"..._~~_..\"\"\"\"LLL\"\"\"\"TT",
+"TT..f..HWHHWHHWHHWH....f..,.....t..,.......,,_~~_..\"\"\"\"LLL\"\"\"\"TT",
+"TT..ft.HHHHHHDHHHHH....f.......RRRRRRR,.t.,,._~~_,.\"\"\"\"LLL\"\"\"\"TT",
+"TT.,f\".......:......\"..f..,..,.RRRRRRR,...,.._~~_.\"\"\"\"\"\":\"\"\"\"\"TT",
+"TT,tf........:.........f.......RRRRRRR.....\"._~~_.t\"\"\"\"\":\"\"\"\"\"TT",
+"TT,.f...o....:......dd.f.......RRRRRRR,......_~~_...\"\"\"\":\"\"\"\".TT",
+"TT..f....\"...:......o..f...::..HWHHWHH..,...._~~_...\"\"\"\":\"\"\"..TT",
+"TT.,f.t...\"..:...\".....f...::..HHHDHHH...,...._~~_......:\"....TT",
+"TT.of........:........\"f,..::..,.,:..,,.,..,,,_~~_..t...:...\".TT",
+"TT..ffffffff.:::ffffffff..,::,.,..:...,o..,..._~~_.....\":.....TT",
+"TT,,,,.......::....,.....\".::t....:..,..,....._~~_,.,...:.....TT",
+"TT\".,.,,,...o::...,.....t,.::.....:,.........._~~_......:.....TT",
+"TT...,....:::::::::::::::::::::::::::::::::::::BB:::::::::::::::",
+"TT..,....\":::::::::::::::::::::::::::::::::::::BB:::::::::::::::",
+"TT..,...,,..,..............::::::y.....\"..,t,._~~_..\"....,,..\"TT",
+"TT....,,..RRRRR,,..,.......:::::::.,...,...,.._~~_,,.,..,.....TT",
+"TT..,o,.,.RRRRR..RRRRRRR,,.::::u::.....\"......_~~_.t....,.....TT",
+"TT....,...RRRRR.,RRRRRRR...:::::::RRRR........_~~_,....,......TT",
+"TT,.,.....HWHHH..RRRRRRR.,,:::::::RRRR..t...,._~~_.,..,\",,....TT",
+"TT.,......HHDHH..RRRRRRR...::...RRRRRR.o,,,..._~~_,...,.......TT",
+"TT....\".......,.,HWHHHHH..,::,,,HWHHWH........_~~_..,.,.,....,TT",
+"TT...,..,,\".,,...HHHHDHH,..::...HHDHHH,.\"\"...._~~_............TT",
+"TT....,...,.,....o.,y::::::::.,.o,....,....t._~~_.ffffffffffffTT",
+"TTt.,.,.....,......,.....,.::\".,,....,.\"...,,_~~_.fwwwwwwwwwwfTT",
+"TT.ffffffffffffffff........::\".........\"...,._~~_.fwwwwwwwwwwfTT",
+"TTtfwwwwwwwwwwwwwwf..,.,...::..,.,..,...\"..,._~~_.fwwwwwwwwwwfTT",
+"TT.fwwwwwwwwwwwwwwf....,...::..o.,,,RRRRRR.o._~~_.fwwwwwwwwwwfTT",
+"TT,fwwwwwwwwwwwwwwfto..,...::.......RRRRRR..._~~_.fwwwwwwwwwwfTT",
+"TT.fwwwwwwwwwwwwww,...,,.,.::.,.\"..\"RRRRRR..,_~~_.fwwwwwwwwwwfTT",
+"TT.fwwwwwwwwwwwwww......,..::.......HWHHWH..._~~_.fwwwwwwwwwwfTT",
+"TT.fwwwwwwwwwwwwwwf,,......::\"......HHDHHHt.,_~~_,fwwwwwwwwwwfTT",
+"TT.fwwwwwwwwwwwwwwf..,,..,,::........,.,....,_~~_,fffff..fffffTT",
+"TT,fwwwwwwwwwwwwwwf...,....:::::::::::::::::::BB:::::::::t....TT",
+"TT,fwwwwwwwwwwwwwwf,,..\"...::,,..\".,.\"......._~~_,....,......,TT",
+"TT.ffffffffffffffff...,..,\"::..,............._~~_,...,.,,.,,..TT",
+"TT...,....,........,,\".,...::..,.........,..._~~_.......,.....TT",
+"YTYYTYYTYYTYYTYYTYYTYYTYYTY::YYTYYTYYTYYTYYTY_~~_TYYTYYTYYTYYTYY",
+"TYYTYYTYYTYYTYYTYYTYYTYYTYY::YTYYTYYTYYTYYTYY_~~_YYTYYTYYTYYTYYT",
+"TTTTTTTTTTTTTTTTTTTTTTTTTTT::TTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTT",
+"TTTTTTTTTTTTTTTTTTTTTTTTTTT::TTTTTTTTTTTTTTTTT~~~TTTTTTTTTTTTTTT"
+],
+"points": {
+"greyrat_door": [
+13,
+10
+],
+"greyrat_front": [
+13,
+11
+],
+"yard_dummy": [
+20,
+13
+],
+"yard_paul": [
+18,
+14
+],
+"yard_gate": [
+13,
+17
+],
+"elder_door": [
+34,
+15
+],
+"elder_front": [
+34,
+16
+],
+"store_door": [
+21,
+29
+],
+"store_front": [
+21,
+30
+],
+"store_sign": [
+20,
+30
+],
+"house3_door": [
+34,
+29
+],
+"house4_door": [
+38,
+38
+],
+"house5_door": [
+12,
+27
+],
+"well": [
+31,
+24
+],
+"square": [
+30,
+23
+],
+"square_sign": [
+33,
+22
+],
+"field_west": [
+19,
+37
+],
+"field_east": [
+55,
+40
+],
+"tree_hill": [
+56,
+12
+],
+"tree_left": [
+53,
+12
+],
+"tree_right": [
+59,
+11
+],
+"bully1": [
+54,
+13
+],
+"bully2": [
+58,
+13
+],
+"bully3": [
+56,
+14
+],
+"sylphie_spot": [
+56,
+12
+],
+"exit_forest": [
+27,
+46
+],
+"from_forest": [
+27,
+44
+],
+"exit_road": [
+63,
+20
+],
+"from_road": [
+61,
+20
+],
+"villager1": [
+29,
+21
+],
+"villager2": [
+24,
+31
+],
+"farmer": [
+12,
+31
+],
+"old_woman": [
+38,
+31
+],
+"kid_b": [
+35,
+22
+],
+"store_keeper": [
+20,
+31
+],
+"riverside": [
+43,
+12
+],
+"chest_river": [
+43,
+6
+]
+},
+"rects": {
+"yard": [
+5,
+4,
+18,
+13
+],
+"yard_gate_zone": [
+12,
+17,
+3,
+1
+],
+"field_east_area": [
+50,
+30,
+12,
+11
+],
+"tree_area": [
+50,
+4,
+12,
+12
+],
+"exit_forest_zone": [
+26,
+46,
+4,
+2
+],
+"exit_road_zone": [
+62,
+19,
+2,
+4
+]
+},
+"decor": [
+{
+"kind": "bigtree",
+"x": 55,
+"y": 8
+}
+]
+}

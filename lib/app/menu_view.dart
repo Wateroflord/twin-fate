@@ -1,0 +1,571 @@
+/// Меню паузы: персонаж, магия, меч, предметы, журнал, языки, расы, отношения, сейвы, разработчик.
+library;
+
+import 'package:flutter/material.dart';
+
+import '../content/story.dart';
+import '../core/character.dart';
+import '../core/items.dart';
+import '../core/languages.dart';
+import '../core/magic.dart';
+import '../core/progression.dart';
+import '../core/quests.dart';
+import '../core/races.dart';
+import '../core/ranks.dart';
+import '../core/sword.dart';
+import '../services/game_controller.dart';
+import 'dev_panel.dart';
+import 'save_slots.dart';
+import 'settings_dialog.dart';
+import 'theme.dart';
+
+class MenuView extends StatefulWidget {
+  const MenuView({super.key, required this.ctrl, required this.sheets});
+  final GameController ctrl;
+  final SpriteSheets sheets;
+
+  @override
+  State<MenuView> createState() => _MenuViewState();
+}
+
+class _MenuViewState extends State<MenuView> {
+  String _member = 'hero';
+  bool _saving = true;
+
+  GameController get ctrl => widget.ctrl;
+
+  static const _tabs = [
+    ('hero', 'Персонаж', Icons.person),
+    ('magic', 'Магия', Icons.auto_fix_high),
+    ('sword', 'Меч', Icons.content_cut),
+    ('items', 'Предметы', Icons.backpack),
+    ('quests', 'Журнал', Icons.menu_book),
+    ('langs', 'Языки', Icons.translate),
+    ('races', 'Расы', Icons.groups),
+    ('rel', 'Отношения', Icons.favorite),
+    ('save', 'Сохранение', Icons.save),
+    ('dev', 'Разработчик', Icons.build),
+  ];
+
+  CharacterSheet get _sheet => ctrl.state.characters[_member] ?? ctrl.state.hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final tab = ctrl.menuTab;
+    return Material(
+      color: const Color(0xF20A0E1A),
+      child: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 150,
+              child: ListView(
+                padding: const EdgeInsets.all(6),
+                children: [
+                  for (final t in _tabs)
+                    if (t.$1 != 'dev' || ctrl.settings.devMenu)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Material(
+                          color: tab == t.$1 ? const Color(0xFF2A3458) : Pal.panel2,
+                          borderRadius: BorderRadius.circular(6),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => setState(() => ctrl.menuTab = t.$1),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                              child: Row(
+                                children: [
+                                  Icon(t.$3, size: 18, color: tab == t.$1 ? Pal.gold : Pal.dim),
+                                  const SizedBox(width: 8),
+                                  Flexible(child: Text(t.$2, style: const TextStyle(fontSize: 14))),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  const SizedBox(height: 6),
+                  GoldButton('Настройки', dense: true, icon: Icons.settings, onTap: () => showSettingsDialog(context, ctrl)),
+                  const SizedBox(height: 4),
+                  GoldButton('В главное меню', dense: true, icon: Icons.home, onTap: () => ctrl.toTitle()),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 6, 0),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${ctrl.state.heroName} · ${ctrl.state.ageText} · глава ${ctrl.state.chapter} · ${ctrl.state.moneyText}',
+                          style: const TextStyle(color: Pal.dim, fontSize: 13),
+                        ),
+                        const Spacer(),
+                        IconButton(onPressed: ctrl.closeMenu, icon: const Icon(Icons.close, color: Pal.gold)),
+                      ],
+                    ),
+                  ),
+                  if (const {'hero', 'magic', 'sword'}.contains(tab)) _memberPicker(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 12, 16),
+                      child: _content(tab),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _memberPicker() {
+    final ids = ctrl.state.characters.keys.where((id) => ctrl.state.party.contains(id) || id == 'hero').toList();
+    if (ids.length < 2) return const SizedBox.shrink();
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        children: [
+          for (final id in ids)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: Text(ctrl.state.characters[id]!.name),
+                selected: _member == id,
+                onSelected: (_) => setState(() => _member = id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(String tab) => switch (tab) {
+        'hero' => _heroTab(),
+        'magic' => _magicTab(),
+        'sword' => _swordTab(),
+        'items' => _itemsTab(),
+        'quests' => _questsTab(),
+        'langs' => _langsTab(),
+        'races' => _racesTab(),
+        'rel' => _relTab(),
+        'save' => _saveTab(),
+        'dev' => DevPanel(ctrl: ctrl),
+        _ => const SizedBox.shrink(),
+      };
+
+  Widget _section(String title, List<Widget> children) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: panelBox(color: Pal.panel2, radius: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            ...children,
+          ],
+        ),
+      );
+
+  // ------------------------------------------------------------------ персонаж
+
+  Widget _heroTab() {
+    final c = _sheet;
+    final need = CharacterSheet.xpForLevel(c.level);
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        SizedBox(
+          width: 300,
+          child: _section(c.name, [
+            Row(
+              children: [
+                SpriteView(sheets: widget.sheets, sprite: c.sprite, size: 64),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Уровень ${c.level}'),
+                      Bar(value: c.xp, max: need, color: Pal.xp, label: 'Опыт'),
+                      const SizedBox(height: 3),
+                      Bar(value: c.hp, max: c.maxHp, color: Pal.hp, label: 'Здоровье'),
+                      const SizedBox(height: 3),
+                      Bar(value: c.mp, max: c.maxMp, color: Pal.mp, label: 'Мана'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('Атака ${c.attack} · Защита ${c.defense} · Защ. от магии ${c.magicDefense} · Сила магии ${c.magicPower}',
+                style: const TextStyle(fontSize: 12, color: Pal.dim)),
+            if (c.aura > 0)
+              Text('Боевая аура: −${(c.aura * 100).round()}% урона', style: const TextStyle(fontSize: 12, color: Pal.good)),
+            if (c.silentTalent) const Text('Чутьё к магии без слов', style: TextStyle(fontSize: 12, color: Pal.good)),
+          ]),
+        ),
+        SizedBox(
+          width: 300,
+          child: _section('Характеристики${c.statPoints > 0 ? ' (очков: ${c.statPoints})' : ''}', [
+            for (final st in Stat.values)
+              Row(
+                children: [
+                  SizedBox(width: 120, child: Text(st.title)),
+                  SizedBox(width: 30, child: Text('${c.stat(st)}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                  Expanded(child: Text(st.hint, style: const TextStyle(fontSize: 11, color: Pal.dim))),
+                  if (c.statPoints > 0)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.add_circle, color: Pal.gold, size: 20),
+                      onPressed: () => setState(() => ctrl.allocate(c.id, st)),
+                    ),
+                ],
+              ),
+          ]),
+        ),
+        SizedBox(
+          width: 300,
+          child: _section('Снаряжение', [
+            _equipRow('Оружие', c.weapon, ItemKind.weapon, c),
+            _equipRow('Броня', c.armor, ItemKind.armor, c),
+            _equipRow('Аксессуар', c.accessory, ItemKind.accessory, c),
+            const Text('Надеть — во вкладке «Предметы».', style: TextStyle(fontSize: 11, color: Pal.dim)),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _equipRow(String slot, String? itemId, ItemKind kind, CharacterSheet c) {
+    final def = itemId == null ? null : itemById[itemId];
+    return Row(
+      children: [
+        SizedBox(width: 90, child: Text(slot, style: const TextStyle(color: Pal.dim))),
+        Expanded(child: Text(def?.name ?? '—')),
+        if (def != null)
+          TextButton(onPressed: () => setState(() => ctrl.unequip(c.id, kind)), child: const Text('Снять')),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------ магия
+
+  Widget _magicTab() {
+    final c = _sheet;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (c.allSilent) const Text('Колдует всё без слов.', style: TextStyle(color: Pal.good)),
+        for (final e in MagicElement.values)
+          _section(
+            '${e.title}: ${c.knows(e) ? rankName(c.magicRank(e)) : 'не изучено'}',
+            c.knows(e)
+                ? [
+                    if (xpToNextRank(c.magicXp[e]!) > 0)
+                      Text('До следующего ранга: ${xpToNextRank(c.magicXp[e]!)} опыта',
+                          style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                    if (rawRankForXp(c.magicXp[e]!) > c.magicRank(e))
+                      const Text('Готов к экзамену на Святой ранг — нужен наставник.',
+                          style: TextStyle(fontSize: 12, color: Pal.gold)),
+                    for (final s in spellsOf(e))
+                      Opacity(
+                        opacity: s.rank <= c.magicRank(e) ? 1 : 0.45,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '${s.name} (${rankName(s.rank)}, ${s.mp}✦) — ${s.desc}'
+                            '${s.rank <= c.magicRank(e) ? '\n   ${silentProgress(c, s)}' : ''}',
+                            style: const TextStyle(fontSize: 13, height: 1.3),
+                          ),
+                        ),
+                      ),
+                  ]
+                : [const Text('Учителя: Рокси (вода, огонь, ветер, земля), Зенит (исцеление).', style: TextStyle(fontSize: 12, color: Pal.dim))],
+          ),
+        const Text(
+          'Без слов заклинание срабатывает сразу. Чтобы научиться, читай его вслух много раз; нужен ещё и Контроль маны. '
+          'Пока тебе меньше 10 лет, каждое заклинание и тренировка маны перед сном растят максимум маны.',
+          style: TextStyle(fontSize: 12, color: Pal.dim),
+        ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------ меч
+
+  Widget _swordTab() {
+    final c = _sheet;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in SwordSchool.values)
+          _section(
+            '${s.style}: ${c.swordXp.containsKey(s) ? rankName(c.swordRank(s)) : 'не изучено'}',
+            [
+              Text(s.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+              if (c.swordXp.containsKey(s) && xpToNextRank(c.swordXp[s]!) > 0)
+                Text('До следующего ранга: ${xpToNextRank(c.swordXp[s]!)}', style: const TextStyle(fontSize: 12)),
+              for (final t in techniques.where((t) => t.school == s))
+                Opacity(
+                  opacity: c.swordXp.containsKey(s) && t.rank <= c.swordRank(s) ? 1 : 0.45,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('${t.name} (${rankName(t.rank)}) — ${t.desc}', style: const TextStyle(fontSize: 13)),
+                  ),
+                ),
+            ],
+          ),
+        Text(
+          c.aura > 0
+              ? 'Боевая аура гасит ${(c.aura * 100).round()}% урона.'
+              : 'Боевая аура появится, когда любая школа дойдёт до Среднего ранга.',
+          style: const TextStyle(fontSize: 12, color: Pal.dim),
+        ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------ предметы
+
+  Widget _itemsTab() {
+    final s = ctrl.state;
+    final entries = s.items.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => (itemById[a.key]?.kind.index ?? 9).compareTo(itemById[b.key]?.kind.index ?? 9));
+    if (entries.isEmpty) return const Text('Сумка пуста.', style: TextStyle(color: Pal.dim));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final e in entries)
+          if (itemById[e.key] != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: panelBox(color: Pal.panel2, radius: 6),
+              child: Row(
+                children: [
+                  SizedBox(width: 28, child: Text(itemById[e.key]!.icon, style: const TextStyle(fontSize: 18))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${itemById[e.key]!.name} ×${e.value}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(_itemInfo(itemById[e.key]!), style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                      ],
+                    ),
+                  ),
+                  ..._itemActions(itemById[e.key]!),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+
+  String _itemInfo(ItemDef d) {
+    final parts = <String>[d.desc];
+    if (d.equippable) {
+      final stats = <String>[
+        if (d.atk > 0) 'атака +${d.atk}',
+        if (d.def > 0) 'защита +${d.def}',
+        if (d.mres > 0) 'от магии +${d.mres}',
+        if (d.magic > 0) 'сила магии +${d.magic}',
+        if (d.mp > 0) 'мана +${d.mp}',
+      ];
+      if (stats.isNotEmpty) parts.add(stats.join(', '));
+    }
+    return parts.join(' · ');
+  }
+
+  List<Widget> _itemActions(ItemDef d) {
+    final party = ctrl.state.partySheets;
+    Widget pickMember(String label, void Function(String id) act) => PopupMenuButton<String>(
+          color: Pal.panel2,
+          onSelected: (id) => setState(() => act(id)),
+          itemBuilder: (_) => [for (final m in party) PopupMenuItem(value: m.id, child: Text(m.name))],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Text(label, style: const TextStyle(color: Pal.gold)),
+          ),
+        );
+    switch (d.kind) {
+      case ItemKind.consumable:
+        return [pickMember('Использовать', (id) => ctrl.useItem(d.id, id))];
+      case ItemKind.weapon:
+      case ItemKind.armor:
+      case ItemKind.accessory:
+        return [pickMember('Надеть', (id) => ctrl.equip(id, d.id))];
+      case ItemKind.book:
+        return [TextButton(onPressed: () => setState(() => ctrl.useItem(d.id, 'hero')), child: const Text('Читать'))];
+      default:
+        return const [];
+    }
+  }
+
+  // ------------------------------------------------------------------ журнал
+
+  Widget _questsTab() {
+    final s = ctrl.state;
+    final hint = storyHint(s);
+    final active = s.quests.entries.where((e) => e.value.status == 'active').toList();
+    final done = s.quests.entries.where((e) => e.value.status == 'done').toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _section('Цель', [
+          Text(s.objective.isEmpty ? '—' : s.objective),
+          if (hint.isNotEmpty) Text(hint, style: const TextStyle(color: Pal.dim, fontSize: 12)),
+        ]),
+        if (s.flag('guild_member'))
+          _section('Гильдия авантюристов', [
+            Text('Ранг ${guildRanks[s.guildRank]} · очков: ${s.guildPoints}'
+                '${s.guildRank < guildRanks.length - 1 ? ' (до ${guildRanks[s.guildRank + 1]}: ${guildRankPoints[s.guildRank + 1] - s.guildPoints})' : ''}'),
+          ]),
+        _section('Задания', [
+          if (active.isEmpty) const Text('Нет активных заданий.', style: TextStyle(color: Pal.dim)),
+          for (final e in active)
+            if (questById[e.key] != null) _questLine(questById[e.key]!, e.value),
+        ]),
+        if (done.isNotEmpty)
+          _section('Выполнено', [
+            for (final e in done)
+              Text('✓ ${questById[e.key]?.title ?? e.key}${e.value.times > 1 ? ' ×${e.value.times}' : ''}',
+                  style: const TextStyle(color: Pal.dim)),
+          ]),
+      ],
+    );
+  }
+
+  Widget _questLine(QuestDef q, QuestState st) {
+    final s = ctrl.state;
+    final progress = switch (q.type) {
+      QuestType.kill => '${st.progress}/${q.count}',
+      QuestType.collect => '${s.count(q.target).clamp(0, q.count)}/${q.count}',
+      QuestType.talk => s.flag('talked_${q.target}') ? 'готово' : 'в процессе',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+          Text(q.guild ? 'Сдать: в гильдии Роа' : 'Сдать: ${q.giver}', style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ языки, расы, отношения
+
+  Widget _langsTab() {
+    final s = ctrl.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final l in languages)
+          _section('${l.name}: ${s.lang(l.id)}%${s.lang(l.id) >= fluent ? ' — понимаешь' : ''}', [
+            Bar(value: s.lang(l.id), max: 100, color: s.lang(l.id) >= fluent ? Pal.good : Pal.gold),
+            const SizedBox(height: 4),
+            Text(l.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+          ]),
+        const Text('Пока язык ниже 70%, речь на нём — частично тарабарщина. Учат книги (меню «Предметы» → «Читать», раз в день) и учителя.',
+            style: TextStyle(fontSize: 12, color: Pal.dim)),
+      ],
+    );
+  }
+
+  Widget _racesTab() {
+    final known = races.where((r) => ctrl.state.knownRaces.contains(r.id)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in known)
+          _section('${r.name} · ${r.group}', [
+            Text(r.desc, style: const TextStyle(fontSize: 13)),
+            if (languageById[r.language] != null)
+              Text('Язык: ${languageById[r.language]!.name}', style: const TextStyle(fontSize: 11, color: Pal.dim)),
+          ]),
+        Text('Открыто ${known.length} из ${races.length}.', style: const TextStyle(color: Pal.dim)),
+      ],
+    );
+  }
+
+  Widget _relTab() {
+    const people = [
+      ('rudeus', 'Рудеус', 'брат-близнец'),
+      ('paul', 'Пол', 'отец'),
+      ('zenith', 'Зенит', 'мама'),
+      ('lilia', 'Лилия', 'служанка'),
+      ('roxy', 'Рокси', 'учительница магии'),
+      ('sylphie', 'Сильфи', 'подруга'),
+    ];
+    final s = ctrl.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final p in people)
+          if (s.affinity.containsKey(p.$1) || p.$1 == 'rudeus' || p.$1 == 'paul' || p.$1 == 'zenith')
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.all(8),
+              decoration: panelBox(color: Pal.panel2, radius: 6),
+              child: Row(
+                children: [
+                  SizedBox(width: 150, child: Text('${p.$2} · ${p.$3}')),
+                  Expanded(
+                    child: Text(_hearts(s.aff(p.$1)), style: const TextStyle(color: Color(0xFFE07A8A), letterSpacing: 2)),
+                  ),
+                  Text('${s.aff(p.$1)}', style: const TextStyle(color: Pal.dim)),
+                ],
+              ),
+            ),
+        const Text('Отношения открывают новые варианты в разговорах и меняют события.',
+            style: TextStyle(fontSize: 12, color: Pal.dim)),
+      ],
+    );
+  }
+
+  String _hearts(int v) {
+    if (v < 0) return '💔';
+    final n = (v / 10).clamp(0, 5).floor();
+    return '♥' * n + '♡' * (5 - n);
+  }
+
+  // ------------------------------------------------------------------ сейвы
+
+  Widget _saveTab() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ChoiceChip(label: const Text('Сохранить'), selected: _saving, onSelected: (_) => setState(() => _saving = true)),
+            const SizedBox(width: 6),
+            ChoiceChip(label: const Text('Загрузить'), selected: !_saving, onSelected: (_) => setState(() => _saving = false)),
+            const SizedBox(width: 6),
+            TextButton(onPressed: () => showImportDialog(context, ctrl), child: const Text('Вставить сейв…')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SaveSlotsPanel(
+          key: ValueKey(_saving),
+          ctrl: ctrl,
+          saving: _saving,
+          onLoaded: () {},
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,145 @@
+/// Сейвы на телефоне: автосейв + 3 слота, настройки.
+///
+/// Файлы лежат в папке приложения (getApplicationDocumentsDirectory()/saves).
+/// Android не трогает её при обновлении поверх (тот же ключ подписи) — сейвы остаются.
+/// Запись атомарная: сначала во временный файл, старая версия — в .bak.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../core/save_codec.dart';
+
+const List<String> saveSlots = ['auto', 'slot1', 'slot2', 'slot3'];
+
+String slotTitle(String slot) => switch (slot) {
+      'auto' => 'Автосейв',
+      'slot1' => 'Слот 1',
+      'slot2' => 'Слот 2',
+      'slot3' => 'Слот 3',
+      _ => slot,
+    };
+
+class SlotInfo {
+  SlotInfo(this.slot, this.summary, {this.broken = false});
+  final String slot;
+  final SaveSummary? summary;
+  final bool broken;
+  bool get empty => summary == null && !broken;
+}
+
+class Settings {
+  Settings({this.devMenu = true, this.joystickScale = 1.0, this.textScale = 1.0});
+  bool devMenu;
+  double joystickScale;
+  double textScale;
+
+  Map<String, dynamic> toJson() => {'devMenu': devMenu, 'joystickScale': joystickScale, 'textScale': textScale};
+
+  static Settings fromJson(Map<String, dynamic> j) => Settings(
+        devMenu: j['devMenu'] as bool? ?? true,
+        joystickScale: (j['joystickScale'] as num?)?.toDouble() ?? 1.0,
+        textScale: (j['textScale'] as num?)?.toDouble() ?? 1.0,
+      );
+}
+
+class SaveService {
+  Directory? _dir;
+  Future<void> _chain = Future.value();
+
+  Future<Directory> get dir async {
+    if (_dir != null) return _dir!;
+    final base = await getApplicationDocumentsDirectory();
+    final d = Directory('${base.path}${Platform.pathSeparator}saves');
+    if (!await d.exists()) await d.create(recursive: true);
+    return _dir = d;
+  }
+
+  Future<File> _file(String name) async => File('${(await dir).path}${Platform.pathSeparator}$name');
+
+  /// Записи идут строго по очереди, чтобы автосейв не перебил ручной.
+  Future<void> write(String slot, String json) {
+    final f = _chain.then((_) => _write(slot, json));
+    _chain = f.catchError((_) {});
+    return f;
+  }
+
+  Future<void> _write(String slot, String json) async {
+    final target = await _file('$slot.json');
+    final tmp = await _file('$slot.json.tmp');
+    final bak = await _file('$slot.json.bak');
+    await tmp.writeAsString(json, flush: true);
+    if (await target.exists()) {
+      if (await bak.exists()) await bak.delete();
+      await target.rename(bak.path);
+    }
+    await tmp.rename(target.path);
+  }
+
+  /// Читает сейв; если основной файл битый — берёт резервную копию.
+  Future<String?> read(String slot) async {
+    for (final name in ['$slot.json', '$slot.json.bak']) {
+      final f = await _file(name);
+      if (!await f.exists()) continue;
+      try {
+        final text = await f.readAsString();
+        decodeSave(text);
+        return text;
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Future<void> delete(String slot) async {
+    for (final name in ['$slot.json', '$slot.json.bak', '$slot.json.tmp']) {
+      final f = await _file(name);
+      if (await f.exists()) await f.delete();
+    }
+  }
+
+  Future<List<SlotInfo>> list() async {
+    final out = <SlotInfo>[];
+    for (final slot in saveSlots) {
+      final f = await _file('$slot.json');
+      if (!await f.exists()) {
+        final b = await _file('$slot.json.bak');
+        if (!await b.exists()) {
+          out.add(SlotInfo(slot, null));
+          continue;
+        }
+      }
+      final text = await read(slot);
+      final summary = text == null ? null : decodeSummary(text);
+      out.add(SlotInfo(slot, summary, broken: summary == null));
+    }
+    return out;
+  }
+
+  Future<bool> hasAnySave() async => (await list()).any((s) => s.summary != null);
+
+  Future<SlotInfo?> latest() async {
+    SlotInfo? best;
+    for (final s in await list()) {
+      if (s.summary == null) continue;
+      if (best == null || s.summary!.savedAt.isAfter(best.summary!.savedAt)) best = s;
+    }
+    return best;
+  }
+
+  Future<Settings> loadSettings() async {
+    try {
+      final f = await _file('settings.json');
+      if (await f.exists()) return Settings.fromJson((jsonDecode(await f.readAsString()) as Map).cast<String, dynamic>());
+    } catch (_) {}
+    return Settings();
+  }
+
+  Future<void> saveSettings(Settings s) async {
+    final f = await _file('settings.json');
+    await f.writeAsString(jsonEncode(s.toJson()), flush: true);
+  }
+}

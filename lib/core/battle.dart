@@ -1,0 +1,691 @@
+/// Пошаговый бой в стиле JRPG. Без случайности: исход решают статы, порядок ходов и приёмы.
+///
+/// Раунд: игрок выбирает действия для всего отряда → все ходят по убыванию Ловкости
+/// (Выпад и Клинок света — раньше всех) → заклинания, которые читаются вслух,
+/// срабатывают в конце раунда. Каст без слов срабатывает сразу, в свой ход.
+library;
+
+import 'dart:math' as math;
+
+import 'character.dart';
+import 'enemies.dart';
+import 'items.dart';
+import 'magic.dart';
+import 'sword.dart';
+
+class Combatant {
+  Combatant._({
+    required this.key,
+    required this.name,
+    required this.sprite,
+    required this.isEnemy,
+    required this.hp,
+    required this.maxHp,
+    required this.mp,
+    required this.maxMp,
+    required this.baseAtk,
+    required this.baseDef,
+    required this.baseMres,
+    required this.baseAgi,
+    required this.magicPower,
+    this.sheet,
+    this.enemy,
+    this.aura = 0,
+  });
+
+  factory Combatant.fromSheet(CharacterSheet s) => Combatant._(
+        key: 'p:${s.id}',
+        name: s.name,
+        sprite: 'char:${s.sprite}',
+        isEnemy: false,
+        hp: s.hp.clamp(1, s.maxHp),
+        maxHp: s.maxHp,
+        mp: s.mp,
+        maxMp: s.maxMp,
+        baseAtk: s.attack,
+        baseDef: s.defense,
+        baseMres: s.magicDefense,
+        baseAgi: s.stat(Stat.agi),
+        magicPower: s.magicPower,
+        sheet: s,
+        aura: s.aura,
+      );
+
+  factory Combatant.fromEnemy(EnemyDef d, int index, String suffix) => Combatant._(
+        key: 'e:$index',
+        name: suffix.isEmpty ? d.name : '${d.name} $suffix',
+        sprite: d.sprite,
+        isEnemy: true,
+        hp: d.hp,
+        maxHp: d.hp,
+        mp: 0,
+        maxMp: 0,
+        baseAtk: d.atk,
+        baseDef: d.def,
+        baseMres: d.mres,
+        baseAgi: d.agi,
+        magicPower: d.intel * 2,
+        enemy: d,
+      );
+
+  final String key;
+  final String name;
+  final String sprite;
+  final bool isEnemy;
+  final CharacterSheet? sheet;
+  final EnemyDef? enemy;
+  int hp;
+  final int maxHp;
+  int mp;
+  final int maxMp;
+  final int baseAtk;
+  final int baseDef;
+  final int baseMres;
+  final int baseAgi;
+  final int magicPower;
+  final double aura;
+
+  final Map<Status, int> statuses = {};
+  final Map<String, int> damageFrom = {};
+  final Map<String, int> cooldowns = {};
+  int patternIndex = 0;
+  double counterNegate = 0.5;
+  double counterMult = 1.0;
+
+  bool get alive => hp > 0;
+  bool has(Status s) => statuses.containsKey(s);
+  int get agi => has(Status.slowed) ? baseAgi ~/ 2 : baseAgi;
+
+  /// Следующий ход врага (чтобы показывать подсказку «готовит: …»).
+  EnemyMove? get nextMove {
+    final p = enemy?.pattern;
+    if (p == null || p.isEmpty) return null;
+    return p[patternIndex % p.length];
+  }
+}
+
+sealed class BattleCommand {
+  const BattleCommand();
+}
+
+class AttackCmd extends BattleCommand {
+  const AttackCmd(this.target);
+  final String target;
+}
+
+class SpellCmd extends BattleCommand {
+  const SpellCmd(this.spellId, this.target, {required this.silent});
+  final String spellId;
+  final String target;
+  final bool silent;
+}
+
+class TechCmd extends BattleCommand {
+  const TechCmd(this.techId, this.target);
+  final String techId;
+  final String target;
+}
+
+class ItemCmd extends BattleCommand {
+  const ItemCmd(this.itemId, this.target);
+  final String itemId;
+  final String target;
+}
+
+class DefendCmd extends BattleCommand {
+  const DefendCmd();
+}
+
+class FleeCmd extends BattleCommand {
+  const FleeCmd();
+}
+
+enum BattleOutcome { ongoing, won, lost, fled }
+
+class UsageEvent {
+  const UsageEvent(this.member, {this.spellId, this.silent = false, this.techId});
+  final String member;
+  final String? spellId;
+  final bool silent;
+  final String? techId;
+}
+
+class Battle {
+  Battle({required this.group, required List<CharacterSheet> partySheets, required Map<String, int> items})
+      : party = [for (final s in partySheets) Combatant.fromSheet(s)],
+        enemies = _makeEnemies(group),
+        _items = Map.of(items);
+
+  static List<Combatant> _makeEnemies(EncounterGroup g) {
+    final counts = <String, int>{};
+    for (final id in g.enemies) {
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    final seen = <String, int>{};
+    final out = <Combatant>[];
+    for (var i = 0; i < g.enemies.length; i++) {
+      final id = g.enemies[i];
+      final def = enemyById[id]!;
+      seen[id] = (seen[id] ?? 0) + 1;
+      final suffix = counts[id]! > 1 ? String.fromCharCode(0x0410 + seen[id]! - 1) : '';
+      out.add(Combatant.fromEnemy(def, i, suffix));
+    }
+    return out;
+  }
+
+  final EncounterGroup group;
+  final List<Combatant> party;
+  final List<Combatant> enemies;
+  final Map<String, int> _items;
+  final Map<String, int> usedItems = {};
+  final List<UsageEvent> usage = [];
+  final List<String> defeatedEnemyIds = [];
+  int round = 1;
+  BattleOutcome outcome = BattleOutcome.ongoing;
+
+  Iterable<Combatant> get all => [...party, ...enemies];
+  Combatant? byKey(String k) {
+    for (final c in all) {
+      if (c.key == k) return c;
+    }
+    return null;
+  }
+
+  int itemsLeft(String id) => _items[id] ?? 0;
+  List<String> get battleItems =>
+      [for (final e in _items.entries) if (e.value > 0 && (itemById[e.key]?.usableInBattle ?? false)) e.key];
+
+  int get xpReward => enemies.where((e) => !e.alive).fold(0, (a, e) => a + e.enemy!.xp);
+  int get moneyReward => group.nonLethal ? 0 : enemies.where((e) => !e.alive).fold(0, (a, e) => a + e.enemy!.money);
+  Map<String, int> get drops {
+    final out = <String, int>{};
+    if (group.nonLethal) return out;
+    for (final e in enemies.where((e) => !e.alive)) {
+      e.enemy!.drops.forEach((k, v) => out[k] = (out[k] ?? 0) + v);
+    }
+    return out;
+  }
+
+  /// Может ли этот участник прочитать заклинание (ранг, мана).
+  bool canCast(Combatant c, Spell s) => c.mp >= s.mp;
+
+  // ------------------------------------------------------------------ раунд
+
+  List<String> resolveRound(Map<String, BattleCommand> commands) {
+    final log = <String>[];
+    if (outcome != BattleOutcome.ongoing) return log;
+
+    final order = <({Combatant actor, BattleCommand? cmd, int prio})>[];
+    for (final p in party.where((p) => p.alive)) {
+      final cmd = commands[p.key] ?? const DefendCmd();
+      var prio = 0;
+      if (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.first) prio = 1;
+      if (cmd is DefendCmd || (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.counter)) prio = 2;
+      order.add((actor: p, cmd: cmd, prio: prio));
+    }
+    for (final e in enemies.where((e) => e.alive)) {
+      order.add((actor: e, cmd: null, prio: e.nextMove?.kind == MoveKind.guard ? 2 : 0));
+    }
+    order.sort((a, b) {
+      if (a.prio != b.prio) return b.prio - a.prio;
+      if (a.actor.agi != b.actor.agi) return b.actor.agi - a.actor.agi;
+      if (a.actor.isEnemy != b.actor.isEnemy) return a.actor.isEnemy ? 1 : -1;
+      return 0;
+    });
+
+    final chants = <({Combatant actor, SpellCmd cmd})>[];
+    for (final o in order) {
+      if (outcome != BattleOutcome.ongoing) break;
+      final a = o.actor;
+      if (!a.alive) continue;
+      if (a.has(Status.frozen) || a.has(Status.stunned)) {
+        log.add('${a.name} ${a.has(Status.frozen) ? 'скован льдом' : 'оглушён'} и пропускает ход.');
+        a.statuses.remove(Status.frozen);
+        a.statuses.remove(Status.stunned);
+        continue;
+      }
+      if (a.isEnemy) {
+        _enemyTurn(a, log);
+      } else {
+        final cmd = o.cmd!;
+        if (cmd is SpellCmd && !cmd.silent) {
+          final s = spellById[cmd.spellId]!;
+          log.add('${a.name} читает заклинание: «${s.chant}»');
+          chants.add((actor: a, cmd: cmd));
+        } else {
+          _partyTurn(a, cmd, log);
+        }
+      }
+      _checkOutcome();
+    }
+
+    // Заклинания вслух — в конце раунда (если чтеца не оглушили).
+    for (final c in chants) {
+      if (outcome != BattleOutcome.ongoing) break;
+      if (!c.actor.alive) continue;
+      _castSpell(c.actor, c.cmd, log);
+      _checkOutcome();
+    }
+
+    if (outcome == BattleOutcome.ongoing) _endOfRound(log);
+    _checkOutcome();
+    if (outcome == BattleOutcome.won) {
+      log.add(group.nonLethal ? 'Победа!' : 'Победа! Опыт: $xpReward.');
+    } else if (outcome == BattleOutcome.lost) {
+      log.add(group.nonLethal ? 'Ты проиграл. Ничего, в другой раз.' : 'Отряд повержен…');
+    }
+    round++;
+    return log;
+  }
+
+  void _checkOutcome() {
+    if (outcome != BattleOutcome.ongoing) return;
+    if (enemies.every((e) => !e.alive)) {
+      outcome = BattleOutcome.won;
+    } else if (party.every((p) => !p.alive)) {
+      outcome = BattleOutcome.lost;
+    }
+  }
+
+  Combatant _target(String key, {required bool enemySide}) {
+    final side = enemySide ? enemies : party;
+    final t = byKey(key);
+    if (t != null && t.alive && t.isEnemy == enemySide) return t;
+    return side.firstWhere((c) => c.alive, orElse: () => side.first);
+  }
+
+  // ------------------------------------------------------------------ ходы отряда
+
+  void _partyTurn(Combatant a, BattleCommand cmd, List<String> log) {
+    switch (cmd) {
+      case final AttackCmd c:
+        {
+          final t = _target(c.target, enemySide: true);
+          _physical(a, t, 1.0, log, verb: 'бьёт');
+        }
+      case final SpellCmd c:
+        _castSpell(a, c, log);
+      case final TechCmd c:
+        _technique(a, c, log);
+      case final ItemCmd c:
+        _useItem(a, c, log);
+      case DefendCmd():
+        {
+          a.statuses[Status.defending] = 1;
+          log.add('${a.name} защищается.');
+        }
+      case FleeCmd():
+        _flee(a, log);
+    }
+  }
+
+  void _flee(Combatant a, List<String> log) {
+    if (!group.canFlee) {
+      log.add('Сбежать отсюда нельзя!');
+      return;
+    }
+    final ourAgi = party.where((p) => p.alive).map((p) => p.agi).fold<int>(0, (x, y) => x > y ? x : y);
+    final theirAgi = enemies.where((e) => e.alive).map((e) => e.agi).fold<int>(0, (x, y) => x > y ? x : y);
+    if (ourAgi >= theirAgi) {
+      log.add('Отряд убегает!');
+      outcome = BattleOutcome.fled;
+    } else {
+      log.add('Сбежать не вышло: враги быстрее (Ловкость $ourAgi против $theirAgi).');
+    }
+  }
+
+  void _castSpell(Combatant a, SpellCmd cmd, List<String> log) {
+    final s = spellById[cmd.spellId]!;
+    if (a.mp < s.mp) {
+      log.add('${a.name}: не хватает маны на «${s.name}».');
+      return;
+    }
+    a.mp -= s.mp;
+    usage.add(UsageEvent(a.sheet?.id ?? a.key, spellId: s.id, silent: cmd.silent));
+    final rank = a.sheet?.magicRank(s.element) ?? 0;
+    log.add(cmd.silent ? '${a.name} без слов: «${s.name}»!' : '«${s.name}»!');
+    if (s.onAllies) {
+      final targets = s.target == SpellTarget.allAllies
+          ? party.where((p) => p.alive).toList()
+          : [_target(cmd.target, enemySide: false)];
+      for (final t in targets) {
+        if (s.cures) {
+          final removed = [Status.poisoned, Status.burning, Status.blinded, Status.stunned, Status.frozen]
+              .where(t.has)
+              .toList();
+          for (final r in removed) {
+            t.statuses.remove(r);
+          }
+          log.add(removed.isEmpty ? '${t.name}: снимать нечего.' : '${t.name} очищен.');
+        }
+        if (s.applies != null) {
+          t.statuses[s.applies!] = s.turns;
+          log.add('${t.name}: ${s.applies!.title.toLowerCase()}.');
+        }
+        if (s.power > 0 && !s.cures && s.applies == null) {
+          final amount = s.power + a.magicPower ~/ 2 + rank * 4;
+          final before = t.hp;
+          t.hp = math.min(t.maxHp, t.hp + amount);
+          log.add('${t.name} +${t.hp - before} здоровья.');
+        }
+      }
+      return;
+    }
+    final targets =
+        s.target == SpellTarget.allEnemies ? enemies.where((e) => e.alive).toList() : [_target(cmd.target, enemySide: true)];
+    final scale = s.target == SpellTarget.allEnemies ? 0.75 : 1.0;
+    for (final t in targets) {
+      _magical(a, t, s.element, (s.power + rank * 4) * scale, log, applies: s.applies, turns: s.turns);
+    }
+  }
+
+  void _technique(Combatant a, TechCmd cmd, List<String> log) {
+    final tech = techniqueById[cmd.techId]!;
+    if ((a.cooldowns[tech.id] ?? 0) > 0) {
+      log.add('${a.name}: «${tech.name}» ещё не готов.');
+      return;
+    }
+    if (tech.cooldown > 0) a.cooldowns[tech.id] = tech.cooldown + 1;
+    usage.add(UsageEvent(a.sheet?.id ?? a.key, techId: tech.id));
+    final rank = a.sheet?.swordRank(tech.school) ?? 0;
+    final bonus = 1 + 0.1 * rank;
+    switch (tech.kind) {
+      case TechKind.counter:
+        {
+          a.statuses[Status.counter] = 1;
+          a.counterNegate = tech.id == 'mirror_flow' ? 1.0 : (rank >= 2 ? 1.0 : (rank == 1 ? 0.75 : 0.5));
+          a.counterMult = tech.mult * bonus;
+          log.add('${a.name}: «${tech.name}». Ждёт удара…');
+        }
+      case TechKind.sweep:
+        {
+          log.add('${a.name}: «${tech.name}»!');
+          for (final t in enemies.where((e) => e.alive).toList()) {
+            _physical(a, t, tech.mult * bonus, log, verb: 'задевает');
+          }
+        }
+      case TechKind.multi:
+        {
+          log.add('${a.name}: «${tech.name}»!');
+          for (var i = 0; i < tech.hits; i++) {
+            final t = _target(cmd.target, enemySide: true);
+            if (!t.alive) break;
+            _physical(a, t, tech.mult * bonus, log, verb: 'режет');
+          }
+        }
+      case TechKind.feint:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          log.add('${a.name}: «${tech.name}»!');
+          _physical(a, t, tech.mult * bonus, log, verb: 'обманывает и бьёт');
+          if (t.alive) {
+            t.statuses[Status.defDown] = 2;
+            log.add('${t.name} открылся: защита падает.');
+          }
+        }
+      case TechKind.blind:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          log.add('${a.name}: «${tech.name}»!');
+          _physical(a, t, tech.mult * bonus, log, verb: 'швыряет песок в');
+          if (t.alive) {
+            t.statuses[Status.blinded] = 2;
+            log.add('${t.name} ничего не видит!');
+          }
+        }
+      case TechKind.strike:
+      case TechKind.first:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          log.add('${a.name}: «${tech.name}»!');
+          _physical(a, t, tech.mult * bonus, log, verb: 'бьёт');
+          if (tech.id == 'parry_strike') a.statuses[Status.defending] = 1;
+        }
+    }
+  }
+
+  void _useItem(Combatant a, ItemCmd cmd, List<String> log) {
+    final item = itemById[cmd.itemId];
+    if (item == null || (_items[cmd.itemId] ?? 0) <= 0) {
+      log.add('${a.name}: предмет закончился.');
+      return;
+    }
+    _items[cmd.itemId] = _items[cmd.itemId]! - 1;
+    usedItems[cmd.itemId] = (usedItems[cmd.itemId] ?? 0) + 1;
+    final t = _target(cmd.target, enemySide: false);
+    final hpBefore = t.hp;
+    final mpBefore = t.mp;
+    t.hp = math.min(t.maxHp, t.hp + item.hp);
+    t.mp = math.min(t.maxMp, t.mp + item.mp);
+    if (item.cures) {
+      t.statuses.remove(Status.poisoned);
+      t.statuses.remove(Status.burning);
+      t.statuses.remove(Status.blinded);
+    }
+    final parts = <String>[];
+    if (t.hp > hpBefore) parts.add('+${t.hp - hpBefore} здоровья');
+    if (t.mp > mpBefore) parts.add('+${t.mp - mpBefore} маны');
+    if (item.cures) parts.add('очищен');
+    log.add('${a.name} даёт ${t.name == a.name ? 'себе' : t.name} «${item.name}»: ${parts.isEmpty ? 'без эффекта' : parts.join(', ')}.');
+  }
+
+  // ------------------------------------------------------------------ ходы врагов
+
+  void _enemyTurn(Combatant e, List<String> log) {
+    final move = e.nextMove;
+    e.patternIndex++;
+    if (move == null) return;
+    final alive = party.where((p) => p.alive).toList();
+    if (alive.isEmpty) return;
+    Combatant target = alive.first;
+    var best = -1;
+    for (final p in alive) {
+      final d = e.damageFrom[p.key] ?? 0;
+      if (d > best) {
+        best = d;
+        target = p;
+      }
+    }
+    switch (move.kind) {
+      case MoveKind.hit:
+        _physical(e, target, move.mult, log, verb: '— «${move.name}» —');
+      case MoveKind.hitAll:
+        {
+          log.add('${e.name}: «${move.name}»!');
+          for (final p in alive) {
+            _physical(e, p, move.mult, log, verb: 'задевает');
+          }
+        }
+      case MoveKind.stunHit:
+        {
+          final d = _physical(e, target, move.mult, log, verb: '— «${move.name}» —');
+          if (d > 0 && target.alive && !target.has(Status.defending)) {
+            target.statuses[Status.stunned] = 1;
+            log.add('${target.name} оглушён!');
+          }
+        }
+      case MoveKind.poisonHit:
+        {
+          final d = _physical(e, target, move.mult, log, verb: '— «${move.name}» —');
+          if (d > 0 && target.alive) {
+            target.statuses[Status.poisoned] = 3;
+            log.add('${target.name} отравлен!');
+          }
+        }
+      case MoveKind.howl:
+        {
+          for (final x in enemies.where((x) => x.alive)) {
+            x.statuses[Status.atkUp] = 2;
+          }
+          log.add('${e.name}: «${move.name}». Враги в ярости!');
+        }
+      case MoveKind.heal:
+        {
+          final amount = (e.maxHp * move.mult).round();
+          final before = e.hp;
+          e.hp = math.min(e.maxHp, e.hp + amount);
+          log.add('${e.name}: «${move.name}», +${e.hp - before} здоровья.');
+        }
+      case MoveKind.guard:
+        {
+          e.statuses[Status.defending] = 1;
+          log.add('${e.name}: «${move.name}».');
+        }
+      case MoveKind.spell:
+        {
+          log.add('${e.name}: «${move.name}»!');
+          _magical(e, target, move.element ?? MagicElement.fire, 10 * move.mult, log);
+        }
+    }
+  }
+
+  // ------------------------------------------------------------------ урон
+
+  int _physical(Combatant a, Combatant t, double mult, List<String> log, {required String verb, bool canCounter = true}) {
+    if (!t.alive) return 0;
+    if (a.has(Status.blinded)) {
+      a.statuses.remove(Status.blinded);
+      log.add('${a.name} бьёт вслепую и промахивается.');
+      return 0;
+    }
+    var atk = a.baseAtk * mult;
+    if (a.has(Status.atkUp)) atk *= 1.3;
+    var def = t.baseDef.toDouble();
+    if (t.has(Status.defDown)) def *= 0.5;
+    var dmg = math.max(1.0, atk - def);
+    final notes = <String>[];
+    if (a.agi > 0 && t.agi >= a.agi * 2) {
+      dmg *= 0.5;
+      notes.add('вскользь');
+    }
+    if (t.has(Status.defending)) dmg *= 0.5;
+    if (t.has(Status.guarded)) dmg *= 0.6;
+    if (!t.isEnemy && t.aura > 0) {
+      dmg *= (1 - t.aura);
+      notes.add('аура');
+    }
+    Combatant? counterBy;
+    if (canCounter && t.has(Status.counter)) {
+      dmg *= (1 - t.counterNegate);
+      t.statuses.remove(Status.counter);
+      counterBy = t;
+      notes.add(t.counterNegate >= 1 ? 'принято на клинок' : 'смягчено стойкой');
+    }
+    final d = dmg.round();
+    _applyDamage(a, t, d);
+    final tail = notes.isEmpty ? '' : ' (${notes.join(', ')})';
+    log.add('${a.name} $verb ${t.name}: $d урона$tail.');
+    if (!t.alive) log.add(_downText(t));
+    if (counterBy != null && counterBy.alive && a.alive) {
+      log.add('${counterBy.name} контратакует!');
+      _physical(counterBy, a, counterBy.counterMult, log, verb: 'отвечает ударом по', canCounter: false);
+    }
+    return d;
+  }
+
+  void _magical(Combatant a, Combatant t, MagicElement el, double power, List<String> log,
+      {Status? applies, int turns = 2}) {
+    if (!t.alive) return;
+    var base = power + a.magicPower;
+    final notes = <String>[];
+    var apply = applies;
+    if (t.enemy != null) {
+      if (t.enemy!.weak.contains(el)) {
+        base *= 1.5;
+        notes.add('уязвимость');
+      } else if (t.enemy!.resist.contains(el)) {
+        base *= 0.5;
+        notes.add('сопротивление');
+      }
+    }
+    if (t.has(Status.wet) && el == MagicElement.wind) {
+      base *= 1.2;
+      t.statuses.remove(Status.wet);
+      t.statuses[Status.frozen] = 1;
+      notes.add('ОБЛЕДЕНЕНИЕ');
+    } else if (t.has(Status.wet) && el == MagicElement.fire) {
+      base *= 0.6;
+      t.statuses.remove(Status.wet);
+      apply = null;
+      notes.add('пар шипит');
+    } else if (t.has(Status.burning) && el == MagicElement.water) {
+      t.statuses.remove(Status.burning);
+      notes.add('огонь погас');
+    }
+    if (t.has(Status.slowed) && el == MagicElement.earth) {
+      base *= 1.3;
+      notes.add('увяз');
+    }
+    final mres = t.has(Status.defDown) ? t.baseMres ~/ 2 : t.baseMres;
+    var dmg = math.max(1.0, base - mres);
+    if (t.has(Status.guarded)) dmg *= 0.6;
+    final d = dmg.round();
+    _applyDamage(a, t, d);
+    log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
+    if (!t.alive) {
+      log.add(_downText(t));
+    } else if (apply != null) {
+      t.statuses[apply] = turns;
+      log.add('${t.name}: ${apply.title.toLowerCase()}.');
+    }
+  }
+
+  void _applyDamage(Combatant a, Combatant t, int d) {
+    t.hp = math.max(0, t.hp - d);
+    t.damageFrom[a.key] = (t.damageFrom[a.key] ?? 0) + d;
+    if (!t.alive && t.isEnemy) defeatedEnemyIds.add(t.enemy!.id);
+  }
+
+  String _downText(Combatant t) {
+    if (t.isEnemy) return group.nonLethal ? '${t.name} сдаётся.' : '${t.name} повержен.';
+    return '${t.name} без сил!';
+  }
+
+  void _endOfRound(List<String> log) {
+    for (final c in all.where((c) => c.alive).toList()) {
+      if (c.has(Status.burning)) {
+        final d = math.max(2, (c.maxHp * 0.08).round());
+        c.hp = math.max(0, c.hp - d);
+        log.add('${c.name} горит: $d урона.');
+        if (!c.alive) {
+          log.add(_downText(c));
+          if (c.isEnemy) defeatedEnemyIds.add(c.enemy!.id);
+        }
+      }
+      if (c.alive && c.has(Status.poisoned)) {
+        final d = math.max(2, (c.maxHp * 0.06).round());
+        c.hp = math.max(0, c.hp - d);
+        log.add('${c.name}: яд, $d урона.');
+        if (!c.alive) {
+          log.add(_downText(c));
+          if (c.isEnemy) defeatedEnemyIds.add(c.enemy!.id);
+        }
+      }
+      c.statuses.remove(Status.defending);
+      c.statuses.remove(Status.counter);
+      for (final s in c.statuses.keys.toList()) {
+        if (s == Status.frozen || s == Status.stunned || s == Status.blinded) continue;
+        final left = c.statuses[s]! - 1;
+        if (left <= 0) {
+          c.statuses.remove(s);
+        } else {
+          c.statuses[s] = left;
+        }
+      }
+      for (final k in c.cooldowns.keys.toList()) {
+        c.cooldowns[k] = math.max(0, c.cooldowns[k]! - 1);
+      }
+    }
+  }
+
+  /// Записать здоровье и ману обратно в листы персонажей.
+  void writeBack() {
+    for (final p in party) {
+      final s = p.sheet;
+      if (s == null) continue;
+      s.hp = group.nonLethal ? math.max(p.hp, s.maxHp ~/ 2) : math.max(1, p.hp);
+      s.mp = p.mp;
+      s.clampVitals();
+    }
+  }
+}

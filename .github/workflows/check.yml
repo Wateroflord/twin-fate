@@ -1,0 +1,52 @@
+# Быстрая проверка на рабочих ветках: анализ и тесты, без сборки и релиза.
+# Итоги кладутся в ветку ci-check (analyze.txt, test.txt, status.txt).
+name: Check (branches)
+
+on:
+  push:
+    branches-ignore: [main, smoke, 'ci-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Prepare
+        run: |
+          mkdir -p ci-out
+          flutter create --project-name twin_fate --org com.winter --platforms android . > ci-out/create.txt 2>&1
+          rm -f test/widget_test.dart
+          python3 tools/patch_android.py > /dev/null
+          flutter pub get 2>&1 | tee ci-out/pub.txt
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings > ci-out/analyze.txt 2>&1
+      - name: Tests
+        if: always()
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee ci-out/test.txt
+      - name: Report (ветка ci-check)
+        if: always()
+        run: |
+          cp pubspec.lock ci-out/ 2>/dev/null || true
+          echo "branch=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }}" > ci-out/status.txt
+          cd ci-out
+          git init -q -b ci-check
+          git config user.name "twin-fate-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "check ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-check
