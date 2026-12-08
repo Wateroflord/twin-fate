@@ -475,7 +475,7 @@ final Map<String, MapDef> mapDefs = {
           mark: (s) => s.flag('found_pip') && !s.flag('talked_lost_kid'),
           talk: [
             Talk('pip_mother', (s) => s.flag('found_pip') && !s.flag('talked_lost_kid')),
-            const Talk('pip_idle', hasFlag('talked_lost_kid')),
+            Talk('pip_idle', hasFlag('talked_lost_kid')),
             const Talk('demon_talk2'),
           ],
         ),

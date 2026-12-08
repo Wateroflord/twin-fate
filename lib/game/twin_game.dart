@@ -315,6 +315,7 @@ class TwinGame extends FlameGame {
 
   @override
   void update(double dt) {
+    super.update(dt);
     try {
       _update(dt);
     } catch (e, st) {
@@ -329,7 +330,6 @@ class TwinGame extends FlameGame {
   bool _reported = false;
 
   void _update(double dt) {
-    super.update(dt);
     if (!ctrl.inGame) return;
     if (_smoke) {
       _smokeLog += dt;
