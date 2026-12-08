@@ -525,6 +525,8 @@ class _StagePainter extends CustomPainter {
       'cave' => (const [Color(0xFF14121C), Color(0xFF2A2430)], 'cave_15', ['rock', 'crystal', 'rock2']),
       'manor' => (const [Color(0xFF3A2A2A), Color(0xFF5A4038)], 'stone', ['statue', 'banner_red', 'plant']),
       'city' => (const [Color(0xFF7A9AD0), Color(0xFFE0C8A0)], 'cobble_15', ['lamp_post', 'barrel', 'crate']),
+      'waste' => (const [Color(0xFF3A1A2A), Color(0xFFB0603A)], 'cave_15', ['dead_tree', 'boulder_grey', 'rock', 'boulder']),
+      'ruins' => (const [Color(0xFF0E1016), Color(0xFF2A3430)], 'stone_green', ['statue', 'rock2', 'crystal', 'boulder_grey']),
       _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
     };
     final horizon = size.height * 0.26;

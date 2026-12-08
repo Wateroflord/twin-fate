@@ -44,6 +44,8 @@ abstract class EffectHost {
   void setMusic(String? track);
   void sfx(String name);
   void openForge();
+  void openCooking();
+  void openCards();
 }
 
 class Line {

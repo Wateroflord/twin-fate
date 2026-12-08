@@ -178,6 +178,11 @@ void main() {
       'road': 'from_buena',
       'roa': 'entry',
       'mine': 'entry',
+      'wasteland': 'arrival',
+      'rikarisu': 'entry',
+      'rik_guild': 'entry',
+      'rik_inn': 'entry',
+      'ruins': 'entry',
     };
     for (final def in mapDefs.values) {
       final m = maps[def.id]!;

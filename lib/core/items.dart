@@ -20,6 +20,14 @@ enum Rarity {
 Map<String, int> itemPlus = {};
 
 int plusOf(String id) => itemPlus[id] ?? 0;
+
+/// Зачарования оружия: id предмета → стихия ('fire', 'water', 'wind', 'earth'). Хранятся в GameState.enchants.
+Map<String, String> itemEnchant = {};
+
+/// Стихия оружия: врождённая или от зачарования.
+String? elementOf(String id) => itemEnchant[id] ?? itemById[id]?.element;
+
+const Map<String, String> elementTitles = {'fire': 'огня', 'water': 'воды', 'wind': 'ветра', 'earth': 'земли'};
 const int maxPlus = 3;
 
 /// Можно ли улучшать у кузнеца.
@@ -35,7 +43,9 @@ String itemTitle(String id) {
   final d = itemById[id];
   if (d == null) return id;
   final p = plusOf(id);
-  return p > 0 ? '${d.name} +$p' : d.name;
+  final e = itemEnchant[id];
+  final base = p > 0 ? '${d.name} +$p' : d.name;
+  return e == null ? base : '$base (${elementTitles[e] ?? e})';
 }
 
 class ItemDef {
@@ -55,6 +65,7 @@ class ItemDef {
     this.icon = '•',
     this.sprite = 'bag',
     this.rarity = Rarity.common,
+    this.element,
   });
 
   final String id;
@@ -78,6 +89,9 @@ class ItemDef {
   /// Пиксельная иконка из icons.png.
   final String sprite;
   final Rarity rarity;
+
+  /// Врождённая стихия оружия (удар добавляет её урон и эффект).
+  final String? element;
 
   bool get usableInBattle => kind == ItemKind.consumable;
   bool get equippable => kind == ItemKind.weapon || kind == ItemKind.armor || kind == ItemKind.accessory;
@@ -186,6 +200,43 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.rare, desc: 'Кристалл в оправе из коры древня.'),
   ItemDef(id: 'swift_boots', name: 'Сапоги следопыта', kind: ItemKind.accessory, hp: 15, def: 1, price: 380, icon: '👢',
       sprite: 'boot', rarity: Rarity.fine, desc: 'Мягкие и прочные. +15 к здоровью.'),
+  // Демонический континент
+  ItemDef(id: 'lizard_scale', name: 'Чешуя ящера', kind: ItemKind.material, price: 30, icon: '🦎', sprite: 'gem_green',
+      desc: 'Твёрдая, как железо. Кузнецы Рикариса делают из неё броню.'),
+  ItemDef(id: 'hyena_fang', name: 'Клык гиены', kind: ItemKind.material, price: 22, icon: '🦷', sprite: 'nut',
+      desc: 'Острый, зазубренный.'),
+  ItemDef(id: 'ghost_dust', name: 'Пыль духа', kind: ItemKind.material, price: 55, icon: '✨', sprite: 'gem_purple',
+      rarity: Rarity.fine, desc: 'Светящаяся пыль. Нужна для зачарования оружия.'),
+  ItemDef(id: 'flame_core', name: 'Сердце пламени', kind: ItemKind.material, price: 400, icon: '🔥', sprite: 'gem_red',
+      rarity: Rarity.epic, desc: 'Всё ещё горячее ядро огненного духа.'),
+  ItemDef(id: 'guardian_steel', name: 'Сталь стража', kind: ItemKind.material, price: 450, icon: '⚙', sprite: 'bar_mithril',
+      rarity: Rarity.epic, desc: 'Тёмный металл из доспеха стража руин.'),
+  ItemDef(id: 'demon_meat', name: 'Мясо ящера', kind: ItemKind.consumable, hp: 30, price: 14, icon: '🍖', sprite: 'meat',
+      desc: 'Жёсткое, но сытное. Демоны жарят его на камнях. +30 здоровья.'),
+  ItemDef(id: 'scale_armor', name: 'Чешуйчатая броня', kind: ItemKind.armor, def: 14, mres: 3, price: 1300, icon: '🛡',
+      sprite: 'armor', rarity: Rarity.rare, desc: 'Броня из чешуи скальных ящериц.'),
+  ItemDef(id: 'flame_blade', name: 'Пламенный клинок', kind: ItemKind.weapon, atk: 24, price: 3000, icon: '🔥', sprite: 'katana',
+      rarity: Rarity.legendary, element: 'fire', desc: 'Клинок с сердцем огненного духа внутри. Каждый удар обжигает.'),
+  ItemDef(id: 'guardian_armor', name: 'Доспех стража', kind: ItemKind.armor, def: 18, mres: 8, hp: 20, price: 3200, icon: '🛡',
+      sprite: 'helmet', rarity: Rarity.legendary, desc: 'Перекованный доспех древнего стража. Почти неуязвим.'),
+  ItemDef(id: 'superd_pendant', name: 'Подвеска супердов', kind: ItemKind.accessory, hp: 20, def: 2, mres: 4, price: 2000,
+      icon: '📿', sprite: 'amulet', rarity: Rarity.legendary,
+      desc: 'Подарок Руйерда. Говорят, она хранила его воинов четыреста лет.'),
+  ItemDef(id: 'demon_staff', name: 'Посох рогатого мага', kind: ItemKind.weapon, atk: 4, magic: 18, mp: 10, price: 2400,
+      icon: '🪄', sprite: 'staff', rarity: Rarity.epic, desc: 'Посох из рога и кристалла. Сильнее серебряного.'),
+  ItemDef(id: 'ruijerd_spear', name: 'Трезубец супердов', kind: ItemKind.key, atk: 22, price: 0, icon: '🔱', sprite: 'lance',
+      rarity: Rarity.legendary, desc: 'Копьё Руйерда. Он не расстаётся с ним четыреста лет.'),
+  // Готовка
+  ItemDef(id: 'fish_stew', name: 'Рыбная похлёбка', kind: ItemKind.consumable, hp: 60, price: 40, icon: '🍲', sprite: 'cup',
+      rarity: Rarity.fine, desc: 'Горячая, с травами. +60 здоровья.'),
+  ItemDef(id: 'meat_skewer', name: 'Шашлык из ящера', kind: ItemKind.consumable, hp: 55, mp: 8, price: 45, icon: '🍢',
+      sprite: 'beef', rarity: Rarity.fine, desc: '+55 здоровья, +8 маны.'),
+  ItemDef(id: 'honey_bread', name: 'Медовый хлеб', kind: ItemKind.consumable, hp: 35, mp: 15, price: 30, icon: '🍞',
+      sprite: 'bread', rarity: Rarity.fine, desc: '+35 здоровья, +15 маны.'),
+  ItemDef(id: 'mana_tea', name: 'Травяной чай маны', kind: ItemKind.consumable, mp: 28, price: 40, icon: '🍵', sprite: 'gourd',
+      rarity: Rarity.fine, desc: '+28 маны.'),
+  ItemDef(id: 'hero_feast', name: 'Пир героя', kind: ItemKind.consumable, hp: 130, mp: 35, cures: true, price: 160, icon: '🍱',
+      sprite: 'heart', rarity: Rarity.rare, desc: 'Карп, мясо и мёд. +130 здоровья, +35 маны, снимает яд и ожоги.'),
   // Инструменты и подарки
   ItemDef(id: 'rod', name: 'Удочка', kind: ItemKind.key, price: 60, icon: '🎣', sprite: 'rod',
       desc: 'Нужна, чтобы рыбачить у реки и пруда.'),

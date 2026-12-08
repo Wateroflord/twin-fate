@@ -56,6 +56,8 @@ class EnemyDef {
     this.intel = 0,
     this.desc = '',
     this.race,
+    this.phase2 = const [],
+    this.phase2Text = '',
   });
 
   final String id;
@@ -83,6 +85,10 @@ class EnemyDef {
   final Set<MagicElement> resist;
   final String desc;
   final String? race;
+
+  /// Вторая фаза босса: когда здоровья становится меньше половины, он меняет ходы.
+  final List<EnemyMove> phase2;
+  final String phase2Text;
 }
 
 const _bite = EnemyMove('Укус', MoveKind.hit);
@@ -195,7 +201,13 @@ const List<EnemyDef> enemies = [
         EnemyMove('Раздавить', MoveKind.stunHit, mult: 1.4),
       ],
       drops: {'slime_crown': 1, 'slime_gel': 4}, weak: {MagicElement.fire, MagicElement.wind}, resist: {MagicElement.water},
-      desc: 'Огромный слизень в лесном пруду. Мечи вязнут — нужна магия огня и ветра.'),
+      phase2: [
+        EnemyMove('Делится!', MoveKind.heal, mult: 0.1),
+        EnemyMove('Кислотный дождь', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Поглотить', MoveKind.poisonHit, mult: 1.5),
+      ],
+      phase2Text: 'Король слизней раздувается и кипит!',
+      desc: 'Огромный слизень в лесном пруду. Мечи вязнут — нужна магия огня и ветра. На половине здоровья вскипает.'),
   // --- шахта
   EnemyDef(
       id: 'bat', name: 'Пещерная мышь', sprite: 'mob:bat', hp: 16, atk: 7, def: 1, mres: 2, agi: 14, xp: 9, money: 3,
@@ -238,7 +250,84 @@ const List<EnemyDef> enemies = [
         EnemyMove('Сокрушить', MoveKind.stunHit, mult: 1.6),
       ],
       drops: {'cyclops_horn': 1, 'cyclops_axe': 1, 'ore_silver': 2}, weak: {MagicElement.water}, resist: {MagicElement.fire},
-      desc: 'Одноглазый великан в глубине шахты. Ревёт перед самыми сильными ударами.'),
+      phase2: [
+        EnemyMove('Бешенство', MoveKind.howl),
+        EnemyMove('Обвал', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Луч глаза', MoveKind.spell, mult: 2.0, element: MagicElement.fire),
+        EnemyMove('Сокрушить', MoveKind.stunHit, mult: 1.8),
+      ],
+      phase2Text: 'Глаз циклопа наливается кровью. Он в бешенстве!',
+      desc: 'Одноглазый великан в глубине шахты. Ревёт перед самыми сильными ударами. Раненый — опаснее.'),
+  // --- глава 5: Демонический континент
+  EnemyDef(
+      id: 'lizard', name: 'Скальная ящерица', sprite: 'mob:lizard2', hp: 48, atk: 13, def: 7, mres: 3, agi: 9, xp: 30,
+      money: 18,
+      pattern: [EnemyMove('Укус', MoveKind.hit), EnemyMove('Хвост', MoveKind.hitAll, mult: 0.7), EnemyMove('Греется', MoveKind.guard)],
+      drops: {'lizard_scale': 1}, weak: {MagicElement.water},
+      desc: 'Греется на камнях через ход — в это время бить её почти бесполезно.'),
+  EnemyDef(
+      id: 'hyena', name: 'Пустынная гиена', sprite: 'mob:hyena', hp: 36, atk: 12, def: 4, mres: 2, agi: 14, xp: 24,
+      money: 10,
+      pattern: [EnemyMove('Хохот', MoveKind.howl), EnemyMove('Рвёт', MoveKind.hit, mult: 1.3), EnemyMove('Рвёт', MoveKind.hit, mult: 1.3)],
+      drops: {'hyena_fang': 1}, weak: {MagicElement.fire}, desc: 'Охотится стаей. Хохочет перед атакой.'),
+  EnemyDef(
+      id: 'trex', name: 'Рогатый ящер', sprite: 'mob:trex', hp: 80, atk: 16, def: 9, mres: 3, agi: 6, xp: 48, money: 25,
+      pattern: [
+        EnemyMove('Топот', MoveKind.guard),
+        EnemyMove('Таран рогом', MoveKind.stunHit, mult: 1.5),
+        EnemyMove('Укус', MoveKind.hit, mult: 1.1),
+      ],
+      drops: {'lizard_scale': 2}, weak: {MagicElement.water, MagicElement.wind}, desc: 'Топчет, потом таранит. Медленный, но крепкий.'),
+  EnemyDef(
+      id: 'flying_skull', name: 'Летучий череп', sprite: 'mob:skull_blue', hp: 30, atk: 8, def: 3, mres: 9, agi: 12, xp: 26,
+      money: 12, intel: 8,
+      pattern: [EnemyMove('Синий огонь', MoveKind.spell, element: MagicElement.fire), EnemyMove('Клацает', MoveKind.hit)],
+      drops: {'ghost_dust': 1}, weak: {MagicElement.heal, MagicElement.earth}, resist: {MagicElement.fire},
+      desc: 'Плюётся синим огнём. Святая магия и камень бьют его лучше всего.'),
+  EnemyDef(
+      id: 'ruin_ghost', name: 'Дух руин', sprite: 'mob:ghost2', hp: 40, atk: 9, def: 12, mres: 4, agi: 10, xp: 32, money: 14,
+      intel: 9,
+      pattern: [EnemyMove('Холод могилы', MoveKind.spell, element: MagicElement.water), EnemyMove('Вой', MoveKind.stunHit, mult: 0.6)],
+      drops: {'ghost_dust': 1}, weak: {MagicElement.heal, MagicElement.fire}, resist: {MagicElement.water},
+      desc: 'Оружие проходит сквозь него — нужна магия.'),
+  EnemyDef(
+      id: 'larva', name: 'Пещерная личинка', sprite: 'mob:larva', hp: 34, atk: 10, def: 5, mres: 1, agi: 4, xp: 20, money: 6,
+      pattern: [EnemyMove('Кислота', MoveKind.poisonHit), EnemyMove('Жуёт', MoveKind.hit, mult: 1.2)],
+      drops: {'spider_silk': 1}, weak: {MagicElement.fire}, desc: 'Медленная и ядовитая.'),
+  EnemyDef(
+      id: 'fire_spirit', name: 'Огненный дух ущелья', sprite: 'boss:boss_flam', hp: 300, atk: 14, def: 8, mres: 10, agi: 10,
+      xp: 360, money: 500, intel: 12,
+      pattern: [
+        EnemyMove('Пламя', MoveKind.spell, mult: 1.4, element: MagicElement.fire),
+        EnemyMove('Огненный вихрь', MoveKind.hitAll, mult: 0.9),
+        EnemyMove('Раздувает жар', MoveKind.heal, mult: 0.08),
+      ],
+      phase2: [
+        EnemyMove('Пламя', MoveKind.spell, mult: 1.6, element: MagicElement.fire),
+        EnemyMove('Взрыв', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Пламя', MoveKind.spell, mult: 1.6, element: MagicElement.fire),
+        EnemyMove('Испепелить', MoveKind.stunHit, mult: 1.7),
+      ],
+      phase2Text: 'Дух вспыхивает белым огнём!',
+      drops: {'flame_core': 1, 'crystal_shard': 2}, weak: {MagicElement.water}, resist: {MagicElement.fire, MagicElement.wind},
+      desc: 'Живое пламя в ущелье. Вода гасит его, ветер — только раздувает.'),
+  EnemyDef(
+      id: 'ruin_guardian', name: 'Страж руин', sprite: 'boss:boss_samurai', hp: 380, atk: 18, def: 11, mres: 7, agi: 12,
+      xp: 480, money: 700,
+      pattern: [
+        EnemyMove('Стойка', MoveKind.guard),
+        EnemyMove('Разрез', MoveKind.hit, mult: 1.6),
+        EnemyMove('Круговой удар', MoveKind.hitAll, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Ярость стража', MoveKind.howl),
+        EnemyMove('Тысяча порезов', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Смертельный выпад', MoveKind.stunHit, mult: 2.0),
+        EnemyMove('Разрез', MoveKind.hit, mult: 1.8),
+      ],
+      phase2Text: 'Доспех стража трескается — из щелей бьёт красный свет!',
+      drops: {'guardian_steel': 1, 'ore_silver': 2}, weak: {MagicElement.earth}, resist: {MagicElement.wind},
+      desc: 'Древний воин, охраняющий руины деревни супердов. Ждёт в стойке, потом бьёт насмерть.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -330,6 +419,16 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('kidnappers', ['kidnapper', 'kidnap_boss', 'kidnapper'], bg: 'city', canFlee: false, boss: true),
   EncounterGroup('eris_spar', ['eris_spar'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('ghislaine_spar', ['ghislaine_spar'], bg: 'yard', canFlee: false, nonLethal: true),
+  // глава 5
+  EncounterGroup('lizards', ['lizard', 'lizard'], bg: 'waste'),
+  EncounterGroup('hyenas', ['hyena', 'hyena', 'hyena'], bg: 'waste'),
+  EncounterGroup('trex', ['trex'], bg: 'waste'),
+  EncounterGroup('skulls', ['flying_skull', 'flying_skull'], bg: 'waste'),
+  EncounterGroup('ruin_ghosts', ['ruin_ghost', 'flying_skull'], bg: 'ruins'),
+  EncounterGroup('ruin_ghosts2', ['ruin_ghost', 'ruin_ghost'], bg: 'ruins'),
+  EncounterGroup('larvae', ['larva', 'larva', 'larva'], bg: 'ruins'),
+  EncounterGroup('fire_spirit', ['fire_spirit'], bg: 'waste', canFlee: false, boss: true),
+  EncounterGroup('ruin_guardian', ['ruin_guardian'], bg: 'ruins', canFlee: false, boss: true),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

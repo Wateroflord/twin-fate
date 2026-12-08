@@ -38,6 +38,18 @@ const Map<String, String> speakerSprites = {
   'Рыбак Том': 'fisher',
   'Шахтёр Борн': 'eskimo',
   'Горничная': 'maid',
+  'Руйерд': 'ruijerd',
+  'Человек-Бог': 'hitogami',
+  'Стражник-демон': 'demon_guard',
+  'Демон': 'demon_m',
+  'Демоница': 'demon_f',
+  'Старейшина': 'demon_elder',
+  'Регистратор Ланна': 'demon_f',
+  'Кузнец Горр': 'gladiator',
+  'Хозяйка таверны': 'demon_f',
+  'Картёжник Зак': 'tengu',
+  'Малыш Пип': 'demon_kid',
+  'Мать Пипа': 'demon_f',
   'Похититель': 'kidnapper',
   'Главарь': 'mage_enemy',
 };
@@ -104,6 +116,24 @@ CharacterSheet makeEris() => CharacterSheet(
       },
       swordXp: {SwordSchool.swordGod: 260},
       weapon: 'rapier',
+      armor: 'leather',
+    );
+
+CharacterSheet makeRuijerd() => CharacterSheet(
+      id: 'ruijerd',
+      name: 'Руйерд',
+      sprite: 'ruijerd',
+      level: 14,
+      stats: {
+        Stat.str: 11,
+        Stat.agi: 12,
+        Stat.vit: 10,
+        Stat.intel: 4,
+        Stat.ctrl: 6,
+        Stat.cha: 3,
+      },
+      swordXp: {SwordSchool.northGod: 900, SwordSchool.waterGod: 600},
+      weapon: 'ruijerd_spear',
       armor: 'leather',
     );
 

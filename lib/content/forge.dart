@@ -19,7 +19,16 @@ const List<Recipe> recipes = [
   Recipe('silk_robe', {'spider_silk': 3, 'crystal_shard': 1}, 200),
   Recipe('katana', {'ore_iron': 3, 'ore_silver': 1, 'leader_fang': 1}, 300, note: 'Нужен клык вожака стаи'),
   Recipe('silver_staff', {'ore_silver': 2, 'crystal_shard': 2, 'eye_lens': 1}, 280),
+  // Демонический континент
+  Recipe('scale_armor', {'lizard_scale': 4, 'hyena_fang': 2}, 400),
+  Recipe('demon_staff', {'crystal_shard': 3, 'ghost_dust': 2, 'ore_silver': 1}, 500),
+  Recipe('flame_blade', {'flame_core': 1, 'katana': 1, 'ore_silver': 2}, 800, note: 'Сними изогнутый клинок перед ковкой'),
+  Recipe('guardian_armor', {'guardian_steel': 1, 'scale_armor': 1}, 900, note: 'Сними чешуйчатую броню перед ковкой'),
 ];
+
+/// Зачарование оружия стихией: материалы и цена.
+const Map<String, int> enchantMats = {'crystal_shard': 2, 'ghost_dust': 1};
+const int enchantMoney = 250;
 
 /// Материалы для улучшения до уровня [to] (1..3).
 Map<String, int> upgradeMats(int to) => switch (to) {

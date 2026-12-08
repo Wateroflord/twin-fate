@@ -440,6 +440,7 @@ final List<Scene> ch4Scenes = [
     ], fx: [
       flag('ball_done'),
       flag('ch4_done'),
+      custom((h) => h.state.setFlag('ball_day', h.state.day)),
       flag('saw_light'),
       custom((h) {
         if (h.state.aff('eris') >= 20) {

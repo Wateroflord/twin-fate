@@ -327,9 +327,11 @@ final Map<String, MapDef> mapDefs = {
       indoor: true,
       npcs: [
         NpcDef(id: 'innkeeper', name: 'Хозяин таверны', sprite: 'merchant', point: 'keeper', talk: [const Talk('innkeeper')]),
+        NpcDef(id: 'roa_gambler', name: 'Картёжник', sprite: 'adv_m', point: 'gambler', talk: [const Talk('rik_gambler')]),
       ],
       objects: [
         ObjDef(id: 'inn_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'roa_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
       ],
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'roa', toPoint: 'inn_front'),
@@ -410,6 +412,150 @@ final Map<String, MapDef> mapDefs = {
       ],
       triggers: [
         TriggerDef(area: 'boss_area', scene: 'mine_boss_warning', when: (s) => !s.defeated.containsKey('m_cyclops')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ Демонический континент: пустошь
+    MapDef(
+      id: 'wasteland',
+      name: 'Пустошь Демонического континента',
+      battleBg: 'waste',
+      npcs: [],
+      objects: [
+        ObjDef(id: 'camp_fire', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        ObjDef(id: 'chest_camp', point: 'chest_camp', kind: ObjKind.chest, loot: {'demon_meat': 3, 'potion': 2}, money: 40),
+        ObjDef(id: 'chest_gorge', point: 'chest_gorge', kind: ObjKind.chest, loot: {'crystal_shard': 2, 'ghost_dust': 1},
+            money: 200, when: (s) => s.defeated.containsKey('w_fire_spirit')),
+        ObjDef(id: 'sign_ruins', point: 'sign_ruins', kind: ObjKind.sign, talk: [const Talk('sign_ruins')]),
+      ],
+      warps: [
+        WarpDef(at: 'exit_east_zone', toMap: 'rikarisu', toPoint: 'entry', when: hasFlag('met_ruijerd'),
+            blocked: 'Сначала осмотрись: рядом кто-то есть.'),
+        WarpDef(at: 'exit_north_zone', toMap: 'ruins', toPoint: 'entry', when: hasFlag('met_ruijerd'),
+            blocked: 'Сначала осмотрись: рядом кто-то есть.'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'w_lizard1', point: 'lizard1', group: 'lizards', sprite: 'mob:lizard2', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'w_lizard2', point: 'lizard2', group: 'lizards', sprite: 'mob:lizard2', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'w_hyena', point: 'hyena1', group: 'hyenas', sprite: 'mob:hyena', respawnDays: 2, wander: 4, aggro: 4),
+        const SpawnDef(id: 'w_trex', point: 'trex1', group: 'trex', sprite: 'mob:trex', respawnDays: 3, wander: 2),
+        SpawnDef(id: 'w_skulls', point: 'skull1', group: 'skulls', sprite: 'mob:skull_blue', respawnDays: 2, wander: 3,
+            when: (s) => s.flag('met_ruijerd')),
+        const SpawnDef(id: 'w_fire_spirit', point: 'gorge_boss', group: 'fire_spirit', sprite: 'boss:boss_flam',
+            respawnDays: -1, wander: 1, aggro: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'ruijerd_area', scene: 'ruijerd_meet', when: (s) => s.chapter >= 5 && !s.flag('met_ruijerd')),
+        TriggerDef(area: 'gorge_area', scene: 'gorge_warning', when: (s) => !s.defeated.containsKey('w_fire_spirit')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ Рикарис
+    MapDef(
+      id: 'rikarisu',
+      name: 'Рикарис',
+      battleBg: 'waste',
+      npcs: [
+        NpcDef(id: 'rik_guard', name: 'Стражник-демон', sprite: 'demon_guard', point: 'gate_guard', talk: [const Talk('rik_guard')]),
+        NpcDef(id: 'rik_demon1', name: 'Демон', sprite: 'demon_m', point: 'demon1', wander: 3, talk: [const Talk('demon_talk')]),
+        NpcDef(id: 'rik_demon2', name: 'Демоница', sprite: 'demon_f', point: 'demon2', wander: 3, talk: [const Talk('demon_talk2')]),
+        NpcDef(id: 'rik_demon3', name: 'Демон', sprite: 'lion_boy', point: 'demon3', wander: 2, talk: [const Talk('demon_talk')]),
+        NpcDef(id: 'rik_elder', name: 'Старейшина', sprite: 'demon_elder', point: 'elder', talk: [const Talk('rik_elder')]),
+        NpcDef(id: 'rik_tengu', name: 'Демон', sprite: 'tengu', point: 'tengu', wander: 2, talk: [const Talk('rik_tengu')]),
+        NpcDef(id: 'rik_smith', name: 'Кузнец Горр', sprite: 'gladiator', point: 'smith', facing: 'left',
+            talk: [const Talk('rik_smith')]),
+        NpcDef(id: 'rik_market', name: 'Торговец', sprite: 'demon_merchant', point: 'market', talk: [const Talk('rik_market')]),
+        NpcDef(id: 'pip', name: 'Малыш Пип', sprite: 'demon_kid', point: 'kid_lost',
+            when: (s) => !s.flag('talked_lost_kid'), mark: questActive('d_lost_kid'), talk: [const Talk('lost_kid')]),
+        NpcDef(
+          id: 'pip_mother',
+          name: 'Мать Пипа',
+          sprite: 'demon_f',
+          point: 'kid_mother',
+          mark: (s) => s.flag('found_pip') && !s.flag('talked_lost_kid'),
+          talk: [
+            Talk('pip_mother', (s) => s.flag('found_pip') && !s.flag('talked_lost_kid')),
+            const Talk('pip_idle', hasFlag('talked_lost_kid')),
+            const Talk('demon_talk2'),
+          ],
+        ),
+      ],
+      objects: [
+        ObjDef(id: 'rik_well', point: 'well', kind: ObjKind.well, talk: [const Talk('well')]),
+        ObjDef(id: 'rik_sign', point: 'guild_sign', kind: ObjKind.sign, talk: [const Talk('sign_guild')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'wasteland', toPoint: 'from_rik'),
+        const WarpDef(at: 'guild_door', toMap: 'rik_guild', toPoint: 'entry'),
+        const WarpDef(at: 'inn_door', toMap: 'rik_inn', toPoint: 'entry'),
+        const WarpDef(at: 'exit_east_zone', toMap: '', toPoint: '', when: _never, blockedScene: 'rik_east_blocked'),
+        for (var i = 0; i < 5; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'rik_guild',
+      name: 'Гильдия Рикариса',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'rik_clerk', name: 'Регистратор Ланна', sprite: 'demon_f', point: 'clerk',
+            mark: noFlag('party_named'), talk: [const Talk('rik_clerk')]),
+        NpcDef(id: 'rik_adv1', name: 'Демон', sprite: 'gladiator', point: 'adv1', talk: [const Talk('demon_talk')]),
+        NpcDef(id: 'rik_adv2', name: 'Демоница', sprite: 'demon_f', point: 'adv2', talk: [const Talk('demon_talk2')]),
+      ],
+      objects: [
+        ObjDef(id: 'rik_board', point: 'board', kind: ObjKind.board),
+        ObjDef(id: 'rik_board2', point: 'board2', kind: ObjKind.board),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'rikarisu', toPoint: 'guild_front'),
+        const WarpDef(at: 'exit_r', toMap: 'rikarisu', toPoint: 'guild_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'rik_inn',
+      name: 'Таверна «Каменный котёл»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'rik_innkeeper', name: 'Хозяйка таверны', sprite: 'demon_f', point: 'keeper', talk: [const Talk('rik_innkeeper')]),
+        NpcDef(id: 'rik_gambler', name: 'Картёжник Зак', sprite: 'tengu', point: 'cards', talk: [const Talk('rik_gambler')]),
+      ],
+      objects: [
+        ObjDef(id: 'rik_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'rik_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'rikarisu', toPoint: 'inn_front'),
+        const WarpDef(at: 'exit_r', toMap: 'rikarisu', toPoint: 'inn_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ руины супердов
+    MapDef(
+      id: 'ruins',
+      name: 'Руины деревни супердов',
+      battleBg: 'ruins',
+      objects: [
+        ObjDef(id: 'ruins_mural', point: 'mural_sign', kind: ObjKind.sign, talk: [const Talk('ruins_mural')]),
+        ObjDef(id: 'chest_ruins', point: 'chest_ruins', kind: ObjKind.chest, loot: {'ghost_dust': 2, 'mana_water': 2}, money: 150),
+        ObjDef(id: 'chest_guardian', point: 'chest_boss', kind: ObjKind.chest, loot: {'crystal_shard': 3, 'ore_silver': 2},
+            money: 400, when: (s) => s.defeated.containsKey('r_guardian')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_zone', toMap: 'wasteland', toPoint: 'from_ruins'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'r_ghost1', point: 'ghost1', group: 'ruin_ghosts', sprite: 'mob:ghost2', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'r_ghost2', point: 'ghost2', group: 'ruin_ghosts2', sprite: 'mob:ghost2', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'r_skull', point: 'skull1', group: 'skulls', sprite: 'mob:skull_blue', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'r_larvae', point: 'larva1', group: 'larvae', sprite: 'mob:larva', respawnDays: 3, wander: 2),
+        const SpawnDef(id: 'r_guardian', point: 'boss', group: 'ruin_guardian', sprite: 'boss:boss_samurai', respawnDays: -1,
+            wander: 1, aggro: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'boss_area', scene: 'ruins_boss_warning', when: (s) => !s.defeated.containsKey('r_guardian')),
       ],
     ),
   ])

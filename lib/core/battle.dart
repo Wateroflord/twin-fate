@@ -89,6 +89,9 @@ class Combatant {
   final Map<String, int> damageFrom = {};
   final Map<String, int> cooldowns = {};
   int patternIndex = 0;
+
+  /// Босс перешёл во вторую фазу.
+  bool phased = false;
   double counterNegate = 0.5;
   double counterMult = 1.0;
 
@@ -98,7 +101,7 @@ class Combatant {
 
   /// Следующий ход врага (чтобы показывать подсказку «готовит: …»).
   EnemyMove? get nextMove {
-    final p = enemy?.pattern;
+    final p = phased && (enemy?.phase2.isNotEmpty ?? false) ? enemy!.phase2 : enemy?.pattern;
     if (p == null || p.isEmpty) return null;
     return p[patternIndex % p.length];
   }
@@ -642,6 +645,15 @@ class Battle {
       dmg *= 1.3;
       notes.add('добивание');
     }
+    // стихия оружия (врождённая или от зачарования кузнеца)
+    final weapon = a.sheet?.weapon;
+    final weaponEl = weapon == null ? null : MagicElement.byName(elementOf(weapon) ?? '');
+    if (weaponEl != null) {
+      var bonus = 3.0 + plusOf(weapon!);
+      if (t.enemy?.weak.contains(weaponEl) ?? false) bonus *= 2;
+      if (t.enemy?.resist.contains(weaponEl) ?? false) bonus *= 0.3;
+      dmg += bonus;
+    }
     if (a.agi > 0 && t.agi >= a.agi * 2) {
       dmg *= 0.5;
       notes.add('вскользь');
@@ -667,13 +679,19 @@ class Battle {
         actor: a.key,
         target: t.key,
         amount: d,
-        anim: a.isEnemy ? (a.sprite.startsWith('mob:') || a.sprite.startsWith('boss:') ? 'claw' : 'slash') : 'slash',
+        anim: weaponEl != null
+            ? elementAnim(weaponEl)
+            : a.isEnemy
+                ? (a.sprite.startsWith('mob:') || a.sprite.startsWith('boss:') ? 'claw' : 'slash')
+                : 'slash',
         text: notes.isEmpty ? null : notes.first,
         big: d >= t.maxHp * 0.25);
     if (!t.alive) {
       log.add(_downText(t));
       _fx(log, FxKind.down, target: t.key, anim: 'smoke');
     }
+    if (weaponEl != null && t.alive) _weaponEffect(t, weaponEl, log);
+    _checkPhase(t, log);
     if (counterBy != null && counterBy.alive && a.alive) {
       log.add('${counterBy.name} контратакует!');
       _physical(counterBy, a, counterBy.counterMult, log, verb: 'отвечает ударом по', canCounter: false);
@@ -740,6 +758,56 @@ class Battle {
       log.add('${t.name}: ${apply.title.toLowerCase()}.');
       _fx(log, FxKind.status, target: t.key, text: apply.title.toLowerCase(), anim: 'spark');
     }
+    _checkPhase(t, log);
+  }
+
+  /// Эффект стихийного оружия после удара — те же сочетания, что у магии.
+  void _weaponEffect(Combatant t, MagicElement el, List<String> log) {
+    String? text;
+    switch (el) {
+      case MagicElement.water:
+        if (t.has(Status.burning)) {
+          t.statuses.remove(Status.burning);
+          text = 'огонь погас';
+        } else {
+          t.statuses[Status.wet] = 2;
+          text = 'мокрый';
+        }
+      case MagicElement.fire:
+        if (t.has(Status.wet)) {
+          t.statuses.remove(Status.wet);
+          text = 'пар';
+        } else {
+          t.statuses[Status.burning] = 1;
+          text = 'горит';
+        }
+      case MagicElement.wind:
+        if (t.has(Status.wet)) {
+          t.statuses.remove(Status.wet);
+          t.statuses[Status.frozen] = 1;
+          text = 'ОБЛЕДЕНЕНИЕ';
+        }
+      case MagicElement.earth:
+        t.statuses[Status.slowed] = 1;
+        text = 'увяз';
+      case MagicElement.heal:
+        break;
+    }
+    if (text != null) {
+      log.add('${t.name}: $text.');
+      _fx(log, FxKind.status, target: t.key, text: text, anim: 'spark');
+    }
+  }
+
+  /// Босс на половине здоровья меняет ходы (вторая фаза).
+  void _checkPhase(Combatant t, List<String> log) {
+    final e = t.enemy;
+    if (e == null || t.phased || !t.alive || e.phase2.isEmpty || t.hp * 2 > t.maxHp) return;
+    t.phased = true;
+    t.patternIndex = 0;
+    t.statuses[Status.atkUp] = 2;
+    log.add(e.phase2Text.isEmpty ? '${t.name} меняет тактику!' : e.phase2Text);
+    _fx(log, FxKind.status, target: t.key, anim: 'explosion', text: 'вторая фаза!', big: true);
   }
 
   void _applyDamage(Combatant a, Combatant t, int d) {

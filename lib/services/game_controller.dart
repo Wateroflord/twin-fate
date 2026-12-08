@@ -8,6 +8,7 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../content/cast.dart';
+import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
 import '../content/world.dart';
@@ -32,7 +33,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards }
 
 enum BattlePhase { choosing, log, result }
 
@@ -172,6 +173,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     s.languages['human'] = 0;
     _state = s;
     itemPlus = s.upgrades;
+    itemEnchant = s.enchants;
     _placeAt('greyrat_house', 'hero_wake');
     _resetSession();
     mode = Mode.explore;
@@ -194,6 +196,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     try {
       _state = decodeSave(text);
       itemPlus = state.upgrades;
+      itemEnchant = state.enchants;
     } on SaveException catch (e) {
       return e.message;
     } catch (e) {
@@ -991,8 +994,10 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   // ------------------------------------------------------------------ гильдия
 
+  /// Доска гильдии: в Рикарисе — задания Демонического континента (id на «d_»), в Роа — свои.
   List<QuestDef> get boardQuests => quests
       .where((q) => q.guild && q.minRank <= state.guildRank + 1)
+      .where((q) => q.id.startsWith('d_') == state.mapId.startsWith('rik'))
       .where((q) {
         final st = state.quests[q.id];
         return st == null || st.status == 'active' || q.repeatable;
@@ -1162,6 +1167,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'rudeus') state.characters['rudeus'] = makeRudeus();
       if (id == 'sylphie') state.characters['sylphie'] = makeSylphie();
       if (id == 'eris') state.characters['eris'] = makeEris();
+      if (id == 'ruijerd') state.characters['ruijerd'] = makeRuijerd();
     }
     if (!state.party.contains(id) && state.characters.containsKey(id)) {
       if (state.party.length >= 4) {
@@ -1252,6 +1258,26 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  /// Зачаровать оружие стихией (заменяет прежнее зачарование).
+  String? enchantBlocker(String id) {
+    final d = itemById[id];
+    if (d == null || d.kind != ItemKind.weapon) return 'только оружие';
+    if (d.element != null) return 'стихия уже в клинке';
+    if (!hasMats(enchantMats)) return 'не хватает материалов';
+    if (state.money < discounted(enchantMoney)) return 'не хватает денег';
+    return null;
+  }
+
+  void enchant(String id, String element) {
+    if (enchantBlocker(id) != null) return;
+    enchantMats.forEach((k, v) => state.addItem(k, -v));
+    state.money -= discounted(enchantMoney);
+    state.enchants[id] = element;
+    sound.sfx('magic');
+    toast('${itemTitle(id)} — зачаровано!');
+    notifyListeners();
+  }
+
   /// Все экипируемые предметы, которые есть у отряда (в сумке или надеты).
   List<String> get ownedGear {
     final ids = <String>{
@@ -1259,6 +1285,39 @@ class GameController extends ChangeNotifier implements EffectHost {
       for (final c in state.characters.values) ...[c.weapon, c.armor].whereType<String>(),
     };
     return ids.where((id) => itemById[id] != null && upgradable(itemById[id]!)).toList()..sort();
+  }
+
+  // ------------------------------------------------------------------ готовка и карты
+
+  @override
+  void openCooking() {
+    _pendingMode = Mode.cooking;
+  }
+
+  @override
+  void openCards() {
+    _pendingMode = Mode.cards;
+  }
+
+  bool canCook(Dish d) => hasMats(d.ingredients);
+
+  void cook(Dish d) {
+    if (!canCook(d)) return;
+    d.ingredients.forEach((k, v) => state.addItem(k, -v));
+    state.addItem(d.result);
+    state.setFlag('dishes_cooked', state.flagValue('dishes_cooked') + 1);
+    sound.sfx('bonus', volume: 0.8);
+    toast('Готово: ${itemById[d.result]?.name ?? d.result}');
+    notifyListeners();
+  }
+
+  /// Итог раздачи в «Двадцать одно»: delta — выигрыш (или проигрыш со знаком минус) в медных.
+  void cardsResult(int delta) {
+    state.money = math.max(0, state.money + delta);
+    state.setFlag('cards_played', state.flagValue('cards_played') + 1);
+    if (delta > 0) state.setFlag('cards_won', state.flagValue('cards_won') + delta);
+    sound.sfx(delta > 0 ? 'coin' : (delta < 0 ? 'cancel' : 'menu'), volume: 0.8);
+    notifyListeners();
   }
 
   // ------------------------------------------------------------------ таланты
@@ -1351,6 +1410,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       state.setFlag('ghis_ready');
       state.setFlag('eris_ready');
     }
+    // Руйерд по вечерам учит языку демонов
+    if (state.party.contains('ruijerd')) learnLanguage('demon', 6);
     state.flags.remove('read_today');
     _justWoke = true;
     worldVersion++;
@@ -1413,12 +1474,28 @@ class GameController extends ChangeNotifier implements EffectHost {
         if (!s.has('guild_card')) s.addItem('guild_card');
         s.homeMap = 'manor';
         s.homePoint = 'hero_room';
+      case 5:
+        devSetChapter(4);
+        s.day = math.max(s.day, 3000);
+        for (final f in ['ch4_done', 'ball_done', 'plot_done', 'met_ruijerd', 'rik_ok', 'party_named', 'guild_member']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['philip_plot', 'ball_announce', 'eris_birthday', 'calamity', 'rik_arrival']) {
+          s.setFlag('beat_$id');
+        }
+        s.languages['demon'] = math.max(s.lang('demon'), 30);
+        for (final id in const ['rudeus', 'eris', 'ruijerd']) {
+          joinParty(id);
+        }
+        s.homeMap = 'rik_inn';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
       1 => 'Утром прийти на урок к Рокси в кабинет (справа в доме). Спать — в своей кровати.',
       2 => 'Пол учит мечу во дворе — подойди к нему утром. Можно гулять по деревне.',
       4 => 'Поместье Бореас: возьми урок у Гислен на тренировочном дворе в саду.',
+      5 => 'Рикарис: задания гильдии, потерявшийся ребёнок, руины супердов на севере пустоши.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

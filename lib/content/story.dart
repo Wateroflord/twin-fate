@@ -6,6 +6,7 @@ import '../core/game_state.dart';
 import 'scenes_ch1.dart';
 import 'scenes_ch2.dart';
 import 'scenes_ch4.dart';
+import 'scenes_ch5.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -57,6 +58,18 @@ final List<Beat> beats = [
       s.flagValue('eris_time') >= 3 &&
       s.mapId == 'manor',
       onWake: true),
+  // --- глава 5: катастрофа и Демонический континент
+  Beat('calamity', 'calamity', (s) =>
+      s.chapter == 4 && s.flag('ch4_done') && s.day >= s.flagValue('ball_day') + 2 && s.mapId == 'manor',
+      onWake: true),
+  Beat('rik_arrival', 'rik_arrival', (s) => s.chapter == 5 && s.mapId == 'rikarisu'),
+  Beat('ch5_end', 'ch5_end', (s) =>
+      s.chapter == 5 &&
+      s.defeated.containsKey('r_guardian') &&
+      s.flag('talked_lost_kid') &&
+      deadEndQuests(s) >= 3 &&
+      s.mapId == 'rik_inn',
+      onWake: true),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -75,6 +88,21 @@ String storyHint(GameState s) {
     return s.flagValue('ghislaine_lessons') < 1
         ? 'Возьми первый урок у Гислен (тренировочный двор в саду поместья).'
         : 'Выспись в поместье — утром Филипп позовёт тебя.';
+  }
+  if (s.chapter == 4 && s.flag('ch4_done')) {
+    return 'Выспись в поместье пару раз… Над Фиттоа всё ярче горит странный свет.';
+  }
+  if (s.chapter == 5 && !s.flag('met_ruijerd')) return 'Осмотрись в пустоши — к востоку от места, где вы очнулись.';
+  if (s.chapter == 5 && !s.flag('rik_ok')) return 'Иди на восток по тропе, в город Рикарис.';
+  if (s.chapter == 5 && !s.flag('party_named')) return 'Запишись в гильдию Рикариса — большой дом на севере города.';
+  if (s.chapter == 5 && !s.flag('ch5_done')) {
+    final parts = <String>[];
+    final q = deadEndQuests(s);
+    if (q < 3) parts.add('задания гильдии Рикариса: $q/3');
+    if (!s.flag('talked_lost_kid')) parts.add('найти маму малыша Пипа');
+    if (!s.defeated.containsKey('r_guardian')) parts.add('страж руин супердов (север пустоши)');
+    if (parts.isNotEmpty) return 'До конца главы: ${parts.join(', ')}.';
+    return 'Выспись в таверне Рикариса.';
   }
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
@@ -119,9 +147,13 @@ const Map<String, ShopDef> shops = {
     'potion', 'mana_water', 'antidote', 'honey', 'meat', 'short_sword', 'iron_sword', 'apprentice_staff', 'mage_staff',
     'leather', 'robe', 'chain', 'mana_ring', 'book_beast', 'book_races', 'ribbon', 'toy_sword', 'poem_book', 'rod',
   ]),
+  'rik_market': ShopDef('rik_market', 'Рынок Рикариса', [
+    'potion', 'mana_water', 'antidote', 'demon_meat', 'nut', 'honey', 'bread', 'iron_sword', 'rapier', 'chain',
+    'iron_armor', 'mage_staff',
+  ]),
   'roa_smith': ShopDef('roa_smith', 'Кузница Грета', ['pickaxe', 'short_sword', 'iron_sword', 'rapier', 'leather', 'chain']),
 };
 
 final Map<String, Scene> allScenes = {
-  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...worldScenes]) s.id: s,
+  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...worldScenes]) s.id: s,
 };

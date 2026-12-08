@@ -91,6 +91,18 @@ CHARS = {
     "knight_gold": "KnightGold",
     "monk": "Monk",
     "eskimo": "Eskimo",
+    # глава 5: Демонический континент
+    "ruijerd": "NinjaGreen",
+    "hitogami": "Spirit",
+    "demon_m": "DemonRed",
+    "demon_f": "Vampire",
+    "demon_elder": "Shaman",
+    "demon_guard": "SkeletonDemon",
+    "tengu": "Tengu",
+    "gladiator": "RedGladiator",
+    "demon_merchant": "Sultan2",
+    "demon_kid": "MaskFrog",
+    "lion_boy": "LionBoy",
 }
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.
@@ -145,6 +157,19 @@ MOBS = {
     "pig": ("Animal/Pig", "animal"),
     "donkey": ("Animal/Donkey", "animal"),
     "frog": ("Animal/Frog", "animal"),
+    # Демонический континент
+    "lizard2": ("Monster/Lizard2", "monster"),
+    "reptile": ("Monster/Reptile", "monster"),
+    "trex": ("Monster/TRex", "monster"),
+    "flam": ("Monster/Flam", "monster"),
+    "larva": ("Monster/Larva", "monster"),
+    "skull_blue": ("Monster/SkullBlue", "monster"),
+    "ghost2": ("Monster/Spirit2", "monster"),
+    "owl": ("Monster/Owl", "monster"),
+    "mole2": ("Monster/Mole2", "monster"),
+    "dragonling": ("Monster/Dragon", "monster"),
+    "octopus": ("Monster/Octopus", "monster"),
+    "hyena": ("Animal/Hyena", "animal"),
 }
 
 
@@ -201,6 +226,10 @@ BOSSES = {
     "boss_spirit": ("GiantSpirit", "Idle.png", 5),
     "boss_flam": ("GiantFlam", "Idle.png", 5),
     "boss_bamboo": ("GiantBamboo", "Idle.png", 6),
+    "boss_samurai": ("GiantRedSamurai", "Idle.png", 12),
+    "boss_tengu": ("TenguRed", "Idle.png", 6),
+    "boss_squid": ("SquidGreen", "Idle.png", 4),
+    "boss_cyclops2": ("DemonCyclop2", "Idle.png", 5),
 }
 
 # ------------------------------------------------------------------ эффекты: (путь, ширина кадра, кадров)

@@ -150,6 +150,36 @@ const List<QuestDef> quests = [
       desc: 'В глубине старой шахты живёт циклоп. Победи его — и шахту снова откроют. Принеси рог.',
       type: QuestType.collect, target: 'cyclops_horn', count: 1, money: 900, xp: 320, guildPoints: 120,
       rewardItems: {'silver_staff': 1}),
+  // --- Гильдия Рикариса (Демонический континент)
+  QuestDef(
+      id: 'd_lizards', title: 'Ящерицы у караванной тропы', guild: true, minRank: 1, repeatable: true,
+      desc: 'Скальные ящерицы нападают на караваны в пустоши. Победи 3.',
+      type: QuestType.kill, target: 'lizard', count: 3, money: 160, xp: 70, guildPoints: 18),
+  QuestDef(
+      id: 'd_hyenas', title: 'Стая гиен', guild: true, minRank: 1, repeatable: true,
+      desc: 'Гиены хохочут у городских ворот по ночам. Победи 4.',
+      type: QuestType.kill, target: 'hyena', count: 4, money: 150, xp: 60, guildPoints: 16),
+  QuestDef(
+      id: 'd_scales', title: 'Чешуя для кузнеца Горра', guild: true, minRank: 1, repeatable: true,
+      desc: 'Горр платит за чешую скальных ящериц. Принеси 4.',
+      type: QuestType.collect, target: 'lizard_scale', count: 4, money: 180, xp: 50, guildPoints: 15),
+  QuestDef(
+      id: 'd_lost_kid', title: 'Потерявшийся ребёнок', guild: true, minRank: 0,
+      desc: 'Мать ищет сына по имени Пип. Его видели у южных домов города.',
+      type: QuestType.talk, target: 'lost_kid', money: 100, xp: 60, guildPoints: 25),
+  QuestDef(
+      id: 'd_skulls', title: 'Огни в пустоши', guild: true, minRank: 2, repeatable: true,
+      desc: 'По ночам над пустошью летают черепа с синим огнём. Победи 3.',
+      type: QuestType.kill, target: 'flying_skull', count: 3, money: 220, xp: 90, guildPoints: 22),
+  QuestDef(
+      id: 'd_fire_spirit', title: 'Пламя в ущелье', guild: true, minRank: 3,
+      desc: 'В ущелье к юго-востоку от тропы поселился огненный дух. Принеси его сердце.',
+      type: QuestType.collect, target: 'flame_core', count: 1, money: 900, xp: 380, guildPoints: 120,
+      rewardItems: {'demon_meat': 4, 'potion': 3}),
+  QuestDef(
+      id: 'd_ruins', title: 'Страж руин', guild: true, minRank: 3,
+      desc: 'В руинах деревни супердов к северу от пустоши бродит древний страж. Принеси кусок его доспеха.',
+      type: QuestType.collect, target: 'guardian_steel', count: 1, money: 1100, xp: 450, guildPoints: 140),
 ];
 
 final Map<String, QuestDef> questById = {for (final q in quests) q.id: q};

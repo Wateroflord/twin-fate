@@ -19,7 +19,7 @@ class ForgeView extends StatefulWidget {
 }
 
 class _ForgeViewState extends State<ForgeView> {
-  bool _upgrade = false;
+  int _tab = 0; // 0 ковка, 1 улучшение, 2 зачарование
 
   GameController get ctrl => widget.ctrl;
 
@@ -35,13 +35,15 @@ class _ForgeViewState extends State<ForgeView> {
       onClose: ctrl.closePanel,
       tabs: Row(
         children: [
-          ChoiceChip(label: const Text('Ковать'), selected: !_upgrade, onSelected: (_) => setState(() => _upgrade = false)),
+          ChoiceChip(label: const Text('Ковать'), selected: _tab == 0, onSelected: (_) => setState(() => _tab = 0)),
           const SizedBox(width: 6),
-          ChoiceChip(label: const Text('Улучшить'), selected: _upgrade, onSelected: (_) => setState(() => _upgrade = true)),
+          ChoiceChip(label: const Text('Улучшить'), selected: _tab == 1, onSelected: (_) => setState(() => _tab = 1)),
+          const SizedBox(width: 6),
+          ChoiceChip(label: const Text('Зачаровать'), selected: _tab == 2, onSelected: (_) => setState(() => _tab = 2)),
         ],
       ),
       children: [
-        if (!_upgrade)
+        if (_tab == 0)
           for (final r in recipes)
             if (itemById[r.result] != null)
               ItemRow(
@@ -53,7 +55,7 @@ class _ForgeViewState extends State<ForgeView> {
                 enabled: ctrl.canCraft(r),
                 onTap: () => setState(() => ctrl.craft(r)),
               ),
-        if (_upgrade) ...[
+        if (_tab == 1) ...[
           if (ctrl.ownedGear.isEmpty) const Text('Нечего улучшать: нет оружия или брони.', style: TextStyle(color: Pal.dim)),
           for (final id in ctrl.ownedGear)
             Builder(builder: (context) {
@@ -72,6 +74,34 @@ class _ForgeViewState extends State<ForgeView> {
                 onTap: () => setState(() => ctrl.upgrade(id)),
               );
             }),
+        ],
+        if (_tab == 2) ...[
+          Text('Стихия в клинке добавляет урон, а по слабым к ней врагам — вдвое больше, и накладывает эффект: '
+              'вода — мокрый, огонь — горит, ветер по мокрому — лёд, земля — увяз. Цена: ${_mats(enchantMats)}, '
+              '${formatMoney(ctrl.discounted(enchantMoney))}.',
+              style: const TextStyle(color: Pal.dim, fontSize: 12)),
+          const SizedBox(height: 6),
+          for (final id in ctrl.ownedGear.where((i) => itemById[i]?.kind == ItemKind.weapon))
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: panelBox(color: Pal.panel2, radius: 6),
+              child: Row(
+                children: [
+                  ItemIcon(sheets: widget.sheets, item: itemById[id]!),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[id]!.rarity.color))),
+                  ),
+                  for (final e in const ['fire', 'water', 'wind', 'earth'])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: GoldButton(elementTitles[e]!, dense: true,
+                          onTap: ctrl.enchantBlocker(id) == null ? () => setState(() => ctrl.enchant(id, e)) : null),
+                    ),
+                ],
+              ),
+            ),
         ],
         const Padding(
           padding: EdgeInsets.only(top: 6),

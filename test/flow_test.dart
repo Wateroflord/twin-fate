@@ -2,6 +2,7 @@
 // Лилия → сёстры → Роа → гильдия → сейв/загрузка. Ловит «застревания» в сюжете.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/content/cooking.dart';
 import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -250,7 +251,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 1]) {
+    for (final ch in [2, 3, 4, 5, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -402,5 +403,105 @@ void main() {
     expect(c.currentTrack, 'boss');
     fight(c);
     expect(c.state.bestiary['cyclops'], 1);
+  });
+  test('глава 5: катастрофа, Руйерд, Рикарис, задания, страж руин, конец главы', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(4);
+    c.state.setFlag('ch4_done');
+    c.state.setFlag('ball_day', c.state.day);
+    c.teleport('manor', 'hero_room');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 4, reason: 'свет растёт ещё день');
+    sleepAtHome();
+    play(c, prefer: ['Схватить Эрис', 'Спасибо']);
+    expect(c.state.chapter, 5);
+    expect(c.state.mapId, 'wasteland');
+    expect(c.state.party, containsAll(['hero', 'rudeus', 'eris']));
+
+    final meet = mapDefs['wasteland']!.triggers.firstWhere((t) => t.scene == 'ruijerd_meet');
+    c.onTrigger(meet);
+    play(c, prefer: ['Пусть говорит']);
+    expect(c.state.party, contains('ruijerd'));
+
+    final east = mapDefs['wasteland']!.warps.firstWhere((w) => w.at == 'exit_east_zone');
+    expect(c.onWarp(east), isTrue);
+    play(c, prefer: ['Сбрить']);
+    expect(c.state.flag('rik_ok'), isTrue);
+
+    c.teleport('rik_guild', 'entry');
+    c.interactNpc(npc('rik_guild', 'rik_clerk'));
+    play(c, prefer: ['Мёртвый конец']);
+    expect(c.state.flag('party_named'), isTrue);
+    expect(c.boardQuests.every((q) => q.id.startsWith('d_')), isTrue, reason: 'в Рикарисе — свои задания');
+
+    c.state.guildPoints = 500;
+    for (final q in ['d_lizards', 'd_hyenas', 'd_scales', 'd_lost_kid']) {
+      c.acceptQuest(q);
+    }
+    c.state.quests['d_lizards']!.progress = 3;
+    c.state.quests['d_hyenas']!.progress = 4;
+    c.state.addItem('lizard_scale', 4);
+    c.completeQuest('d_lizards');
+    c.completeQuest('d_hyenas');
+    c.completeQuest('d_scales');
+    c.teleport('rikarisu', 'entry');
+    c.interactNpc(npc('rikarisu', 'pip'));
+    play(c);
+    c.interactNpc(npc('rikarisu', 'pip_mother'));
+    play(c);
+    c.completeQuest('d_lost_kid');
+    expect(c.state.flag('talked_lost_kid'), isTrue);
+
+    // страж руин: вторая фаза включается на половине здоровья
+    c.godMode = true;
+    c.startBattleDev('ruin_guardian');
+    final boss = c.battle!.enemies.first;
+    expect(boss.enemy!.phase2, isNotEmpty);
+    fight(c);
+    c.godMode = false;
+    expect(boss.phased, isTrue, reason: 'босс перешёл во вторую фазу');
+    c.state.defeated['r_guardian'] = -1;
+
+    c.teleport('rik_inn', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.flag('ch5_done'), isTrue);
+    expect(c.state.has('superd_pendant'), isTrue);
+  });
+
+  test('зачарование оружия, готовка и карты', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.money = 3000;
+    c.state.addItem('iron_sword');
+    c.equip('hero', 'iron_sword');
+    c.state.addItem('crystal_shard', 2);
+    c.state.addItem('ghost_dust', 1);
+    expect(c.enchantBlocker('iron_sword'), isNull);
+    c.enchant('iron_sword', 'water');
+    expect(elementOf('iron_sword'), 'water');
+    // удар зачарованным мечом делает врага мокрым
+    c.startBattleDev('dummy');
+    final target = c.battle!.enemies.first;
+    c.command(AttackCmd(target.key));
+    for (var i = 0; i < 4 && c.battlePhase == BattlePhase.choosing; i++) {
+      c.command(const DefendCmd());
+    }
+    expect(target.has(Status.wet) || !target.alive, isTrue);
+    fight(c);
+
+    final stew = dishes.firstWhere((d) => d.result == 'fish_stew');
+    expect(c.canCook(stew), isFalse);
+    c.state.addItem('fish');
+    c.state.addItem('herb');
+    c.cook(stew);
+    expect(c.state.count('fish_stew'), 1);
+
+    final money = c.state.money;
+    c.cardsResult(50);
+    c.cardsResult(-20);
+    expect(c.state.money, money + 30);
   });
 }

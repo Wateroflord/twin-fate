@@ -167,6 +167,41 @@ class SmokePilot {
       await _wait(1);
       await _playDialogues(pace: 0.5);
 
+      // глава 5: катастрофа, пустошь, Рикарис, карты, руины
+      ctrl.playScene('calamity');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      await _wait(2);
+      ctrl.devSetChapter(5);
+      ctrl.teleport('rikarisu', 'entry');
+      await _wait(1);
+      await _walk(const Offset(1, 0), 2);
+      await _wait(2);
+      ctrl.teleport('rik_inn', 'entry');
+      await _wait(1);
+      ctrl.openCards();
+      ctrl.mode = Mode.cards;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.state.addItem('fish', 2);
+      ctrl.state.addItem('herb', 2);
+      ctrl.openCooking();
+      ctrl.mode = Mode.cooking;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.teleport('ruins', 'entry');
+      await _wait(3);
+      ctrl.godMode = true;
+      ctrl.startBattleDev('ruin_guardian');
+      await _wait(2);
+      await _fight(logWait: 1.0, maxSteps: 250);
+      ctrl.godMode = false;
+      await _wait(1);
+      ctrl.teleport('wasteland', 'arrival');
+      await _wait(3);
+
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');

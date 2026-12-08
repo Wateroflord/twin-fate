@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import '../game/twin_game.dart';
 import '../services/game_controller.dart';
 import 'battle_view.dart';
+import 'cards_view.dart';
+import 'cooking_view.dart';
 import 'dialogue_box.dart';
 import 'fishing_view.dart';
 import 'forge_view.dart';
@@ -64,6 +66,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       case Mode.shop:
       case Mode.board:
       case Mode.forge:
+      case Mode.cooking:
+      case Mode.cards:
         ctrl.closePanel();
       case Mode.fishing:
         ctrl.finishFishing(0, 0);
@@ -121,6 +125,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.shop) ShopView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.forge) ForgeView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.fishing) FishingView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.cooking) CookingView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.cards) CardsView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.board) GuildBoardView(ctrl: ctrl),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
