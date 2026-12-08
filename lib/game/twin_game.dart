@@ -136,7 +136,18 @@ class TwinGame extends FlameGame {
   Future<void> _reloadMap() async {
     if (!ctrl.inGame) return;
     _loading = true;
+    try {
+      await _doReload();
+    } catch (e, st) {
+      debugPrint('WORLD: ошибка загрузки карты ${ctrl.state.mapId}: $e\n$st');
+    } finally {
+      _loading = false;
+    }
+  }
+
+  Future<void> _doReload() async {
     final version = ctrl.mapVersion;
+    if (_smoke) debugPrint('WORLD: загрузка ${ctrl.state.mapId} v$version');
     final data = _data;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
@@ -152,10 +163,8 @@ class TwinGame extends FlameGame {
     }
     final pic = rec.endRecording();
     final img = await pic.toImage(data.w * tileSize, data.h * tileSize);
-    if (version != ctrl.mapVersion) {
-      _loading = false;
-      return;
-    }
+    pic.dispose();
+    if (version != ctrl.mapVersion) return;
     _groundImage = img;
     _indexMap();
     _npcs.clear();
@@ -172,7 +181,16 @@ class TwinGame extends FlameGame {
     _fade = 1;
     _banner = 2.6;
     _bannerText = ctrl.placeName;
-    _loading = false;
+    if (_smoke) debugPrint('WORLD: готово ${ctrl.state.mapId} v$version');
+  }
+
+  static const bool _smoke = bool.fromEnvironment('SMOKE');
+  double _smokeLog = 0;
+
+  @override
+  void lifecycleStateChange(AppLifecycleState state) {
+    if (_smoke) debugPrint('WORLD: lifecycle $state');
+    super.lifecycleStateChange(state);
   }
 
   void _indexMap() {
@@ -299,6 +317,13 @@ class TwinGame extends FlameGame {
   void update(double dt) {
     super.update(dt);
     if (!ctrl.inGame) return;
+    if (_smoke) {
+      _smokeLog += dt;
+      if (_smokeLog > 3) {
+        _smokeLog = 0;
+        debugPrint('WORLD: ${ctrl.state.mapId} v${ctrl.mapVersion}/$_loadedMap ${ctrl.mode.name} loading=$_loading');
+      }
+    }
     if (ctrl.mapVersion != _loadedMap) {
       if (!_loading) _reloadMap();
       return;
