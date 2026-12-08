@@ -422,13 +422,14 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       final s = spriteSize(en[i].sprite);
       out[en[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
-    // отряд — справа, лесенкой
+    // отряд — справа: до двух бойцов лесенкой (подписи справа), трое-четверо — в ряд (подписи снизу)
     final pt = b.party;
+    final wide = pt.length >= 3;
     for (var i = 0; i < pt.length; i++) {
       final s = spriteSize(pt[i].sprite);
       final f = pt.length == 1 ? 0.5 : i / (pt.length - 1);
-      final feet = h * (0.50 + 0.36 * f);
-      final x = w * (0.66 + 0.04 * f);
+      final feet = wide ? h * (0.50 + 0.22 * f) : h * (0.50 + 0.36 * f);
+      final x = wide ? w * (0.60 + 0.32 * f) : w * (0.66 + 0.04 * f);
       out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
     return out;
@@ -654,6 +655,17 @@ class _StagePainter extends CustomPainter {
         _text(c, '⚔ ${next.name}', Offset(r0.center.dx, r0.top - 14), 10, const Color(0xFFFFE0A0), center: true, outline: true);
       }
       _statuses(c, cb, Offset(r0.center.dx, y + 22), center: true);
+    } else if (b.party.length >= 3) {
+      final w = 64.0;
+      final x = r0.center.dx - w / 2;
+      final y = r0.bottom + 2;
+      _text(c, cb.name, Offset(r0.center.dx, y), 10.5, active ? Pal.gold : Colors.white, outline: true, bold: true, center: true);
+      _bar(c, Rect.fromLTWH(x, y + 13, w, 5), hp / cb.maxHp, Pal.hp, 1);
+      if (cb.maxMp > 0) {
+        final mp = (m.shownMp[cb.key] ?? cb.mp.toDouble()).clamp(0, cb.maxMp.toDouble()).toDouble();
+        _bar(c, Rect.fromLTWH(x, y + 19, w, 4), mp / cb.maxMp, Pal.mp, 1);
+      }
+      _text(c, '${hp.round()}/${cb.maxHp}', Offset(r0.center.dx, y + 24), 9, Pal.dim, outline: true, center: true);
     } else {
       final x = r0.right + 6;
       final y = r0.top + r0.height * 0.1;
