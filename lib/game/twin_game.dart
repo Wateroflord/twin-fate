@@ -315,6 +315,20 @@ class TwinGame extends FlameGame {
 
   @override
   void update(double dt) {
+    try {
+      _update(dt);
+    } catch (e, st) {
+      // ошибка одного кадра не должна останавливать весь мир
+      if (!_reported) {
+        _reported = true;
+        debugPrint('WORLD: ошибка кадра: $e\n$st');
+      }
+    }
+  }
+
+  bool _reported = false;
+
+  void _update(double dt) {
     super.update(dt);
     if (!ctrl.inGame) return;
     if (_smoke) {
@@ -670,6 +684,7 @@ class TwinGame extends FlameGame {
             (_rnd.nextDouble() - 0.5) * 8, (_rnd.nextDouble() - 0.5) * 8, 5 + _rnd.nextDouble() * 4));
       }
     }
+    final splashes = <_Particle>[];
     for (final p in _particles) {
       p.life -= dt;
       p.phase += dt;
@@ -690,9 +705,10 @@ class TwinGame extends FlameGame {
           p.y += p.vy * dt;
       }
       if (p.kind == 0 && p.life <= 0 && _rnd.nextDouble() < 0.3) {
-        _particles.add(_Particle(6, p.x, p.y, 0, 0, 0.25));
+        splashes.add(_Particle(6, p.x, p.y, 0, 0, 0.25));
       }
     }
+    _particles.addAll(splashes);
     _particles.removeWhere((p) => p.life <= 0 || p.y > v.bottom + 30);
     if (_particles.length > 400) _particles.removeRange(0, _particles.length - 400);
   }
@@ -759,6 +775,17 @@ class TwinGame extends FlameGame {
 
   void renderWorld(Canvas c) {
     if (!ctrl.inGame || _groundImage == null || _loadedMap != ctrl.mapVersion) return;
+    try {
+      _renderWorld(c);
+    } catch (e, st) {
+      if (!_reported) {
+        _reported = true;
+        debugPrint('WORLD: ошибка рисования: $e\n$st');
+      }
+    }
+  }
+
+  void _renderWorld(Canvas c) {
     final view = _view;
     c.drawImage(_groundImage!, Offset.zero, atlas.px);
 
