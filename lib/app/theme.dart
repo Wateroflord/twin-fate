@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../core/items.dart';
 import '../game/atlas.dart';
 
 export '../game/atlas.dart' show Atlas;
@@ -110,6 +111,30 @@ class _SpritePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SpritePainter old) =>
       old.sprite != sprite || old.frame != frame || old.flip != flip || old.dim != dim || old.tint != tint;
+}
+
+/// Иконка предмета в рамке цвета редкости.
+class ItemIcon extends StatelessWidget {
+  const ItemIcon({super.key, required this.sheets, required this.item, this.size = 34});
+  final SpriteSheets sheets;
+  final ItemDef item;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Color(item.rarity.color);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFF10141F),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: item.rarity == Rarity.common ? const Color(0xFF3A4058) : c, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: SpriteView(sheets: sheets, sprite: 'icon:${item.sprite}', size: size - 6),
+    );
+  }
 }
 
 /// Иконка предмета/заклинания 24×24 из icons.png.

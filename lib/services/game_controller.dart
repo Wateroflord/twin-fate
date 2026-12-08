@@ -8,6 +8,7 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../content/cast.dart';
+import '../content/forge.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
@@ -18,6 +19,7 @@ import '../core/game_state.dart';
 import '../core/items.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
+import '../core/perks.dart';
 import '../core/progression.dart';
 import '../core/quests.dart';
 import '../core/races.dart';
@@ -30,7 +32,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing }
 
 enum BattlePhase { choosing, log, result }
 
@@ -169,6 +171,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     s.characters['rudeus'] = makeRudeus();
     s.languages['human'] = 0;
     _state = s;
+    itemPlus = s.upgrades;
     _placeAt('greyrat_house', 'hero_wake');
     _resetSession();
     mode = Mode.explore;
@@ -190,6 +193,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (text == null) return 'Сейв не найден или повреждён';
     try {
       _state = decodeSave(text);
+      itemPlus = state.upgrades;
     } on SaveException catch (e) {
       return e.message;
     } catch (e) {
@@ -326,7 +330,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   bool objectAvailable(ObjDef o) {
     if (o.when != null && !o.when!(state)) return false;
-    if (o.kind == ObjKind.herb) {
+    if (o.kind == ObjKind.herb || o.kind == ObjKind.ore) {
       final d = state.defeated['obj:${o.id}'];
       return d == null || (d >= 0 && state.day >= d);
     }
@@ -379,6 +383,22 @@ class GameController extends ChangeNotifier implements EffectHost {
         sound.sfx('bonus', volume: 0.7);
         worldVersion++;
         notifyListeners();
+      case ObjKind.ore:
+        {
+          if (!objectAvailable(o)) return;
+          if (!state.has('pickaxe')) {
+            toast('Тут блестит руда. Нужна кирка — её продаёт кузнец в Роа.');
+            return;
+          }
+          o.loot.forEach((id, n) => state.addItem(id, n));
+          state.defeated['obj:${o.id}'] = state.day + (o.respawnDays > 0 ? o.respawnDays : 3);
+          sound.sfx('impact', volume: 0.7);
+          toast('Добыто: ${o.loot.entries.map((e) => '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}').join(', ')}');
+          worldVersion++;
+          notifyListeners();
+        }
+      case ObjKind.fishing:
+        startFishing(o);
       case ObjKind.board:
         if (!state.flag('guild_member')) {
           toast('Сначала зарегистрируйся у регистратора за стойкой.');
@@ -738,7 +758,17 @@ class GameController extends ChangeNotifier implements EffectHost {
         state.addItem(id, n);
         lines.add('Добыча: ${itemById[id]?.name ?? id}${n > 1 ? ' ×$n' : ''}');
       });
+      if (state.partySheets.any((p) => p.hasPerk('lucky'))) {
+        final extra = b.drops;
+        extra.forEach((id, _) {
+          state.addItem(id, 1);
+          lines.add('Везение: ещё ${itemById[id]?.name ?? id}');
+        });
+      }
       for (final eid in b.defeatedEnemyIds) {
+        final first = !state.bestiary.containsKey(eid);
+        state.bestiary[eid] = (state.bestiary[eid] ?? 0) + 1;
+        if (first) lines.add('Бестиарий: ${enemyById[eid]?.name ?? eid}');
         final race = enemyById[eid]?.race;
         if (race != null) meetRace(race);
         for (final e in state.quests.entries) {
@@ -803,10 +833,13 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   String? shopId;
 
-  int priceOf(String itemId) {
-    final base = itemById[itemId]?.price ?? 0;
+  int priceOf(String itemId) => discounted(itemById[itemId]?.price ?? 0);
+
+  /// Цена со скидкой за Харизму и талант «Торг».
+  int discounted(int base) {
     final cha = state.hero.stat(Stat.cha);
-    final discount = ((cha - 3) * 0.02).clamp(0.0, 0.2);
+    var discount = ((cha - 3) * 0.02).clamp(0.0, 0.2);
+    if (state.hero.hasPerk('haggler')) discount += 0.1;
     return math.max(1, (base * (1 - discount)).round());
   }
 
@@ -889,7 +922,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final c = state.characters[memberId];
     if (def == null || c == null || !state.has(itemId)) return;
     if (def.kind == ItemKind.consumable) {
-      c.hp = math.min(c.maxHp, c.hp + def.hp);
+      c.hp = math.min(c.maxHp, c.hp + (def.hp * (c.hasPerk('herbalist') ? 1.5 : 1.0)).round());
       c.mp = math.min(c.maxMp, c.mp + def.mp);
       state.addItem(itemId, -1);
       toast('${c.name}: ${def.name}');
@@ -1103,10 +1136,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!state.characters.containsKey(id)) {
       if (id == 'rudeus') state.characters['rudeus'] = makeRudeus();
       if (id == 'sylphie') state.characters['sylphie'] = makeSylphie();
+      if (id == 'eris') state.characters['eris'] = makeEris();
     }
     if (!state.party.contains(id) && state.characters.containsKey(id)) {
-      if (state.party.length >= 3) {
-        toast('В отряде уже трое.');
+      if (state.party.length >= 4) {
+        toast('В отряде уже четверо.');
         return;
       }
       state.party.add(id);
@@ -1147,6 +1181,117 @@ class GameController extends ChangeNotifier implements EffectHost {
     menuTab = 'save';
   }
 
+  // ------------------------------------------------------------------ кузница
+
+  @override
+  void openForge() {
+    _pendingMode = Mode.forge;
+  }
+
+  bool hasMats(Map<String, int> mats) => mats.entries.every((e) => state.count(e.key) >= e.value);
+
+  bool canCraft(Recipe r) => hasMats(r.mats) && state.money >= discounted(r.money);
+
+  void craft(Recipe r) {
+    if (!canCraft(r)) return;
+    r.mats.forEach((k, v) => state.addItem(k, -v));
+    state.money -= discounted(r.money);
+    state.addItem(r.result);
+    sound.sfx('powerup');
+    toast('Выковано: ${itemById[r.result]?.name ?? r.result}');
+    notifyListeners();
+  }
+
+  /// Можно улучшить этот предмет сейчас? null — да, иначе причина.
+  String? upgradeBlocker(String id) {
+    final d = itemById[id];
+    if (d == null || !upgradable(d)) return 'не улучшается';
+    final to = plusOf(id) + 1;
+    if (to > maxPlus) return 'уже +$maxPlus';
+    if (!hasMats(upgradeMats(to))) return 'не хватает материалов';
+    if (state.money < discounted(upgradeMoney(to))) return 'не хватает денег';
+    return null;
+  }
+
+  void upgrade(String id) {
+    if (upgradeBlocker(id) != null) return;
+    final to = plusOf(id) + 1;
+    upgradeMats(to).forEach((k, v) => state.addItem(k, -v));
+    state.money -= discounted(upgradeMoney(to));
+    state.upgrades[id] = to;
+    for (final c in state.characters.values) {
+      c.clampVitals();
+    }
+    sound.sfx('powerup');
+    toast('${itemTitle(id)} — готово!');
+    notifyListeners();
+  }
+
+  /// Все экипируемые предметы, которые есть у отряда (в сумке или надеты).
+  List<String> get ownedGear {
+    final ids = <String>{
+      ...state.items.entries.where((e) => e.value > 0).map((e) => e.key),
+      for (final c in state.characters.values) ...[c.weapon, c.armor].whereType<String>(),
+    };
+    return ids.where((id) => itemById[id] != null && upgradable(itemById[id]!)).toList()..sort();
+  }
+
+  // ------------------------------------------------------------------ таланты
+
+  void learnPerk(String memberId, String perkId) {
+    final c = state.characters[memberId];
+    if (c == null) return;
+    if (takePerk(c, perkId)) {
+      sound.sfx('levelup');
+      toast('${c.name}: талант «${perkById[perkId]?.name ?? perkId}»');
+      notifyListeners();
+    }
+  }
+
+  // ------------------------------------------------------------------ рыбалка
+
+  ObjDef? fishingAt;
+
+  void startFishing(ObjDef o) {
+    if (!state.has('rod')) {
+      toast('Тут клюёт. Нужна удочка — спроси рыбака Тома у реки в Буэне.');
+      return;
+    }
+    fishingAt = o;
+    mode = Mode.fishing;
+    joystick = Offset.zero;
+    sound.sfx('splash', volume: 0.6);
+    notifyListeners();
+  }
+
+  /// Итог мини-игры: сколько подсечек удалось и сколько — точно в центр.
+  void finishFishing(int hits, int perfect) {
+    final o = fishingAt;
+    fishingAt = null;
+    mode = Mode.explore;
+    state.clock = (state.clock + 25) % 1440;
+    if (o == null || hits <= 0) {
+      toast('Сорвалась…');
+      notifyListeners();
+      return;
+    }
+    final lucky = (state.day * 7 + state.clock) % 5 == 0;
+    final String got;
+    if (perfect >= 3 && lucky) {
+      got = 'golden_fish';
+    } else if (perfect >= 2 || (hits >= 3 && o.id.contains('pond'))) {
+      got = 'fish_big';
+    } else {
+      got = 'fish';
+    }
+    final n = hits >= 3 && got == 'fish' ? 2 : 1;
+    state.addItem(got, n);
+    state.setFlag('fish_caught', state.flagValue('fish_caught') + n);
+    sound.sfx(got == 'golden_fish' ? 'secret' : 'bonus');
+    toast('Улов: ${itemById[got]?.name}${n > 1 ? ' ×$n' : ''}');
+    notifyListeners();
+  }
+
   String menuTab = 'hero';
 
   void openMenu([String tab = 'hero']) {
@@ -1177,6 +1322,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (state.chapter == 1 && state.flag('roxy_here')) state.setFlag('lesson_ready');
     if (state.chapter >= 2) state.setFlag('paul_ready');
     if (state.flag('met_sylphie')) state.setFlag('sylphie_ready');
+    if (state.chapter >= 4) {
+      state.setFlag('ghis_ready');
+      state.setFlag('eris_ready');
+    }
     state.flags.remove('read_today');
     _justWoke = true;
     worldVersion++;

@@ -114,6 +114,42 @@ const List<QuestDef> quests = [
       desc: 'В глубине леса у Буэны поселился огромный чёрный волк. Принеси его клык.',
       type: QuestType.collect, target: 'leader_fang', count: 1, money: 500, xp: 150, guildPoints: 60,
       rewardItems: {'mana_ring': 1}),
+  // --- Буэна: рыбак
+  QuestDef(
+      id: 'v_fish', title: 'Улов для старого Тома', giver: 'Рыбак Том',
+      desc: 'Старый Том простудился и не может рыбачить. Принеси ему 3 рыбы — удочку он даст.',
+      type: QuestType.collect, target: 'fish', count: 3, money: 30, xp: 20, rewardItems: {'honey': 2}),
+  // --- Гильдия: лес и шахта
+  QuestDef(
+      id: 'g_mushrooms', title: 'Грибная напасть', guild: true, minRank: 0, repeatable: true,
+      desc: 'В лесу у Буэны грибы начали ходить. Победи 4 ходячих гриба.',
+      type: QuestType.kill, target: 'mushroom', count: 4, money: 60, xp: 25, guildPoints: 8),
+  QuestDef(
+      id: 'g_miner', title: 'Пропавший шахтёр', guild: true, minRank: 1,
+      desc: 'Шахтёр Борн ушёл в старую шахту к северу от дороги и не вернулся. Найди его.',
+      type: QuestType.talk, target: 'lost_miner', money: 150, xp: 60, guildPoints: 25, rewardItems: {'pickaxe': 1}),
+  QuestDef(
+      id: 'g_ore', title: 'Руда для кузницы', guild: true, minRank: 1, repeatable: true,
+      desc: 'Кузнец Роа платит за железную руду. Принеси 4. Нужна кирка.',
+      type: QuestType.collect, target: 'ore_iron', count: 4, money: 110, xp: 30, guildPoints: 12),
+  QuestDef(
+      id: 'g_bats', title: 'Мыши в шахте', guild: true, minRank: 1, repeatable: true,
+      desc: 'Пещерные мыши мешают шахтёрам. Победи 5.',
+      type: QuestType.kill, target: 'bat', count: 5, money: 90, xp: 35, guildPoints: 12),
+  QuestDef(
+      id: 'g_silk', title: 'Паучий шёлк для портного', guild: true, minRank: 2, repeatable: true,
+      desc: 'Портной в Роа шьёт мантии из паучьего шёлка. Принеси 3 мотка.',
+      type: QuestType.collect, target: 'spider_silk', count: 3, money: 160, xp: 50, guildPoints: 18),
+  QuestDef(
+      id: 'g_slime_king', title: 'Король слизней', guild: true, minRank: 2,
+      desc: 'В лесном пруду завёлся огромный слизень. Мечом его не взять. Принеси его «корону».',
+      type: QuestType.collect, target: 'slime_crown', count: 1, money: 380, xp: 140, guildPoints: 50,
+      rewardItems: {'amulet_ward': 1}),
+  QuestDef(
+      id: 'g_cyclops', title: 'Хозяин шахты', guild: true, minRank: 3,
+      desc: 'В глубине старой шахты живёт циклоп. Победи его — и шахту снова откроют. Принеси рог.',
+      type: QuestType.collect, target: 'cyclops_horn', count: 1, money: 900, xp: 320, guildPoints: 120,
+      rewardItems: {'silver_staff': 1}),
 ];
 
 final Map<String, QuestDef> questById = {for (final q in quests) q.id: q};

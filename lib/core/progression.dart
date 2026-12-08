@@ -4,6 +4,7 @@ library;
 
 import 'character.dart';
 import 'magic.dart';
+import 'perks.dart';
 import 'ranks.dart';
 import 'sword.dart';
 
@@ -14,13 +15,14 @@ const int manaGrowthAge = 10;
 List<String> gainXp(CharacterSheet c, int amount) {
   final msgs = <String>[];
   if (amount <= 0) return msgs;
-  c.xp += amount;
+  c.xp += c.hasPerk('scholar') ? (amount * 1.2).round() : amount;
   while (c.xp >= CharacterSheet.xpForLevel(c.level)) {
     c.xp -= CharacterSheet.xpForLevel(c.level);
     c.level++;
     c.statPoints += 2;
+    c.perkPoints += 1;
     c.restore();
-    msgs.add('${c.name}: уровень ${c.level}! +2 очка характеристик.');
+    msgs.add('${c.name}: уровень ${c.level}! +2 очка характеристик, +1 талант.');
   }
   return msgs;
 }
@@ -63,7 +65,30 @@ List<String> gainSwordXp(CharacterSheet c, SwordSchool s, int amount) {
 }
 
 /// Сколько раз надо прочитать заклинание вслух, чтобы научиться без слов.
-int silentUsesNeeded(CharacterSheet c, Spell s) => c.silentTalent ? 2 + s.rank * 2 : 8 + s.rank * 6;
+int silentUsesNeeded(CharacterSheet c, Spell s) {
+  final n = c.silentTalent ? 2 + s.rank * 2 : 8 + s.rank * 6;
+  return c.hasPerk('silent_mind') ? (n / 2).ceil() : n;
+}
+
+/// Можно ли взять талант: очки, уровень, предыдущая ступень ветки.
+String? perkBlocker(CharacterSheet c, PerkDef p) {
+  if (c.hasPerk(p.id)) return 'уже взят';
+  if (c.level < p.minLevel) return 'нужен уровень ${p.minLevel}';
+  if (p.tier > 1 && !perks.any((q) => q.branch == p.branch && q.tier == p.tier - 1 && c.hasPerk(q.id))) {
+    return 'сначала предыдущая ступень';
+  }
+  if (c.perkPoints <= 0) return 'нет очков таланта';
+  return null;
+}
+
+bool takePerk(CharacterSheet c, String id) {
+  final p = perkById[id];
+  if (p == null || perkBlocker(c, p) != null) return false;
+  c.perks.add(id);
+  c.perkPoints--;
+  c.clampVitals();
+  return true;
+}
 
 /// Какой нужен Контроль маны для каста без слов.
 int silentCtrlNeeded(Spell s) => 4 + s.rank * 3;

@@ -34,7 +34,11 @@ class GameState {
     this.playSeconds = 0,
     this.homeMap = 'greyrat_house',
     this.homePoint = 'hero_wake',
-  })  : characters = characters ?? {},
+    Map<String, int>? upgrades,
+    Map<String, int>? bestiary,
+  })  : upgrades = upgrades ?? {},
+        bestiary = bestiary ?? {},
+        characters = characters ?? {},
         party = party ?? ['hero'],
         items = items ?? {},
         flags = flags ?? {},
@@ -88,6 +92,12 @@ class GameState {
   /// Где просыпаться после поражения или сна.
   String homeMap;
   String homePoint;
+
+  /// Улучшения кузнеца: id предмета → +N.
+  final Map<String, int> upgrades;
+
+  /// Бестиарий: id врага → сколько побеждено.
+  final Map<String, int> bestiary;
 
   CharacterSheet get hero => characters['hero']!;
   int get age => day ~/ daysPerYear;
@@ -156,6 +166,8 @@ class GameState {
         'playSeconds': playSeconds,
         'homeMap': homeMap,
         'homePoint': homePoint,
+        'upgrades': upgrades,
+        'bestiary': bestiary,
       };
 
   static Map<String, int> _ints(dynamic m) =>
@@ -195,6 +207,8 @@ class GameState {
       playSeconds: (j['playSeconds'] as num?)?.toInt() ?? 0,
       homeMap: j['homeMap'] as String? ?? 'greyrat_house',
       homePoint: j['homePoint'] as String? ?? 'hero_wake',
+      upgrades: ((j['upgrades'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
+      bestiary: ((j['bestiary'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
     );
     if (!s.characters.containsKey('hero')) {
       s.characters['hero'] = CharacterSheet(id: 'hero', name: s.heroName);

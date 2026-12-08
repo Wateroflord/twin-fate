@@ -5,6 +5,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import 'scenes_ch1.dart';
 import 'scenes_ch2.dart';
+import 'scenes_ch4.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -33,10 +34,58 @@ final List<Beat> beats = [
       s.flagValue('sylphie_plays') >= 2 &&
       s.mapId == 'greyrat_house',
       onWake: true),
+  // --- глава 4: поместье Бореас
+  Beat('manor_invite', 'manor_invite', (s) =>
+      s.chapter == 3 && s.flag('to_roa') && s.flag('guild_member') && s.mapId == 'roa_inn',
+      onWake: true),
+  Beat('rudeus_letter', 'rudeus_letter', (s) =>
+      s.chapter == 3 && s.flag('stayed_buena') && s.day >= 2560 && s.mapId == 'greyrat_house',
+      onWake: true),
+  Beat('manor_arrival', 'manor_arrival', (s) => s.chapter == 3 && s.mapId == 'manor'),
+  Beat('philip_plot', 'philip_plot', (s) =>
+      s.chapter == 4 && s.flagValue('ghislaine_lessons') >= 1 && !s.flag('plot_done') && s.mapId == 'manor',
+      onWake: true),
+  Beat('ball_announce', 'ball_announce', (s) =>
+      s.chapter == 4 &&
+      s.flag('plot_done') &&
+      s.flagValue('ghislaine_lessons') >= 3 &&
+      s.flagValue('eris_time') >= 2 &&
+      s.mapId == 'manor'),
+  Beat('eris_birthday', 'eris_birthday', (s) =>
+      s.chapter == 4 &&
+      s.flag('ball_soon') &&
+      s.flagValue('eris_time') >= 3 &&
+      s.mapId == 'manor',
+      onWake: true),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
 String storyHint(GameState s) {
+  if (s.chapter == 3 && s.flag('to_roa') && !s.flag('guild_member')) {
+    return 'Запишись в гильдию авантюристов, потом выспись в таверне — утром за тобой придут.';
+  }
+  if (s.chapter == 3 && s.flag('to_roa') && s.flag('guild_member') && !s.has('manor_pass')) {
+    return 'Выспись в таверне «Сытый грифон» — утром кое-кто придёт.';
+  }
+  if (s.chapter == 3 && s.flag('stayed_buena') && !s.has('manor_pass')) {
+    final left = 2560 - s.day;
+    return left > 0 ? 'Живи в Буэне: помогай деревне, ходи в гильдию Роа. Через $left дн. придёт письмо.' : 'Выспись дома — утром придёт письмо.';
+  }
+  if (s.chapter == 4 && !s.flag('plot_done')) {
+    return s.flagValue('ghislaine_lessons') < 1
+        ? 'Возьми первый урок у Гислен (тренировочный двор в саду поместья).'
+        : 'Выспись в поместье — утром Филипп позовёт тебя.';
+  }
+  if (s.chapter == 4 && !s.flag('ball_done')) {
+    final g = s.flagValue('ghislaine_lessons');
+    final e = s.flagValue('eris_time');
+    final parts = <String>[];
+    if (g < 3) parts.add('уроки Гислен: $g/3');
+    if (e < (s.flag('ball_soon') ? 3 : 2)) parts.add('время с Эрис: $e/${s.flag('ball_soon') ? 3 : 2}');
+    if (s.flag('ball_soon') && !(s.has('ribbon') || s.has('toy_sword') || s.has('poem_book'))) parts.add('подарок с рынка Роа');
+    if (parts.isNotEmpty) return 'До следующего события: ${parts.join(', ')}. Уроки — раз в день, после сна.';
+    return 'Выспись в поместье — утром что-то случится.';
+  }
   if (s.chapter == 2 && s.flag('sisters_born')) {
     final lessons = s.flagValue('paul_lessons');
     final plays = s.flagValue('sylphie_plays');
@@ -67,11 +116,12 @@ const Map<String, ShopDef> shops = {
   'road_merchant': ShopDef('road_merchant', 'Походный торговец',
       ['potion', 'mana_water', 'antidote', 'short_sword', 'leather', 'book_races']),
   'roa_market': ShopDef('roa_market', 'Рынок Роа', [
-    'potion', 'mana_water', 'antidote', 'honey', 'short_sword', 'iron_sword', 'apprentice_staff', 'mage_staff',
-    'leather', 'robe', 'chain', 'mana_ring', 'book_beast', 'book_races',
+    'potion', 'mana_water', 'antidote', 'honey', 'meat', 'short_sword', 'iron_sword', 'apprentice_staff', 'mage_staff',
+    'leather', 'robe', 'chain', 'mana_ring', 'book_beast', 'book_races', 'ribbon', 'toy_sword', 'poem_book', 'rod',
   ]),
+  'roa_smith': ShopDef('roa_smith', 'Кузница Грета', ['pickaxe', 'short_sword', 'iron_sword', 'rapier', 'leather', 'chain']),
 };
 
 final Map<String, Scene> allScenes = {
-  for (final s in [...ch1Scenes, ...ch2Scenes, ...worldScenes]) s.id: s,
+  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...worldScenes]) s.id: s,
 };

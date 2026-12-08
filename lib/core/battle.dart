@@ -241,7 +241,10 @@ class Battle {
   }
 
   /// Может ли этот участник прочитать заклинание (ранг, мана).
-  bool canCast(Combatant c, Spell s) => c.mp >= s.mp;
+  bool canCast(Combatant c, Spell s) => c.mp >= costOf(c, s);
+
+  /// Цена заклинания с учётом талантов.
+  int costOf(Combatant c, Spell s) => c.sheet?.costOf(s) ?? s.mp;
 
   // ------------------------------------------------------------------ раунд
 
@@ -392,11 +395,12 @@ class Battle {
 
   void _castSpell(Combatant a, SpellCmd cmd, List<String> log) {
     final s = spellById[cmd.spellId]!;
-    if (a.mp < s.mp) {
+    final cost = costOf(a, s);
+    if (a.mp < cost) {
       log.add('${a.name}: не хватает маны на «${s.name}».');
       return;
     }
-    a.mp -= s.mp;
+    a.mp -= cost;
     usage.add(UsageEvent(a.sheet?.id ?? a.key, spellId: s.id, silent: cmd.silent));
     final rank = a.sheet?.magicRank(s.element) ?? 0;
     log.add(cmd.silent ? '${a.name} без слов: «${s.name}»!' : '«${s.name}»!');
@@ -455,7 +459,7 @@ class Battle {
         {
           a.statuses[Status.counter] = 1;
           a.counterNegate = tech.id == 'mirror_flow' ? 1.0 : (rank >= 2 ? 1.0 : (rank == 1 ? 0.75 : 0.5));
-          a.counterMult = tech.mult * bonus;
+          a.counterMult = tech.mult * bonus * ((a.sheet?.hasPerk('riposte') ?? false) ? 1.3 : 1.0);
           log.add('${a.name}: «${tech.name}». Ждёт удара…');
           _fx(log, FxKind.guard, actor: a.key, anim: 'shield', text: 'стойка');
         }
@@ -524,7 +528,8 @@ class Battle {
     final t = _target(cmd.target, enemySide: false);
     final hpBefore = t.hp;
     final mpBefore = t.mp;
-    t.hp = math.min(t.maxHp, t.hp + item.hp);
+    final herbal = (a.sheet?.hasPerk('herbalist') ?? false) ? 1.5 : 1.0;
+    t.hp = math.min(t.maxHp, t.hp + (item.hp * herbal).round());
     t.mp = math.min(t.maxMp, t.mp + item.mp);
     if (item.cures) {
       t.statuses.remove(Status.poisoned);
@@ -633,6 +638,10 @@ class Battle {
     if (t.has(Status.defDown)) def *= 0.5;
     var dmg = math.max(1.0, atk - def);
     final notes = <String>[];
+    if ((a.sheet?.hasPerk('executioner') ?? false) && t.hp * 3 < t.maxHp) {
+      dmg *= 1.3;
+      notes.add('добивание');
+    }
     if (a.agi > 0 && t.agi >= a.agi * 2) {
       dmg *= 0.5;
       notes.add('вскользь');
@@ -768,6 +777,7 @@ class Battle {
           if (c.isEnemy) defeatedEnemyIds.add(c.enemy!.id);
         }
       }
+      if (c.alive && (c.sheet?.hasPerk('mana_flow') ?? false)) c.mp = math.min(c.maxMp, c.mp + 2);
       c.statuses.remove(Status.defending);
       c.statuses.remove(Status.counter);
       for (final s in c.statuses.keys.toList()) {

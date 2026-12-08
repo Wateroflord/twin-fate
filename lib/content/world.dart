@@ -3,14 +3,20 @@
 library;
 
 import '../core/dialogue.dart';
+import '../core/game_state.dart';
 import '../core/world.dart';
 import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
+import 'scenes_ch4.dart' show erisReady;
 
 Cond _ch(int c) => (s) => s.chapter == c;
 Cond _chMin(int c) => (s) => s.chapter >= c;
 
 const _herbLoot = {'herb': 1};
+
+/// Урок Гислен: до «похищения» — только первый, потом — раз в день.
+bool _ghisLesson(GameState s) =>
+    s.flag('ghis_ready') && (s.flag('plot_done') || s.flagValue('ghislaine_lessons') == 0);
 
 final Map<String, MapDef> mapDefs = {
   for (final m in [
@@ -113,6 +119,8 @@ final Map<String, MapDef> mapDefs = {
             talk: [const Talk('villager')]),
         NpcDef(id: 'villager2', name: 'Житель', sprite: 'villager_m', point: 'villager2', when: _chMin(2), wander: 2,
             talk: [const Talk('villager')]),
+        NpcDef(id: 'fisher', name: 'Рыбак Том', sprite: 'fisher', point: 'fisher', when: _chMin(2), facing: 'right',
+            mark: questReady('v_fish'), talk: [const Talk('fisher')]),
       ],
       objects: [
         ObjDef(id: 'yard_dummy', point: 'yard_dummy', kind: ObjKind.dummy, talk: [const Talk('dummy')]),
@@ -120,6 +128,7 @@ final Map<String, MapDef> mapDefs = {
         ObjDef(id: 'sign_square', point: 'square_sign', kind: ObjKind.sign, talk: [const Talk('sign_square')]),
         ObjDef(id: 'sign_store', point: 'store_sign', kind: ObjKind.sign, talk: [const Talk('sign_store')]),
         ObjDef(id: 'chest_river', point: 'chest_river', kind: ObjKind.chest, loot: {'herb': 2, 'antidote': 1}, money: 30),
+        const ObjDef(id: 'fish_river', point: 'fish_river', kind: ObjKind.fishing),
       ],
       warps: [
         const WarpDef(at: 'greyrat_door', toMap: 'greyrat_house', toPoint: 'entry'),
@@ -128,6 +137,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'house3_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
         const WarpDef(at: 'house4_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
         const WarpDef(at: 'house5_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+        const WarpDef(at: 'house6_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
         WarpDef(at: 'yard_gate_zone', toMap: '', toPoint: '', when: _chMin(2), blockedScene: 'yard_gate_blocked'),
         WarpDef(at: 'exit_forest_zone', toMap: 'forest', toPoint: 'entry', when: hasFlag('forest_ok'),
             blockedScene: 'forest_blocked'),
@@ -180,6 +190,7 @@ final Map<String, MapDef> mapDefs = {
         for (var i = 1; i <= 5; i++)
           ObjDef(id: 'herb$i', point: 'herb$i', kind: ObjKind.herb, loot: _herbLoot, respawnDays: 2),
         ObjDef(id: 'chest_deep', point: 'chest_deep', kind: ObjKind.chest, loot: {'mana_water': 1, 'charm': 1}, money: 100),
+        const ObjDef(id: 'fish_pond', point: 'fish_pond', kind: ObjKind.fishing),
       ],
       warps: [
         const WarpDef(at: 'exit_zone', toMap: 'buena', toPoint: 'from_forest'),
@@ -196,6 +207,12 @@ final Map<String, MapDef> mapDefs = {
         const SpawnDef(id: 'f_treant', point: 'treant1', group: 'treant', sprite: 'mob:treant', respawnDays: 5, wander: 1, aggro: 2),
         SpawnDef(id: 'f_leader', point: 'boss', group: 'pack_leader', sprite: 'mob:pack_leader', respawnDays: -1,
             wander: 2, aggro: 5, when: any([questTaken('g_leader'), _chMin(3)])),
+        SpawnDef(id: 'f_mush', point: 'mushroom1', group: 'mushrooms', sprite: 'mob:mushroom', respawnDays: 2, wander: 2,
+            when: _chMin(3)),
+        SpawnDef(id: 'f_snake', point: 'snake1', group: 'snake', sprite: 'mob:snake', respawnDays: 3, wander: 2,
+            when: _chMin(3)),
+        SpawnDef(id: 'f_slime_king', point: 'slime_king', group: 'slime_king', sprite: 'boss:boss_slime', respawnDays: -1,
+            wander: 1, aggro: 3, when: any([questTaken('g_slime_king'), _chMin(4)])),
       ],
       triggers: [
         TriggerDef(area: 'boss_area', scene: 'boss_warning', when: (s) => !s.defeated.containsKey('f_leader')),
@@ -212,8 +229,10 @@ final Map<String, MapDef> mapDefs = {
       ],
       objects: [
         ObjDef(id: 'road_sign', point: 'sign', kind: ObjKind.sign, talk: [const Talk('sign_road')]),
+        ObjDef(id: 'mine_sign', point: 'mine_sign', kind: ObjKind.sign, talk: [const Talk('mine_sign')]),
       ],
       warps: [
+        const WarpDef(at: 'mine_zone', toMap: 'mine', toPoint: 'entry'),
         const WarpDef(at: 'exit_west_zone', toMap: 'buena', toPoint: 'from_road'),
         const WarpDef(at: 'exit_east_zone', toMap: 'roa', toPoint: 'entry'),
       ],
@@ -238,16 +257,43 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'townsman1', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3, talk: [const Talk('townsman')]),
         NpcDef(id: 'townsman2', name: 'Горожанка', sprite: 'villager_f', point: 'townsman2', wander: 3, talk: [const Talk('townsman')]),
         NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('bard')]),
+        NpcDef(id: 'smith', name: 'Кузнец Грет', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('smith')]),
+        NpcDef(
+          id: 'ghislaine',
+          name: 'Гислен',
+          sprite: 'ghislaine',
+          point: 'ghislaine_yard',
+          when: (s) => s.chapter >= 4,
+          mark: (s) => s.chapter == 4 && (!s.flag('ghis_intro') || _ghisLesson(s)),
+          talk: [
+            Talk('ghislaine_first', noFlag('ghis_intro')),
+            Talk('ghislaine_lesson', _ghisLesson),
+            const Talk('ghislaine_idle'),
+          ],
+        ),
+        NpcDef(
+          id: 'eris_yard',
+          name: 'Эрис',
+          sprite: 'noble_girl',
+          point: 'eris_yard',
+          when: (s) => s.chapter >= 4 && s.flag('plot_done') && !s.party.contains('eris'),
+          mark: erisReady(),
+          wander: 1,
+          talk: [Talk('eris_talk', erisReady()), const Talk('eris_idle')],
+        ),
       ],
       objects: [
         ObjDef(id: 'guild_sign', point: 'guild_sign', kind: ObjKind.sign, talk: [const Talk('sign_guild')]),
         ObjDef(id: 'inn_sign', point: 'inn_sign', kind: ObjKind.sign, talk: [const Talk('sign_inn')]),
+        ObjDef(id: 'roa_dummy', point: 'training_dummy', kind: ObjKind.dummy, talk: [const Talk('dummy')]),
+        ObjDef(id: 'roa_well', point: 'roa_well', kind: ObjKind.well, talk: [const Talk('well')]),
       ],
       warps: [
         const WarpDef(at: 'exit_west_zone', toMap: 'road', toPoint: 'from_roa'),
         const WarpDef(at: 'guild_door', toMap: 'guild', toPoint: 'entry'),
         const WarpDef(at: 'inn_door', toMap: 'roa_inn', toPoint: 'entry'),
-        const WarpDef(at: 'mansion_gate_zone', toMap: '', toPoint: '', when: _never, blockedScene: 'mansion_gate'),
+        WarpDef(at: 'mansion_gate_zone', toMap: '', toPoint: '', when: hasItem('manor_pass'), blockedScene: 'mansion_gate'),
+        const WarpDef(at: 'manor_door', toMap: 'manor', toPoint: 'entry'),
         for (var i = 0; i < 5; i++)
           WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
       ],
@@ -288,6 +334,82 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'roa', toPoint: 'inn_front'),
         const WarpDef(at: 'exit_r', toMap: 'roa', toPoint: 'inn_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ поместье Бореас
+    MapDef(
+      id: 'manor',
+      name: 'Поместье Бореас',
+      indoor: true,
+      battleBg: 'manor',
+      npcs: [
+        NpcDef(id: 'sauros', name: 'Саурос', sprite: 'sauros', point: 'sauros', talk: [const Talk('sauros_talk')]),
+        NpcDef(id: 'philip', name: 'Филипп', sprite: 'noble_m', point: 'philip',
+            mark: (s) => s.flag('plot_done') && s.day >= s.flagValue('philip_pay'), talk: [const Talk('philip_talk')]),
+        NpcDef(
+          id: 'eris',
+          name: 'Эрис',
+          sprite: 'noble_girl',
+          point: 'eris',
+          when: (s) => !s.party.contains('eris'),
+          mark: erisReady(),
+          wander: 2,
+          talk: [Talk('eris_talk', erisReady()), const Talk('eris_idle')],
+        ),
+        NpcDef(id: 'maid_manor', name: 'Горничная', sprite: 'maid', point: 'maid_manor', wander: 2, talk: [const Talk('maid_manor')]),
+      ],
+      objects: [
+        ObjDef(id: 'manor_bed', point: 'hero_room_bed', kind: ObjKind.bed, talk: [const Talk('bed_manor')]),
+        ObjDef(id: 'manor_library', point: 'library_shelf', kind: ObjKind.shelf, talk: [const Talk('manor_library')]),
+        ObjDef(id: 'manor_chest', point: 'manor_chest', kind: ObjKind.chest, loot: {'potion': 2, 'mana_water': 1}, money: 120),
+        ObjDef(id: 'eris_chest', point: 'eris_chest', kind: ObjKind.generic, talk: [const Talk('eris_chest')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'roa', toPoint: 'manor_front'),
+        const WarpDef(at: 'exit_r', toMap: 'roa', toPoint: 'manor_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ старая шахта
+    MapDef(
+      id: 'mine',
+      name: 'Старая шахта',
+      battleBg: 'cave',
+      npcs: [
+        NpcDef(id: 'lost_miner', name: 'Шахтёр Борн', sprite: 'eskimo', point: 'lost_miner',
+            when: noFlag('talked_lost_miner'), mark: questActive('g_miner'), talk: [const Talk('lost_miner')]),
+      ],
+      objects: [
+        for (final (i, loot) in const [
+          (1, {'ore_iron': 2}),
+          (2, {'ore_iron': 1, 'ore_copper': 1}),
+          (3, {'ore_copper': 2}),
+          (4, {'ore_iron': 2}),
+          (5, {'ore_silver': 1}),
+          (6, {'ore_iron': 1, 'crystal_shard': 1}),
+        ])
+          ObjDef(id: 'ore$i', point: 'ore$i', kind: ObjKind.ore, loot: loot, respawnDays: 3),
+        ObjDef(id: 'chest_mine', point: 'chest_mine', kind: ObjKind.chest, loot: {'potion': 2, 'ore_copper': 2}, money: 80),
+        ObjDef(id: 'chest_boss', point: 'chest_boss', kind: ObjKind.chest, loot: {'ore_silver': 2, 'crystal_shard': 2},
+            money: 300, when: (s) => s.defeated.containsKey('m_cyclops')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_zone', toMap: 'road', toPoint: 'mine_entry'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'm_bat1', point: 'bat1', group: 'bats', sprite: 'mob:bat', respawnDays: 2, wander: 3, aggro: 4),
+        const SpawnDef(id: 'm_bat2', point: 'bat2', group: 'bats', sprite: 'mob:bat', respawnDays: 2, wander: 3, aggro: 4),
+        const SpawnDef(id: 'm_spider1', point: 'spider1', group: 'spiders', sprite: 'mob:spider', respawnDays: 3, wander: 2),
+        const SpawnDef(id: 'm_spider2', point: 'spider2', group: 'spider2', sprite: 'mob:spider', respawnDays: 3, wander: 2),
+        const SpawnDef(id: 'm_skel', point: 'skeleton1', group: 'skeletons', sprite: 'char:skeleton', respawnDays: 4, wander: 2),
+        const SpawnDef(id: 'm_eye', point: 'eye1', group: 'eye', sprite: 'mob:eye', respawnDays: 3, wander: 2, aggro: 4),
+        const SpawnDef(id: 'm_gob', point: 'goblins', group: 'mine_goblins', sprite: 'char:goblin', respawnDays: 4, wander: 2),
+        const SpawnDef(id: 'm_cyclops', point: 'boss', group: 'cyclops', sprite: 'boss:boss_cyclops', respawnDays: -1,
+            wander: 1, aggro: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'boss_area', scene: 'mine_boss_warning', when: (s) => !s.defeated.containsKey('m_cyclops')),
       ],
     ),
   ])

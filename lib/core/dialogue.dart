@@ -43,6 +43,7 @@ abstract class EffectHost {
   /// Музыка сцены (null — вернуть музыку места) и короткий звук.
   void setMusic(String? track);
   void sfx(String name);
+  void openForge();
 }
 
 class Line {

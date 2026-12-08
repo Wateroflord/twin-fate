@@ -41,7 +41,10 @@ class CharacterSheet {
     this.weapon,
     this.armor,
     this.accessory,
-  })  : stats = stats ?? {for (final s in Stat.values) s: 3},
+    Set<String>? perks,
+    this.perkPoints = 0,
+  })  : perks = perks ?? {},
+        stats = stats ?? {for (final s in Stat.values) s: 3},
         magicXp = magicXp ?? {},
         swordXp = swordXp ?? {},
         certs = certs ?? {},
@@ -89,6 +92,12 @@ class CharacterSheet {
   String? armor;
   String? accessory;
 
+  /// Взятые таланты (core/perks.dart) и свободные очки талантов.
+  final Set<String> perks;
+  int perkPoints;
+
+  bool hasPerk(String id) => perks.contains(id);
+
   int stat(Stat s) => stats[s] ?? 0;
 
   ItemDef? get _w => weapon == null ? null : itemById[weapon];
@@ -97,12 +106,23 @@ class CharacterSheet {
 
   int _eq(int Function(ItemDef) f) => [_w, _a, _x].whereType<ItemDef>().fold(0, (a, b) => a + f(b));
 
-  int get maxHp => 16 + stat(Stat.vit) * 4 + level * 3 + _eq((i) => i.hp);
-  int get maxMp => 6 + stat(Stat.intel) * 2 + stat(Stat.ctrl) * 2 + manaBonus + level * 2 + _eq((i) => i.mp);
-  int get attack => 3 + stat(Stat.str) * 2 + _eq((i) => i.atk);
-  int get defense => stat(Stat.vit) + _eq((i) => i.def);
-  int get magicDefense => stat(Stat.ctrl) + stat(Stat.intel) ~/ 2 + _eq((i) => i.mres);
-  int get magicPower => stat(Stat.intel) * 2 + _eq((i) => i.magic);
+  int get maxHp {
+    final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq((i) => i.hp);
+    return hasPerk('tough') ? (base * 1.15).round() : base;
+  }
+
+  int get maxMp {
+    final base = 6 + stat(Stat.intel) * 2 + stat(Stat.ctrl) * 2 + manaBonus + level * 2 + _eq((i) => i.mp);
+    return hasPerk('mana_well') ? (base * 1.15).round() : base;
+  }
+
+  int get attack => 3 + stat(Stat.str) * 2 + _eq(effAtk) + (hasPerk('grip') ? 2 : 0);
+  int get defense => stat(Stat.vit) + _eq(effDef) + (hasPerk('stance') ? 2 : 0);
+  int get magicDefense => stat(Stat.ctrl) + stat(Stat.intel) ~/ 2 + _eq(effMres);
+  int get magicPower => stat(Stat.intel) * 2 + _eq(effMagic) + (hasPerk('focus') ? 3 : 0);
+
+  /// Сколько маны стоит заклинание этому персонажу.
+  int costOf(Spell s) => hasPerk('thrift') ? (s.mp - 1).clamp(1, 999) : s.mp;
 
   int magicRank(MagicElement e) => magicXp.containsKey(e) ? rankFor(magicXp[e]!, certs[e.name] ?? 0) : -1;
   int swordRank(SwordSchool s) => swordXp.containsKey(s) ? rankFor(swordXp[s]!, certs[s.name] ?? 0) : -1;
@@ -115,8 +135,8 @@ class CharacterSheet {
   /// Боевая аура: доля урона, которую гасит тело мечника (от ранга Среднего и выше).
   double get aura {
     final r = bestSwordRank;
-    if (r < 1) return 0;
-    return (0.05 * r + 0.05).clamp(0, 0.35).toDouble();
+    if (r < 1) return hasPerk('battle_aura') ? 0.1 : 0;
+    return (0.05 * r + 0.05 + (hasPerk('battle_aura') ? 0.1 : 0)).clamp(0, 0.45).toDouble();
   }
 
   List<Spell> get knownSpells =>
@@ -160,6 +180,8 @@ class CharacterSheet {
         'weapon': weapon,
         'armor': armor,
         'accessory': accessory,
+        'perks': perks.toList(),
+        'perkPoints': perkPoints,
       };
 
   static CharacterSheet fromJson(Map<String, dynamic> j) {
@@ -201,6 +223,9 @@ class CharacterSheet {
       weapon: j['weapon'] as String?,
       armor: j['armor'] as String?,
       accessory: j['accessory'] as String?,
+      perks: ((j['perks'] as List?) ?? const []).cast<String>().toSet(),
+      // старые сейвы: очки талантов за уже набранные уровни
+      perkPoints: (j['perkPoints'] as num?)?.toInt() ?? (((j['level'] as num?)?.toInt() ?? 1) - 1),
     );
     c.clampVitals();
     return c;

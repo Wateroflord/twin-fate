@@ -11,8 +11,9 @@ import '../services/game_controller.dart';
 import 'theme.dart';
 
 class ShopView extends StatefulWidget {
-  const ShopView({super.key, required this.ctrl});
+  const ShopView({super.key, required this.ctrl, required this.sheets});
   final GameController ctrl;
+  final SpriteSheets sheets;
 
   @override
   State<ShopView> createState() => _ShopViewState();
@@ -29,7 +30,7 @@ class _ShopViewState extends State<ShopView> {
     final sellable = s.items.entries
         .where((e) => e.value > 0 && (itemById[e.key]?.kind ?? ItemKind.key) != ItemKind.key && (itemById[e.key]?.price ?? 0) > 0)
         .toList();
-    return _Frame(
+    return PanelFrame(
       title: '${shop?.title ?? 'Магазин'} · у тебя ${s.moneyText}',
       onClose: ctrl.closePanel,
       tabs: Row(
@@ -43,7 +44,8 @@ class _ShopViewState extends State<ShopView> {
         if (!_selling && shop != null)
           for (final id in shop.items)
             if (itemById[id] != null)
-              _ItemRow(
+              ItemRow(
+                sheets: widget.sheets,
                 item: itemById[id]!,
                 right: '${formatMoney(ctrl.priceOf(id))}${s.count(id) > 0 ? '  (есть ${s.count(id)})' : ''}',
                 action: 'Купить',
@@ -52,7 +54,8 @@ class _ShopViewState extends State<ShopView> {
               ),
         if (_selling)
           for (final e in sellable)
-            _ItemRow(
+            ItemRow(
+              sheets: widget.sheets,
               item: itemById[e.key]!,
               right: '${formatMoney(ctrl.sellPrice(e.key))} · ×${e.value}',
               action: 'Продать',
@@ -62,16 +65,29 @@ class _ShopViewState extends State<ShopView> {
         if (_selling && sellable.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
         const Padding(
           padding: EdgeInsets.only(top: 6),
-          child: Text('Харизма снижает цены (до 20%).', style: TextStyle(color: Pal.dim, fontSize: 11)),
+          child: Text('Харизма снижает цены (до 20%), талант «Торг» — ещё на 10%.', style: TextStyle(color: Pal.dim, fontSize: 11)),
         ),
       ],
     );
   }
 }
 
-class _ItemRow extends StatelessWidget {
-  const _ItemRow({required this.item, required this.right, required this.action, required this.enabled, required this.onTap});
+class ItemRow extends StatelessWidget {
+  const ItemRow({
+    super.key,
+    required this.sheets,
+    required this.item,
+    required this.right,
+    required this.action,
+    required this.enabled,
+    required this.onTap,
+    this.title,
+    this.subtitle,
+  });
+  final SpriteSheets sheets;
   final ItemDef item;
+  final String? title;
+  final String? subtitle;
   final String right;
   final String action;
   final bool enabled;
@@ -85,13 +101,14 @@ class _ItemRow extends StatelessWidget {
       decoration: panelBox(color: Pal.panel2, radius: 6),
       child: Row(
         children: [
-          SizedBox(width: 28, child: Text(item.icon, style: const TextStyle(fontSize: 18))),
+          ItemIcon(sheets: sheets, item: item),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(item.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(item.rarity.color))),
+                Text(subtitle ?? item.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
               ],
             ),
           ),
@@ -118,7 +135,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
     final ctrl = widget.ctrl;
     final s = ctrl.state;
     final rank = s.guildRank;
-    return _Frame(
+    return PanelFrame(
       title: 'Доска заданий · ранг ${guildRanks[rank]} · очков ${s.guildPoints}',
       onClose: ctrl.closePanel,
       children: [
@@ -182,8 +199,8 @@ class _GuildBoardViewState extends State<GuildBoardView> {
   }
 }
 
-class _Frame extends StatelessWidget {
-  const _Frame({required this.title, required this.onClose, required this.children, this.tabs});
+class PanelFrame extends StatelessWidget {
+  const PanelFrame({required this.title, required this.onClose, required this.children, this.tabs});
   final String title;
   final VoidCallback onClose;
   final List<Widget> children;

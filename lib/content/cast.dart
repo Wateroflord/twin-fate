@@ -3,6 +3,7 @@ library;
 
 import '../core/character.dart';
 import '../core/magic.dart';
+import '../core/sword.dart';
 
 /// Имя говорящего → строка спрайта в chars.png (для портрета в диалоге).
 const Map<String, String> speakerSprites = {
@@ -29,6 +30,16 @@ const Map<String, String> speakerSprites = {
   'Бард': 'adv_m',
   'Деревенский мальчик': 'kid_b',
   'Жительница': 'villager_f',
+  'Эрис': 'noble_girl',
+  'Гислен': 'ghislaine',
+  'Филипп': 'noble_m',
+  'Саурос': 'sauros',
+  'Кузнец Грет': 'smith',
+  'Рыбак Том': 'fisher',
+  'Шахтёр Борн': 'eskimo',
+  'Горничная': 'maid',
+  'Похититель': 'kidnapper',
+  'Главарь': 'mage_enemy',
 };
 
 CharacterSheet makeHero(String name) => CharacterSheet(
@@ -76,6 +87,24 @@ CharacterSheet makeSylphie() => CharacterSheet(
       silent: {'wind_blade', 'heal'},
       manaBonus: 12,
       armor: 'cloth',
+    );
+
+CharacterSheet makeEris() => CharacterSheet(
+      id: 'eris',
+      name: 'Эрис',
+      sprite: 'noble_girl',
+      level: 5,
+      stats: {
+        Stat.str: 7,
+        Stat.agi: 8,
+        Stat.vit: 6,
+        Stat.intel: 2,
+        Stat.ctrl: 2,
+        Stat.cha: 4,
+      },
+      swordXp: {SwordSchool.swordGod: 260},
+      weapon: 'rapier',
+      armor: 'leather',
     );
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

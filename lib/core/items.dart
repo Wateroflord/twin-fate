@@ -3,6 +3,41 @@ library;
 
 enum ItemKind { consumable, weapon, armor, accessory, material, key, book }
 
+/// Редкость: цвет рамки и имени в интерфейсе.
+enum Rarity {
+  common('Обычный', 0xFFD8D4C8),
+  fine('Добротный', 0xFF7AD07A),
+  rare('Редкий', 0xFF5AA8F0),
+  epic('Эпический', 0xFFC07AF0),
+  legendary('Легендарный', 0xFFF0B040);
+
+  const Rarity(this.title, this.color);
+  final String title;
+  final int color;
+}
+
+/// Улучшения кузнеца: id предмета → +N (общие на все экземпляры, хранятся в GameState.upgrades).
+Map<String, int> itemPlus = {};
+
+int plusOf(String id) => itemPlus[id] ?? 0;
+const int maxPlus = 3;
+
+/// Можно ли улучшать у кузнеца.
+bool upgradable(ItemDef i) => i.kind == ItemKind.weapon || i.kind == ItemKind.armor;
+
+int effAtk(ItemDef i) => i.atk + (i.kind == ItemKind.weapon && i.magic == 0 ? plusOf(i.id) * 2 : 0);
+int effMagic(ItemDef i) => i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ? plusOf(i.id) * 2 : 0);
+int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? plusOf(i.id) : 0);
+int effMres(ItemDef i) => i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? plusOf(i.id) : 0);
+
+/// Имя с «+N».
+String itemTitle(String id) {
+  final d = itemById[id];
+  if (d == null) return id;
+  final p = plusOf(id);
+  return p > 0 ? '${d.name} +$p' : d.name;
+}
+
 class ItemDef {
   const ItemDef({
     required this.id,
@@ -18,6 +53,8 @@ class ItemDef {
     this.magic = 0,
     this.cures = false,
     this.icon = '•',
+    this.sprite = 'bag',
+    this.rarity = Rarity.common,
   });
 
   final String id;
@@ -38,77 +75,147 @@ class ItemDef {
   final bool cures;
   final String icon;
 
+  /// Пиксельная иконка из icons.png.
+  final String sprite;
+  final Rarity rarity;
+
   bool get usableInBattle => kind == ItemKind.consumable;
   bool get equippable => kind == ItemKind.weapon || kind == ItemKind.armor || kind == ItemKind.accessory;
 }
 
 const List<ItemDef> items = [
   // Расходники
-  ItemDef(id: 'herb', name: 'Лечебная трава', kind: ItemKind.consumable, hp: 20, price: 8, icon: '🌿',
+  ItemDef(id: 'herb', name: 'Лечебная трава', kind: ItemKind.consumable, hp: 20, price: 8, icon: '🌿', sprite: 'herb',
       desc: 'Растёт в лесу у Буэны. Восстанавливает 20 здоровья.'),
-  ItemDef(id: 'bread', name: 'Хлеб Лилии', kind: ItemKind.consumable, hp: 12, price: 4, icon: '🍞',
+  ItemDef(id: 'bread', name: 'Хлеб Лилии', kind: ItemKind.consumable, hp: 12, price: 4, icon: '🍞', sprite: 'bread',
       desc: 'Свежий и ещё тёплый. +12 здоровья.'),
-  ItemDef(id: 'potion', name: 'Зелье лечения', kind: ItemKind.consumable, hp: 50, price: 40, icon: '🧪',
+  ItemDef(id: 'potion', name: 'Зелье лечения', kind: ItemKind.consumable, hp: 50, price: 40, icon: '🧪', sprite: 'potion',
       desc: 'Аптечное зелье. +50 здоровья.'),
-  ItemDef(id: 'mana_water', name: 'Эликсир маны', kind: ItemKind.consumable, mp: 20, price: 45, icon: '💧',
+  ItemDef(id: 'mana_water', name: 'Эликсир маны', kind: ItemKind.consumable, mp: 20, price: 45, icon: '💧', sprite: 'mana_water',
       desc: 'Горьковатый эликсир. +20 маны.'),
-  ItemDef(id: 'antidote', name: 'Противоядие', kind: ItemKind.consumable, hp: 5, cures: true, price: 15, icon: '⚗',
+  ItemDef(id: 'antidote', name: 'Противоядие', kind: ItemKind.consumable, hp: 5, cures: true, price: 15, icon: '⚗', sprite: 'antidote',
       desc: 'Снимает яд, ожоги и слепоту.'),
-  ItemDef(id: 'honey', name: 'Лесной мёд', kind: ItemKind.consumable, hp: 15, mp: 5, price: 12, icon: '🍯',
+  ItemDef(id: 'honey', name: 'Лесной мёд', kind: ItemKind.consumable, hp: 15, mp: 5, price: 12, icon: '🍯', sprite: 'honey',
       desc: '+15 здоровья и +5 маны.'),
   // Оружие
-  ItemDef(id: 'wood_sword', name: 'Деревянный меч', kind: ItemKind.weapon, atk: 3, price: 20, icon: '🗡',
+  ItemDef(id: 'wood_sword', name: 'Деревянный меч', kind: ItemKind.weapon, atk: 3, price: 20, icon: '🗡', sprite: 'wood_sword',
       desc: 'Учебный меч, который выстругал Пол.'),
-  ItemDef(id: 'short_sword', name: 'Короткий меч', kind: ItemKind.weapon, atk: 7, price: 150, icon: '🗡',
+  ItemDef(id: 'short_sword', name: 'Короткий меч', kind: ItemKind.weapon, atk: 7, price: 150, icon: '🗡', sprite: 'short_sword',
       desc: 'Настоящий клинок, лёгкий для детской руки.'),
-  ItemDef(id: 'iron_sword', name: 'Железный меч', kind: ItemKind.weapon, atk: 12, price: 420, icon: '⚔',
+  ItemDef(id: 'iron_sword', name: 'Железный меч', kind: ItemKind.weapon, atk: 12, price: 420, icon: '⚔', sprite: 'iron_sword', rarity: Rarity.fine,
       desc: 'Добротный меч из кузницы Роа.'),
-  ItemDef(id: 'apprentice_staff', name: 'Посох ученика', kind: ItemKind.weapon, atk: 1, magic: 4, price: 120, icon: '🪄',
+  ItemDef(id: 'apprentice_staff', name: 'Посох ученика', kind: ItemKind.weapon, atk: 1, magic: 4, price: 120, icon: '🪄', sprite: 'staff',
       desc: 'Простой посох с кристаллом. Усиливает заклинания.'),
-  ItemDef(id: 'mage_staff', name: 'Посох мага', kind: ItemKind.weapon, atk: 2, magic: 9, price: 520, icon: '🪄',
+  ItemDef(id: 'mage_staff', name: 'Посох мага', kind: ItemKind.weapon, atk: 2, magic: 9, price: 520, icon: '🪄', sprite: 'staff', rarity: Rarity.fine,
       desc: 'Посох с камнем маны. Заметно усиливает заклинания.'),
   // Броня
-  ItemDef(id: 'cloth', name: 'Детская одежда', kind: ItemKind.armor, def: 1, price: 10, icon: '👕',
+  ItemDef(id: 'cloth', name: 'Детская одежда', kind: ItemKind.armor, def: 1, price: 10, icon: '👕', sprite: 'armor',
       desc: 'Зенит сшила её сама.'),
-  ItemDef(id: 'leather', name: 'Кожаная куртка', kind: ItemKind.armor, def: 4, price: 140, icon: '🧥',
+  ItemDef(id: 'leather', name: 'Кожаная куртка', kind: ItemKind.armor, def: 4, price: 140, icon: '🧥', sprite: 'armor',
       desc: 'Плотная кожа. Защищает от когтей.'),
-  ItemDef(id: 'robe', name: 'Мантия ученика', kind: ItemKind.armor, def: 2, mres: 4, price: 160, icon: '🥋',
+  ItemDef(id: 'robe', name: 'Мантия ученика', kind: ItemKind.armor, def: 2, mres: 4, price: 160, icon: '🥋', sprite: 'armor',
       desc: 'Мантия с вышитыми знаками. Защищает от магии.'),
-  ItemDef(id: 'chain', name: 'Кольчуга', kind: ItemKind.armor, def: 8, price: 480, icon: '🛡',
+  ItemDef(id: 'chain', name: 'Кольчуга', kind: ItemKind.armor, def: 8, price: 480, icon: '🛡', sprite: 'armor', rarity: Rarity.fine,
       desc: 'Тяжёлая, но надёжная.'),
   // Аксессуары
-  ItemDef(id: 'charm', name: 'Оберег из клыка', kind: ItemKind.accessory, def: 1, mres: 1, price: 60, icon: '📿',
+  ItemDef(id: 'charm', name: 'Оберег из клыка', kind: ItemKind.accessory, def: 1, mres: 1, price: 60, icon: '📿', sprite: 'amulet',
       desc: 'Говорят, отгоняет волков. Точно не отгоняет.'),
-  ItemDef(id: 'mana_ring', name: 'Кольцо маны', kind: ItemKind.accessory, mp: 10, price: 300, icon: '💍',
+  ItemDef(id: 'mana_ring', name: 'Кольцо маны', kind: ItemKind.accessory, mp: 10, price: 300, icon: '💍', sprite: 'ring', rarity: Rarity.rare,
       desc: '+10 к максимуму маны.'),
   // Материалы
-  ItemDef(id: 'wolf_pelt', name: 'Волчья шкура', kind: ItemKind.material, price: 14, icon: '🐺',
+  ItemDef(id: 'wolf_pelt', name: 'Волчья шкура', kind: ItemKind.material, price: 14, icon: '🐺', sprite: 'pelt',
       desc: 'Кожевники в Роа покупают такие.'),
-  ItemDef(id: 'rabbit_horn', name: 'Рог кролика', kind: ItemKind.material, price: 10, icon: '🦴',
+  ItemDef(id: 'rabbit_horn', name: 'Рог кролика', kind: ItemKind.material, price: 10, icon: '🦴', sprite: 'nut',
       desc: 'Рог рогатого кролика. Аптекари толкут из него порошок.'),
-  ItemDef(id: 'boar_tusk', name: 'Клык кабана', kind: ItemKind.material, price: 22, icon: '🦷',
+  ItemDef(id: 'boar_tusk', name: 'Клык кабана', kind: ItemKind.material, price: 22, icon: '🦷', sprite: 'nut',
       desc: 'Крепкий клык.'),
-  ItemDef(id: 'slime_gel', name: 'Желе слизня', kind: ItemKind.material, price: 8, icon: '🫧',
+  ItemDef(id: 'slime_gel', name: 'Желе слизня', kind: ItemKind.material, price: 8, icon: '🫧', sprite: 'gem_green',
       desc: 'Липкое и холодное.'),
-  ItemDef(id: 'treant_bark', name: 'Кора древня', kind: ItemKind.material, price: 30, icon: '🪵',
+  ItemDef(id: 'treant_bark', name: 'Кора древня', kind: ItemKind.material, price: 30, icon: '🪵', sprite: 'seed',
       desc: 'Кора ожившего дерева. Твёрдая как камень.'),
-  ItemDef(id: 'leader_fang', name: 'Клык вожака', kind: ItemKind.material, price: 120, icon: '🦷',
+  ItemDef(id: 'leader_fang', name: 'Клык вожака', kind: ItemKind.material, price: 120, icon: '🦷', sprite: 'gem_red', rarity: Rarity.rare,
       desc: 'Доказательство, что вожак стаи побеждён.'),
+  // Еда и улов
+  ItemDef(id: 'fish', name: 'Речная рыба', kind: ItemKind.consumable, hp: 18, price: 10, icon: '🐟', sprite: 'fish',
+      desc: 'Свежая рыба из реки. +18 здоровья.'),
+  ItemDef(id: 'fish_big', name: 'Крупный карп', kind: ItemKind.consumable, hp: 35, price: 26, icon: '🐟', sprite: 'fish_big',
+      rarity: Rarity.fine, desc: 'Тяжёлый, жирный. +35 здоровья.'),
+  ItemDef(id: 'golden_fish', name: 'Золотая рыбка', kind: ItemKind.material, price: 320, icon: '✨', sprite: 'fish_big',
+      rarity: Rarity.epic, desc: 'Говорят, приносит удачу. Коллекционеры в Роа платят серебром.'),
+  ItemDef(id: 'meat', name: 'Жареное мясо', kind: ItemKind.consumable, hp: 28, price: 18, icon: '🍖', sprite: 'meat',
+      desc: '+28 здоровья.'),
+  ItemDef(id: 'nut', name: 'Лесные орехи', kind: ItemKind.consumable, hp: 6, mp: 4, price: 6, icon: '🌰', sprite: 'nut',
+      desc: '+6 здоровья и +4 маны.'),
+  // Руда и материалы шахты
+  ItemDef(id: 'ore_iron', name: 'Железная руда', kind: ItemKind.material, price: 18, icon: '⛏', sprite: 'bar_iron',
+      desc: 'Кузнец в Роа делает из неё мечи и броню.'),
+  ItemDef(id: 'ore_copper', name: 'Медная руда', kind: ItemKind.material, price: 14, icon: '⛏', sprite: 'bar_copper',
+      desc: 'Мягкий металл для украшений и колец.'),
+  ItemDef(id: 'ore_silver', name: 'Серебряная руда', kind: ItemKind.material, price: 60, icon: '⛏', sprite: 'bar_silver',
+      rarity: Rarity.fine, desc: 'Редкая жила в старой шахте. Хорошо проводит ману.'),
+  ItemDef(id: 'crystal_shard', name: 'Осколок кристалла', kind: ItemKind.material, price: 45, icon: '💎', sprite: 'gem_purple',
+      rarity: Rarity.fine, desc: 'Светится в темноте. Маги любят такие.'),
+  ItemDef(id: 'bat_wing', name: 'Крыло летучей мыши', kind: ItemKind.material, price: 9, icon: '🦇', sprite: 'pelt',
+      desc: 'Перепончатое и неприятное на ощупь.'),
+  ItemDef(id: 'spider_silk', name: 'Паучий шёлк', kind: ItemKind.material, price: 24, icon: '🕸', sprite: 'scroll',
+      desc: 'Прочная нить. Из неё шьют лёгкие мантии.'),
+  ItemDef(id: 'old_bone', name: 'Старая кость', kind: ItemKind.material, price: 6, icon: '🦴', sprite: 'nut',
+      desc: 'Кость скелета из шахты. Брр.'),
+  ItemDef(id: 'eye_lens', name: 'Хрусталик глаза', kind: ItemKind.material, price: 70, icon: '👁', sprite: 'gem_green',
+      rarity: Rarity.fine, desc: 'Прозрачный, как стекло.'),
+  ItemDef(id: 'cyclops_horn', name: 'Рог циклопа', kind: ItemKind.material, price: 260, icon: '📯', sprite: 'gem_yellow',
+      rarity: Rarity.rare, desc: 'Доказательство победы над хозяином шахты.'),
+  ItemDef(id: 'slime_crown', name: 'Корона слизней', kind: ItemKind.material, price: 220, icon: '👑', sprite: 'gem_red',
+      rarity: Rarity.rare, desc: 'Студенистая «корона» Короля слизней.'),
+  // Кованое и редкое снаряжение
+  ItemDef(id: 'rapier', name: 'Рапира', kind: ItemKind.weapon, atk: 10, price: 300, icon: '🗡', sprite: 'rapier',
+      rarity: Rarity.fine, desc: 'Тонкий клинок аристократов. Любимое оружие учителей фехтования в Роа.'),
+  ItemDef(id: 'katana', name: 'Изогнутый клинок', kind: ItemKind.weapon, atk: 16, price: 900, icon: '⚔', sprite: 'katana',
+      rarity: Rarity.rare, desc: 'Выкован по чертежу с востока. Острый, как слово Гислен.'),
+  ItemDef(id: 'cyclops_axe', name: 'Топор циклопа', kind: ItemKind.weapon, atk: 20, price: 1400, icon: '🪓', sprite: 'axe',
+      rarity: Rarity.epic, desc: 'Огромный топор хозяина шахты, перекованный под детскую руку.'),
+  ItemDef(id: 'silver_staff', name: 'Серебряный посох', kind: ItemKind.weapon, atk: 3, magic: 14, price: 950, icon: '🪄',
+      sprite: 'staff', rarity: Rarity.rare, desc: 'Серебро и кристалл: мана течёт сама.'),
+  ItemDef(id: 'iron_armor', name: 'Железный нагрудник', kind: ItemKind.armor, def: 11, price: 700, icon: '🛡', sprite: 'armor',
+      rarity: Rarity.fine, desc: 'Тяжёлый нагрудник из кузницы Роа.'),
+  ItemDef(id: 'silk_robe', name: 'Шёлковая мантия', kind: ItemKind.armor, def: 4, mres: 9, mp: 6, price: 760, icon: '🥋',
+      sprite: 'armor', rarity: Rarity.rare, desc: 'Сшита из паучьего шёлка. Лёгкая и почти не пропускает магию.'),
+  ItemDef(id: 'ring_power', name: 'Кольцо силы', kind: ItemKind.accessory, atk: 3, price: 400, icon: '💍', sprite: 'ring',
+      rarity: Rarity.rare, desc: '+3 к атаке.'),
+  ItemDef(id: 'amulet_ward', name: 'Амулет-оберег', kind: ItemKind.accessory, def: 1, mres: 5, price: 420, icon: '📿',
+      sprite: 'amulet', rarity: Rarity.rare, desc: 'Кристалл в оправе из коры древня.'),
+  ItemDef(id: 'swift_boots', name: 'Сапоги следопыта', kind: ItemKind.accessory, hp: 15, def: 1, price: 380, icon: '👢',
+      sprite: 'boot', rarity: Rarity.fine, desc: 'Мягкие и прочные. +15 к здоровью.'),
+  // Инструменты и подарки
+  ItemDef(id: 'rod', name: 'Удочка', kind: ItemKind.key, price: 60, icon: '🎣', sprite: 'rod',
+      desc: 'Нужна, чтобы рыбачить у реки и пруда.'),
+  ItemDef(id: 'pickaxe', name: 'Кирка', kind: ItemKind.key, price: 90, icon: '⛏', sprite: 'hammer',
+      desc: 'Нужна, чтобы добывать руду в шахте.'),
+  ItemDef(id: 'ribbon', name: 'Алая лента', kind: ItemKind.key, price: 150, icon: '🎀', sprite: 'gem_red', rarity: Rarity.fine,
+      desc: 'Шёлковая лента для волос. Подарок?'),
+  ItemDef(id: 'toy_sword', name: 'Расписной меч', kind: ItemKind.key, price: 180, icon: '🗡', sprite: 'wood_sword',
+      rarity: Rarity.fine, desc: 'Деревянный меч с золотой росписью. Для тех, кто любит драться.'),
+  ItemDef(id: 'poem_book', name: 'Сборник стихов', kind: ItemKind.key, price: 120, icon: '📖', sprite: 'book',
+      desc: 'Стихи о рыцарях и принцессах.'),
   // Ключевые
-  ItemDef(id: 'letter_roa', name: 'Письмо из Роа', kind: ItemKind.key, icon: '✉',
+  ItemDef(id: 'letter_rudeus', name: 'Письмо Рудеуса', kind: ItemKind.key, icon: '✉', sprite: 'letter',
+      desc: 'Рудеус зовёт тебя в поместье Бореас.'),
+  ItemDef(id: 'manor_pass', name: 'Пропуск в поместье', kind: ItemKind.key, icon: '🪪', sprite: 'key', rarity: Rarity.fine,
+      desc: 'Печать Бореасов. Стража пропускает тебя к поместью.'),
+  ItemDef(id: 'letter_roa', name: 'Письмо из Роа', kind: ItemKind.key, icon: '✉', sprite: 'letter',
       desc: 'Письмо гильдии старосте Буэны.'),
-  ItemDef(id: 'guild_card', name: 'Карточка гильдии', kind: ItemKind.key, icon: '🪪',
+  ItemDef(id: 'guild_card', name: 'Карточка гильдии', kind: ItemKind.key, icon: '🪪', sprite: 'scroll',
       desc: 'Карточка авантюриста. Ранг написан в углу.'),
-  ItemDef(id: 'roxy_gift', name: 'Подарок наставницы', kind: ItemKind.key, icon: '🎁',
+  ItemDef(id: 'roxy_gift', name: 'Подарок наставницы', kind: ItemKind.key, icon: '🎁', sprite: 'bag', rarity: Rarity.rare,
       desc: 'Подарок, который Рокси оставила тебе на прощание.'),
   // Книги
-  ItemDef(id: 'book_magic', name: 'Учебник магии', kind: ItemKind.book, icon: '📘',
+  ItemDef(id: 'book_magic', name: 'Учебник магии', kind: ItemKind.book, icon: '📘', sprite: 'book',
       desc: 'Основы магии атаки и исцеления.'),
-  ItemDef(id: 'book_demon', name: 'Язык Бога Демонов', kind: ItemKind.book, icon: '📕',
+  ItemDef(id: 'book_demon', name: 'Язык Бога Демонов', kind: ItemKind.book, icon: '📕', sprite: 'book',
       desc: 'Самоучитель языка демонов от Рокси.'),
-  ItemDef(id: 'book_beast', name: 'Язык Бога Зверей', kind: ItemKind.book, price: 200, icon: '📗',
+  ItemDef(id: 'book_beast', name: 'Язык Бога Зверей', kind: ItemKind.book, price: 200, icon: '📗', sprite: 'book',
       desc: 'Разговорник звериного народа.'),
-  ItemDef(id: 'book_races', name: 'Расы мира', kind: ItemKind.book, price: 80, icon: '📙',
+  ItemDef(id: 'book_races', name: 'Расы мира', kind: ItemKind.book, price: 80, icon: '📙', sprite: 'book',
       desc: 'Энциклопедия рас Центрального континента.'),
 ];
 

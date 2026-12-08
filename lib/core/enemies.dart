@@ -175,6 +175,109 @@ const List<EnemyDef> enemies = [
   EnemyDef(
       id: 'bully', name: 'Мальчишка', sprite: 'char:kid_b', hp: 12, atk: 3, def: 0, mres: 0, agi: 4, xp: 4, money: 0,
       pattern: [EnemyMove('Кидает грязь', MoveKind.hit)], desc: 'Делает то же, что Сомаль.'),
+  // --- лес: новые жители
+  EnemyDef(
+      id: 'mushroom', name: 'Ходячий гриб', sprite: 'mob:mushroom', hp: 26, atk: 6, def: 3, mres: 2, agi: 4, xp: 11,
+      money: 5,
+      pattern: [EnemyMove('Споры', MoveKind.poisonHit, mult: 0.7), EnemyMove('Шляпкой', MoveKind.hit)],
+      drops: {'nut': 1}, weak: {MagicElement.fire}, desc: 'Пыхтит ядовитыми спорами через ход.'),
+  EnemyDef(
+      id: 'snake', name: 'Болотная змея', sprite: 'mob:snake', hp: 20, atk: 8, def: 2, mres: 1, agi: 10, xp: 10, money: 6,
+      pattern: [EnemyMove('Шипит', MoveKind.guard), EnemyMove('Ядовитый укус', MoveKind.poisonHit, mult: 1.1)],
+      drops: {'antidote': 1}, weak: {MagicElement.earth}, desc: 'Сначала шипит и сворачивается, потом кусает с ядом.'),
+  EnemyDef(
+      id: 'slime_king', name: 'Король слизней', sprite: 'boss:boss_slime', hp: 160, atk: 11, def: 9, mres: 1, agi: 3,
+      xp: 120, money: 150,
+      pattern: [
+        EnemyMove('Тяжёлый прыжок', MoveKind.hitAll, mult: 0.8),
+        EnemyMove('Кислотный плевок', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Собирает слизь', MoveKind.heal, mult: 0.15),
+        EnemyMove('Раздавить', MoveKind.stunHit, mult: 1.4),
+      ],
+      drops: {'slime_crown': 1, 'slime_gel': 4}, weak: {MagicElement.fire, MagicElement.wind}, resist: {MagicElement.water},
+      desc: 'Огромный слизень в лесном пруду. Мечи вязнут — нужна магия огня и ветра.'),
+  // --- шахта
+  EnemyDef(
+      id: 'bat', name: 'Пещерная мышь', sprite: 'mob:bat', hp: 16, atk: 7, def: 1, mres: 2, agi: 14, xp: 9, money: 3,
+      pattern: [EnemyMove('Налёт', MoveKind.hit), EnemyMove('Визг', MoveKind.stunHit, mult: 0.5)],
+      drops: {'bat_wing': 1}, weak: {MagicElement.wind}, desc: 'Быстрая. Визгом может оглушить.'),
+  EnemyDef(
+      id: 'spider', name: 'Шахтный паук', sprite: 'mob:spider', hp: 34, atk: 9, def: 4, mres: 2, agi: 9, xp: 18, money: 8,
+      pattern: [
+        EnemyMove('Паутина', MoveKind.guard),
+        EnemyMove('Жало', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Жвала', MoveKind.hit),
+      ],
+      drops: {'spider_silk': 1}, weak: {MagicElement.fire}, desc: 'Оплетает паутиной, потом жалит.'),
+  EnemyDef(
+      id: 'skeleton', name: 'Скелет шахтёра', sprite: 'char:skeleton', hp: 44, atk: 11, def: 6, mres: 1, agi: 5, xp: 24,
+      money: 14,
+      pattern: [
+        EnemyMove('Ржавая кирка', MoveKind.hit, mult: 1.1),
+        EnemyMove('Собирает кости', MoveKind.heal, mult: 0.2),
+        EnemyMove('Ржавая кирка', MoveKind.hit, mult: 1.1),
+      ],
+      drops: {'old_bone': 2}, weak: {MagicElement.earth, MagicElement.heal}, resist: {MagicElement.water},
+      desc: 'Шахтёр, так и не вышедший наверх. Чинит себя из костей.'),
+  EnemyDef(
+      id: 'eye', name: 'Парящий глаз', sprite: 'mob:eye', hp: 30, atk: 4, def: 2, mres: 8, agi: 8, xp: 22, money: 10,
+      intel: 7,
+      pattern: [
+        EnemyMove('Луч', MoveKind.spell, element: MagicElement.fire),
+        EnemyMove('Взгляд', MoveKind.stunHit, mult: 0.4),
+      ],
+      drops: {'eye_lens': 1}, weak: {MagicElement.earth}, desc: 'Магию почти не замечает, а мечом — легко.'),
+  EnemyDef(
+      id: 'cyclops', name: 'Циклоп — хозяин шахты', sprite: 'boss:boss_cyclops', hp: 260, atk: 15, def: 8, mres: 5, agi: 6,
+      xp: 260, money: 400, intel: 5,
+      pattern: [
+        EnemyMove('Удар дубиной', MoveKind.hit, mult: 1.4),
+        EnemyMove('Землетрясение', MoveKind.hitAll, mult: 0.9),
+        EnemyMove('Взгляд циклопа', MoveKind.spell, mult: 1.6, element: MagicElement.fire),
+        EnemyMove('Рёв', MoveKind.howl),
+        EnemyMove('Сокрушить', MoveKind.stunHit, mult: 1.6),
+      ],
+      drops: {'cyclops_horn': 1, 'cyclops_axe': 1, 'ore_silver': 2}, weak: {MagicElement.water}, resist: {MagicElement.fire},
+      desc: 'Одноглазый великан в глубине шахты. Ревёт перед самыми сильными ударами.'),
+  // --- глава 4
+  EnemyDef(
+      id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
+      money: 30,
+      pattern: [
+        EnemyMove('Дубинка', MoveKind.hit),
+        EnemyMove('Мешок на голову', MoveKind.stunHit, mult: 0.6),
+        EnemyMove('Нож', MoveKind.hit, mult: 1.3),
+      ],
+      drops: {'potion': 1}, desc: 'Наёмник, который решил продать детей всерьёз.'),
+  EnemyDef(
+      id: 'kidnap_boss', name: 'Главарь похитителей', sprite: 'char:mage_enemy', hp: 90, atk: 9, def: 4, mres: 7, agi: 8,
+      xp: 70, money: 120, intel: 8,
+      pattern: [
+        EnemyMove('Огненная стрела', MoveKind.spell, mult: 1.2, element: MagicElement.fire),
+        EnemyMove('Приказ', MoveKind.howl),
+        EnemyMove('Каменная пуля', MoveKind.spell, mult: 1.3, element: MagicElement.earth),
+        EnemyMove('Пьёт зелье', MoveKind.heal, mult: 0.2),
+      ],
+      drops: {'mana_water': 2}, desc: 'Беглый маг. Колдует вслух — но быстро.'),
+  EnemyDef(
+      id: 'eris_spar', name: 'Эрис (спарринг)', sprite: 'char:noble_girl', hp: 70, atk: 9, def: 3, mres: 2, agi: 12,
+      xp: 25, money: 0,
+      pattern: [
+        EnemyMove('Яростный выпад', MoveKind.hit, mult: 1.3),
+        EnemyMove('Ещё выпад!', MoveKind.hit, mult: 1.3),
+        EnemyMove('Злится', MoveKind.howl),
+        EnemyMove('Удар Бога Меча', MoveKind.stunHit, mult: 1.5),
+      ],
+      desc: 'Атакует без остановки. Защищаться она не умеет — и не хочет.'),
+  EnemyDef(
+      id: 'ghislaine_spar', name: 'Гислен (урок)', sprite: 'char:ghislaine', hp: 140, atk: 8, def: 8, mres: 4, agi: 18,
+      xp: 45, money: 0,
+      pattern: [
+        EnemyMove('Смотрит', MoveKind.guard),
+        EnemyMove('Шлепок ножнами', MoveKind.hit, mult: 1.0),
+        EnemyMove('Свет Бога Меча', MoveKind.stunHit, mult: 1.2),
+      ],
+      desc: 'Мечница королевского ранга. Бьёт ножнами — и всё равно очень больно.'),
 ];
 
 final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
@@ -211,6 +314,22 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('dummy', ['dummy'], bg: 'yard', nonLethal: true),
   EncounterGroup('paul_spar', ['paul_spar'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('bullies', ['bully', 'bully_leader', 'bully'], bg: 'field', canFlee: false, nonLethal: true),
+  // лес
+  EncounterGroup('mushrooms', ['mushroom', 'mushroom']),
+  EncounterGroup('snake', ['snake', 'snake']),
+  EncounterGroup('slime_king', ['slime', 'slime_king', 'slime'], canFlee: false, boss: true),
+  // шахта
+  EncounterGroup('bats', ['bat', 'bat', 'bat'], bg: 'cave'),
+  EncounterGroup('spiders', ['spider', 'bat'], bg: 'cave'),
+  EncounterGroup('spider2', ['spider', 'spider'], bg: 'cave'),
+  EncounterGroup('skeletons', ['skeleton', 'skeleton'], bg: 'cave'),
+  EncounterGroup('eye', ['eye', 'bat'], bg: 'cave'),
+  EncounterGroup('mine_goblins', ['goblin', 'goblin', 'goblin', 'goblin'], bg: 'cave'),
+  EncounterGroup('cyclops', ['cyclops'], bg: 'cave', canFlee: false, boss: true),
+  // глава 4
+  EncounterGroup('kidnappers', ['kidnapper', 'kidnap_boss', 'kidnapper'], bg: 'city', canFlee: false, boss: true),
+  EncounterGroup('eris_spar', ['eris_spar'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('ghislaine_spar', ['ghislaine_spar'], bg: 'yard', canFlee: false, nonLethal: true),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

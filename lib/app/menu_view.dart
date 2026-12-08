@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../content/story.dart';
 import '../core/character.dart';
+import '../core/enemies.dart';
 import '../core/items.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
+import '../core/perks.dart';
 import '../core/progression.dart';
 import '../core/quests.dart';
 import '../core/races.dart';
@@ -38,10 +40,12 @@ class _MenuViewState extends State<MenuView> {
     ('hero', 'Персонаж', Icons.person),
     ('magic', 'Магия', Icons.auto_fix_high),
     ('sword', 'Меч', Icons.content_cut),
+    ('perks', 'Таланты', Icons.star),
     ('items', 'Предметы', Icons.backpack),
     ('quests', 'Журнал', Icons.menu_book),
     ('langs', 'Языки', Icons.translate),
     ('races', 'Расы', Icons.groups),
+    ('beasts', 'Бестиарий', Icons.pets),
     ('rel', 'Отношения', Icons.favorite),
     ('save', 'Сохранение', Icons.save),
     ('dev', 'Разработчик', Icons.build),
@@ -110,7 +114,7 @@ class _MenuViewState extends State<MenuView> {
                       ],
                     ),
                   ),
-                  if (const {'hero', 'magic', 'sword'}.contains(tab)) _memberPicker(),
+                  if (const {'hero', 'magic', 'sword', 'perks'}.contains(tab)) _memberPicker(),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(8, 4, 12, 16),
@@ -154,6 +158,8 @@ class _MenuViewState extends State<MenuView> {
         'magic' => _magicTab(),
         'sword' => _swordTab(),
         'items' => _itemsTab(),
+        'perks' => _perksTab(),
+        'beasts' => _beastsTab(),
         'quests' => _questsTab(),
         'langs' => _langsTab(),
         'races' => _racesTab(),
@@ -355,12 +361,14 @@ class _MenuViewState extends State<MenuView> {
               decoration: panelBox(color: Pal.panel2, radius: 6),
               child: Row(
                 children: [
-                  SizedBox(width: 28, child: Text(itemById[e.key]!.icon, style: const TextStyle(fontSize: 18))),
+                  ItemIcon(sheets: widget.sheets, item: itemById[e.key]!),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${itemById[e.key]!.name} ×${e.value}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text('${itemTitle(e.key)} ×${e.value}',
+                            style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[e.key]!.rarity.color))),
                         Text(_itemInfo(itemById[e.key]!), style: const TextStyle(fontSize: 12, color: Pal.dim)),
                       ],
                     ),
@@ -377,11 +385,13 @@ class _MenuViewState extends State<MenuView> {
     final parts = <String>[d.desc];
     if (d.equippable) {
       final stats = <String>[
-        if (d.atk > 0) 'атака +${d.atk}',
-        if (d.def > 0) 'защита +${d.def}',
-        if (d.mres > 0) 'от магии +${d.mres}',
-        if (d.magic > 0) 'сила магии +${d.magic}',
+        if (effAtk(d) > 0) 'атака +${effAtk(d)}',
+        if (effDef(d) > 0) 'защита +${effDef(d)}',
+        if (effMres(d) > 0) 'от магии +${effMres(d)}',
+        if (effMagic(d) > 0) 'сила магии +${effMagic(d)}',
         if (d.mp > 0) 'мана +${d.mp}',
+        if (d.hp > 0) 'здоровье +${d.hp}',
+        if (d.rarity != Rarity.common) d.rarity.title.toLowerCase(),
       ];
       if (stats.isNotEmpty) parts.add(stats.join(', '));
     }
@@ -411,6 +421,126 @@ class _MenuViewState extends State<MenuView> {
       default:
         return const [];
     }
+  }
+
+  // ------------------------------------------------------------------ таланты
+
+  Widget _perksTab() {
+    final c = _sheet;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Очков таланта: ${c.perkPoints}  ·  за каждый уровень — одно очко',
+            style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final br in PerkBranch.values)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(br.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
+                      Text(br.hint, style: const TextStyle(color: Pal.dim, fontSize: 11)),
+                      const SizedBox(height: 6),
+                      for (final p in perks.where((p) => p.branch == br)) _perkCard(c, p),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _perkCard(CharacterSheet c, PerkDef p) {
+    final taken = c.hasPerk(p.id);
+    final blocker = perkBlocker(c, p);
+    final can = blocker == null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: panelBox(
+        color: taken ? const Color(0xFF2A3A28) : Pal.panel2,
+        radius: 6,
+        border: taken ? const Color(0xFF7AD07A) : (can ? Pal.gold : const Color(0xFF3A4058)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${p.tier}. ${p.name}', style: TextStyle(fontWeight: FontWeight.bold, color: taken ? const Color(0xFFB8F0A8) : Pal.text)),
+          Text(p.desc, style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+          const SizedBox(height: 4),
+          if (taken)
+            const Text('✓ взят', style: TextStyle(fontSize: 11, color: Color(0xFF8AD07A)))
+          else if (can)
+            GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.learnPerk(c.id, p.id)))
+          else
+            Text(blocker, style: const TextStyle(fontSize: 11, color: Pal.dim)),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ бестиарий
+
+  Widget _beastsTab() {
+    final seen = ctrl.state.bestiary;
+    if (seen.isEmpty) {
+      return const Text('Пока никого. Побеждённые враги появятся здесь.', style: TextStyle(color: Pal.dim));
+    }
+    final list = enemies.where((e) => seen.containsKey(e.id)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Изучено: ${list.length} из ${enemies.length}', style: const TextStyle(color: Pal.dim)),
+        const SizedBox(height: 6),
+        for (final e in list)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(8),
+            decoration: panelBox(color: Pal.panel2, radius: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(e.sprite), size: 48),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${e.name}  ·  побеждено ${seen[e.id]}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(e.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                      Text(
+                        'Здоровье ${e.hp} · атака ${e.atk} · защита ${e.def} · от магии ${e.mres} · ловкость ${e.agi}',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      if ((seen[e.id] ?? 0) >= 2) ...[
+                        Text('Ходы: ${e.pattern.map((m) => m.name).join(' → ')}',
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFE0A0))),
+                        if (e.weak.isNotEmpty || e.resist.isNotEmpty)
+                          Text(
+                            [
+                              if (e.weak.isNotEmpty) 'слаб к: ${e.weak.map((w) => w.title.toLowerCase()).join(', ')}',
+                              if (e.resist.isNotEmpty) 'стоек к: ${e.resist.map((w) => w.title.toLowerCase()).join(', ')}',
+                            ].join(' · '),
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFB0E0FF)),
+                          ),
+                      ] else
+                        const Text('Победи ещё раз, чтобы узнать его ходы и слабости.',
+                            style: TextStyle(fontSize: 11, color: Pal.dim)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   // ------------------------------------------------------------------ журнал

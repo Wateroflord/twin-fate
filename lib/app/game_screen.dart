@@ -10,6 +10,8 @@ import '../game/twin_game.dart';
 import '../services/game_controller.dart';
 import 'battle_view.dart';
 import 'dialogue_box.dart';
+import 'fishing_view.dart';
+import 'forge_view.dart';
 import 'hud.dart';
 import 'menu_view.dart';
 import 'shop_view.dart';
@@ -61,7 +63,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         ctrl.closeMenu();
       case Mode.shop:
       case Mode.board:
+      case Mode.forge:
         ctrl.closePanel();
+      case Mode.fishing:
+        ctrl.finishFishing(0, 0);
       case Mode.explore:
         ctrl.openMenu();
       default:
@@ -113,7 +118,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.dialogue) DialogueBox(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.battle) BattleView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.menu) MenuView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.shop) ShopView(ctrl: ctrl),
+            if (mode == Mode.shop) ShopView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.forge) ForgeView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.fishing) FishingView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.board) GuildBoardView(ctrl: ctrl),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха

@@ -51,7 +51,7 @@ class SmokePilot {
           final m = ctrl.currentMember;
           if (m == null) break;
           final target = b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first);
-          final spells = m.sheet?.knownSpells.where((s) => !s.onAllies && m.mp >= s.mp).toList() ?? const [];
+          final spells = m.sheet?.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList() ?? const [];
           if (spells.isNotEmpty && round.isOdd) {
             final s = spells.first;
             ctrl.command(SpellCmd(s.id, target.key, silent: m.sheet!.canSilent(s)));
@@ -60,6 +60,7 @@ class SmokePilot {
           }
         case BattlePhase.log:
           _log('бой: ${ctrl.roundLog.join(' | ')}');
+          await _wait(2.2); // дать анимации раунда проиграться для скриншотов
           ctrl.battleContinue();
         case BattlePhase.result:
           _log('итог: ${ctrl.resultLines.join(' | ')}');

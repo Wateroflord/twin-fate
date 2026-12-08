@@ -237,7 +237,8 @@ class _BattleViewState extends State<BattleView> {
               spell: s,
               silent: sheet.canSilent(s),
               progress: silentProgress(sheet, s),
-              enabled: m.mp >= s.mp,
+              enabled: m.mp >= b.costOf(m, s),
+              cost: b.costOf(m, s),
               onTap: () => _pick(_Pending.spell(s)),
             ),
         ]);
@@ -267,8 +268,10 @@ class _SpellButton extends StatelessWidget {
     required this.progress,
     required this.enabled,
     required this.onTap,
+    required this.cost,
   });
   final Spell spell;
+  final int cost;
   final bool silent;
   final String progress;
   final bool enabled;
@@ -277,7 +280,7 @@ class _SpellButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GoldButton(
-      '${spell.name}  ${spell.mp}✦\n${silent ? '⚡ без слов — сразу' : 'вслух, в конце раунда · $progress'}',
+      '${spell.name}  $cost✦\n${silent ? '⚡ без слов — сразу' : 'вслух, в конце раунда · $progress'}',
       dense: true,
       onTap: enabled ? onTap : null,
     );
