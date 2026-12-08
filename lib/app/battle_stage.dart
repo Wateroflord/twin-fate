@@ -10,7 +10,6 @@ import 'package:flutter/scheduler.dart';
 
 import '../core/battle.dart';
 import '../core/magic.dart';
-import '../game/atlas.dart';
 import '../services/game_controller.dart';
 import 'theme.dart';
 
