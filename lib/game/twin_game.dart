@@ -677,7 +677,7 @@ class TwinGame extends FlameGame {
       n -= 1;
     }
     // светлячки — тёплыми ночами на природе
-    if (!_indoor && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
+    if (!_indoor && _data.id != 'mine' && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
       final fire = _particles.where((p) => p.kind == 4).length;
       if (fire < 14 && _rnd.nextDouble() < dt * 3) {
         _particles.add(_Particle(4, v.left + _rnd.nextDouble() * v.width, v.top + _rnd.nextDouble() * v.height,

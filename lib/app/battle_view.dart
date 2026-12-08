@@ -122,7 +122,7 @@ class _BattleViewState extends State<BattleView> {
               ),
             ),
             Container(
-              height: 116,
+              height: 104,
               margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
               padding: const EdgeInsets.all(8),
               decoration: panelBox(),
@@ -222,13 +222,16 @@ class _BattleViewState extends State<BattleView> {
         final spells = sheet?.knownSpells ?? const <Spell>[];
         final techs = sheet?.knownTechniques ?? const <Technique>[];
         body = list([
-          GoldButton('Атака', icon: Icons.sports_martial_arts, onTap: () => _pick(_Pending.attack())),
-          GoldButton('Магия', icon: Icons.auto_fix_high, onTap: spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
-          GoldButton('Меч', icon: Icons.content_cut, onTap: techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
-          GoldButton('Предметы', icon: Icons.backpack,
+          GoldButton('Атака', dense: true, icon: Icons.sports_martial_arts, onTap: () => _pick(_Pending.attack())),
+          GoldButton('Магия', dense: true, icon: Icons.auto_fix_high,
+              onTap: spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
+          GoldButton('Меч', dense: true, icon: Icons.content_cut,
+              onTap: techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
+          GoldButton('Предметы', dense: true, icon: Icons.backpack,
               onTap: b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
-          GoldButton('Защита', icon: Icons.shield, onTap: () => _send(const DefendCmd())),
-          GoldButton('Бежать', icon: Icons.directions_run, onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),
+          GoldButton('Защита', dense: true, icon: Icons.shield, onTap: () => _send(const DefendCmd())),
+          GoldButton('Бежать', dense: true, icon: Icons.directions_run,
+              onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),
         ]);
       case _Menu.magic:
         body = list([

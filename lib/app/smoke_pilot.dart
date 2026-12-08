@@ -129,7 +129,7 @@ class SmokePilot {
       await _wait(2);
       ctrl.state.clock = 22 * 60;
       ctrl.teleport('roa', 'manor_front');
-      await _wait(3.5);
+      await _wait(5);
       ctrl.teleport('mine', 'entry');
       await _wait(1);
       await _walk(const Offset(0, -1), 1.5);
