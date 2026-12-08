@@ -25,7 +25,7 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
-  late final TwinGame _game = TwinGame(widget.ctrl);
+  late final TwinGame _game = TwinGame(widget.ctrl, widget.sheets);
   Timer? _clock;
 
   GameController get ctrl => widget.ctrl;
@@ -48,7 +48,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
       ctrl.joystick = Offset.zero;
+      ctrl.sound.pause();
       if (ctrl.inGame) ctrl.saveTo('auto');
+    } else if (state == AppLifecycleState.resumed) {
+      ctrl.sound.resume();
     }
   }
 

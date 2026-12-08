@@ -89,7 +89,7 @@ class DialogueBox extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: Pal.goldDim),
                       ),
-                      child: SpriteView(sheets: sheets, sprite: d.sprite!, size: 72),
+                      child: SpriteView(sheets: sheets, sprite: sheets.faceFor(d.sprite!), size: 76),
                     ),
                   Expanded(
                     child: Column(

@@ -142,6 +142,37 @@ class FleeCmd extends BattleCommand {
 
 enum BattleOutcome { ongoing, won, lost, fled }
 
+/// Что показать на экране боя: кто бьёт, по кому, сколько, какой эффект.
+/// line — сколько строк лога уже написано к этому моменту (чтобы текст шёл вместе с анимацией).
+enum FxKind { cast, chant, hit, miss, heal, status, guard, down, skip, flee }
+
+class BattleFx {
+  const BattleFx(this.kind,
+      {required this.line, this.actor, this.target, this.amount = 0, this.anim, this.text, this.hpAfter, this.mpAfter, this.big = false});
+  final FxKind kind;
+  final int line;
+  final String? actor;
+  final String? target;
+  final int amount;
+
+  /// Имя анимации из fx.png (fire, water, slash...).
+  final String? anim;
+  final String? text;
+  final int? hpAfter;
+  final int? mpAfter;
+
+  /// Сильный удар — трясти экран.
+  final bool big;
+}
+
+String elementAnim(MagicElement el) => switch (el) {
+      MagicElement.fire => 'fire',
+      MagicElement.water => 'water',
+      MagicElement.wind => 'wind',
+      MagicElement.earth => 'rock',
+      MagicElement.heal => 'heal',
+    };
+
 class UsageEvent {
   const UsageEvent(this.member, {this.spellId, this.silent = false, this.techId});
   final String member;
@@ -180,6 +211,9 @@ class Battle {
   final Map<String, int> usedItems = {};
   final List<UsageEvent> usage = [];
   final List<String> defeatedEnemyIds = [];
+
+  /// События последнего раунда для анимации.
+  final List<BattleFx> fx = [];
   int round = 1;
   BattleOutcome outcome = BattleOutcome.ongoing;
 
@@ -213,6 +247,7 @@ class Battle {
 
   List<String> resolveRound(Map<String, BattleCommand> commands) {
     final log = <String>[];
+    fx.clear();
     if (outcome != BattleOutcome.ongoing) return log;
 
     final order = <({Combatant actor, BattleCommand? cmd, int prio})>[];
@@ -240,6 +275,7 @@ class Battle {
       if (!a.alive) continue;
       if (a.has(Status.frozen) || a.has(Status.stunned)) {
         log.add('${a.name} ${a.has(Status.frozen) ? 'скован льдом' : 'оглушён'} и пропускает ход.');
+        _fx(log, FxKind.skip, actor: a.key, text: a.has(Status.frozen) ? 'лёд' : 'оглушён', anim: a.has(Status.frozen) ? 'ice' : 'spark');
         a.statuses.remove(Status.frozen);
         a.statuses.remove(Status.stunned);
         continue;
@@ -251,6 +287,7 @@ class Battle {
         if (cmd is SpellCmd && !cmd.silent) {
           final s = spellById[cmd.spellId]!;
           log.add('${a.name} читает заклинание: «${s.chant}»');
+          _fx(log, FxKind.chant, actor: a.key, anim: 'aura');
           chants.add((actor: a, cmd: cmd));
         } else {
           _partyTurn(a, cmd, log);
@@ -287,6 +324,22 @@ class Battle {
     }
   }
 
+  void _fx(List<String> log, FxKind k,
+      {String? actor, String? target, int amount = 0, String? anim, String? text, bool big = false}) {
+    final t = target == null ? null : byKey(target);
+    final a = actor == null ? null : byKey(actor);
+    fx.add(BattleFx(k,
+        line: log.length,
+        actor: actor,
+        target: target,
+        amount: amount,
+        anim: anim,
+        text: text,
+        hpAfter: t?.hp,
+        mpAfter: a?.mp,
+        big: big));
+  }
+
   Combatant _target(String key, {required bool enemySide}) {
     final side = enemySide ? enemies : party;
     final t = byKey(key);
@@ -313,6 +366,7 @@ class Battle {
         {
           a.statuses[Status.defending] = 1;
           log.add('${a.name} защищается.');
+          _fx(log, FxKind.guard, actor: a.key, anim: 'shield');
         }
       case FleeCmd():
         _flee(a, log);
@@ -328,9 +382,11 @@ class Battle {
     final theirAgi = enemies.where((e) => e.alive).map((e) => e.agi).fold<int>(0, (x, y) => x > y ? x : y);
     if (ourAgi >= theirAgi) {
       log.add('Отряд убегает!');
+      _fx(log, FxKind.flee, text: 'побег');
       outcome = BattleOutcome.fled;
     } else {
       log.add('Сбежать не вышло: враги быстрее (Ловкость $ourAgi против $theirAgi).');
+      _fx(log, FxKind.flee, text: 'не вышло');
     }
   }
 
@@ -344,6 +400,7 @@ class Battle {
     usage.add(UsageEvent(a.sheet?.id ?? a.key, spellId: s.id, silent: cmd.silent));
     final rank = a.sheet?.magicRank(s.element) ?? 0;
     log.add(cmd.silent ? '${a.name} без слов: «${s.name}»!' : '«${s.name}»!');
+    _fx(log, FxKind.cast, actor: a.key, anim: s.onAllies ? 'heal' : 'circle', text: cmd.silent ? 'без слов' : null);
     if (s.onAllies) {
       final targets = s.target == SpellTarget.allAllies
           ? party.where((p) => p.alive).toList()
@@ -357,16 +414,20 @@ class Battle {
             t.statuses.remove(r);
           }
           log.add(removed.isEmpty ? '${t.name}: снимать нечего.' : '${t.name} очищен.');
+          _fx(log, FxKind.status, target: t.key, anim: 'heal', text: 'очищен');
         }
         if (s.applies != null) {
           t.statuses[s.applies!] = s.turns;
           log.add('${t.name}: ${s.applies!.title.toLowerCase()}.');
+          _fx(log, FxKind.status, target: t.key, anim: s.applies == Status.guarded ? 'shield' : 'boost',
+              text: s.applies!.title.toLowerCase());
         }
         if (s.power > 0 && !s.cures && s.applies == null) {
           final amount = s.power + a.magicPower ~/ 2 + rank * 4;
           final before = t.hp;
           t.hp = math.min(t.maxHp, t.hp + amount);
           log.add('${t.name} +${t.hp - before} здоровья.');
+          _fx(log, FxKind.heal, target: t.key, amount: t.hp - before, anim: 'heal');
         }
       }
       return;
@@ -396,10 +457,12 @@ class Battle {
           a.counterNegate = tech.id == 'mirror_flow' ? 1.0 : (rank >= 2 ? 1.0 : (rank == 1 ? 0.75 : 0.5));
           a.counterMult = tech.mult * bonus;
           log.add('${a.name}: «${tech.name}». Ждёт удара…');
+          _fx(log, FxKind.guard, actor: a.key, anim: 'shield', text: 'стойка');
         }
       case TechKind.sweep:
         {
           log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
           for (final t in enemies.where((e) => e.alive).toList()) {
             _physical(a, t, tech.mult * bonus, log, verb: 'задевает');
           }
@@ -407,6 +470,7 @@ class Battle {
       case TechKind.multi:
         {
           log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
           for (var i = 0; i < tech.hits; i++) {
             final t = _target(cmd.target, enemySide: true);
             if (!t.alive) break;
@@ -417,20 +481,24 @@ class Battle {
         {
           final t = _target(cmd.target, enemySide: true);
           log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
           _physical(a, t, tech.mult * bonus, log, verb: 'обманывает и бьёт');
           if (t.alive) {
             t.statuses[Status.defDown] = 2;
             log.add('${t.name} открылся: защита падает.');
+            _fx(log, FxKind.status, target: t.key, text: 'защита ↓', anim: 'spark');
           }
         }
       case TechKind.blind:
         {
           final t = _target(cmd.target, enemySide: true);
           log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
           _physical(a, t, tech.mult * bonus, log, verb: 'швыряет песок в');
           if (t.alive) {
             t.statuses[Status.blinded] = 2;
             log.add('${t.name} ничего не видит!');
+            _fx(log, FxKind.status, target: t.key, text: 'ослеп', anim: 'smoke');
           }
         }
       case TechKind.strike:
@@ -438,6 +506,7 @@ class Battle {
         {
           final t = _target(cmd.target, enemySide: true);
           log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
           _physical(a, t, tech.mult * bonus, log, verb: 'бьёт');
           if (tech.id == 'parry_strike') a.statuses[Status.defending] = 1;
         }
@@ -467,6 +536,8 @@ class Battle {
     if (t.mp > mpBefore) parts.add('+${t.mp - mpBefore} маны');
     if (item.cures) parts.add('очищен');
     log.add('${a.name} даёт ${t.name == a.name ? 'себе' : t.name} «${item.name}»: ${parts.isEmpty ? 'без эффекта' : parts.join(', ')}.');
+    _fx(log, FxKind.heal, actor: a.key, target: t.key, amount: t.hp - hpBefore, anim: 'heal',
+        text: t.mp > mpBefore ? '+${t.mp - mpBefore} маны' : null);
   }
 
   // ------------------------------------------------------------------ ходы врагов
@@ -492,6 +563,7 @@ class Battle {
       case MoveKind.hitAll:
         {
           log.add('${e.name}: «${move.name}»!');
+          _fx(log, FxKind.cast, actor: e.key, anim: 'circle_slash', text: move.name);
           for (final p in alive) {
             _physical(e, p, move.mult, log, verb: 'задевает');
           }
@@ -502,6 +574,7 @@ class Battle {
           if (d > 0 && target.alive && !target.has(Status.defending)) {
             target.statuses[Status.stunned] = 1;
             log.add('${target.name} оглушён!');
+            _fx(log, FxKind.status, target: target.key, text: 'оглушён', anim: 'spark');
           }
         }
       case MoveKind.poisonHit:
@@ -510,6 +583,7 @@ class Battle {
           if (d > 0 && target.alive) {
             target.statuses[Status.poisoned] = 3;
             log.add('${target.name} отравлен!');
+            _fx(log, FxKind.status, target: target.key, text: 'яд', anim: 'smoke');
           }
         }
       case MoveKind.howl:
@@ -518,6 +592,7 @@ class Battle {
             x.statuses[Status.atkUp] = 2;
           }
           log.add('${e.name}: «${move.name}». Враги в ярости!');
+          _fx(log, FxKind.status, actor: e.key, target: e.key, text: 'ярость', anim: 'boost');
         }
       case MoveKind.heal:
         {
@@ -525,15 +600,18 @@ class Battle {
           final before = e.hp;
           e.hp = math.min(e.maxHp, e.hp + amount);
           log.add('${e.name}: «${move.name}», +${e.hp - before} здоровья.');
+          _fx(log, FxKind.heal, actor: e.key, target: e.key, amount: e.hp - before, anim: 'heal');
         }
       case MoveKind.guard:
         {
           e.statuses[Status.defending] = 1;
           log.add('${e.name}: «${move.name}».');
+          _fx(log, FxKind.guard, actor: e.key, anim: 'shield');
         }
       case MoveKind.spell:
         {
           log.add('${e.name}: «${move.name}»!');
+          _fx(log, FxKind.cast, actor: e.key, anim: 'circle', text: move.name);
           _magical(e, target, move.element ?? MagicElement.fire, 10 * move.mult, log);
         }
     }
@@ -546,6 +624,7 @@ class Battle {
     if (a.has(Status.blinded)) {
       a.statuses.remove(Status.blinded);
       log.add('${a.name} бьёт вслепую и промахивается.');
+      _fx(log, FxKind.miss, actor: a.key, target: t.key, text: 'мимо');
       return 0;
     }
     var atk = a.baseAtk * mult;
@@ -575,7 +654,17 @@ class Battle {
     _applyDamage(a, t, d);
     final tail = notes.isEmpty ? '' : ' (${notes.join(', ')})';
     log.add('${a.name} $verb ${t.name}: $d урона$tail.');
-    if (!t.alive) log.add(_downText(t));
+    _fx(log, FxKind.hit,
+        actor: a.key,
+        target: t.key,
+        amount: d,
+        anim: a.isEnemy ? (a.sprite.startsWith('mob:') || a.sprite.startsWith('boss:') ? 'claw' : 'slash') : 'slash',
+        text: notes.isEmpty ? null : notes.first,
+        big: d >= t.maxHp * 0.25);
+    if (!t.alive) {
+      log.add(_downText(t));
+      _fx(log, FxKind.down, target: t.key, anim: 'smoke');
+    }
     if (counterBy != null && counterBy.alive && a.alive) {
       log.add('${counterBy.name} контратакует!');
       _physical(counterBy, a, counterBy.counterMult, log, verb: 'отвечает ударом по', canCounter: false);
@@ -622,11 +711,25 @@ class Battle {
     final d = dmg.round();
     _applyDamage(a, t, d);
     log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
+    final combo = notes.contains('ОБЛЕДЕНЕНИЕ')
+        ? 'ice'
+        : notes.contains('пар шипит')
+            ? 'explosion'
+            : null;
+    _fx(log, FxKind.hit,
+        actor: a.key,
+        target: t.key,
+        amount: d,
+        anim: combo ?? elementAnim(el),
+        text: notes.isEmpty ? null : notes.first,
+        big: combo != null || d >= t.maxHp * 0.3);
     if (!t.alive) {
       log.add(_downText(t));
+      _fx(log, FxKind.down, target: t.key, anim: 'smoke');
     } else if (apply != null) {
       t.statuses[apply] = turns;
       log.add('${t.name}: ${apply.title.toLowerCase()}.');
+      _fx(log, FxKind.status, target: t.key, text: apply.title.toLowerCase(), anim: 'spark');
     }
   }
 
@@ -647,8 +750,10 @@ class Battle {
         final d = math.max(2, (c.maxHp * 0.08).round());
         c.hp = math.max(0, c.hp - d);
         log.add('${c.name} горит: $d урона.');
+        _fx(log, FxKind.hit, target: c.key, amount: d, anim: 'fire', text: 'горит');
         if (!c.alive) {
           log.add(_downText(c));
+          _fx(log, FxKind.down, target: c.key, anim: 'smoke');
           if (c.isEnemy) defeatedEnemyIds.add(c.enemy!.id);
         }
       }
@@ -656,8 +761,10 @@ class Battle {
         final d = math.max(2, (c.maxHp * 0.06).round());
         c.hp = math.max(0, c.hp - d);
         log.add('${c.name}: яд, $d урона.');
+        _fx(log, FxKind.hit, target: c.key, amount: d, anim: 'smoke', text: 'яд');
         if (!c.alive) {
           log.add(_downText(c));
+          _fx(log, FxKind.down, target: c.key, anim: 'smoke');
           if (c.isEnemy) defeatedEnemyIds.add(c.enemy!.id);
         }
       }

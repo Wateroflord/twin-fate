@@ -191,7 +191,7 @@ class _MenuViewState extends State<MenuView> {
           child: _section(c.name, [
             Row(
               children: [
-                SpriteView(sheets: widget.sheets, sprite: c.sprite, size: 64),
+                SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(c.sprite), size: 64),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

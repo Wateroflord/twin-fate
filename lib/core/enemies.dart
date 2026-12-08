@@ -181,11 +181,15 @@ final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
 
 /// Группа врагов для одного боя.
 class EncounterGroup {
-  const EncounterGroup(this.id, this.enemies, {this.bg = 'forest', this.canFlee = true, this.nonLethal = false});
+  const EncounterGroup(this.id, this.enemies,
+      {this.bg = 'forest', this.canFlee = true, this.nonLethal = false, this.boss = false});
   final String id;
   final List<String> enemies;
   final String bg;
   final bool canFlee;
+
+  /// Бой с боссом — своя музыка.
+  final bool boss;
 
   /// Бой «понарошку»: проигрыш ничего не отнимает.
   final bool nonLethal;

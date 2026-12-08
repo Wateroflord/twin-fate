@@ -1,4 +1,5 @@
-/// Мир на Flame: карта, герой, спутники, NPC, монстры, двери.
+/// Мир на Flame: земля, объекты по глубине, герой, спутники, NPC, монстры, животные,
+/// смена дня и ночи, погода, свет, плавные переходы между картами.
 /// Вся логика (что делать при разговоре, бое, переходе) — в GameController.
 library;
 
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../core/world.dart';
 import '../services/game_controller.dart';
+import 'atlas.dart';
 
 const double _speed = 64; // пикселей в секунду (4 клетки)
 const double _mobSpeed = 22;
@@ -35,8 +37,21 @@ class _Mob {
   final double hx, hy;
   double tx, ty;
   double wait = 0.5;
-  bool right = false;
+  String facing = 'down';
   late final math.Random rnd = math.Random(def.id.hashCode);
+}
+
+/// Мирные животные (куры, коровы, кошки) — просто бродят для жизни.
+class _Critter {
+  _Critter(this.sprite, this.x, this.y, int seed) : hx = x, hy = y, tx = x, ty = y, rnd = math.Random(seed);
+  final String sprite;
+  double x, y;
+  final double hx, hy;
+  double tx, ty;
+  double wait = 1;
+  String facing = 'down';
+  bool moving = false;
+  final math.Random rnd;
 }
 
 class _Obj {
@@ -45,16 +60,29 @@ class _Obj {
   final int tx, ty;
 }
 
+enum _Weather { clear, rain, leaves, snow, dust }
+
+class _Particle {
+  _Particle(this.kind, this.x, this.y, this.vx, this.vy, this.life) : max = life;
+  final int kind; // 0 дождь, 1 лист, 2 снег, 3 пыль, 4 светлячок, 5 облачко от шагов, 6 брызги
+  double x, y, vx, vy, life;
+  final double max;
+  double phase = 0;
+}
+
+class _Light {
+  const _Light(this.x, this.y, this.r, this.color);
+  final double x, y, r;
+  final Color color;
+}
+
 class TwinGame extends FlameGame {
-  TwinGame(this.ctrl);
+  TwinGame(this.ctrl, this.atlas);
 
   final GameController ctrl;
+  final Atlas atlas;
 
-  late ui.Image _tiles;
-  late ui.Image _chars;
-  late ui.Image _mobs;
-  late ui.Image _decor;
-  ui.Image? _mapImage;
+  ui.Image? _groundImage;
   int _loadedMap = -1;
   int _loadedWorld = -1;
   bool _loading = false;
@@ -63,28 +91,32 @@ class TwinGame extends FlameGame {
   final List<_Npc> _npcs = [];
   final List<_Mob> _mobList = [];
   final List<_Obj> _objs = [];
+  final List<_Critter> _critters = [];
   final Map<String, WarpDef> _warpTiles = {};
   final Map<String, TriggerDef> _triggerTiles = {};
   final List<Offset> _trail = [];
+  final Set<String> _hiddenTiles = {};
+  final Set<String> _openChests = {};
+  final List<_Light> _staticLights = [];
+  final List<_Particle> _particles = [];
+  final math.Random _rnd = math.Random(7);
 
   double _anim = 0;
   bool _moving = false;
   int _lastTx = -999, _lastTy = -999;
+  double _fade = 1; // затемнение при входе на карту
+  double _banner = 0; // сколько ещё показывать название места
+  String _bannerText = '';
+  double _stepDust = 0;
+  _Weather _weather = _Weather.clear;
 
-  final Paint _px = Paint()
-    ..filterQuality = FilterQuality.none
-    ..isAntiAlias = false;
-  final Paint _shadow = Paint()..color = const Color(0x55000000);
+  final Paint _shadow = Paint()..color = const Color(0x44000000);
 
   @override
   Color backgroundColor() => const Color(0xFF0B0A10);
 
   @override
   Future<void> onLoad() async {
-    _tiles = await images.load('tiles.png');
-    _chars = await images.load('chars.png');
-    _mobs = await images.load('mobs.png');
-    _decor = await images.load('decor.png');
     camera.viewfinder.anchor = Anchor.center;
     world.add(_WorldRenderer(this));
     await _reloadMap();
@@ -97,6 +129,7 @@ class TwinGame extends FlameGame {
   }
 
   MapData get _data => ctrl.mapData;
+  bool get _indoor => ctrl.mapDef.indoor;
 
   // ------------------------------------------------------------------ загрузка карты
 
@@ -105,32 +138,17 @@ class TwinGame extends FlameGame {
     _loading = true;
     final version = ctrl.mapVersion;
     final data = _data;
-    final m = ctrl.assets.manifest;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
-    for (var y = 0; y < data.h; y++) {
-      for (var x = 0; x < data.w; x++) {
-        final t = m.tiles[data.tileAt(x, y)];
-        if (t == null) continue;
-        final sx = (t.index % m.tilesPerRow) * tileSize.toDouble();
-        final sy = (t.index ~/ m.tilesPerRow) * tileSize.toDouble();
-        c.drawImageRect(
-          _tiles,
-          Rect.fromLTWH(sx, sy, tileSize.toDouble(), tileSize.toDouble()),
-          Rect.fromLTWH(x * tileSize.toDouble(), y * tileSize.toDouble(), tileSize.toDouble(), tileSize.toDouble()),
-          _px,
-        );
+    const t = tileSize * 1.0;
+    for (var y = 0; y < data.h && y < data.ground.length; y++) {
+      final row = data.ground[y];
+      for (var x = 0; x < data.w && x < row.length; x++) {
+        c.drawImageRect(atlas.ground, atlas.groundSrc(row[x]), Rect.fromLTWH(x * t, y * t, t, t), atlas.px);
       }
     }
-    for (final d in data.decor) {
-      final r = m.decor[d.kind];
-      if (r == null) continue;
-      c.drawImageRect(
-        _decor,
-        Rect.fromLTWH(r[0].toDouble(), r[1].toDouble(), r[2].toDouble(), r[3].toDouble()),
-        Rect.fromLTWH(d.x * tileSize.toDouble(), d.y * tileSize.toDouble(), r[2].toDouble(), r[3].toDouble()),
-        _px,
-      );
+    for (final o in data.overlay) {
+      c.drawImageRect(atlas.ground, atlas.groundSrc(o[2]), Rect.fromLTWH(o[0] * t, o[1] * t, t, t), atlas.px);
     }
     final pic = rec.endRecording();
     final img = await pic.toImage(data.w * tileSize, data.h * tileSize);
@@ -138,15 +156,22 @@ class TwinGame extends FlameGame {
       _loading = false;
       return;
     }
-    _mapImage = img;
+    _groundImage = img;
     _indexMap();
     _npcs.clear();
     _mobList.clear();
     _trail.clear();
+    _particles.clear();
+    _spawnCritters();
     _rebuildActors();
+    _collectLights();
+    _weather = _pickWeather();
     _loadedMap = version;
     _lastTx = (ctrl.state.x / tileSize).floor();
     _lastTy = ((ctrl.state.y - 3) / tileSize).floor();
+    _fade = 1;
+    _banner = 2.6;
+    _bannerText = ctrl.placeName;
     _loading = false;
   }
 
@@ -174,6 +199,53 @@ class TwinGame extends FlameGame {
     for (final t in def.triggers) {
       mark(_triggerTiles, t.area, t);
     }
+  }
+
+  static final RegExp _critterName = RegExp(r'^(chicken|cow|cat|dog|horse|pig|frog|donkey)\d*$');
+
+  void _spawnCritters() {
+    _critters.clear();
+    if (_indoor) return;
+    var seed = 1;
+    _data.points.forEach((name, p) {
+      final m = _critterName.firstMatch(name);
+      if (m == null) return;
+      final pos = _pointPos(name);
+      _critters.add(_Critter('mob:${m.group(1)}', pos.dx, pos.dy, seed++));
+    });
+  }
+
+  void _collectLights() {
+    _staticLights.clear();
+    for (final o in _data.objects) {
+      switch (o.name) {
+        case 'lamp_post':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 12.0, 58, const Color(0x55FFC46A)));
+        case 'oven':
+        case 'forge':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 44, const Color(0x55FF8A3A)));
+        case 'crystal':
+        case 'crystal2':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 30, const Color(0x4460E0FF)));
+        case 'well':
+        case 'fountain':
+          if (!_indoor) _staticLights.add(_Light(o.x.toDouble(), o.y - 8.0, 26, const Color(0x2260A0FF)));
+      }
+    }
+  }
+
+  _Weather _pickWeather() {
+    final id = _data.id;
+    if (!ctrl.settings.weather) return _Weather.clear;
+    if (id == 'mine') return _Weather.dust;
+    if (_indoor) return _Weather.clear;
+    final s = ctrl.state;
+    final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
+    final month = s.monthOfYear;
+    if ((month == 12 || month <= 2) && h % 3 != 0) return _Weather.snow;
+    if (h % 5 == 0) return _Weather.rain;
+    if (id == 'forest' || (month >= 9 && month <= 11 && h % 2 == 0)) return _Weather.leaves;
+    return _Weather.clear;
   }
 
   Offset _pointPos(String name) {
@@ -212,6 +284,12 @@ class TwinGame extends FlameGame {
         for (final o in def.objects)
           if (_data.points[o.point] != null) _Obj(o, _data.points[o.point]![0], _data.points[o.point]![1]),
       ]);
+    _hiddenTiles.clear();
+    _openChests.clear();
+    for (final o in _objs) {
+      if (o.def.kind == ObjKind.ore && !ctrl.objectAvailable(o.def)) _hiddenTiles.add('${o.tx},${o.ty}');
+      if (o.def.kind == ObjKind.chest && ctrl.chestOpened(o.def)) _openChests.add('${o.tx},${o.ty}');
+    }
     _loadedWorld = ctrl.worldVersion;
   }
 
@@ -228,10 +306,13 @@ class TwinGame extends FlameGame {
     if (ctrl.worldVersion != _loadedWorld) _rebuildActors();
     dt = math.min(dt, 0.05);
     _anim += dt;
+    _fade = math.max(0, _fade - dt * 2.5);
+    _banner = math.max(0, _banner - dt);
     final exploring = ctrl.mode == Mode.explore;
     _movePlayer(exploring ? dt : 0);
     _updateNpcs(dt);
     _updateMobs(dt, exploring);
+    _updateCritters(dt);
     if (exploring) {
       _checkTile();
       _interaction();
@@ -239,6 +320,7 @@ class TwinGame extends FlameGame {
       ctrl.actionRequested = false;
     }
     _updateCamera();
+    _updateParticles(dt);
   }
 
   void _movePlayer(double dt) {
@@ -261,6 +343,11 @@ class TwinGame extends FlameGame {
       if (_trail.isEmpty || (_trail.last - Offset(s.x, s.y)).distance >= 2) {
         _trail.add(Offset(s.x, s.y));
         if (_trail.length > 80) _trail.removeAt(0);
+      }
+      _stepDust -= dt;
+      if (_stepDust <= 0 && !_indoor) {
+        _stepDust = 0.28;
+        _particles.add(_Particle(5, s.x + (_rnd.nextDouble() - 0.5) * 4, s.y, 0, -4, 0.45));
       }
     }
   }
@@ -355,6 +442,8 @@ class TwinGame extends FlameGame {
       hint = switch (obj.def.kind) {
         ObjKind.chest => ctrl.chestOpened(obj.def) ? 'Пусто' : 'Открыть',
         ObjKind.herb => 'Собрать',
+        ObjKind.ore => 'Добыть',
+        ObjKind.fishing => 'Рыбачить',
         ObjKind.board => 'Задания',
         ObjKind.sign => 'Читать',
         ObjKind.bed => 'Кровать',
@@ -418,6 +507,37 @@ class TwinGame extends FlameGame {
     }
   }
 
+  void _updateCritters(double dt) {
+    for (final c in _critters) {
+      if (c.wait > 0) {
+        c.wait -= dt;
+        c.moving = false;
+        if (c.wait <= 0) {
+          final r = 2.5 * tileSize;
+          c.tx = c.hx + (c.rnd.nextDouble() * 2 - 1) * r;
+          c.ty = c.hy + (c.rnd.nextDouble() * 2 - 1) * r;
+        }
+        continue;
+      }
+      final d = Offset(c.tx - c.x, c.ty - c.y);
+      if (d.distance < 1) {
+        c.wait = 1 + c.rnd.nextDouble() * 4;
+        continue;
+      }
+      final step = d / d.distance * 14 * dt;
+      if (_solid(c.x + step.dx, c.y + step.dy - 3)) {
+        c.wait = 0.6;
+        c.tx = c.hx;
+        c.ty = c.hy;
+        continue;
+      }
+      c.x += step.dx;
+      c.y += step.dy;
+      c.moving = true;
+      c.facing = _faceTowards(0, 0, step.dx, step.dy);
+    }
+  }
+
   void _updateMobs(double dt, bool exploring) {
     final s = ctrl.state;
     final me = Offset(s.x, s.y);
@@ -425,7 +545,8 @@ class TwinGame extends FlameGame {
     for (final m in _mobList) {
       final toMe = me - Offset(m.x, m.y);
       final dist = toMe.distance;
-      if (exploring && !grace && dist < 10) {
+      final big = m.def.sprite.startsWith('boss:');
+      if (exploring && !grace && dist < (big ? 18 : 10)) {
         ctrl.encounter(m.def);
         return;
       }
@@ -464,7 +585,7 @@ class TwinGame extends FlameGame {
       }
       m.x = nx;
       m.y = ny;
-      if (step.dx.abs() > 0.01) m.right = step.dx > 0;
+      m.facing = _faceTowards(0, 0, step.dx, step.dy);
     }
   }
 
@@ -479,24 +600,172 @@ class TwinGame extends FlameGame {
     camera.viewfinder.position = Vector2(cx, cy);
   }
 
+  Rect get _view {
+    final p = camera.viewfinder.position;
+    final vw = size.x / zoom, vh = size.y / zoom;
+    return Rect.fromCenter(center: Offset(p.x, p.y), width: vw, height: vh);
+  }
+
+  // ------------------------------------------------------------------ погода и частицы
+
+  void _updateParticles(double dt) {
+    final v = _view;
+    final rate = switch (_weather) {
+      _Weather.rain => 90.0,
+      _Weather.snow => 22.0,
+      _Weather.leaves => 2.5,
+      _Weather.dust => 5.0,
+      _Weather.clear => 0.0,
+    };
+    var n = rate * dt;
+    while (n > 0) {
+      if (_rnd.nextDouble() < n) {
+        final x = v.left + _rnd.nextDouble() * (v.width + 40) - 20;
+        final y = v.top - 10 + _rnd.nextDouble() * (_weather == _Weather.dust ? v.height : 20);
+        switch (_weather) {
+          case _Weather.rain:
+            _particles.add(_Particle(0, x, y, -40, 280, 0.5 + _rnd.nextDouble() * 0.5));
+          case _Weather.snow:
+            _particles.add(_Particle(2, x, y, -6, 22 + _rnd.nextDouble() * 14, 6));
+          case _Weather.leaves:
+            _particles.add(_Particle(1, x, y, 8, 16 + _rnd.nextDouble() * 8, 9));
+          case _Weather.dust:
+            _particles.add(_Particle(3, x, y, (_rnd.nextDouble() - 0.5) * 4, -2 - _rnd.nextDouble() * 3, 4));
+          case _Weather.clear:
+            break;
+        }
+      }
+      n -= 1;
+    }
+    // светлячки — тёплыми ночами на природе
+    if (!_indoor && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
+      final fire = _particles.where((p) => p.kind == 4).length;
+      if (fire < 14 && _rnd.nextDouble() < dt * 3) {
+        _particles.add(_Particle(4, v.left + _rnd.nextDouble() * v.width, v.top + _rnd.nextDouble() * v.height,
+            (_rnd.nextDouble() - 0.5) * 8, (_rnd.nextDouble() - 0.5) * 8, 5 + _rnd.nextDouble() * 4));
+      }
+    }
+    for (final p in _particles) {
+      p.life -= dt;
+      p.phase += dt;
+      switch (p.kind) {
+        case 1:
+          p.x += (p.vx + math.sin(p.phase * 2.2) * 14) * dt;
+          p.y += p.vy * dt;
+        case 2:
+          p.x += (p.vx + math.sin(p.phase * 1.7) * 6) * dt;
+          p.y += p.vy * dt;
+        case 4:
+          p.vx += (_rnd.nextDouble() - 0.5) * 30 * dt;
+          p.vy += (_rnd.nextDouble() - 0.5) * 30 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        default:
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+      }
+      if (p.kind == 0 && p.life <= 0 && _rnd.nextDouble() < 0.3) {
+        _particles.add(_Particle(6, p.x, p.y, 0, 0, 0.25));
+      }
+    }
+    _particles.removeWhere((p) => p.life <= 0 || p.y > v.bottom + 30);
+    if (_particles.length > 400) _particles.removeRange(0, _particles.length - 400);
+  }
+
+  // ------------------------------------------------------------------ свет
+
+  /// Насколько темно (0 — светлый день) и каким цветом.
+  (double, Color) _ambient() {
+    if (_data.id == 'mine') return (0.86, const Color(0xFF05040A));
+    final t = ctrl.timeOfDay;
+    double night;
+    if (t >= 7 && t < 18) {
+      night = 0;
+    } else if (t >= 18 && t < 21) {
+      night = (t - 18) / 3;
+    } else if (t >= 5 && t < 7) {
+      night = 1 - (t - 5) / 2;
+    } else {
+      night = 1;
+    }
+    final dusk = (t >= 17 && t < 21) ? (1 - (t - 19).abs() / 2).clamp(0.0, 1.0) : 0.0;
+    var a = night * 0.62;
+    if (_weather == _Weather.rain) a = math.max(a, 0.22);
+    if (_indoor) a *= 0.45;
+    final color = Color.lerp(const Color(0xFF0A1238), const Color(0xFF4A2040), dusk)!;
+    return (a, color);
+  }
+
+  void _drawLighting(Canvas c, Rect view) {
+    final (a, color) = _ambient();
+    if (a <= 0.01) return;
+    final lights = <_Light>[
+      for (final l in _staticLights)
+        if (view.inflate(l.r).contains(Offset(l.x, l.y))) l,
+      _Light(ctrl.state.x, ctrl.state.y - 8, _data.id == 'mine' ? 76 : 46, const Color(0x33FFD9A0)),
+      for (final p in _particles)
+        if (p.kind == 4) _Light(p.x, p.y, 10, const Color(0x66D8FF70)),
+    ];
+    c.saveLayer(view, Paint());
+    c.drawRect(view, Paint()..color = color.withValues(alpha: a));
+    for (final l in lights) {
+      final flick = l.r * (1 + math.sin(_anim * 9 + l.x) * 0.03);
+      c.drawCircle(
+        Offset(l.x, l.y),
+        flick,
+        Paint()
+          ..blendMode = BlendMode.dstOut
+          ..shader = ui.Gradient.radial(Offset(l.x, l.y), flick, const [Color(0xFFFFFFFF), Color(0x00FFFFFF)]),
+      );
+    }
+    c.restore();
+    for (final l in lights) {
+      c.drawCircle(
+        Offset(l.x, l.y),
+        l.r * 0.8,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(Offset(l.x, l.y), l.r * 0.8, [l.color.withValues(alpha: l.color.a * a), const Color(0x00000000)]),
+      );
+    }
+  }
+
   // ------------------------------------------------------------------ рисование
 
   void renderWorld(Canvas c) {
-    if (!ctrl.inGame || _mapImage == null || _loadedMap != ctrl.mapVersion) return;
-    c.drawImage(_mapImage!, Offset.zero, _px);
-    // предметы на земле
+    if (!ctrl.inGame || _groundImage == null || _loadedMap != ctrl.mapVersion) return;
+    final view = _view;
+    c.drawImage(_groundImage!, Offset.zero, atlas.px);
+
+    // предметы на земле (травы)
     for (final o in _objs) {
       if (o.def.kind == ObjKind.herb && ctrl.objectAvailable(o.def)) {
-        _drawHerb(c, o.tx * tileSize + 8.0, o.ty * tileSize + 10.0);
-      } else if (o.def.kind == ObjKind.chest && ctrl.chestOpened(o.def)) {
-        c.drawRect(Rect.fromLTWH(o.tx * tileSize + 3.0, o.ty * tileSize + 5.0, 10, 3), Paint()..color = const Color(0xFF1A1008));
+        final x = o.tx * tileSize + 8.0, y = o.ty * tileSize + 14.0;
+        final bob = math.sin(_anim * 3 + x) * 0.8;
+        c.drawCircle(Offset(x, y - 2), 6, Paint()..color = const Color(0x33FFF6A0));
+        atlas.draw(c, 'icon:herb', Rect.fromLTWH(x - 8, y - 15 + bob, 16, 16));
       }
     }
+
     // всё, что стоит, — по глубине
     final draws = <(double, void Function())>[];
+    final cull = view.inflate(8);
+    final dimChest = Paint()
+      ..filterQuality = FilterQuality.none
+      ..colorFilter = const ColorFilter.mode(Color(0x77000000), BlendMode.srcATop);
+    for (final o in _data.objects) {
+      final src = atlas.objectSrc(o.name);
+      if (src == null) continue;
+      final dst = Rect.fromLTWH(o.x - src.width / 2, o.y - src.height, src.width, src.height);
+      if (!cull.overlaps(dst)) continue;
+      final key = '${(o.x / tileSize).floor()},${((o.y - 1) / tileSize).floor()}';
+      if (_hiddenTiles.contains(key)) continue;
+      final opened = o.name == 'chest' && _openChests.contains(key);
+      draws.add((o.y.toDouble() - 0.5, () => c.drawImageRect(atlas.objects, src, dst, opened ? dimChest : atlas.px)));
+    }
     final s = ctrl.state;
-    final step = _moving ? [1, 0, 2, 0][(_anim * 8).floor() % 4] : 0;
-    draws.add((s.y, () => _drawChar(c, 'hero', s.x, s.y, s.facing, step)));
+    final step = _moving ? (_anim * 8).floor() % 4 : 0;
+    draws.add((s.y, () => _drawChar(c, s.characters['hero']?.sprite ?? 'hero', s.x, s.y, s.facing, step)));
     final followers = s.party.where((id) => id != 'hero').toList();
     for (var i = 0; i < followers.length; i++) {
       final idx = _trail.length - 1 - (i + 1) * 8;
@@ -507,64 +776,121 @@ class TwinGame extends FlameGame {
       draws.add((pos.dy - 0.1, () => _drawChar(c, sprite, pos.dx, pos.dy, idx >= 0 ? dir : s.facing, step)));
     }
     for (final n in _npcs) {
-      final st = n.moving ? [1, 0, 2, 0][(_anim * 6).floor() % 4] : 0;
+      if (!cull.contains(Offset(n.x, n.y))) continue;
+      final st = n.moving ? (_anim * 6).floor() % 4 : 0;
       draws.add((n.y, () {
         _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st);
-        if (ctrl.npcMarked(n.def)) _drawMark(c, n.x, n.y - 19);
+        if (ctrl.npcMarked(n.def)) _drawMark(c, n.x, n.y - 20);
       }));
     }
     for (final m in _mobList) {
-      draws.add((m.y, () => _drawMob(c, m)));
+      if (!cull.inflate(24).contains(Offset(m.x, m.y))) continue;
+      draws.add((m.y, () => _drawMob(c, m.def.sprite, m.x, m.y, m.facing, true)));
+    }
+    for (final cr in _critters) {
+      if (!cull.contains(Offset(cr.x, cr.y))) continue;
+      draws.add((cr.y, () => _drawMob(c, cr.sprite, cr.x, cr.y, cr.facing, cr.moving)));
     }
     draws.sort((a, b) => a.$1.compareTo(b.$1));
     for (final d in draws) {
       d.$2();
     }
+
+    _drawParticles(c, view);
+    _drawLighting(c, view);
+    _drawBanner(c, view);
+    if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
   }
 
   void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step) {
-    final row = ctrl.assets.manifest.chars[sprite] ?? 0;
-    final dir = switch (facing) { 'left' => 1, 'right' => 2, 'up' => 3, _ => 0 };
-    final col = dir * 3 + step;
+    final name = sprite.startsWith('char:') ? sprite.substring(5) : sprite;
     c.drawOval(Rect.fromCenter(center: Offset(x, y), width: 11, height: 4), _shadow);
+    final frame = dirIndex(facing) * 4 + step;
     c.drawImageRect(
-      _chars,
-      Rect.fromLTWH(col * 16.0, row * 16.0, 16, 16),
+      atlas.chars,
+      atlas.charSrc(name, frame),
       Rect.fromLTWH((x - 8).roundToDouble(), (y - 16).roundToDouble(), 16, 16),
-      _px,
+      atlas.px,
     );
   }
 
-  void _drawMob(Canvas c, _Mob m) {
-    final sp = m.def.sprite;
-    if (sp.startsWith('char:')) {
-      _drawChar(c, sp.substring(5), m.x, m.y, m.right ? 'right' : 'left', ((_anim * 4).floor() % 2) + 1);
+  void _drawMob(Canvas c, String sprite, double x, double y, String facing, bool animate) {
+    if (sprite.startsWith('char:')) {
+      _drawChar(c, sprite, x, y, facing, animate ? (_anim * 6).floor() % 4 : 0);
       return;
     }
-    final row = ctrl.assets.manifest.mobs[sp.replaceFirst('mob:', '')] ?? 0;
-    final frame = (_anim * 3).floor() % 2;
-    c.drawOval(Rect.fromCenter(center: Offset(m.x, m.y), width: 12, height: 4), _shadow);
-    final src = Rect.fromLTWH(frame * 16.0, row * 16.0, 16, 16);
-    if (m.right) {
-      c.save();
-      c.translate(m.x.roundToDouble(), 0);
-      c.scale(-1, 1);
-      c.drawImageRect(_mobs, src, Rect.fromLTWH(-8, (m.y - 15).roundToDouble(), 16, 16), _px);
-      c.restore();
-    } else {
-      c.drawImageRect(_mobs, src, Rect.fromLTWH((m.x - 8).roundToDouble(), (m.y - 15).roundToDouble(), 16, 16), _px);
+    if (sprite.startsWith('boss:')) {
+      final name = sprite.substring(5);
+      final src = atlas.bossSrc(name, (_anim * 6).floor());
+      if (src == null) return;
+      c.drawOval(Rect.fromCenter(center: Offset(x, y), width: src.width * 0.7, height: 6), _shadow);
+      c.drawImageRect(atlas.bosses, src,
+          Rect.fromLTWH((x - src.width / 2).roundToDouble(), (y - src.height + 2).roundToDouble(), src.width, src.height), atlas.px);
+      return;
+    }
+    final name = sprite.replaceFirst('mob:', '');
+    final f = animate ? (_anim * 6).floor() % 4 : 0;
+    c.drawOval(Rect.fromCenter(center: Offset(x, y), width: 12, height: 4), _shadow);
+    c.drawImageRect(atlas.mobs, atlas.mobSrc(name, dirIndex(facing) * 4 + f),
+        Rect.fromLTWH((x - 16).roundToDouble(), (y - 30).roundToDouble(), 32, 32), atlas.px);
+  }
+
+  void _drawParticles(Canvas c, Rect view) {
+    final rain = Paint()
+      ..color = const Color(0x99B4D0F0)
+      ..strokeWidth = 1;
+    for (final p in _particles) {
+      final k = (p.life / p.max).clamp(0.0, 1.0);
+      switch (p.kind) {
+        case 0:
+          c.drawLine(Offset(p.x, p.y), Offset(p.x - 1.2, p.y + 6), rain);
+        case 1:
+          final src = atlas.fxSrc('leaf', (p.phase * 6).floor());
+          if (src != null) c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(p.x, p.y), width: src.width, height: src.height), atlas.px);
+        case 2:
+          c.drawCircle(Offset(p.x, p.y), 1.1, Paint()..color = Color.fromRGBO(255, 255, 255, 0.85 * math.min(1, k * 3)));
+        case 3:
+          c.drawCircle(Offset(p.x, p.y), 0.8, Paint()..color = Color.fromRGBO(255, 230, 180, 0.5 * math.sin(k * math.pi)));
+        case 4:
+          final a = (0.5 + 0.5 * math.sin(p.phase * 4)) * math.sin(k * math.pi);
+          c.drawCircle(Offset(p.x, p.y), 2.5, Paint()..color = Color.fromRGBO(200, 255, 120, 0.25 * a));
+          c.drawCircle(Offset(p.x, p.y), 0.9, Paint()..color = Color.fromRGBO(230, 255, 160, a));
+        case 5:
+          c.drawCircle(Offset(p.x, p.y), 1.5 + (1 - k) * 2.5, Paint()..color = Color.fromRGBO(220, 210, 190, 0.35 * k));
+        case 6:
+          c.drawCircle(Offset(p.x, p.y), 1 + (1 - k) * 2,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 0.6
+                ..color = Color.fromRGBO(200, 220, 255, 0.6 * k));
+      }
     }
   }
 
-  void _drawHerb(Canvas c, double x, double y) {
-    final bob = math.sin(_anim * 3 + x) * 0.6;
-    final leaf = Paint()..color = const Color(0xFF7CD65A);
-    final dark = Paint()..color = const Color(0xFF2F7A2A);
-    c.drawCircle(Offset(x, y + 2), 3.5, Paint()..color = const Color(0x55FFF6A0));
-    c.drawRect(Rect.fromLTWH(x - 0.5, y - 3 + bob, 1, 5), dark);
-    c.drawOval(Rect.fromLTWH(x - 4, y - 3 + bob, 4, 2.5), leaf);
-    c.drawOval(Rect.fromLTWH(x, y - 4 + bob, 4, 2.5), leaf);
-    c.drawCircle(Offset(x, y - 4.5 + bob), 1.2, Paint()..color = const Color(0xFFF2E14C));
+  void _drawBanner(Canvas c, Rect view) {
+    if (_banner <= 0 || _bannerText.isEmpty) return;
+    final a = (_banner > 2.2 ? (2.6 - _banner) / 0.4 : math.min(1.0, _banner / 0.6)).clamp(0.0, 1.0);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: _bannerText,
+        style: TextStyle(
+          fontSize: 20 / zoom,
+          color: Color.fromRGBO(240, 226, 190, a),
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1 / zoom,
+          shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, a), blurRadius: 3 / zoom, offset: Offset(0, 1 / zoom))],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final top = view.top + 34 / zoom * 1.6;
+    final r = Rect.fromCenter(center: Offset(view.center.dx, top + tp.height / 2), width: tp.width + 40 / zoom, height: tp.height + 10 / zoom);
+    c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(4 / zoom)), Paint()..color = Color.fromRGBO(14, 18, 32, 0.7 * a));
+    final line = Paint()
+      ..color = Color.fromRGBO(216, 178, 90, a)
+      ..strokeWidth = 1 / zoom;
+    c.drawLine(Offset(r.left + 6 / zoom, r.bottom), Offset(r.right - 6 / zoom, r.bottom), line);
+    tp.paint(c, Offset(view.center.dx - tp.width / 2, top));
   }
 
   void _drawMark(Canvas c, double x, double y) {

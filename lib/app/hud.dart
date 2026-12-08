@@ -148,7 +148,7 @@ class StatusHud extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SpriteView(sheets: sheets, sprite: c.sprite, size: 22),
+                    SpriteView(sheets: sheets, sprite: sheets.faceFor(c.sprite), size: 22),
                     const SizedBox(width: 4),
                     SizedBox(
                       width: 92,

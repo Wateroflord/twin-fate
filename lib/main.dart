@@ -8,6 +8,7 @@ import 'app/game_screen.dart';
 import 'app/smoke_pilot.dart';
 import 'app/theme.dart';
 import 'app/title_screen.dart';
+import 'services/audio_service.dart';
 import 'services/game_controller.dart';
 import 'services/save_service.dart';
 import 'services/world_assets.dart';
@@ -23,14 +24,11 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final assets = await WorldAssets.load();
-  final ctrl = GameController(assets, SaveService());
+  final audio = AudioService();
+  await audio.init();
+  final ctrl = GameController(assets, SaveService(), sound: audio);
   await ctrl.init();
-  final sheets = SpriteSheets(
-    await _loadImage('assets/images/chars.png'),
-    await _loadImage('assets/images/mobs.png'),
-    assets.manifest.chars,
-    assets.manifest.mobs,
-  );
+  final sheets = await Atlas.load(assets.manifest, _loadImage);
   runApp(TwinFateApp(ctrl: ctrl, sheets: sheets));
   if (SmokePilot.enabled) SmokePilot(ctrl).run();
 }

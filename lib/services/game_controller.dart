@@ -25,6 +25,7 @@ import '../core/save_codec.dart';
 import '../core/sword.dart';
 import '../core/world.dart';
 import 'save_service.dart';
+import 'sound.dart';
 import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
@@ -67,10 +68,14 @@ class Toast {
 }
 
 class GameController extends ChangeNotifier implements EffectHost {
-  GameController(this.assets, this.saves);
+  GameController(this.assets, this.saves, {Sound? sound}) : sound = sound ?? Sound();
 
   final WorldAssets assets;
   final SaveService saves;
+  final Sound sound;
+
+  /// Музыка, которую поставила сцена (до её конца).
+  String? musicOverride;
   Settings settings = Settings();
 
   GameState? _state;
@@ -104,7 +109,59 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   Future<void> init() async {
     settings = await saves.loadSettings();
+    sound.setVolumes(settings.musicVolume, settings.sfxVolume);
   }
+
+  void applySettings() {
+    saves.saveSettings(settings);
+    sound.setVolumes(settings.musicVolume, settings.sfxVolume);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ музыка
+
+  static const Map<String, String> _mapMusic = {
+    'buena': 'village',
+    'greyrat_house': 'home',
+    'buena_store': 'home',
+    'buena_elder': 'home',
+    'forest': 'forest',
+    'road': 'road',
+    'roa': 'city',
+    'guild': 'tavern',
+    'roa_inn': 'tavern',
+    'manor': 'manor',
+    'mine': 'cave',
+  };
+
+  String? get currentTrack {
+    if (!inGame || mode == Mode.title) return 'title';
+    if (mode == Mode.battle) {
+      final b = battle;
+      if (b == null) return 'battle';
+      if (battlePhase == BattlePhase.result) return b.outcome == BattleOutcome.lost ? 'sad' : null;
+      return b.group.boss ? 'boss' : 'battle';
+    }
+    if (musicOverride != null) return musicOverride;
+    final id = state.mapId;
+    if (isNight && (id == 'buena' || id == 'roa' || id == 'road')) return 'night';
+    return _mapMusic[id] ?? 'village';
+  }
+
+  @override
+  void notifyListeners() {
+    sound.music(currentTrack);
+    super.notifyListeners();
+  }
+
+  @override
+  void setMusic(String? track) {
+    musicOverride = track;
+    notifyListeners();
+  }
+
+  @override
+  void sfx(String name) => sound.sfx(name);
 
   void newGame(String name, {bool skipPrologue = false}) {
     final s = GameState(heroName: name.trim().isEmpty ? 'Рейн' : name.trim());
@@ -198,8 +255,16 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void tickSecond() {
-    if (inGame && mode != Mode.title) state.playSeconds++;
+    if (inGame && mode != Mode.title) {
+      state.playSeconds++;
+      // одна секунда игры = одна минута в мире (сутки — 24 минуты); в бою и диалогах время стоит
+      if (mode == Mode.explore) state.clock = (state.clock + 1) % 1440;
+    }
   }
+
+  /// Час суток с дробью (0..24) — для освещения мира.
+  double get timeOfDay => inGame ? state.clock / 60.0 : 12;
+  bool get isNight => timeOfDay >= 21 || timeOfDay < 5;
 
   // ------------------------------------------------------------------ позиция и карта
 
@@ -302,6 +367,7 @@ class GameController extends ChangeNotifier implements EffectHost {
             got.add(formatMoney(o.money));
           }
           toast('Сундук: ${got.join(', ')}');
+          sound.sfx('bonus');
           worldVersion++;
           notifyListeners();
         }
@@ -310,6 +376,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         o.loot.forEach((id, n) => state.addItem(id, n));
         state.defeated['obj:${o.id}'] = o.respawnDays > 0 ? state.day + o.respawnDays : -1;
         toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}');
+        sound.sfx('bonus', volume: 0.7);
         worldVersion++;
         notifyListeners();
       case ObjKind.board:
@@ -343,6 +410,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final g = groupById[sp.group];
     if (g == null) return;
     _battleSpawn = sp;
+    sound.sfx('alert');
     _startBattle(g);
   }
 
@@ -441,6 +509,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (index < 0 || index >= choices.length) return;
     final c = choices[index];
     if (c.when != null && !c.when!(state)) return;
+    sound.sfx('accept', volume: 0.6);
     final sc = _scene;
     for (final fx in c.fx) {
       fx(this);
@@ -456,6 +525,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _endScene() {
     _scene = null;
     _node = null;
+    if (_queue.isEmpty) musicOverride = null;
     if (_queue.isNotEmpty) {
       playScene(_queue.removeAt(0));
       return;
@@ -692,6 +762,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     resultLines = lines;
     battlePhase = BattlePhase.result;
+    if (b.outcome == BattleOutcome.won) sound.sfx('victory');
+    if (b.outcome == BattleOutcome.lost && !b.group.nonLethal) sound.sfx('gameover');
+    if (lines.any((l) => l.contains('уровень') || l.contains('Уровень'))) sound.sfx('levelup');
   }
 
   void _closeBattle() {
@@ -721,6 +794,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     state.money -= lost;
     teleport(state.homeMap, state.homePoint);
     state.day += 1;
+    state.clock = 7 * 60;
     healParty();
     toast(lost > 0 ? 'Ты очнулся дома. Потеряно ${formatMoney(lost)}.' : 'Ты очнулся дома. Голова гудит.');
   }
@@ -746,6 +820,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     state.money -= p;
     state.addItem(itemId);
+    sound.sfx('coin');
     toast('Куплено: ${itemById[itemId]?.name}');
     notifyListeners();
   }
@@ -755,6 +830,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (def == null || def.kind == ItemKind.key || !state.has(itemId)) return;
     state.addItem(itemId, -1);
     state.money += sellPrice(itemId);
+    sound.sfx('coin');
     notifyListeners();
   }
 
@@ -904,9 +980,11 @@ class GameController extends ChangeNotifier implements EffectHost {
   void addXp(String who, int xp) {
     final c = state.characters[who];
     if (c == null) return;
-    for (final m in gainXp(c, xp)) {
+    final msgs = gainXp(c, xp);
+    for (final m in msgs) {
       toast(m);
     }
+    if (msgs.isNotEmpty) sound.sfx('levelup');
   }
 
   @override
@@ -977,6 +1055,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (def.type == QuestType.collect) state.addItem(def.target, -def.count);
     st.status = 'done';
     st.times++;
+    sound.sfx('powerup');
     if (def.money > 0) state.money += def.money;
     for (final sh in state.partySheets) {
       for (final m in gainXp(sh, def.xp)) {
@@ -1073,6 +1152,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void openMenu([String tab = 'hero']) {
     if (mode != Mode.explore) return;
     menuTab = tab;
+    sound.sfx('menu', volume: 0.6);
     mode = Mode.menu;
     joystick = Offset.zero;
     notifyListeners();
@@ -1092,6 +1172,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   @override
   void sleep() {
     state.day += 1;
+    state.clock = 7 * 60;
     healParty();
     if (state.chapter == 1 && state.flag('roxy_here')) state.setFlag('lesson_ready');
     if (state.chapter >= 2) state.setFlag('paul_ready');

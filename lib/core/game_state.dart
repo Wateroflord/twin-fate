@@ -13,6 +13,7 @@ class GameState {
     required this.heroName,
     this.pastLife = '',
     this.day = 0,
+    this.clock = 480,
     this.chapter = 0,
     this.mapId = 'greyrat_house',
     this.x = 0,
@@ -48,6 +49,9 @@ class GameState {
 
   /// Дней с рождения близнецов.
   int day;
+
+  /// Время суток в минутах (0..1439). Идёт, пока играешь; сон — до утра.
+  int clock;
   int chapter;
   String mapId;
 
@@ -131,6 +135,7 @@ class GameState {
         'heroName': heroName,
         'pastLife': pastLife,
         'day': day,
+        'clock': clock,
         'chapter': chapter,
         'mapId': mapId,
         'x': x,
@@ -169,6 +174,7 @@ class GameState {
       heroName: j['heroName'] as String? ?? 'Герой',
       pastLife: j['pastLife'] as String? ?? '',
       day: (j['day'] as num?)?.toInt() ?? 0,
+      clock: (j['clock'] as num?)?.toInt() ?? 480,
       chapter: (j['chapter'] as num?)?.toInt() ?? 0,
       mapId: j['mapId'] as String? ?? 'greyrat_house',
       x: (j['x'] as num?)?.toDouble() ?? 0,

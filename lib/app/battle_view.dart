@@ -9,14 +9,8 @@ import '../core/magic.dart';
 import '../core/progression.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
+import 'battle_stage.dart';
 import 'theme.dart';
-
-List<Color> _battleBg(String bg) => switch (bg) {
-      'forest' => const [Color(0xFF1C3A26), Color(0xFF2E5A2A), Color(0xFF1A2E16)],
-      'road' => const [Color(0xFF6A5A7A), Color(0xFFB88A5A), Color(0xFF6A5A3A)],
-      'yard' => const [Color(0xFF7AA0C8), Color(0xFF8AB86A), Color(0xFF5A7A3A)],
-      _ => const [Color(0xFF6A9AD0), Color(0xFF9AC87A), Color(0xFF5A8A3A)],
-    };
 
 class BattleView extends StatefulWidget {
   const BattleView({super.key, required this.ctrl, required this.sheets});
@@ -95,89 +89,57 @@ class _BattleViewState extends State<BattleView> {
     }
   }
 
+  final GlobalKey<BattleStageState> _stage = GlobalKey();
+  int _lines = 1;
+  bool _playing = false;
+
   @override
   Widget build(BuildContext context) {
     final b = ctrl.battle;
     if (b == null) return const SizedBox.shrink();
     final member = ctrl.currentMember;
     final selecting = _pending != null;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: _battleBg(ctrl.battleBg),
-              stops: const [0, 0.55, 1],
+    return ColoredBox(
+      color: const Color(0xFF0B0A10),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: BattleStage(
+                key: _stage,
+                ctrl: ctrl,
+                atlas: widget.sheets,
+                targetable: selecting ? (c) => c.alive && (_pending!.targetsAllies == !c.isEnemy) : null,
+                onTarget: _target,
+                onProgress: (lines, playing) {
+                  if (lines != _lines || playing != _playing) {
+                    setState(() {
+                      _lines = lines;
+                      _playing = playing;
+                    });
+                  }
+                },
+              ),
             ),
-          ),
+            Container(
+              height: 132,
+              margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+              padding: const EdgeInsets.all(8),
+              decoration: panelBox(),
+              child: _bottom(b, member),
+            ),
+          ],
         ),
-        SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    // враги
-                    Expanded(
-                      flex: 6,
-                      child: Center(
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          spacing: 14,
-                          runSpacing: 6,
-                          children: [
-                            for (final e in b.enemies)
-                              _EnemyTile(
-                                c: e,
-                                sheets: widget.sheets,
-                                targetable: selecting && !_pending!.targetsAllies && e.alive,
-                                onTap: () => _target(e),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // отряд
-                    Expanded(
-                      flex: 4,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (final p in b.party)
-                            _PartyTile(
-                              c: p,
-                              sheets: widget.sheets,
-                              active: member?.key == p.key,
-                              targetable: selecting && _pending!.targetsAllies && p.alive,
-                              onTap: () => _target(p),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                height: 132,
-                margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                padding: const EdgeInsets.all(8),
-                decoration: panelBox(),
-                child: _bottom(b, member),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
   Widget _bottom(Battle b, Combatant? member) {
     switch (ctrl.battlePhase) {
       case BattlePhase.log:
+        if (_playing) {
+          return _logView(ctrl.roundLog.take(_lines).toList(), 'Быстрее ▸▸', () => _stage.currentState?.skip());
+        }
         return _logView(ctrl.roundLog, 'Дальше', ctrl.battleContinue);
       case BattlePhase.result:
         final title = switch (b.outcome) {
@@ -318,116 +280,6 @@ class _SpellButton extends StatelessWidget {
       '${spell.name}  ${spell.mp}✦\n${silent ? '⚡ без слов — сразу' : 'вслух, в конце раунда · $progress'}',
       dense: true,
       onTap: enabled ? onTap : null,
-    );
-  }
-}
-
-class _EnemyTile extends StatelessWidget {
-  const _EnemyTile({required this.c, required this.sheets, required this.targetable, required this.onTap});
-  final Combatant c;
-  final SpriteSheets sheets;
-  final bool targetable;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = c.nextMove;
-    final isChar = c.sprite.startsWith('char:');
-    return GestureDetector(
-      onTap: targetable ? onTap : null,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 300),
-        opacity: c.alive ? 1 : 0.25,
-        child: Container(
-          width: 112,
-          padding: const EdgeInsets.all(4),
-          decoration: targetable
-              ? BoxDecoration(border: Border.all(color: Pal.gold, width: 2), borderRadius: BorderRadius.circular(8))
-              : null,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (c.alive && next != null)
-                Text('готовит: ${next.name}', style: const TextStyle(fontSize: 10, color: Color(0xFFFFE0A0))),
-              SpriteView(sheets: sheets, sprite: c.sprite, size: 80, frame: isChar ? 6 : 0, flip: !isChar),
-              Text(c.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-              Bar(value: c.hp, max: c.maxHp, color: Pal.hp, height: 5),
-              _Statuses(c),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PartyTile extends StatelessWidget {
-  const _PartyTile({
-    required this.c,
-    required this.sheets,
-    required this.active,
-    required this.targetable,
-    required this.onTap,
-  });
-  final Combatant c;
-  final SpriteSheets sheets;
-  final bool active;
-  final bool targetable;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: targetable ? onTap : null,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
-          color: active ? const Color(0x66D8B25A) : const Color(0x66141A2E),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: targetable ? Pal.gold : const Color(0x00000000), width: 2),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SpriteView(sheets: sheets, sprite: c.sprite, size: 52, frame: c.alive ? 3 : 9, dim: !c.alive),
-            const SizedBox(width: 6),
-            SizedBox(
-              width: 120,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(c.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  Bar(value: c.hp, max: c.maxHp, color: Pal.hp, height: 6, label: '❤'),
-                  Bar(value: c.mp, max: c.maxMp, color: Pal.mp, height: 6, label: '✦'),
-                  _Statuses(c),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Statuses extends StatelessWidget {
-  const _Statuses(this.c);
-  final Combatant c;
-
-  @override
-  Widget build(BuildContext context) {
-    if (c.statuses.isEmpty) return const SizedBox(height: 2);
-    return Wrap(
-      spacing: 3,
-      children: [
-        for (final s in c.statuses.keys)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(3)),
-            child: Text(s.title, style: const TextStyle(fontSize: 9)),
-          ),
-      ],
     );
   }
 }

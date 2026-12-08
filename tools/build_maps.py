@@ -1,23 +1,62 @@
-"""Строит карты Mushoku: Twin Fate.
+"""Строит карты Mushoku: Twin Fate на графике Ninja Adventure (CC0).
 
-Запуск: python3 tools/build_maps.py
-Пишет assets/maps/<id>.json: {"id", "w", "h", "rows": [...строки тайлов...],
-"points": {"имя": [x, y]}, "rects": {"имя": [x, y, w, h]}, "decor": [{"kind", "x", "y"}]}
-и картинки-превью в docs/maps/<id>.png.
+Запуск: python3 tools/build_maps.py   (сначала tools/import_ninja.py — он режет графику)
 
-Символы тайлов — в assets/images/sprites.json (их рисует tools/gen_assets.py).
-Точки (points) — места для NPC, дверей, сундуков, спавна монстров. Игра ссылается на них по имени
-(lib/content/world.dart), поэтому координаты можно менять здесь, не трогая код игры.
+Каждая карта описана сеткой символов (что где стоит и куда можно ходить). Скрипт превращает её в
+assets/maps/<id>.json:
+  rows     — сетка символов (твёрдые символы перечислены в sprites.json → "solid")
+  ground   — номер тайла земли для каждой клетки (у тропинок, воды и мостовой — края)
+  overlay  — [x, y, тайл] — цветы, мосты, пшеница поверх земли
+  objects  — [имя, x, y] — деревья, дома, мебель; x — центр, y — низ спрайта в пикселях
+  points   — именованные точки (NPC, двери, сундуки), rects — зоны
+и превью docs/maps/<id>.png. Игра ссылается на точки по имени (lib/content/world.dart).
+
+Символы:
+  .  трава      ,  трава (вариант)   "  цветы    :  тропа      =  мостовая   ~  вода     B  мост
+  w  пшеница    G  тёмная трава (лес)          T  дерево   Y  ель   t  куст   o  камень
+  f  забор      X  дом (твёрдый)   D  дверь    L  большое дерево   O  фонтан   ^  твёрдое под объектом
+  u  колодец    y  табличка   d  манекен   M  прилавок   C  ящик/бочка   S  городская стена   g  ворота
+  внутри: #  стена   -  доски   +  камень   m  ковёр   K  синий ковёр   E  выход   b  кровать
+          k  полка   c  сундук  x  стол    h  стул    n  стойка   q  доска заданий   F  печь   p  растение
+  шахта:  v  пол пещеры   V  стена пещеры   r  руда   *  кристалл
+  (пробел) — пустота
 """
 import json
 import os
 import random
+from collections import Counter
 
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "maps")
 DOCS = os.path.join(ROOT, "docs", "maps")
+T = 16
+
+with open(os.path.join(ROOT, "assets", "images", "sprites.json"), encoding="utf-8") as f:
+    MAN = json.load(f)
+GROUND = MAN["ground"]
+OBJ = MAN["objects"]
+
+SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
+ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^')
+GROUND_CHARS = set(' .,":=~BwG#S-+mKEvVg')
+INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor"}
+
+# готовые дома: ширина, высота (в клетках), смещение двери от левого верхнего угла
+HOUSES = {
+    "house_orange": (4, 3, 1, 2),
+    "house_beige": (4, 3, 1, 2),
+    "house_orange2": (4, 3, 1, 2),
+    "house_red": (4, 3, 1, 2),
+    "shop": (3, 3, 1, 2),
+    "house_dark": (4, 3, 2, 2),
+    "house_round": (3, 3, 1, 2),
+    "house_wood": (3, 3, 1, 2),
+    "hall": (4, 7, 1, 6),
+    "inn": (4, 4, 1, 3),
+    "forge": (3, 4, 1, 3),
+}
 
 
 class Grid:
@@ -27,14 +66,15 @@ class Grid:
         self.g = [[fill] * w for _ in range(h)]
         self.points = {}
         self.rects = {}
-        self.decor = []
+        self.prefabs = []  # (имя, x, y, w, h) — спрайт по центру площадки, низ — по её низу
+        self.extra = []  # (имя, px, py) — свободные украшения без твёрдости
 
     def set(self, x, y, ch):
         if 0 <= x < self.w and 0 <= y < self.h:
             self.g[y][x] = ch
 
     def get(self, x, y):
-        return self.g[y][x] if 0 <= x < self.w and 0 <= y < self.h else " "
+        return self.g[y][x] if 0 <= x < self.w and 0 <= y < self.h else None
 
     def rect(self, x, y, w, h, ch):
         for yy in range(y, y + h):
@@ -61,12 +101,15 @@ class Grid:
             for d in range(width):
                 self.set(x + d, y, ch)
 
-    def scatter(self, ch, density, seed, on=(".",), area=None):
+    def scatter(self, ch, density, seed, on=(".",), area=None, open_only=False):
         rnd = random.Random(seed)
         x0, y0, w, h = area or (0, 0, self.w, self.h)
         for y in range(y0, y0 + h):
             for x in range(x0, x0 + w):
                 if self.get(x, y) in on and rnd.random() < density:
+                    if open_only and any(self.get(x + dx, y + dy) not in on
+                                         for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                        continue
                     self.set(x, y, ch)
 
     def blob(self, cx, cy, r, ch, seed, on=None):
@@ -77,29 +120,56 @@ class Grid:
                 if d <= r - 0.3 + rnd.random() * 0.9 and (on is None or self.get(x, y) in on):
                     self.set(x, y, ch)
 
-    def house(self, x, y, w, h, roof="R", door=None, windows=True):
-        """Дом: сверху крыша (h-2 строк), снизу 2 строки стены. door — смещение двери по x. Возвращает (x, y) двери."""
-        self.rect(x, y, w, h - 2, roof)
-        self.rect(x, y + h - 2, w, 2, "H")
-        if windows:
-            for xx in range(x + 1, x + w - 1, 3):
-                self.set(xx, y + h - 2, "W")
-        dx = x + (door if door is not None else w // 2)
-        self.set(dx, y + h - 1, "D")
-        self.set(dx, y + h - 2, "H")
-        return dx, y + h - 1
+    def smooth(self, ch, fill, passes=3):
+        """Убирает одиночные выступы у пятна (вода из blob), чтобы края тайлов сходились."""
+        for _ in range(passes):
+            changed = False
+            for y in range(self.h):
+                for x in range(self.w):
+                    n = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if self.get(x + dx, y + dy) == ch)
+                    if self.g[y][x] == ch and n < 2:
+                        self.g[y][x] = fill
+                        changed = True
+                    elif self.g[y][x] != ch and n >= 3:
+                        self.g[y][x] = ch
+                        changed = True
+                    elif self.g[y][x] == ch and n == 2:
+                        # «перешеек» в одну клетку по диагонали — тоже убрать
+                        h = self.get(x - 1, y) == ch and self.get(x + 1, y) == ch
+                        v = self.get(x, y - 1) == ch and self.get(x, y + 1) == ch
+                        if not h and not v:
+                            continue
+            if not changed:
+                break
+
+    def path(self, pts, ch=":", width=2):
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            steps = max(abs(x2 - x1), abs(y2 - y1), 1)
+            for s in range(steps + 1):
+                x = round(x1 + (x2 - x1) * s / steps)
+                y = round(y1 + (y2 - y1) * s / steps)
+                for dx in range(width):
+                    for dy in range(width):
+                        self.set(x + dx, y + dy, ch)
+
+    def house(self, x, y, kind):
+        """Готовый дом из набора. Возвращает клетку двери."""
+        w, h, dx, dy = HOUSES[kind]
+        self.prefab(kind, x, y, w, h, "X")
+        door = (x + dx, y + dy)
+        self.set(*door, "D")
+        return door
+
+    def prefab(self, kind, x, y, w, h, solid="^"):
+        self.rect(x, y, w, h, solid)
+        self.prefabs.append((kind, x, y, w, h))
+
+    def thing(self, kind, x, y, w=1, h=1):
+        """Предмет из набора, стоящий на площадке w×h клеток (площадка твёрдая)."""
+        self.prefab(kind, x, y, w, h, "^")
 
     def point(self, name, x, y):
         self.points[name] = [x, y]
-
-    def make_points_walkable(self, solid, base):
-        """NPC и монстры должны стоять на проходимых клетках (объекты вроде сундуков — нет)."""
-        objects = ("chest", "sign", "shelf", "counter", "board", "well", "dummy", "bed", "fire", "door", "tree_hill_x")
-        for name, (x, y) in self.points.items():
-            if any(o in name for o in objects):
-                continue
-            if self.get(x, y) in solid:
-                self.set(x, y, base)
 
     def area(self, name, x, y, w, h):
         self.rects[name] = [x, y, w, h]
@@ -110,26 +180,255 @@ class Grid:
                 if (x < thick or y < thick or x >= self.w - thick or y >= self.h - thick) and (x, y) not in gaps:
                     self.set(x, y, ch)
 
-    def save(self):
-        os.makedirs(OUT, exist_ok=True)
-        with open(os.path.join(ROOT, "assets", "images", "sprites.json"), encoding="utf-8") as f:
-            tiles = json.load(f)["tiles"]
-        solid = {ch for ch, t in tiles.items() if t["solid"]}
-        base = {"forest": "G", "roa": "="}.get(self.id, ".")
-        if self.id not in ("greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn"):
-            self.make_points_walkable(solid, base)
-        data = {
-            "id": self.id,
-            "w": self.w,
-            "h": self.h,
-            "rows": ["".join(r) for r in self.g],
-            "points": self.points,
-            "rects": self.rects,
-            "decor": self.decor,
-        }
-        with open(os.path.join(OUT, self.id + ".json"), "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=0)
-        return data
+    def make_points_walkable(self, base):
+        objects = ("chest", "sign", "shelf", "counter", "board", "well", "dummy", "bed", "fire", "door", "ore",
+                   "crystal", "forge", "desk")
+        for name, (x, y) in self.points.items():
+            if any(o in name for o in objects):
+                continue
+            if self.get(x, y) in SOLID:
+                self.set(x, y, base)
+
+
+# ------------------------------------------------------------------ земля и объекты
+
+def hsh(x, y, salt=0):
+    return (x * 73856093 ^ y * 19349663 ^ salt * 83492791) & 0x7fffffff
+
+
+def base_cat(mid):
+    if mid == "forest":
+        return "dgrass"
+    if mid == "manor":
+        return "stone"
+    if mid in INTERIOR_MAPS:
+        return "plank"
+    if mid == "mine":
+        return "cave"
+    return "grass"
+
+
+CHAR_CAT = {
+    " ": "void", ".": "grass", ",": "grass", '"': "grass", "w": "grass", ":": "dirt", "=": "cobble", "g": "cobble",
+    "~": "water", "B": "water", "G": "dgrass", "#": "wall", "S": "city_wall", "-": "plank", "+": "stone",
+    "m": "rug", "K": "rug_blue", "E": "mat", "v": "cave", "V": "cave_wall",
+}
+
+
+def categories(g):
+    """Тип земли каждой клетки. Под предметами — то, что вокруг них (по большинству соседей)."""
+    base = base_cat(g.id)
+    cat = [[None] * g.w for _ in range(g.h)]
+    for y in range(g.h):
+        for x in range(g.w):
+            ch = g.g[y][x]
+            if ch in CHAR_CAT:
+                c = CHAR_CAT[ch]
+                if g.id == "forest" and c == "grass":
+                    c = "dgrass"
+                cat[y][x] = c
+    for y in range(g.h):
+        for x in range(g.w):
+            if cat[y][x] is not None:
+                continue
+            ch = g.g[y][x]
+            if ch in "TYtoL" and g.id not in ("mine",):
+                cat[y][x] = "dgrass" if (ch == "Y" or g.id == "forest") else "grass"
+                continue
+            votes = Counter()
+            for r in (1, 2, 3):
+                for dy in range(-r, r + 1):
+                    for dx in range(-r, r + 1):
+                        c = g.get(x + dx, y + dy)
+                        if c in CHAR_CAT and CHAR_CAT[c] not in ("wall", "city_wall", "cave_wall", "void", "water"):
+                            votes[CHAR_CAT[c]] += 1
+                if votes:
+                    break
+            cat[y][x] = votes.most_common(1)[0][0] if votes else base
+    return cat
+
+
+SAME = {
+    "dirt": {"dirt"},
+    "water": {"water"},
+    "cobble": {"cobble", "stone", "city_wall", "wall"},
+}
+
+
+def autotile(cat, g, x, y, name, kind):
+    m = 0
+    for bit, (dx, dy) in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))):
+        nx, ny = x + dx, y + dy
+        if not (0 <= nx < g.w and 0 <= ny < g.h):
+            m |= bit
+            continue
+        if cat[ny][nx] in SAME[kind] or (kind == "dirt" and g.g[ny][nx] == "D"):
+            m |= bit
+    return f"{name}_{m}"
+
+
+def wheat(g, x, y):
+    n = g.get(x, y - 1) == "w"
+    s = g.get(x, y + 1) == "w"
+    w = g.get(x - 1, y) == "w"
+    e = g.get(x + 1, y) == "w"
+    key = ("t" if not n else "b" if not s else "") + ("l" if not w else "r" if not e else "")
+    return "wheat_" + (key if key else "c")
+
+
+def wall_tile(g, x, y, ch, top, face):
+    below = g.get(x, y + 1)
+    return face if below not in (None, ch, " ") and below not in "#SV" else top
+
+
+def build(g):
+    cat = categories(g)
+    dark_path = g.id == "forest"
+    ground = [[0] * g.w for _ in range(g.h)]
+    overlay = []
+    objects = []
+    for y in range(g.h):
+        for x in range(g.w):
+            ch = g.g[y][x]
+            c = cat[y][x]
+            # --- земля
+            if c == "void":
+                t = "void"
+            elif c == "water":
+                t = autotile(cat, g, x, y, "water", "water")
+            elif c == "dirt":
+                t = autotile(cat, g, x, y, "dirt_dark" if dark_path else "dirt", "dirt")
+            elif c == "cobble":
+                t = autotile(cat, g, x, y, "cobble", "cobble")
+            elif c == "wall":
+                t = wall_tile(g, x, y, "#", "wall_top", "wall_face")
+            elif c == "city_wall":
+                t = wall_tile(g, x, y, "S", "city_wall_top", "city_wall_face")
+            elif c == "cave_wall":
+                t = wall_tile(g, x, y, "V", "cave_wall_top", "cave_wall_face")
+            elif c == "cave":
+                t = "cave_15"
+            elif c in ("plank", "stone", "rug", "rug_blue", "mat"):
+                t = c
+            elif c == "dgrass":
+                r = hsh(x, y, 5) % 100
+                t = f"dgrass_t{1 + hsh(x, y, 6) % 4}" if r < 7 else "dgrass"
+            else:
+                r = hsh(x, y, 5) % 100
+                t = f"grass_t{1 + hsh(x, y, 6) % 4}" if r < 6 else "grass"
+            ground[y][x] = GROUND[t]
+            # --- поверх земли
+            if ch == '"':
+                overlay.append([x, y, GROUND[f"flower{1 + hsh(x, y, 3) % 4}"]])
+            elif ch == "B":
+                overlay.append([x, y, GROUND["plank"]])
+            elif ch == "w":
+                overlay.append([x, y, GROUND[wheat(g, x, y)]])
+            # --- объекты (центр по x, низ по y)
+            cx = x * T + T // 2
+            by = y * T + T
+            if ch in "TY":
+                nb = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if g.get(x + dx, y + dy) in ("T", "Y"))
+                if (x + y) % 2 == 0 or nb == 0:
+                    if ch == "T":
+                        kind = ("tree1", "tree2", "tree3", "tree1", "tree2")[hsh(x, y) % 5]
+                        if g.id == "roa" and hsh(x, y, 3) % 4 == 0:
+                            kind = "tree_yellow"
+                    else:
+                        kind = "pine" if hsh(x, y, 2) % 29 else "dead_tree"
+                    objects.append([kind, cx + (hsh(x, y, 9) % 3) - 1, by + 4])
+            elif ch == "t":
+                objects.append([("bush", "bush2", "bush3", "fern")[hsh(x, y, 4) % 4], cx, by])
+            elif ch == "o":
+                objects.append([("rock", "rock2", "stump", "rock")[hsh(x, y, 7) % 4] if g.id != "mine"
+                                else ("rock", "rock2")[hsh(x, y, 7) % 2], cx, by])
+            elif ch == "u":
+                objects.append(["well", cx, by])
+            elif ch == "y":
+                objects.append(["sign", cx, by])
+            elif ch == "d":
+                objects.append(["scarecrow", cx, by])
+            elif ch == "M":
+                objects.append(["stall", cx, by])
+            elif ch == "C":
+                objects.append([("crate", "barrel", "sack", "crate")[hsh(x, y, 8) % 4], cx, by])
+            elif ch == "c":
+                objects.append(["chest", cx, by])
+            elif ch == "k":
+                objects.append([("shelf", "shelf", "shelf_empty")[hsh(x, y, 2) % 3] if g.id != "guild" else "shelf",
+                                cx, by])
+            elif ch == "p":
+                objects.append(["plant", cx, by])
+            elif ch == "h":
+                objects.append(["chair", cx, by - 1])
+            elif ch == "q":
+                objects.append(["board", cx, by])
+            elif ch == "F":
+                objects.append(["oven", cx, by])
+            elif ch == "r":
+                objects.append(["ore", cx, by])
+            elif ch == "*":
+                objects.append([("crystal", "crystal2")[hsh(x, y, 2) % 2], cx, by])
+            elif ch == "f":
+                hor = g.get(x - 1, y) == "f" or g.get(x + 1, y) == "f"
+                ver = g.get(x, y - 1) == "f" or g.get(x, y + 1) == "f"
+                objects.append(["fence_h" if hor else "fence_v" if ver else "fence_p", cx, by])
+            elif ch == "b":
+                if g.get(x, y - 1) != "b":
+                    kind = ("bed_red", "bed_blue", "bed_green")[hsh(x, y) % 3]
+                    objects.append([kind, cx, by + T if g.get(x, y + 1) == "b" else by])
+            elif ch == "x":
+                if g.get(x - 1, y) != "x":
+                    run = 1
+                    while g.get(x + run, y) == "x":
+                        run += 1
+                    k = 0
+                    while k < run:
+                        if run - k >= 3:
+                            objects.append(["longtable", (x + k) * T + 24, by])
+                            k += 3
+                        else:
+                            objects.append(["small_table" if g.id != "manor" else "desk", (x + k) * T + 8, by])
+                            k += 1
+            elif ch == "n":
+                if g.get(x - 1, y) != "n":
+                    run = 1
+                    while g.get(x + run, y) == "n":
+                        run += 1
+                    k = 0
+                    while k < run:
+                        if run - k >= 3:
+                            objects.append(["counter", (x + k) * T + 24, by])
+                            k += 3
+                        else:
+                            objects.append(["small_table", (x + k) * T + 8, by])
+                            k += 1
+    for kind, x, y, w, hh in g.prefabs:
+        objects.append([kind, x * T + w * T // 2, (y + hh) * T])
+    for kind, px, py in g.extra:
+        objects.append([kind, px, py])
+    return ground, overlay, objects
+
+
+def save(g):
+    if g.id not in INTERIOR_MAPS:
+        g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v"}.get(g.id, "."))
+    ground, overlay, objects = build(g)
+    data = {
+        "id": g.id,
+        "w": g.w,
+        "h": g.h,
+        "rows": ["".join(r) for r in g.g],
+        "ground": ground,
+        "overlay": overlay,
+        "objects": objects,
+        "points": g.points,
+        "rects": g.rects,
+    }
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, g.id + ".json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    return data
 
 
 def gaps_rect(x, y, w, h):
@@ -140,96 +439,101 @@ def gaps_rect(x, y, w, h):
 
 def buena():
     g = Grid("buena", 64, 48)
-    g.scatter(",", 0.18, 1)
     g.scatter('"', 0.03, 2)
-    # дороги: главная (запад-восток) и к лесу (север-юг)
     g.hline(10, 63, 20, ":", 2)
     g.vline(27, 14, 47, ":", 2)
-    # река с двумя мостами
     for y in range(0, 48):
         x = 46 + (1 if 14 < y < 30 else 0)
-        g.set(x, y, "~")
-        g.set(x + 1, y, "~")
-        g.set(x - 1, y, "_") if g.get(x - 1, y) != ":" else None
-        g.set(x + 2, y, "_") if g.get(x + 2, y) != ":" else None
-    for x in range(45, 50):
+        for k in range(3):
+            g.set(x + k, y, "~")
+    for x in range(45, 51):
         for y in (20, 21):
             g.set(x, y, "B" if g.get(x, y) == "~" else ":")
-    for x in range(45, 50):
+    for x in range(28, 57):
         g.set(x, 40, "B" if g.get(x, 40) == "~" else ":")
-    g.hline(28, 44, 40, ":")
-    g.hline(50, 56, 40, ":")
-    # граница — лес, выходы на юг (в лес) и на восток (дорога в Роа)
     gaps = gaps_rect(27, 46, 2, 2) | gaps_rect(62, 20, 2, 2) | gaps_rect(46, 0, 3, 2) | gaps_rect(46, 46, 3, 2)
     g.tree_border(2, "T", gaps)
     for x in range(0, 64):
         for y in (44, 45):
-            if g.get(x, y) not in ("~", ":", "_"):
-                g.set(x, y, "Y" if (x * 7 + y) % 3 else "T")
+            if g.get(x, y) not in ("~", ":"):
+                g.set(x, y, "T")
     for (x, y) in gaps_rect(46, 0, 3, 2) | gaps_rect(46, 46, 3, 2):
         g.set(x, y, "~")
 
     # --- дом Грейратов с двором
-    g.frame(4, 3, 20, 15, "f", gaps=gaps_rect(12, 17, 3, 1))
+    g.frame(4, 3, 20, 15, "f", gaps=gaps_rect(10, 17, 3, 1))
     g.rect(5, 4, 18, 13, ".")
     g.scatter('"', 0.06, 3, area=(5, 4, 18, 13))
-    dx, dy = g.house(7, 4, 12, 7, "R", door=6)
-    g.vline(dx, dy + 1, 19, ":")
-    g.vline(dx + 1, 17, 19, ":")
-    g.set(dx, 17, ":")
-    g.set(dx + 1, 17, ":")
-    g.set(dx + 2, 17, ":")
-    g.point("greyrat_door", dx, dy)
-    g.point("greyrat_front", dx, dy + 1)
-    g.set(20, 13, "d")
-    g.set(21, 13, "d")
-    g.point("yard_dummy", 20, 13)
-    g.point("yard_paul", 18, 14)
-    g.point("yard_gate", 13, 17)
+    door = g.house(10, 5, "house_red")
+    g.point("greyrat_door", *door)
+    g.point("greyrat_front", door[0], door[1] + 1)
+    g.vline(door[0], door[1] + 1, 19, ":")
+    g.set(19, 12, "d")
+    g.set(20, 12, "d")
+    g.point("yard_dummy", 19, 12)
+    g.point("yard_paul", 17, 13)
+    g.point("yard_gate", 11, 17)
     g.area("yard", 5, 4, 18, 13)
-    g.area("yard_gate_zone", 12, 17, 3, 1)
-    g.set(6, 15, "t")
-    g.set(5, 10, "t")
-    g.set(22, 5, "T")
+    g.area("yard_gate_zone", 10, 17, 3, 1)
+    for p in ((6, 15), (5, 10), (21, 5), (22, 15)):
+        g.set(*p, "t")
+    g.thing("cart", 6, 6, 2, 1)
+    g.thing("hay", 16, 6, 2, 1)
+    g.thing("barrel", 14, 7)
+    g.point("dog", 8, 13)
 
     # --- дома деревни
-    d = g.house(31, 10, 7, 6, "R", door=3)
+    d = g.house(31, 11, "house_beige")
     g.point("elder_door", *d)
     g.point("elder_front", d[0], d[1] + 1)
     g.vline(d[0], d[1] + 1, 19, ":")
-    d = g.house(17, 24, 7, 6, "R", door=4)
+    g.thing("barrel", 34, 14)
+    d = g.house(18, 25, "shop")
     g.point("store_door", *d)
     g.point("store_front", d[0], d[1] + 1)
     g.hline(d[0], 27, d[1] + 1, ":")
-    g.set(d[0] - 1, d[1] + 1, "y")
-    g.point("store_sign", d[0] - 1, d[1] + 1)
-    d = g.house(32, 25, 6, 5, "R", door=2)
+    g.set(17, 28, "y")
+    g.point("store_sign", 17, 28)
+    g.thing("crate", 21, 27)
+    d = g.house(35, 26, "house_orange")
     g.point("house3_door", *d)
-    d = g.house(36, 34, 6, 5, "R", door=2)
+    g.vline(d[0], d[1] + 1, 29, ":")
+    g.hline(29, d[0], 29, ":")
+    d = g.house(36, 34, "house_orange2")
     g.point("house4_door", *d)
-    d = g.house(10, 23, 5, 5, "R", door=2)
+    d = g.house(10, 23, "house_round")
     g.point("house5_door", *d)
+    d = g.house(39, 8, "house_wood")
+    g.point("house6_door", *d)
+    g.thing("hay", 42, 10, 2, 1)
     # колодец и площадь
-    g.rect(29, 22, 5, 5, ":")
-    g.set(31, 24, "u")
-    g.point("well", 31, 24)
-    g.point("square", 30, 23)
-    g.set(33, 22, "y")
-    g.point("square_sign", 33, 22)
+    g.rect(28, 21, 6, 5, ":")
+    g.set(30, 23, "u")
+    g.point("well", 30, 23)
+    g.point("square", 31, 22)
+    g.set(33, 21, "y")
+    g.point("square_sign", 33, 21)
+    g.thing("bench", 31, 25, 3, 1)
 
     # --- поля
     g.frame(3, 32, 16, 11, "f", gaps=gaps_rect(18, 36, 1, 2))
     g.rect(4, 33, 14, 9, "w")
+    g.set(10, 37, "d")
     g.point("field_west", 19, 37)
     g.frame(50, 30, 12, 10, "f", gaps=gaps_rect(55, 39, 2, 1))
     g.rect(51, 31, 10, 8, "w")
-    g.point("field_east", 55, 40)
+    g.point("field_east", 55, 41)
     g.area("field_east_area", 50, 30, 12, 11)
+    # пастбище
+    g.frame(52, 22, 9, 6, "f", gaps=gaps_rect(52, 24, 1, 2))
+    g.point("cow1", 55, 24)
+    g.point("cow2", 58, 25)
+    g.point("horse", 57, 23)
 
     # --- холм с большим деревом (у Сильфи)
-    g.blob(56, 9, 6, '"', 4, on=(".", ","))
-    g.rect(55, 8, 3, 3, "L")
-    g.decor.append({"kind": "bigtree", "x": 55, "y": 8})
+    g.blob(56, 9, 6, ",", 4, on=(".",))
+    g.scatter('"', 0.3, 4, on=(",",))
+    g.prefab("bigtree", 55, 8, 3, 2, "L")
     g.vline(56, 11, 19, ":")
     g.point("tree_hill", 56, 12)
     g.point("tree_left", 53, 12)
@@ -238,53 +542,59 @@ def buena():
     g.point("bully1", 54, 13)
     g.point("bully2", 58, 13)
     g.point("bully3", 56, 14)
-    g.point("sylphie_spot", 56, 12)
+    g.point("sylphie_spot", 57, 11)
 
-    # --- выходы
+    # --- выходы и жители
     g.point("exit_forest", 27, 46)
-    g.point("from_forest", 27, 44)
+    g.point("from_forest", 27, 43)
     g.point("exit_road", 63, 20)
     g.point("from_road", 61, 20)
     g.area("exit_forest_zone", 26, 46, 4, 2)
     g.area("exit_road_zone", 62, 19, 2, 4)
-    # жители
-    g.point("villager1", 29, 21)
+    g.point("villager1", 29, 19)
     g.point("villager2", 24, 31)
     g.point("farmer", 12, 31)
-    g.point("old_woman", 38, 31)
+    g.point("old_woman", 39, 31)
     g.point("kid_b", 35, 22)
     g.point("store_keeper", 20, 31)
-    g.point("riverside", 43, 12)
-    g.point("chest_river", 43, 6)
+    g.point("riverside", 44, 12)
+    g.point("fisher", 45, 16)
+    g.point("fish_river", 46, 17)
+    g.point("chicken1", 14, 28)
+    g.point("chicken2", 16, 30)
+    g.point("chicken3", 8, 28)
+    g.point("cat", 29, 24)
     g.set(43, 6, "c")
-    g.scatter("t", 0.02, 5)
-    g.scatter("o", 0.008, 6)
-    return g.save()
+    g.point("chest_river", 43, 6)
+    g.scatter("t", 0.015, 5)
+    g.scatter("o", 0.006, 6)
+    return save(g)
 
 
 # ------------------------------------------------------------------ интерьеры
 
 def interior(mid, rows, points, rects=None):
-    h = len(rows)
+    hgt = len(rows)
     w = max(len(r) for r in rows)
-    g = Grid(mid, w, h)
+    g = Grid(mid, w, hgt)
     for y, r in enumerate(rows):
-        for x, ch in enumerate(r.ljust(w, "#")):
+        assert len(r) == w, (mid, y, len(r), w)
+        for x, ch in enumerate(r):
             g.set(x, y, ch)
     for k, v in points.items():
         g.point(k, *v)
     for k, v in (rects or {}).items():
         g.area(k, *v)
-    return g.save()
+    return g
 
 
 def greyrat_house():
     rows = [
-        "######################",
-        "#kkkk#######kk###kkk##",
+        "#######################",
+        "#kkk-#######kk###kkk###",
         "#----#-----##----#---F#",
-        "#b-b-#-----x#----#----#",
-        "#----#--m--x#-x--#--b-#",
+        "#b-b-#-----x#----#--b-#",
+        "#b-b-#--m--x#-x--#--b-#",
         "#c---------x#-hk-#----#",
         "##-###-mmm--#----###-##",
         "#F---#-mmm---------p--#",
@@ -293,14 +603,18 @@ def greyrat_house():
         "#----#-p--------hhh---#",
         "###########EE##########",
     ]
-    return interior("greyrat_house", rows, {
+    g = interior("greyrat_house", rows, {
         "entry": (11, 10), "exit_l": (11, 11), "exit_r": (12, 11),
-        "bed_hero": (1, 3), "bed_rudeus": (3, 3), "chest_room": (1, 5),
+        "bed_hero": (1, 4), "bed_rudeus": (3, 4), "chest_room": (1, 5),
         "study_shelf": (12, 1), "study_table": (14, 4), "study_roxy": (16, 3), "study_shelf2": (15, 5),
         "kitchen": (2, 7), "lilia": (3, 9), "zenith": (9, 8), "paul": (17, 8),
         "parents_bed": (20, 4), "sisters": (19, 4), "rudeus_spot": (4, 4), "hero_wake": (2, 4),
         "fireplace": (1, 7), "family_table": (17, 9), "zenith_room": (19, 3),
     }, {"study": (13, 2, 4, 4)})
+    g.thing("dresser", 18, 2, 2, 1)
+    g.extra.append(("picture", 8 * T + 8, 2 * T - 2))
+    g.extra.append(("picture", 15 * T + 8, 2 * T - 2))
+    return save(g)
 
 
 def buena_store():
@@ -314,87 +628,113 @@ def buena_store():
         "#-hh---mmm-----#",
         "#######EE#######",
     ]
-    return interior("buena_store", rows, {"entry": (7, 6), "exit_l": (7, 7), "exit_r": (8, 7), "keeper": (8, 2), "counter": (8, 1)})
+    return save(interior("buena_store", rows, {"entry": (7, 6), "exit_l": (7, 7), "exit_r": (8, 7), "keeper": (8, 2),
+                                               "counter": (8, 1)}))
 
 
 def buena_elder():
     rows = [
-        "##############",
-        "#kk#F#####kkp#",
+        "###############",
+        "#kk#F#####kkp##",
         "#----#--------#",
         "#b---#--xxx---#",
-        "#----#--hhh---#",
+        "#b---#--hhh---#",
         "#-c----------p#",
         "#######EE######",
     ]
-    return interior("buena_elder", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "elder": (9, 2), "shelf": (2, 1)})
+    return save(interior("buena_elder", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "elder": (9, 2),
+                                               "shelf": (2, 1)}))
 
 
 def guild():
     rows = [
-        "########################",
+        "#########################",
         "#kk##q###nnnnnnnn###q#kk#",
-        "#----------------------#",
-        "#-xx---xx-----------CC-#",
-        "#-hh---hh------xx------#",
-        "#--------mmmm--hh--xx--#",
-        "#-xx-----mmmm------hh--#",
-        "#-hh-----mmmm----------#",
-        "#-------------------p--#",
-        "##########EE############",
+        "#-----------------------#",
+        "#-xx---xx-----------CC--#",
+        "#-hh---hh------xx-------#",
+        "#--------mmmm--hh--xx---#",
+        "#-xx-----mmmm------hh---#",
+        "#-hh-----mmmm-----------#",
+        "#-------------------p---#",
+        "##########EE#############",
     ]
-    return interior("guild", rows, {
+    g = interior("guild", rows, {
         "entry": (10, 8), "exit_l": (10, 9), "exit_r": (11, 9),
         "clerk": (12, 2), "counter": (12, 1), "board": (5, 1), "board2": (20, 1),
         "adv1": (3, 2), "adv2": (17, 4), "adv3": (8, 7), "beast": (21, 6),
     })
+    g.extra.append(("banner_red", 3 * T + 8, 2 * T - 4))
+    g.extra.append(("banner_red", 18 * T + 8, 2 * T - 4))
+    return save(g)
 
 
 def roa_inn():
     rows = [
         "##################",
-        "#kk#nnnn#b-b-b-b-#",
-        "#---------------##",
-        "#-xx---------p---#",
+        "#kk#nnnn#-------F#",
+        "#--------b-b-b-b-#",
+        "#-xx-----b-b-b-b-#",
         "#-hh------mm-----#",
-        "#F--------mm-----#",
+        "#F--------mm---p-#",
         "########EE########",
     ]
-    return interior("roa_inn", rows, {"entry": (8, 5), "exit_l": (8, 6), "exit_r": (9, 6), "keeper": (6, 2), "beds": (11, 2)})
+    return save(interior("roa_inn", rows, {"entry": (8, 5), "exit_l": (8, 6), "exit_r": (9, 6), "keeper": (6, 2),
+                                           "beds": (11, 4)}))
+
+
+def manor():
+    """Поместье Бореас: холл и зал Сауроса, кабинет Филиппа, комната Эрис, библиотека, столовая, твоя комната."""
+    rows = [
+        "################################",
+        "#kkk-k#######KKK#######kkkk-kkk#",
+        "#-----#+++++++KK++++++#--------#",
+        "#-x---#+++++++KK++++++#--xxx---#",
+        "#-h---#+p++++hKKh++++p#--hhh---#",
+        "#-----#+++++++KK++++++#--------#",
+        "##--###+++++++KK++++++##--######",
+        "#b----#+++++++KK++++++#------bb#",
+        "#b----++++++++KK+++++++------bb#",
+        "#c----#+++++++KK++++++#-------c#",
+        "#######++++++KKKK+++++#######-##",
+        "#kkkkk#+++++KKKKKK++++#-xxxxx--#",
+        "#-----++++++KKKKKK+++++-hhhhh--#",
+        "#--x--#+p+++KKKKKK+++p#-xxxxx--#",
+        "#-----#+++++KKKKKK++++#-hhhhh-p#",
+        "################EE##############",
+    ]
+    g = interior("manor", rows, {
+        "entry": (16, 14), "exit_l": (16, 15), "exit_r": (17, 15),
+        "sauros": (14, 3), "philip": (25, 2), "eris": (3, 8), "eris_bed": (1, 8),
+        "hero_room_bed": (29, 8), "hero_room": (27, 8), "library_shelf": (2, 11), "library": (3, 12),
+        "dining": (28, 12), "ghislaine_in": (9, 12), "rudeus_manor": (19, 12), "maid_manor": (24, 9),
+        "manor_chest": (30, 9), "eris_chest": (1, 9), "study_desk": (26, 3),
+    })
+    g.extra.append(("banner_red", 11 * T + 8, 2 * T - 4))
+    g.extra.append(("banner_red", 18 * T + 8, 2 * T - 4))
+    g.extra.append(("picture", 3 * T + 8, 1 * T + 14))
+    return save(g)
 
 
 # ------------------------------------------------------------------ лес
 
 def forest():
     g = Grid("forest", 56, 44, "G")
-    g.scatter(".", 0.25, 11, on=("G",))
     g.scatter("Y", 0.10, 12, on=("G", "."))
     g.scatter("T", 0.05, 13, on=("G", "."))
     for i, (cx, cy, r) in enumerate([(10, 10, 5), (40, 8, 6), (8, 32, 6), (22, 38, 4), (48, 22, 5), (32, 20, 3)]):
         g.blob(cx, cy, r, "Y", 20 + i)
-    # тропы
-    path = [(27, 0), (27, 6), (20, 12), (20, 20), (28, 26), (40, 30), (46, 36)]
-    for (x1, y1), (x2, y2) in zip(path, path[1:]):
-        steps = max(abs(x2 - x1), abs(y2 - y1))
-        for s in range(steps + 1):
-            x = round(x1 + (x2 - x1) * s / steps)
-            y = round(y1 + (y2 - y1) * s / steps)
-            g.set(x, y, ":")
-            g.set(x + 1, y, ":")
-    side = [(20, 18), (10, 22), (6, 24)]
-    for (x1, y1), (x2, y2) in zip(side, side[1:]):
-        steps = max(abs(x2 - x1), abs(y2 - y1))
-        for s in range(steps + 1):
-            g.set(round(x1 + (x2 - x1) * s / steps), round(y1 + (y2 - y1) * s / steps), ":")
-    # поляны
-    g.blob(20, 16, 4, ".", 31, on=("G", "Y", "T", ","))
-    g.scatter('"', 0.2, 32, area=(16, 12, 9, 9))
+    g.path([(27, 0), (27, 6), (20, 12), (20, 20), (28, 26), (40, 30), (46, 36)])
+    g.path([(20, 18), (10, 22), (6, 24)], width=1)
+    g.blob(20, 16, 4, ".", 31, on=("G", "Y", "T"))
+    g.scatter('"', 0.2, 32, area=(16, 12, 9, 9), on=(".", "G"))
     g.blob(6, 24, 3, '"', 33, on=("G", "Y", "T", "."))
     g.blob(46, 36, 5, ".", 34, on=("G", "Y", "T"))
+    g.blob(36, 12, 4, ".", 36, on=("G", "Y", "T"))
     g.blob(36, 12, 3, "~", 35)
-    g.blob(36, 12, 4, "_", 36, on=("G", ".", "Y", "T"))
-    g.blob(36, 12, 3, "~", 35)
+    g.smooth("~", ".")
     g.scatter("o", 0.02, 37, on=("G", "."))
+    g.scatter("t", 0.03, 38, on=("G", "."))
     g.tree_border(2, "Y", gaps_rect(27, 0, 2, 2))
     for (x, y) in gaps_rect(27, 0, 2, 3):
         g.set(x, y, ":")
@@ -407,9 +747,10 @@ def forest():
     g.point("herb3", 39, 15)
     g.point("herb4", 44, 33)
     g.point("herb5", 24, 18)
-    g.point("pond", 36, 15)
-    g.point("chest_deep", 50, 38)
+    g.point("pond", 36, 16)
+    g.point("fish_pond", 36, 16)
     g.set(50, 38, "c")
+    g.point("chest_deep", 50, 38)
     g.point("boss", 46, 35)
     g.area("boss_area", 41, 31, 11, 10)
     g.point("wolf1", 22, 9)
@@ -420,28 +761,44 @@ def forest():
     g.point("boar1", 40, 26)
     g.point("boar2", 26, 34)
     g.point("slime1", 33, 15)
+    g.point("slime_king", 40, 12)
     g.point("treant1", 12, 36)
+    g.point("mushroom1", 15, 30)
+    g.point("snake1", 34, 34)
+    g.point("frog1", 32, 12)
     g.point("sign", 29, 4)
     g.set(29, 4, "y")
-    return g.save()
+    return save(g)
 
 
-# ------------------------------------------------------------------ дорога в Роа
+# ------------------------------------------------------------------ дорога в Роа (со входом в шахту)
 
 def road():
     g = Grid("road", 64, 22)
-    g.scatter(",", 0.2, 41)
     g.scatter('"', 0.03, 42)
-    g.hline(0, 63, 10, ":", 2)
     g.tree_border(2, "T", gaps_rect(0, 10, 2, 2) | gaps_rect(62, 10, 2, 2))
     g.scatter("T", 0.06, 43)
     g.scatter("t", 0.03, 44)
     g.scatter("o", 0.015, 45)
-    for x in range(64):
-        for y in (10, 11):
-            g.set(x, y, ":")
+    g.hline(0, 63, 10, ":", 2)
     g.blob(20, 5, 3, "~", 46)
-    g.blob(44, 16, 3, "w", 47)
+    g.smooth("~", ".")
+    g.frame(41, 13, 8, 6, "f", gaps=gaps_rect(41, 15, 1, 2))
+    g.rect(42, 14, 6, 4, "w")
+    # тропа к шахте на севере: скала с проходом
+    for x in range(42, 52):
+        for y in range(0, 3):
+            g.set(x, y, "V")
+    g.path([(46, 9), (46, 2)], width=2)
+    for y in range(0, 3):
+        g.set(46, y, "v")
+        g.set(47, y, "v")
+    g.set(44, 4, "y")
+    g.point("mine_sign", 44, 4)
+    g.point("mine_entry", 46, 3)
+    g.area("mine_zone", 46, 0, 2, 1)
+    g.thing("boulder", 43, 3, 2, 1)
+    g.thing("boulder_grey", 49, 3, 2, 1)
     g.set(32, 8, "y")
     g.point("sign", 32, 8)
     g.point("from_buena", 2, 10)
@@ -451,71 +808,131 @@ def road():
     g.area("exit_west_zone", 0, 9, 1, 4)
     g.area("exit_east_zone", 63, 9, 1, 4)
     g.point("bandit1", 38, 9)
-    g.point("bandit2", 52, 12)
-    g.point("boar1", 44, 15)
+    g.point("bandit2", 52, 13)
+    g.point("boar1", 39, 16)
     g.point("wolf1", 14, 15)
-    g.point("merchant", 30, 12)
-    g.point("camp", 30, 13)
-    return g.save()
+    g.point("merchant", 30, 13)
+    g.point("camp", 30, 14)
+    g.thing("cart", 27, 13, 2, 1)
+    g.point("horse", 25, 14)
+    return save(g)
+
+
+# ------------------------------------------------------------------ шахта (подземелье)
+
+def mine():
+    g = Grid("mine", 44, 32, "V")
+    rooms = [(21, 26, 3), (21, 19, 4), (10, 20, 4), (9, 9, 4), (22, 7, 4), (34, 11, 4), (34, 23, 4), (36, 4, 3)]
+    for i, (cx, cy, r) in enumerate(rooms):
+        g.blob(cx, cy, r, "v", 100 + i)
+    links = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 6), (5, 7)]
+    for a, b in links:
+        (x1, y1, _), (x2, y2, _) = rooms[a], rooms[b]
+        g.path([(x1, y1), (x1, y2), (x2, y2)], "v", 2)
+    g.vline(21, 26, 31, "v", 2)
+    g.scatter("o", 0.09, 72, on=("v",), open_only=True)
+    g.scatter("*", 0.02, 73, on=("v",), open_only=True)
+    ores = [(8, 7), (12, 22), (37, 11), (33, 25), (6, 10), (24, 5)]
+    for i, (x, y) in enumerate(ores):
+        g.set(x, y, "r")
+        g.point(f"ore{i + 1}", x, y)
+    g.point("entry", 21, 29)
+    g.point("exit", 21, 31)
+    g.area("exit_zone", 21, 31, 2, 1)
+    g.point("bat1", 21, 19)
+    g.point("bat2", 34, 11)
+    g.point("spider1", 10, 20)
+    g.point("spider2", 34, 22)
+    g.point("skeleton1", 9, 9)
+    g.point("eye1", 22, 9)
+    g.point("goblins", 18, 20)
+    g.point("boss", 36, 4)
+    g.area("boss_area", 33, 1, 7, 7)
+    g.set(38, 3, "c")
+    g.point("chest_boss", 38, 3)
+    g.set(7, 11, "c")
+    g.point("chest_mine", 7, 11)
+    g.point("lost_miner", 20, 6)
+    return save(g)
 
 
 # ------------------------------------------------------------------ Роа
 
 def roa():
     g = Grid("roa", 56, 44, "=")
-    g.scatter(".", 0.0, 51)
-    # стены
     g.frame(0, 0, 56, 44, "S", gaps=gaps_rect(0, 21, 1, 2))
     g.frame(1, 1, 54, 42, "S", gaps=gaps_rect(1, 21, 1, 2))
-    g.set(0, 21, "g")
-    g.set(0, 22, "g")
-    g.set(1, 21, "g")
-    g.set(1, 22, "g")
-    # зелень
+    for p in ((0, 21), (0, 22), (1, 21), (1, 22)):
+        g.set(*p, "g")
     g.rect(2, 2, 52, 2, ".")
-    g.scatter("T", 0.3, 52, on=("."))
-    # гильдия
-    d = g.house(6, 5, 12, 7, "Q", door=6)
+    g.scatter("T", 0.3, 52, on=(".",))
+    # гильдия, таверна, кузница
+    d = g.house(8, 4, "hall")
     g.point("guild_door", *d)
     g.point("guild_front", d[0], d[1] + 1)
-    g.set(d[0] - 2, d[1], "y")
-    g.point("guild_sign", d[0] - 2, d[1])
-    # таверна-гостиница
-    d = g.house(34, 5, 10, 6, "R", door=5)
+    g.set(d[0] + 2, d[1] + 1, "y")
+    g.point("guild_sign", d[0] + 2, d[1] + 1)
+    d = g.house(36, 6, "inn")
     g.point("inn_door", *d)
     g.point("inn_front", d[0], d[1] + 1)
-    g.set(d[0] + 2, d[1], "y")
-    g.point("inn_sign", d[0] + 2, d[1])
+    g.set(d[0] + 2, d[1] + 1, "y")
+    g.point("inn_sign", d[0] + 2, d[1] + 1)
+    g.prefab("forge", 15, 8, 3, 4, "X")
+    g.point("forge", 16, 12)
+    g.point("smith", 18, 12)
+    g.thing("barrel_big", 19, 11)
+    g.thing("cauldron", 14, 11)
     # дома
-    for i, (x, y, w, h) in enumerate([(22, 5, 7, 5), (46, 5, 7, 6), (5, 29, 8, 5), (15, 31, 6, 5), (24, 33, 7, 5)]):
-        d = g.house(x, y, w, h, "Q" if i % 2 else "R", door=w // 2)
+    for i, (x, y, kind) in enumerate([(22, 5, "house_dark"), (46, 5, "house_wood"), (5, 30, "house_orange"),
+                                      (15, 32, "house_beige"), (25, 34, "house_orange2")]):
+        d = g.house(x, y, kind)
         g.point(f"house{i}_door", *d)
     # площадь с фонтаном
     g.rect(22, 17, 11, 9, "+")
-    g.rect(26, 19, 2, 2, "O")
-    g.decor.append({"kind": "fountain", "x": 26, "y": 19})
+    g.prefab("fountain", 26, 19, 2, 2, "O")
     g.point("fountain", 27, 22)
     g.point("plaza", 24, 21)
-    # рынок
     for x in range(8, 20, 3):
         g.set(x, 17, "M")
         g.set(x, 24, "M")
     g.set(20, 18, "C")
     g.set(20, 19, "C")
+    for p in ((21, 16), (33, 16), (21, 26), (33, 26), (6, 19), (6, 24)):
+        g.thing("lamp_post", *p)
+    g.thing("bench", 29, 17, 3, 1)
+    g.thing("bench", 23, 25, 3, 1)
+    g.set(44, 15, "u")
+    g.point("roa_well", 44, 15)
     g.point("market1", 9, 18)
     g.point("market2", 12, 23)
     g.point("market3", 15, 18)
-    # поместье Бореас (закрыто в первой версии)
-    g.frame(36, 26, 18, 16, "S", gaps=gaps_rect(44, 26, 2, 1))
-    g.rect(37, 27, 16, 14, ".")
-    g.scatter('"', 0.15, 53, area=(37, 27, 16, 14))
-    g.house(39, 29, 12, 8, "Q", door=6)
+    # поместье Бореас: сад за стеной, ворота сверху
+    g.frame(34, 26, 20, 16, "S", gaps=gaps_rect(43, 26, 2, 1))
+    g.rect(35, 27, 18, 14, ".")
+    g.scatter('"', 0.12, 53, area=(35, 27, 18, 14))
+    d = g.house(42, 29, "hall")
+    g.point("manor_door", *d)
+    g.point("manor_front", d[0], d[1] + 1)
+    g.house(36, 29, "house_red")
+    g.house(48, 29, "house_red")
+    g.path([(43, 27), (40, 27), (40, 36), (43, 36)], ":", 2)
+    g.set(43, 26, "g")
     g.set(44, 26, "g")
-    g.set(45, 26, "g")
-    g.point("mansion_gate", 44, 25)
-    g.point("mansion_guard1", 43, 25)
-    g.point("mansion_guard2", 46, 25)
-    g.area("mansion_gate_zone", 44, 26, 2, 1)
+    g.point("mansion_gate", 43, 25)
+    g.point("mansion_guard1", 42, 25)
+    g.point("mansion_guard2", 45, 25)
+    g.area("mansion_gate_zone", 43, 26, 2, 1)
+    # двор для тренировок
+    g.rect(35, 36, 5, 4, ":")
+    g.set(35, 36, "d")
+    g.set(37, 36, "d")
+    g.point("training_dummy", 35, 36)
+    g.point("ghislaine_yard", 38, 38)
+    g.point("eris_yard", 36, 38)
+    for p in ((47, 34), (50, 36), (51, 33), (36, 33)):
+        g.set(*p, "t")
+    g.thing("lamp_post", 41, 25)
+    g.thing("lamp_post", 46, 25)
     g.point("entry", 3, 21)
     g.point("exit_west", 0, 21)
     g.area("exit_west_zone", 0, 21, 1, 2)
@@ -523,46 +940,57 @@ def roa():
     g.point("townsman1", 30, 14)
     g.point("townsman2", 18, 28)
     g.point("bard", 31, 23)
-    g.scatter("C", 0.004, 54, on=("=",))
-    # зелёные островки вдоль улиц
-    for (x, y, w, h) in [(30, 12, 3, 2), (4, 13, 3, 3), (48, 14, 4, 3), (8, 37, 4, 3), (33, 30, 2, 6)]:
-        g.rect(x, y, w, h, ".")
-        g.set(x + w // 2, y + h // 2, "T")
-    return g.save()
+    g.point("cat", 33, 16)
+    g.point("dog", 7, 26)
+    for (x, y, w, hh) in [(30, 12, 3, 2), (4, 13, 3, 3), (48, 14, 4, 3), (8, 37, 4, 3), (31, 30, 2, 6)]:
+        g.rect(x, y, w, hh, ".")
+        g.set(x + w // 2, y + hh // 2, "T")
+    g.scatter("C", 0.004, 54, on=("=",), open_only=True)
+    return save(g)
 
 
 # ------------------------------------------------------------------ превью
 
-def preview(data, manifest, tiles_img, decor_img):
-    t = manifest["tile"]
-    per = manifest["tilesPerRow"]
-    im = Image.new("RGBA", (data["w"] * t, data["h"] * t))
-    for y, row in enumerate(data["rows"]):
-        for x, ch in enumerate(row):
-            i = manifest["tiles"][ch]["i"]
-            tile = tiles_img.crop(((i % per) * t, (i // per) * t, (i % per + 1) * t, (i // per + 1) * t))
-            im.paste(tile, (x * t, y * t))
-    for d in data["decor"]:
-        sx, sy, sw, sh = manifest["decor"][d["kind"]]
-        part = decor_img.crop((sx, sy, sx + sw, sy + sh))
-        im.alpha_composite(part, (d["x"] * t, d["y"] * t))
+def preview(data):
+    gimg = Image.open(os.path.join(ROOT, "assets", "images", "ground.png")).convert("RGBA")
+    oimg = Image.open(os.path.join(ROOT, "assets", "images", "objects.png")).convert("RGBA")
+    per = MAN["groundPerRow"]
+    pad = 64
+    im = Image.new("RGBA", (data["w"] * T + pad * 2, data["h"] * T + pad * 2), (11, 10, 16, 255))
+
+    def gt(i):
+        return gimg.crop(((i % per) * T, (i // per) * T, (i % per + 1) * T, (i // per + 1) * T))
+
+    for y, row in enumerate(data["ground"]):
+        for x, i in enumerate(row):
+            im.paste(gt(i), (pad + x * T, pad + y * T))
+    for x, y, i in data["overlay"]:
+        im.alpha_composite(gt(i), (pad + x * T, pad + y * T))
+    for name, cx, by in sorted(data["objects"], key=lambda o: o[2]):
+        sx, sy, sw, sh = OBJ[name]
+        part = oimg.crop((sx, sy, sx + sw, sy + sh))
+        im.alpha_composite(part, (pad + cx - sw // 2, pad + by - sh))
+    im = im.crop((pad, pad, pad + data["w"] * T, pad + data["h"] * T))
     os.makedirs(DOCS, exist_ok=True)
     im.save(os.path.join(DOCS, data["id"] + ".png"))
 
 
 def main():
-    maps = [buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), forest(), road(), roa()]
-    with open(os.path.join(ROOT, "assets", "images", "sprites.json"), encoding="utf-8") as f:
-        manifest = json.load(f)
-    tiles_img = Image.open(os.path.join(ROOT, "assets", "images", "tiles.png")).convert("RGBA")
-    decor_img = Image.open(os.path.join(ROOT, "assets", "images", "decor.png")).convert("RGBA")
+    maps = [buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),
+            mine()]
+    MAN["solid"] = "".join(sorted(SOLID))
+    MAN.pop("tiles", None)
+    with open(os.path.join(ROOT, "assets", "images", "sprites.json"), "w", encoding="utf-8") as f:
+        json.dump(MAN, f, ensure_ascii=False, indent=1)
     for m in maps:
         for row in m["rows"]:
             assert len(row) == m["w"], (m["id"], row)
             for ch in row:
-                assert ch in manifest["tiles"], (m["id"], ch)
-        preview(m, manifest, tiles_img, decor_img)
-        print(m["id"], m["w"], "x", m["h"], len(m["points"]), "точек")
+                assert ch in ALL, (m["id"], repr(ch))
+        for name, _, _ in m["objects"]:
+            assert name in OBJ, (m["id"], name)
+        preview(m)
+        print(m["id"], m["w"], "x", m["h"], len(m["objects"]), "объектов")
 
 
 if __name__ == "__main__":

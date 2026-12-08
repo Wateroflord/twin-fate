@@ -1,238 +1,5 @@
 {
  "tile": 16,
- "tilesPerRow": 16,
- "tiles": {
-  " ": {
-   "i": 0,
-   "solid": true,
-   "name": "пустота"
-  },
-  ".": {
-   "i": 1,
-   "solid": false,
-   "name": "трава"
-  },
-  ",": {
-   "i": 2,
-   "solid": false,
-   "name": "тёмная трава"
-  },
-  "\"": {
-   "i": 3,
-   "solid": false,
-   "name": "цветы"
-  },
-  ":": {
-   "i": 4,
-   "solid": false,
-   "name": "тропа"
-  },
-  "=": {
-   "i": 5,
-   "solid": false,
-   "name": "мостовая"
-  },
-  "~": {
-   "i": 6,
-   "solid": true,
-   "name": "вода"
-  },
-  "B": {
-   "i": 7,
-   "solid": false,
-   "name": "мост"
-  },
-  "T": {
-   "i": 8,
-   "solid": true,
-   "name": "дерево"
-  },
-  "Y": {
-   "i": 9,
-   "solid": true,
-   "name": "тёмное дерево"
-  },
-  "t": {
-   "i": 10,
-   "solid": true,
-   "name": "куст"
-  },
-  "o": {
-   "i": 11,
-   "solid": true,
-   "name": "камень"
-  },
-  "f": {
-   "i": 12,
-   "solid": true,
-   "name": "забор"
-  },
-  "w": {
-   "i": 13,
-   "solid": false,
-   "name": "пшеница"
-  },
-  "R": {
-   "i": 14,
-   "solid": true,
-   "name": "крыша красная"
-  },
-  "Q": {
-   "i": 15,
-   "solid": true,
-   "name": "крыша синяя"
-  },
-  "H": {
-   "i": 16,
-   "solid": true,
-   "name": "стена дома"
-  },
-  "W": {
-   "i": 17,
-   "solid": true,
-   "name": "окно"
-  },
-  "D": {
-   "i": 18,
-   "solid": false,
-   "name": "дверь"
-  },
-  "S": {
-   "i": 19,
-   "solid": true,
-   "name": "каменная стена"
-  },
-  "g": {
-   "i": 20,
-   "solid": false,
-   "name": "ворота"
-  },
-  "#": {
-   "i": 21,
-   "solid": true,
-   "name": "стена внутри"
-  },
-  "-": {
-   "i": 22,
-   "solid": false,
-   "name": "деревянный пол"
-  },
-  "+": {
-   "i": 23,
-   "solid": false,
-   "name": "каменный пол"
-  },
-  "m": {
-   "i": 24,
-   "solid": false,
-   "name": "ковёр"
-  },
-  "b": {
-   "i": 25,
-   "solid": true,
-   "name": "кровать"
-  },
-  "k": {
-   "i": 26,
-   "solid": true,
-   "name": "книжная полка"
-  },
-  "c": {
-   "i": 27,
-   "solid": true,
-   "name": "сундук"
-  },
-  "x": {
-   "i": 28,
-   "solid": true,
-   "name": "стол"
-  },
-  "h": {
-   "i": 29,
-   "solid": false,
-   "name": "стул"
-  },
-  "n": {
-   "i": 30,
-   "solid": true,
-   "name": "стойка"
-  },
-  "q": {
-   "i": 31,
-   "solid": true,
-   "name": "доска заданий"
-  },
-  "u": {
-   "i": 32,
-   "solid": true,
-   "name": "колодец"
-  },
-  "y": {
-   "i": 33,
-   "solid": true,
-   "name": "табличка"
-  },
-  "d": {
-   "i": 34,
-   "solid": true,
-   "name": "манекен"
-  },
-  "p": {
-   "i": 35,
-   "solid": true,
-   "name": "растение в горшке"
-  },
-  "L": {
-   "i": 36,
-   "solid": true,
-   "name": "большое дерево"
-  },
-  "_": {
-   "i": 37,
-   "solid": false,
-   "name": "песок"
-  },
-  "F": {
-   "i": 38,
-   "solid": true,
-   "name": "камин"
-  },
-  "E": {
-   "i": 39,
-   "solid": false,
-   "name": "выход"
-  },
-  "M": {
-   "i": 40,
-   "solid": true,
-   "name": "прилавок"
-  },
-  "C": {
-   "i": 41,
-   "solid": true,
-   "name": "ящик"
-  },
-  "G": {
-   "i": 42,
-   "solid": false,
-   "name": "лесная подстилка"
-  },
-  "v": {
-   "i": 43,
-   "solid": false,
-   "name": "камень пещеры"
-  },
-  "K": {
-   "i": 44,
-   "solid": false,
-   "name": "синий ковёр"
-  },
-  "O": {
-   "i": 45,
-   "solid": true,
-   "name": "основание фонтана"
-  }
- },
  "chars": {
   "hero": 0,
   "rudeus": 1,
@@ -258,7 +25,20 @@
   "priest": 21,
   "goblin": 22,
   "bandit": 23,
-  "baby": 24
+  "baby": 24,
+  "ghislaine": 25,
+  "sauros": 26,
+  "innkeeper": 27,
+  "smith": 28,
+  "fisher": 29,
+  "kidnapper": 30,
+  "skeleton": 31,
+  "townsman": 32,
+  "townswoman": 33,
+  "mage_enemy": 34,
+  "knight_gold": 35,
+  "monk": 36,
+  "eskimo": 37
  },
  "mobs": {
   "wolf": 0,
@@ -266,21 +46,994 @@
   "rabbit": 2,
   "boar": 3,
   "slime": 4,
-  "dummy": 5,
-  "treant": 6
+  "slime_red": 5,
+  "treant": 6,
+  "bat": 7,
+  "spider": 8,
+  "snake": 9,
+  "kappa": 10,
+  "ghost": 11,
+  "lizard": 12,
+  "mushroom": 13,
+  "eye": 14,
+  "cyclops": 15,
+  "skull": 16,
+  "chicken": 17,
+  "cow": 18,
+  "cat": 19,
+  "dog": 20,
+  "horse": 21,
+  "pig": 22,
+  "donkey": 23,
+  "frog": 24,
+  "dummy": 25
  },
- "decor": {
-  "bigtree": [
+ "bosses": {
+  "boss_slime": {
+   "y": 0,
+   "w": 62,
+   "h": 52,
+   "n": 5
+  },
+  "boss_cyclops": {
+   "y": 52,
+   "w": 50,
+   "h": 50,
+   "n": 5
+  },
+  "boss_racoon": {
+   "y": 102,
+   "w": 60,
+   "h": 60,
+   "n": 6
+  },
+  "boss_frog": {
+   "y": 162,
+   "w": 40,
+   "h": 40,
+   "n": 5
+  },
+  "boss_spirit": {
+   "y": 202,
+   "w": 50,
+   "h": 50,
+   "n": 5
+  },
+  "boss_flam": {
+   "y": 252,
+   "w": 50,
+   "h": 50,
+   "n": 5
+  },
+  "boss_bamboo": {
+   "y": 302,
+   "w": 62,
+   "h": 62,
+   "n": 6
+  }
+ },
+ "faces": {
+  "hero": 0,
+  "rudeus": 1,
+  "father": 2,
+  "mother": 3,
+  "maid": 4,
+  "tutor": 5,
+  "kid_quiet": 6,
+  "kid_bully": 7,
+  "kid_b": 8,
+  "villager_m": 9,
+  "villager_f": 10,
+  "old_woman": 11,
+  "farmer": 12,
+  "guard": 13,
+  "clerk": 14,
+  "merchant": 15,
+  "adv_m": 16,
+  "adv_f": 17,
+  "beast_warrior": 18,
+  "noble_girl": 19,
+  "noble_m": 20,
+  "priest": 21,
+  "goblin": 22,
+  "bandit": 23,
+  "baby": 24,
+  "ghislaine": 25,
+  "sauros": 26,
+  "innkeeper": 27,
+  "smith": 28,
+  "fisher": 29,
+  "kidnapper": 30,
+  "skeleton": 31,
+  "townsman": 32,
+  "townswoman": 33,
+  "mage_enemy": 34,
+  "knight_gold": 35,
+  "monk": 36,
+  "eskimo": 37
+ },
+ "mobFaces": {
+  "wolf": 38,
+  "pack_leader": 39,
+  "rabbit": 40,
+  "boar": 41,
+  "slime": 42,
+  "slime_red": 43,
+  "treant": 44,
+  "bat": 45,
+  "spider": 46,
+  "snake": 47,
+  "kappa": 48,
+  "ghost": 49,
+  "lizard": 50,
+  "mushroom": 51,
+  "eye": 52,
+  "cyclops": 53,
+  "skull": 54,
+  "chicken": 55,
+  "cow": 56,
+  "cat": 57,
+  "dog": 58,
+  "horse": 59,
+  "pig": 60,
+  "donkey": 61,
+  "frog": 62,
+  "boss_slime": 63,
+  "boss_cyclops": 64,
+  "boss_racoon": 65,
+  "boss_frog": 66,
+  "boss_spirit": 67,
+  "boss_flam": 68,
+  "boss_bamboo": 69
+ },
+ "fx": {
+  "fire": {
+   "y": 0,
+   "w": 25,
+   "h": 30,
+   "n": 8
+  },
+  "water": {
+   "y": 30,
+   "w": 40,
+   "h": 33,
+   "n": 11
+  },
+  "pillar": {
+   "y": 63,
+   "w": 30,
+   "h": 41,
+   "n": 9
+  },
+  "ice": {
+   "y": 104,
+   "w": 32,
+   "h": 32,
+   "n": 10
+  },
+  "rock": {
+   "y": 136,
+   "w": 30,
+   "h": 30,
+   "n": 14
+  },
+  "spike": {
+   "y": 166,
+   "w": 54,
+   "h": 48,
+   "n": 10
+  },
+  "thunder": {
+   "y": 214,
+   "w": 20,
+   "h": 28,
+   "n": 8
+  },
+  "wind": {
+   "y": 242,
+   "w": 30,
+   "h": 28,
+   "n": 8
+  },
+  "explosion": {
+   "y": 270,
+   "w": 40,
+   "h": 40,
+   "n": 9
+  },
+  "cut": {
+   "y": 310,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "cutx": {
+   "y": 342,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "claw": {
+   "y": 374,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "slash": {
+   "y": 406,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "circle_slash": {
+   "y": 438,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "heal": {
+   "y": 470,
+   "w": 32,
+   "h": 32,
+   "n": 5
+  },
+  "circle": {
+   "y": 502,
+   "w": 32,
+   "h": 32,
+   "n": 4
+  },
+  "shield": {
+   "y": 534,
+   "w": 24,
+   "h": 26,
+   "n": 6
+  },
+  "spark": {
+   "y": 560,
+   "w": 30,
+   "h": 35,
+   "n": 9
+  },
+  "boost": {
+   "y": 595,
+   "w": 53,
+   "h": 35,
+   "n": 8
+  },
+  "aura": {
+   "y": 630,
+   "w": 25,
+   "h": 24,
+   "n": 5
+  },
+  "smoke": {
+   "y": 654,
+   "w": 32,
+   "h": 32,
+   "n": 6
+  },
+  "rain": {
+   "y": 686,
+   "w": 8,
+   "h": 8,
+   "n": 3
+  },
+  "leaf": {
+   "y": 694,
+   "w": 12,
+   "h": 7,
+   "n": 6
+  },
+  "snow": {
+   "y": 701,
+   "w": 8,
+   "h": 8,
+   "n": 7
+  },
+  "ember": {
+   "y": 709,
+   "w": 8,
+   "h": 12,
+   "n": 12
+  }
+ },
+ "icons": {
+  "herb": 0,
+  "bread": 1,
+  "potion": 2,
+  "mana_water": 3,
+  "antidote": 4,
+  "honey": 5,
+  "meat": 6,
+  "fish": 7,
+  "fish_big": 8,
+  "beef": 9,
+  "nut": 10,
+  "wood_sword": 11,
+  "short_sword": 12,
+  "iron_sword": 13,
+  "rapier": 14,
+  "katana": 15,
+  "lance": 16,
+  "axe": 17,
+  "hammer": 18,
+  "staff": 19,
+  "book_w": 20,
+  "rod": 21,
+  "pelt": 22,
+  "gem_green": 23,
+  "gem_red": 24,
+  "gem_purple": 25,
+  "gem_yellow": 26,
+  "bar_iron": 27,
+  "bar_copper": 28,
+  "bar_silver": 29,
+  "bar_gold": 30,
+  "bar_mithril": 31,
+  "letter": 32,
+  "book": 33,
+  "bag": 34,
+  "money": 35,
+  "key": 36,
+  "cup": 37,
+  "scroll": 38,
+  "scroll_fire": 39,
+  "scroll_ice": 40,
+  "scroll_rock": 41,
+  "scroll_thunder": 42,
+  "hourglass": 43,
+  "gourd": 44,
+  "heart": 45,
+  "coin": 46,
+  "seed": 47,
+  "armor": 48,
+  "helmet": 49,
+  "ring": 50,
+  "amulet": 51,
+  "boot": 52,
+  "guard": 53,
+  "sp_fire": 54,
+  "sp_fire2": 55,
+  "sp_fire3": 56,
+  "sp_explosion": 57,
+  "sp_water": 58,
+  "sp_water2": 59,
+  "sp_ice": 60,
+  "sp_thunder": 61,
+  "sp_wind": 62,
+  "sp_mist": 63,
+  "sp_rock": 64,
+  "sp_rock2": 65,
+  "sp_plant": 66,
+  "sp_heal": 67,
+  "sp_light": 68,
+  "sp_light2": 69,
+  "sp_shield": 70,
+  "sp_attack_up": 71,
+  "sp_counter": 72,
+  "sp_cut": 73,
+  "sp_camo": 74,
+  "sp_vision": 75,
+  "sp_luck": 76,
+  "sp_weapon": 77,
+  "sp_upgrade": 78,
+  "sp_downgrade": 79,
+  "sp_alchemy": 80,
+  "sp_death": 81,
+  "act_punch": 82,
+  "act_potion": 83,
+  "act_cook": 84,
+  "act_mine": 85,
+  "act_interact": 86,
+  "sun": 87,
+  "moon": 88,
+  "rain_icon": 89
+ },
+ "ground": {
+  "grass": 0,
+  "grass_t1": 1,
+  "grass_t2": 2,
+  "grass_t3": 3,
+  "grass_t4": 4,
+  "dgrass": 5,
+  "dgrass_t1": 6,
+  "dgrass_t2": 7,
+  "dgrass_t3": 8,
+  "dgrass_t4": 9,
+  "plank": 10,
+  "plank2": 11,
+  "stone": 12,
+  "stone_green": 13,
+  "brick": 14,
+  "brick_orange": 15,
+  "cobble_dark": 16,
+  "flower1": 17,
+  "flower2": 18,
+  "flower3": 19,
+  "flower4": 20,
+  "wheat_c": 21,
+  "wheat_t": 22,
+  "wheat_b": 23,
+  "wheat_l": 24,
+  "wheat_r": 25,
+  "wheat_tl": 26,
+  "wheat_tr": 27,
+  "wheat_bl": 28,
+  "wheat_br": 29,
+  "dirt_15": 30,
+  "dirt_14": 31,
+  "dirt_13": 32,
+  "dirt_11": 33,
+  "dirt_7": 34,
+  "dirt_6": 35,
+  "dirt_12": 36,
+  "dirt_3": 37,
+  "dirt_9": 38,
+  "dirt_10": 39,
+  "dirt_2": 40,
+  "dirt_8": 41,
+  "dirt_5": 42,
+  "dirt_4": 43,
+  "dirt_1": 44,
+  "dirt_0": 45,
+  "dirt_dark_15": 46,
+  "dirt_dark_14": 47,
+  "dirt_dark_13": 48,
+  "dirt_dark_11": 49,
+  "dirt_dark_7": 50,
+  "dirt_dark_6": 51,
+  "dirt_dark_12": 52,
+  "dirt_dark_3": 53,
+  "dirt_dark_9": 54,
+  "dirt_dark_10": 55,
+  "dirt_dark_2": 56,
+  "dirt_dark_8": 57,
+  "dirt_dark_5": 58,
+  "dirt_dark_4": 59,
+  "dirt_dark_1": 60,
+  "dirt_dark_0": 61,
+  "water_15": 62,
+  "water_14": 63,
+  "water_13": 64,
+  "water_11": 65,
+  "water_7": 66,
+  "water_6": 67,
+  "water_12": 68,
+  "water_3": 69,
+  "water_9": 70,
+  "water_10": 71,
+  "water_2": 72,
+  "water_8": 73,
+  "water_5": 74,
+  "water_4": 75,
+  "water_1": 76,
+  "water_0": 77,
+  "cobble_15": 78,
+  "cobble_14": 79,
+  "cobble_13": 80,
+  "cobble_11": 81,
+  "cobble_7": 82,
+  "cobble_6": 83,
+  "cobble_12": 84,
+  "cobble_3": 85,
+  "cobble_9": 86,
+  "cobble_10": 87,
+  "cobble_2": 88,
+  "cobble_8": 89,
+  "cobble_5": 90,
+  "cobble_4": 91,
+  "cobble_1": 92,
+  "cobble_0": 93,
+  "cave_15": 94,
+  "cave_14": 95,
+  "cave_13": 96,
+  "cave_11": 97,
+  "cave_7": 98,
+  "cave_6": 99,
+  "cave_12": 100,
+  "cave_3": 101,
+  "cave_9": 102,
+  "cave_10": 103,
+  "cave_2": 104,
+  "cave_8": 105,
+  "cave_5": 106,
+  "cave_4": 107,
+  "cave_1": 108,
+  "cave_0": 109,
+  "wall_top": 110,
+  "wall_face": 111,
+  "cave_wall_top": 112,
+  "cave_wall_face": 113,
+  "city_wall_top": 114,
+  "city_wall_face": 115,
+  "void": 116,
+  "mat": 117,
+  "rug": 118,
+  "rug_blue": 119
+ },
+ "groundPerRow": 16,
+ "objects": {
+  "tree1": [
    0,
    0,
-   48,
-   48
+   32,
+   40
   ],
-  "fountain": [
-   48,
+  "pine": [
+   33,
+   0,
+   32,
+   40
+  ],
+  "dead_tree": [
+   66,
+   0,
+   32,
+   40
+  ],
+  "tree3": [
+   99,
+   0,
+   32,
+   40
+  ],
+  "tree2": [
+   132,
+   0,
+   32,
+   40
+  ],
+  "tree_yellow": [
+   165,
+   0,
+   32,
+   40
+  ],
+  "small_tree": [
+   198,
    0,
    32,
    32
+  ],
+  "bigtree": [
+   231,
+   0,
+   48,
+   56
+  ],
+  "blossom": [
+   280,
+   0,
+   48,
+   56
+  ],
+  "bush": [
+   329,
+   0,
+   16,
+   16
+  ],
+  "bush2": [
+   346,
+   0,
+   16,
+   16
+  ],
+  "bush3": [
+   363,
+   0,
+   16,
+   16
+  ],
+  "fern": [
+   380,
+   0,
+   16,
+   16
+  ],
+  "rock": [
+   397,
+   0,
+   16,
+   16
+  ],
+  "rock2": [
+   414,
+   0,
+   16,
+   16
+  ],
+  "boulder": [
+   431,
+   0,
+   32,
+   32
+  ],
+  "boulder_grey": [
+   464,
+   0,
+   32,
+   32
+  ],
+  "stump": [
+   0,
+   57,
+   16,
+   16
+  ],
+  "big_stump": [
+   17,
+   57,
+   32,
+   32
+  ],
+  "crystal": [
+   50,
+   57,
+   16,
+   16
+  ],
+  "crystal2": [
+   67,
+   57,
+   16,
+   16
+  ],
+  "ore": [
+   84,
+   57,
+   16,
+   16
+  ],
+  "house_orange": [
+   101,
+   57,
+   64,
+   48
+  ],
+  "house_beige": [
+   166,
+   57,
+   64,
+   48
+  ],
+  "house_orange2": [
+   231,
+   57,
+   64,
+   48
+  ],
+  "house_red": [
+   296,
+   57,
+   64,
+   48
+  ],
+  "shop": [
+   361,
+   57,
+   48,
+   48
+  ],
+  "house_dark": [
+   410,
+   57,
+   64,
+   48
+  ],
+  "house_round": [
+   0,
+   106,
+   48,
+   48
+  ],
+  "house_wood": [
+   49,
+   106,
+   48,
+   48
+  ],
+  "hall": [
+   98,
+   106,
+   64,
+   112
+  ],
+  "inn": [
+   163,
+   106,
+   64,
+   64
+  ],
+  "forge": [
+   228,
+   106,
+   48,
+   64
+  ],
+  "barrel_big": [
+   277,
+   106,
+   16,
+   16
+  ],
+  "statue": [
+   294,
+   106,
+   32,
+   48
+  ],
+  "banner_red": [
+   327,
+   106,
+   16,
+   32
+  ],
+  "crate": [
+   344,
+   106,
+   16,
+   16
+  ],
+  "barrel": [
+   361,
+   106,
+   16,
+   16
+  ],
+  "pot": [
+   378,
+   106,
+   16,
+   16
+  ],
+  "bucket": [
+   395,
+   106,
+   16,
+   16
+  ],
+  "cabinet": [
+   412,
+   106,
+   16,
+   16
+  ],
+  "small_table": [
+   429,
+   106,
+   16,
+   16
+  ],
+  "desk": [
+   446,
+   106,
+   16,
+   16
+  ],
+  "stool": [
+   463,
+   106,
+   16,
+   16
+  ],
+  "oven": [
+   480,
+   106,
+   16,
+   16
+  ],
+  "lamp_post": [
+   0,
+   219,
+   16,
+   16
+  ],
+  "scarecrow": [
+   17,
+   219,
+   16,
+   16
+  ],
+  "sack": [
+   34,
+   219,
+   16,
+   16
+  ],
+  "basket": [
+   51,
+   219,
+   16,
+   16
+  ],
+  "chest": [
+   68,
+   219,
+   16,
+   16
+  ],
+  "cauldron": [
+   85,
+   219,
+   16,
+   16
+  ],
+  "bench": [
+   102,
+   219,
+   48,
+   16
+  ],
+  "sign": [
+   151,
+   219,
+   16,
+   16
+  ],
+  "grave": [
+   168,
+   219,
+   16,
+   16
+  ],
+  "well": [
+   185,
+   219,
+   16,
+   32
+  ],
+  "books": [
+   202,
+   219,
+   16,
+   16
+  ],
+  "cart": [
+   219,
+   219,
+   32,
+   32
+  ],
+  "hay": [
+   252,
+   219,
+   32,
+   16
+  ],
+  "plant": [
+   285,
+   219,
+   16,
+   32
+  ],
+  "drawer": [
+   302,
+   219,
+   16,
+   16
+  ],
+  "shelf": [
+   319,
+   219,
+   16,
+   32
+  ],
+  "shelf_empty": [
+   336,
+   219,
+   16,
+   32
+  ],
+  "dresser": [
+   353,
+   219,
+   32,
+   16
+  ],
+  "bigshelf": [
+   386,
+   219,
+   32,
+   32
+  ],
+  "chair": [
+   419,
+   219,
+   16,
+   16
+  ],
+  "board": [
+   436,
+   219,
+   16,
+   16
+  ],
+  "curtain": [
+   453,
+   219,
+   16,
+   16
+  ],
+  "longtable": [
+   0,
+   252,
+   48,
+   16
+  ],
+  "picture": [
+   49,
+   252,
+   16,
+   16
+  ],
+  "counter": [
+   66,
+   252,
+   48,
+   16
+  ],
+  "bed_red": [
+   115,
+   252,
+   16,
+   32
+  ],
+  "bed_blue": [
+   132,
+   252,
+   16,
+   32
+  ],
+  "bed_green": [
+   149,
+   252,
+   16,
+   32
+  ],
+  "bed_double": [
+   166,
+   252,
+   32,
+   48
+  ],
+  "rug_big": [
+   199,
+   252,
+   48,
+   32
+  ],
+  "fence_h": [
+   248,
+   252,
+   16,
+   16
+  ],
+  "fence_v": [
+   265,
+   252,
+   16,
+   16
+  ],
+  "fence_p": [
+   282,
+   252,
+   16,
+   16
+  ],
+  "fountain": [
+   299,
+   252,
+   32,
+   32
+  ],
+  "stall": [
+   332,
+   252,
+   16,
+   24
   ]
- }
+ },
+ "solid": " #*CFLMOSTVXY^bcdfknopqrtuxy~"
 }

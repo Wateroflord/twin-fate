@@ -39,6 +39,10 @@ abstract class EffectHost {
   void trainMana();
   void openSaveMenu();
   void setHome(String mapId, String point);
+
+  /// Музыка сцены (null — вернуть музыку места) и короткий звук.
+  void setMusic(String? track);
+  void sfx(String name);
 }
 
 class Line {

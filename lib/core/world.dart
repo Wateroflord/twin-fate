@@ -5,44 +5,79 @@ import 'dialogue.dart';
 
 const int tileSize = 16;
 
-class TileInfo {
-  const TileInfo(this.index, this.solid, this.name);
-  final int index;
-  final bool solid;
-  final String name;
+/// Полоса кадров в листе (боссы, эффекты): верх полосы, размер кадра и сколько их.
+class Strip {
+  const Strip(this.y, this.w, this.h, this.n);
+  final int y;
+  final int w;
+  final int h;
+  final int n;
 }
 
-/// assets/images/sprites.json — какой тайл/персонаж/монстр где лежит в картинках.
+Map<String, int> _ints(Object? j) =>
+    ((j as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+
+Map<String, Strip> _strips(Object? j) => ((j as Map?) ?? const {}).map((k, v) {
+      final m = (v as Map).cast<String, dynamic>();
+      return MapEntry(k as String,
+          Strip((m['y'] as num).toInt(), (m['w'] as num).toInt(), (m['h'] as num).toInt(), (m['n'] as num).toInt()));
+    });
+
+/// assets/images/sprites.json — что где лежит в картинках (собирает tools/import_ninja.py + build_maps.py).
 class SpriteManifest {
   SpriteManifest({
-    required this.tilesPerRow,
-    required this.tiles,
+    required this.solid,
     required this.chars,
     required this.mobs,
-    required this.decor,
+    required this.bosses,
+    required this.faces,
+    required this.mobFaces,
+    required this.fx,
+    required this.icons,
+    required this.ground,
+    required this.groundPerRow,
+    required this.objects,
   });
 
-  final int tilesPerRow;
-  final Map<String, TileInfo> tiles;
+  /// Символы карты, сквозь которые нельзя пройти.
+  final String solid;
   final Map<String, int> chars;
   final Map<String, int> mobs;
-  final Map<String, List<int>> decor;
+  final Map<String, Strip> bosses;
+  final Map<String, int> faces;
+  final Map<String, int> mobFaces;
+  final Map<String, Strip> fx;
+  final Map<String, int> icons;
+  final Map<String, int> ground;
+  final int groundPerRow;
 
-  static SpriteManifest fromJson(Map<String, dynamic> j) {
-    final tiles = <String, TileInfo>{};
-    (j['tiles'] as Map).forEach((k, v) {
-      final m = (v as Map).cast<String, dynamic>();
-      tiles[k as String] = TileInfo((m['i'] as num).toInt(), m['solid'] as bool, m['name'] as String? ?? '');
-    });
-    return SpriteManifest(
-      tilesPerRow: (j['tilesPerRow'] as num).toInt(),
-      tiles: tiles,
-      chars: (j['chars'] as Map).map((k, v) => MapEntry(k as String, (v as num).toInt())),
-      mobs: (j['mobs'] as Map).map((k, v) => MapEntry(k as String, (v as num).toInt())),
-      decor: (j['decor'] as Map)
-          .map((k, v) => MapEntry(k as String, (v as List).map((e) => (e as num).toInt()).toList())),
-    );
-  }
+  /// имя → [x, y, w, h] в objects.png
+  final Map<String, List<int>> objects;
+
+  bool isSolid(String ch) => solid.contains(ch);
+
+  static SpriteManifest fromJson(Map<String, dynamic> j) => SpriteManifest(
+        solid: j['solid'] as String? ?? ' ',
+        chars: _ints(j['chars']),
+        mobs: _ints(j['mobs']),
+        bosses: _strips(j['bosses']),
+        faces: _ints(j['faces']),
+        mobFaces: _ints(j['mobFaces']),
+        fx: _strips(j['fx']),
+        icons: _ints(j['icons']),
+        ground: _ints(j['ground']),
+        groundPerRow: (j['groundPerRow'] as num?)?.toInt() ?? 16,
+        objects: ((j['objects'] as Map?) ?? const {})
+            .map((k, v) => MapEntry(k as String, (v as List).map((e) => (e as num).toInt()).toList())),
+      );
+}
+
+/// Объект на карте: имя спрайта, x — центр, y — низ (в пикселях). По y сортируется глубина.
+class MapObject {
+  const MapObject(this.name, this.x, this.y);
+  final String name;
+  final int x;
+  final int y;
 }
 
 class MapData {
@@ -53,7 +88,9 @@ class MapData {
     required this.rows,
     required this.points,
     required this.rects,
-    required this.decor,
+    this.ground = const [],
+    this.overlay = const [],
+    this.objects = const [],
   });
 
   final String id;
@@ -62,7 +99,13 @@ class MapData {
   final List<String> rows;
   final Map<String, List<int>> points;
   final Map<String, List<int>> rects;
-  final List<({String kind, int x, int y})> decor;
+
+  /// Номер тайла земли в ground.png для каждой клетки [y][x].
+  final List<List<int>> ground;
+
+  /// [x, y, тайл] — цветы, мосты, поле поверх земли.
+  final List<List<int>> overlay;
+  final List<MapObject> objects;
 
   String tileAt(int x, int y) {
     if (x < 0 || y < 0 || x >= w || y >= h) return ' ';
@@ -77,18 +120,20 @@ class MapData {
 
   bool hasPoint(String name) => points.containsKey(name);
 
+  static List<int> _il(Object? v) => (v as List).map((e) => (e as num).toInt()).toList();
+
   static MapData fromJson(Map<String, dynamic> j) => MapData(
         id: j['id'] as String,
         w: (j['w'] as num).toInt(),
         h: (j['h'] as num).toInt(),
         rows: (j['rows'] as List).cast<String>(),
-        points: (j['points'] as Map)
-            .map((k, v) => MapEntry(k as String, (v as List).map((e) => (e as num).toInt()).toList())),
-        rects: ((j['rects'] as Map?) ?? const {})
-            .map((k, v) => MapEntry(k as String, (v as List).map((e) => (e as num).toInt()).toList())),
-        decor: [
-          for (final d in (j['decor'] as List? ?? const []))
-            (kind: (d as Map)['kind'] as String, x: (d['x'] as num).toInt(), y: (d['y'] as num).toInt()),
+        points: (j['points'] as Map).map((k, v) => MapEntry(k as String, _il(v))),
+        rects: ((j['rects'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, _il(v))),
+        ground: [for (final r in (j['ground'] as List? ?? const [])) _il(r)],
+        overlay: [for (final r in (j['overlay'] as List? ?? const [])) _il(r)],
+        objects: [
+          for (final o in (j['objects'] as List? ?? const []))
+            MapObject((o as List)[0] as String, (o[1] as num).toInt(), (o[2] as num).toInt()),
         ],
       );
 }
@@ -130,7 +175,8 @@ class NpcDef {
   final Cond? mark;
 }
 
-enum ObjKind { chest, shelf, sign, bed, board, well, dummy, herb, generic }
+/// herb и ore — собираемое (возвращается через respawnDays), fishing — место для рыбалки.
+enum ObjKind { chest, shelf, sign, bed, board, well, dummy, herb, ore, fishing, generic }
 
 class ObjDef {
   const ObjDef({

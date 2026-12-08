@@ -31,17 +31,41 @@ class SlotInfo {
 }
 
 class Settings {
-  Settings({this.devMenu = true, this.joystickScale = 1.0, this.textScale = 1.0});
+  Settings({
+    this.devMenu = true,
+    this.joystickScale = 1.0,
+    this.textScale = 1.0,
+    this.musicVolume = 0.6,
+    this.sfxVolume = 0.8,
+    this.screenShake = true,
+    this.weather = true,
+  });
   bool devMenu;
   double joystickScale;
   double textScale;
+  double musicVolume;
+  double sfxVolume;
+  bool screenShake;
+  bool weather;
 
-  Map<String, dynamic> toJson() => {'devMenu': devMenu, 'joystickScale': joystickScale, 'textScale': textScale};
+  Map<String, dynamic> toJson() => {
+        'devMenu': devMenu,
+        'joystickScale': joystickScale,
+        'textScale': textScale,
+        'musicVolume': musicVolume,
+        'sfxVolume': sfxVolume,
+        'screenShake': screenShake,
+        'weather': weather,
+      };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
         devMenu: j['devMenu'] as bool? ?? true,
         joystickScale: (j['joystickScale'] as num?)?.toDouble() ?? 1.0,
         textScale: (j['textScale'] as num?)?.toDouble() ?? 1.0,
+        musicVolume: (j['musicVolume'] as num?)?.toDouble() ?? 0.6,
+        sfxVolume: (j['sfxVolume'] as num?)?.toDouble() ?? 0.8,
+        screenShake: j['screenShake'] as bool? ?? true,
+        weather: j['weather'] as bool? ?? true,
       );
 }
 

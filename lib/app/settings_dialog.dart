@@ -33,6 +33,38 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   divisions: 8,
                   onChanged: (v) => set(() => s.joystickScale = v),
                 ),
+                Text('Музыка: ${(s.musicVolume * 100).round()}%'),
+                Slider(
+                  value: s.musicVolume,
+                  divisions: 10,
+                  onChanged: (v) => set(() {
+                    s.musicVolume = v;
+                    ctrl.sound.setVolumes(s.musicVolume, s.sfxVolume);
+                  }),
+                ),
+                Text('Звуки: ${(s.sfxVolume * 100).round()}%'),
+                Slider(
+                  value: s.sfxVolume,
+                  divisions: 10,
+                  onChanged: (v) => set(() {
+                    s.sfxVolume = v;
+                    ctrl.sound.setVolumes(s.musicVolume, s.sfxVolume);
+                  }),
+                  onChangeEnd: (_) => ctrl.sound.sfx('coin'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.screenShake,
+                  onChanged: (v) => set(() => s.screenShake = v),
+                  title: const Text('Тряска экрана в бою'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.weather,
+                  onChanged: (v) => set(() => s.weather = v),
+                  title: const Text('Погода и частицы'),
+                  subtitle: const Text('Дождь, снег, листья, светлячки', style: TextStyle(fontSize: 12)),
+                ),
                 Text('Размер текста: ${(s.textScale * 100).round()}%'),
                 Slider(
                   value: s.textScale,
@@ -48,8 +80,7 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
         actions: [
           TextButton(
             onPressed: () {
-              ctrl.saves.saveSettings(s);
-              ctrl.refresh();
+              ctrl.applySettings();
               Navigator.pop(c);
             },
             child: const Text('Готово'),

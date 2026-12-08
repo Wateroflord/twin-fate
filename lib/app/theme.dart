@@ -1,9 +1,11 @@
 /// Оформление: тёмное фэнтези, золото и ночное небо.
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+
+import '../game/atlas.dart';
+
+export '../game/atlas.dart' show Atlas;
 
 class Pal {
   static const bg = Color(0xFF0E1220);
@@ -45,16 +47,12 @@ BoxDecoration panelBox({Color? color, double radius = 8, Color border = Pal.gold
       boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 10)],
     );
 
-/// Картинки спрайтов для интерфейса (портреты, бой).
-class SpriteSheets {
-  SpriteSheets(this.chars, this.mobs, this.charRows, this.mobRows);
-  final ui.Image chars;
-  final ui.Image mobs;
-  final Map<String, int> charRows;
-  final Map<String, int> mobRows;
-}
+/// Картинки спрайтов для интерфейса (портреты, бой, иконки) — тот же атлас, что у мира.
+typedef SpriteSheets = Atlas;
 
-/// Рисует один кадр 16x16 из листа, увеличенный без размытия.
+/// Рисует спрайт из атласа, увеличенный без размытия, вписанным в квадрат size×size (низ по низу).
+/// sprite: 'hero', 'char:bandit', 'mob:wolf', 'boss:boss_slime', 'face:hero', 'icon:herb'.
+/// frame для персонажей: направление*4 + шаг (вниз 0, влево 4, вправо 8, вверх 12), удар 16+направление.
 class SpriteView extends StatelessWidget {
   const SpriteView({
     super.key,
@@ -64,39 +62,35 @@ class SpriteView extends StatelessWidget {
     this.frame = 0,
     this.flip = false,
     this.dim = false,
+    this.tint,
   });
 
   final SpriteSheets sheets;
-
-  /// 'hero', 'char:bandit' или 'mob:wolf'.
   final String sprite;
   final double size;
   final int frame;
   final bool flip;
   final bool dim;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
-    final isMob = sprite.startsWith('mob:');
-    final name = sprite.replaceFirst('mob:', '').replaceFirst('char:', '');
-    final row = isMob ? (sheets.mobRows[name] ?? 0) : (sheets.charRows[name] ?? 0);
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _SpritePainter(isMob ? sheets.mobs : sheets.chars, row, frame, flip, dim),
-      ),
+      child: CustomPaint(painter: _SpritePainter(sheets, sprite, frame, flip, dim, tint)),
     );
   }
 }
 
 class _SpritePainter extends CustomPainter {
-  _SpritePainter(this.img, this.row, this.frame, this.flip, this.dim);
-  final ui.Image img;
-  final int row;
+  _SpritePainter(this.atlas, this.sprite, this.frame, this.flip, this.dim, this.tint);
+  final Atlas atlas;
+  final String sprite;
   final int frame;
   final bool flip;
   final bool dim;
+  final Color? tint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -104,19 +98,31 @@ class _SpritePainter extends CustomPainter {
       ..filterQuality = FilterQuality.none
       ..isAntiAlias = false;
     if (dim) paint.colorFilter = const ColorFilter.mode(Color(0xAA000000), BlendMode.srcATop);
-    final src = Rect.fromLTWH(frame * 16.0, row * 16.0, 16, 16);
-    if (flip) {
-      canvas.save();
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-    canvas.drawImageRect(img, src, Offset.zero & size, paint);
-    if (flip) canvas.restore();
+    if (tint != null) paint.colorFilter = ColorFilter.mode(tint!, BlendMode.srcATop);
+    final nat = atlas.naturalSize(sprite);
+    // целый масштаб, чтобы пиксели были ровными
+    final k = (size.shortestSide / nat.longestSide).floorToDouble().clamp(1.0, 64.0);
+    final w = nat.width * k, h = nat.height * k;
+    final dst = Rect.fromLTWH((size.width - w) / 2, size.height - h, w, h);
+    atlas.draw(canvas, sprite, dst, frame: frame, flip: flip, paint: paint);
   }
 
   @override
   bool shouldRepaint(covariant _SpritePainter old) =>
-      old.row != row || old.frame != frame || old.flip != flip || old.dim != dim || old.img != img;
+      old.sprite != sprite || old.frame != frame || old.flip != flip || old.dim != dim || old.tint != tint;
+}
+
+/// Иконка предмета/заклинания 24×24 из icons.png.
+class IconView extends StatelessWidget {
+  const IconView({super.key, required this.sheets, required this.icon, this.size = 24, this.dim = false});
+  final SpriteSheets sheets;
+  final String icon;
+  final double size;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) =>
+      SpriteView(sheets: sheets, sprite: 'icon:$icon', size: size, dim: dim);
 }
 
 class Bar extends StatelessWidget {

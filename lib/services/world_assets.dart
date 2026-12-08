@@ -23,6 +23,8 @@ class WorldAssets {
     'roa',
     'guild',
     'roa_inn',
+    'manor',
+    'mine',
   ];
 
   static Future<WorldAssets> load() async {
@@ -36,5 +38,5 @@ class WorldAssets {
     return WorldAssets(manifest, maps);
   }
 
-  bool solidAt(MapData m, int x, int y) => manifest.tiles[m.tileAt(x, y)]?.solid ?? true;
+  bool solidAt(MapData m, int x, int y) => manifest.isSolid(m.tileAt(x, y));
 }

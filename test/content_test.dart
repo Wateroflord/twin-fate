@@ -18,7 +18,7 @@ void main() {
     for (final id in mapDefs.keys) id: MapData.fromJson(_json('assets/maps/$id.json')),
   };
 
-  bool solid(MapData m, int x, int y) => manifest.tiles[m.tileAt(x, y)]?.solid ?? true;
+  bool solid(MapData m, int x, int y) => manifest.isSolid(m.tileAt(x, y));
   bool hasArea(MapData m, String name) => m.points.containsKey(name) || m.rects.containsKey(name);
 
   test('у каждой карты есть файл, строки ровные, тайлы известны', () {
@@ -26,9 +26,13 @@ void main() {
       expect(m.rows.length, m.h, reason: m.id);
       for (final r in m.rows) {
         expect(r.length, m.w, reason: '${m.id}: строка «$r»');
-        for (final ch in r.split('')) {
-          expect(manifest.tiles.containsKey(ch), isTrue, reason: '${m.id}: неизвестный тайл «$ch»');
-        }
+      }
+      expect(m.ground.length, m.h, reason: '${m.id}: слой земли');
+      for (final r in m.ground) {
+        expect(r.length, m.w, reason: '${m.id}: строка земли');
+      }
+      for (final o in m.objects) {
+        expect(manifest.objects.containsKey(o.name), isTrue, reason: '${m.id}: объект ${o.name}');
       }
     }
   });
@@ -62,6 +66,8 @@ void main() {
         final sp = s.sprite;
         if (sp.startsWith('mob:')) {
           expect(manifest.mobs.containsKey(sp.substring(4)), isTrue, reason: sp);
+        } else if (sp.startsWith('boss:')) {
+          expect(manifest.bosses.containsKey(sp.substring(5)), isTrue, reason: sp);
         } else {
           expect(manifest.chars.containsKey(sp.substring(5)), isTrue, reason: sp);
         }

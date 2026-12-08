@@ -1,0 +1,715 @@
+/// Поле боя: фон, бойцы, рывки к цели, вспышки попаданий, эффекты магии, всплывающие цифры, тряска.
+/// Логика боя (core/battle.dart) уже посчитала раунд целиком; здесь он проигрывается по событиям Battle.fx.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../core/battle.dart';
+import '../core/magic.dart';
+import '../game/atlas.dart';
+import '../services/game_controller.dart';
+import 'theme.dart';
+
+/// Сколько длится событие (секунды).
+double _duration(BattleFx e) => switch (e.kind) {
+      FxKind.cast => 0.5,
+      FxKind.chant => 0.55,
+      FxKind.hit => 0.6,
+      FxKind.miss => 0.45,
+      FxKind.heal => 0.5,
+      FxKind.status => 0.45,
+      FxKind.guard => 0.4,
+      FxKind.down => 0.55,
+      FxKind.skip => 0.5,
+      FxKind.flee => 0.6,
+    };
+
+String? _sfxFor(BattleFx e) => switch (e.kind) {
+      FxKind.cast => e.anim == 'boost' ? 'buff' : 'magic',
+      FxKind.chant => 'spirit',
+      FxKind.miss => 'whoosh',
+      FxKind.heal => 'heal',
+      FxKind.status => 'buff',
+      FxKind.guard => 'buff',
+      FxKind.down => 'impact',
+      FxKind.skip => 'bounce',
+      FxKind.flee => 'jump',
+      FxKind.hit => switch (e.anim) {
+          'fire' => 'fire',
+          'water' => 'water',
+          'wind' => 'wind',
+          'rock' => 'earth',
+          'ice' => 'magic',
+          'explosion' => 'explosion',
+          'claw' => 'slash2',
+          'smoke' => 'hit2',
+          _ => 'slash',
+        },
+    };
+
+class _Float {
+  _Float(this.text, this.color, this.x, this.y, {this.size = 16});
+  final String text;
+  final Color color;
+  final double x, y;
+  final double size;
+  double t = 0;
+}
+
+class _Anim {
+  _Anim(this.name, this.x, this.y, this.scale, {this.fps = 16});
+  final String name;
+  final double x, y, scale;
+  final double fps;
+  double t = 0;
+}
+
+/// Изменяемое состояние анимации; painter читает его каждый кадр.
+class _StageModel extends ChangeNotifier {
+  final Map<String, double> shownHp = {};
+  final Map<String, double> targetHp = {};
+  final Map<String, double> shownMp = {};
+  final Map<String, double> targetMp = {};
+  final Map<String, double> flash = {}; // белая вспышка при попадании
+  final Map<String, double> shakeOf = {}; // дрожь бойца
+  final Map<String, double> deadT = {}; // 0..1 — исчезновение
+  final Set<String> dead = {};
+  final List<_Float> floats = [];
+  final List<_Anim> anims = [];
+  String? lungeActor;
+  String? lungeTarget;
+  double lunge = 0; // 0..1..0
+  String? glow; // кто колдует
+  double glowT = 0;
+  double screenShake = 0;
+  double fleeT = 0;
+  double time = 0;
+  void tick() => notifyListeners();
+}
+
+class BattleStage extends StatefulWidget {
+  const BattleStage({
+    super.key,
+    required this.ctrl,
+    required this.atlas,
+    required this.targetable,
+    required this.onTarget,
+    required this.onProgress,
+  });
+
+  final GameController ctrl;
+  final Atlas atlas;
+
+  /// Кого сейчас можно выбрать целью (null — никого).
+  final bool Function(Combatant c)? targetable;
+  final void Function(Combatant c) onTarget;
+
+  /// Сколько строк лога уже «случилось» и идёт ли ещё анимация.
+  final void Function(int lines, bool playing) onProgress;
+
+  @override
+  State<BattleStage> createState() => BattleStageState();
+}
+
+class BattleStageState extends State<BattleStage> with SingleTickerProviderStateMixin {
+  final _StageModel _m = _StageModel();
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+  int _playedRound = -1;
+  List<BattleFx> _events = const [];
+  int _i = 0;
+  double _t = 0;
+  bool _started = false;
+  Map<String, Rect> _rects = const {};
+  Size _size = Size.zero;
+
+  GameController get ctrl => widget.ctrl;
+  bool get playing => _i < _events.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick)..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _m.dispose();
+    super.dispose();
+  }
+
+  /// Пропустить анимацию раунда до конца.
+  void skip() {
+    while (_i < _events.length) {
+      _apply(_events[_i], instant: true);
+      _i++;
+    }
+    _m.lunge = 0;
+    _m.lungeActor = null;
+    _m.glow = null;
+    _report();
+  }
+
+  void _sync(Battle b) {
+    for (final c in b.all) {
+      _m.targetHp[c.key] = c.hp.toDouble();
+      _m.shownHp.putIfAbsent(c.key, () => c.hp.toDouble());
+      _m.targetMp[c.key] = c.mp.toDouble();
+      _m.shownMp.putIfAbsent(c.key, () => c.mp.toDouble());
+      if (!c.alive) {
+        _m.dead.add(c.key);
+        _m.deadT[c.key] = 1;
+      } else {
+        _m.dead.remove(c.key);
+        _m.deadT.remove(c.key);
+      }
+    }
+  }
+
+  void _onTick(Duration now) {
+    var dt = (now - _last).inMicroseconds / 1e6;
+    _last = now;
+    if (dt <= 0 || dt > 0.1) dt = 0.016;
+    final b = ctrl.battle;
+    if (b == null) return;
+    _m.time += dt;
+
+    if (!_started) {
+      _started = true;
+      for (final c in b.all) {
+        _m.shownHp[c.key] = c.hp.toDouble();
+        _m.shownMp[c.key] = c.mp.toDouble();
+      }
+      _sync(b);
+    }
+
+    // новый раунд — начинаем проигрывать его события
+    if (ctrl.battlePhase != BattlePhase.choosing && b.round != _playedRound) {
+      _playedRound = b.round;
+      _events = List.of(b.fx);
+      _i = 0;
+      _t = 0;
+      _report();
+    }
+    if (ctrl.battlePhase == BattlePhase.choosing && !playing) _sync(b);
+
+    if (playing) {
+      final e = _events[_i];
+      if (_t == 0) _begin(e);
+      _t += dt;
+      final d = _duration(e);
+      _during(e, (_t / d).clamp(0.0, 1.0));
+      if (_t >= d) {
+        _end(e);
+        _i++;
+        _t = 0;
+        _report();
+      }
+    }
+
+    // плавно тянем полоски здоровья и маны
+    for (final k in _m.targetHp.keys) {
+      final cur = _m.shownHp[k] ?? 0, to = _m.targetHp[k]!;
+      _m.shownHp[k] = cur + (to - cur) * math.min(1, dt * 8);
+    }
+    for (final k in _m.targetMp.keys) {
+      final cur = _m.shownMp[k] ?? 0, to = _m.targetMp[k]!;
+      _m.shownMp[k] = cur + (to - cur) * math.min(1, dt * 8);
+    }
+    _decay(_m.flash, dt * 5);
+    _decay(_m.shakeOf, dt * 3);
+    for (final k in _m.dead) {
+      _m.deadT[k] = math.min(1, (_m.deadT[k] ?? 0) + dt * 2.2);
+    }
+    for (final f in _m.floats) {
+      f.t += dt;
+    }
+    _m.floats.removeWhere((f) => f.t > 1.1);
+    for (final a in _m.anims) {
+      a.t += dt;
+    }
+    _m.anims.removeWhere((a) => a.t * a.fps >= widget.atlas.fxFrames(a.name));
+    _m.screenShake = math.max(0, _m.screenShake - dt * 3);
+    if (_m.glow != null) _m.glowT += dt;
+    _m.tick();
+  }
+
+  void _decay(Map<String, double> m, double by) {
+    for (final k in m.keys.toList()) {
+      final v = m[k]! - by;
+      if (v <= 0) {
+        m.remove(k);
+      } else {
+        m[k] = v;
+      }
+    }
+  }
+
+  void _report() {
+    final lines = playing ? _events[_i].line : ctrl.roundLog.length;
+    widget.onProgress(math.max(1, lines), playing);
+  }
+
+  Offset _center(String key) {
+    final r = _rects[key];
+    if (r == null) return Offset(_size.width / 2, _size.height / 2);
+    return r.center;
+  }
+
+  double _fxScale(String key) {
+    final r = _rects[key];
+    if (r == null) return 2;
+    return math.max(1.5, (r.height / 34).floorToDouble());
+  }
+
+  void _begin(BattleFx e) {
+    final s = _sfxFor(e);
+    if (s != null) ctrl.sound.sfx(s, volume: e.kind == FxKind.hit && e.big ? 1 : 0.8);
+    switch (e.kind) {
+      case FxKind.cast:
+      case FxKind.chant:
+        _m.glow = e.actor;
+        _m.glowT = 0;
+        if (e.actor != null && e.anim != null) {
+          final c = _center(e.actor!);
+          _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(e.actor!), fps: 14));
+        }
+        if (e.text != null && e.actor != null) {
+          final c = _center(e.actor!);
+          _m.floats.add(_Float(e.text!, const Color(0xFFFFE6A0), c.dx, c.dy - 40, size: 13));
+        }
+      case FxKind.hit:
+      case FxKind.miss:
+        _m.lungeActor = e.actor;
+        _m.lungeTarget = e.target;
+        _m.lunge = 0;
+      case FxKind.flee:
+        _m.fleeT = 0;
+      default:
+        break;
+    }
+  }
+
+  void _during(BattleFx e, double k) {
+    switch (e.kind) {
+      case FxKind.hit:
+      case FxKind.miss:
+        // рывок вперёд за первые 35% и назад к концу
+        _m.lunge = k < 0.35 ? k / 0.35 : math.max(0, 1 - (k - 0.35) / 0.45);
+        if (k >= 0.3 && !_hitDone) {
+          _hitDone = true;
+          _impact(e);
+        }
+      case FxKind.flee:
+        _m.fleeT = k;
+      default:
+        break;
+    }
+  }
+
+  bool _hitDone = false;
+
+  void _impact(BattleFx e) {
+    final t = e.target;
+    if (t == null) return;
+    final c = _center(t);
+    if (e.kind == FxKind.miss) {
+      _m.floats.add(_Float(e.text ?? 'мимо', const Color(0xFFB0B4C0), c.dx, c.dy - 20, size: 14));
+      return;
+    }
+    if (e.anim != null) _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(t)));
+    _m.flash[t] = 1;
+    _m.shakeOf[t] = 1;
+    if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
+    final enemy = t.startsWith('e:');
+    _m.floats.add(_Float('${e.amount}', enemy ? const Color(0xFFFFF4D0) : const Color(0xFFFF7A6A), c.dx, c.dy - 18,
+        size: e.big ? 22 : 17));
+    if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12));
+    if (e.big && ctrl.settings.screenShake) _m.screenShake = 1;
+  }
+
+  void _end(BattleFx e) {
+    _apply(e, instant: false);
+    _hitDone = false;
+    _m.lunge = 0;
+    _m.lungeActor = null;
+    if (e.kind == FxKind.cast || e.kind == FxKind.chant) {
+      // свечение держится до удара
+    } else {
+      _m.glow = null;
+    }
+  }
+
+  /// Итог события (для пропуска — сразу, без анимации).
+  void _apply(BattleFx e, {required bool instant}) {
+    final t = e.target;
+    switch (e.kind) {
+      case FxKind.hit:
+        if (instant || !_hitDone) {
+          if (t != null && e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
+          if (!instant) _impact(e);
+        }
+      case FxKind.heal:
+        if (t != null) {
+          if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
+          if (!instant) {
+            final c = _center(t);
+            _m.anims.add(_Anim('heal', c.dx, c.dy, _fxScale(t), fps: 12));
+            if (e.amount > 0) _m.floats.add(_Float('+${e.amount}', const Color(0xFF8AF07A), c.dx, c.dy - 18, size: 17));
+            if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFF8AC8FF), c.dx, c.dy - 36, size: 12));
+          }
+        }
+      case FxKind.status:
+      case FxKind.guard:
+      case FxKind.skip:
+        final who = t ?? e.actor;
+        if (who != null && !instant) {
+          final c = _center(who);
+          if (e.anim != null) _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(who), fps: 12));
+          if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFE0C8FF), c.dx, c.dy - 28, size: 12));
+        }
+      case FxKind.down:
+        if (t != null) {
+          _m.dead.add(t);
+          _m.deadT[t] = instant ? 1 : 0;
+          _m.targetHp[t] = 0;
+          if (!instant) {
+            final c = _center(t);
+            _m.anims.add(_Anim('smoke', c.dx, c.dy, _fxScale(t), fps: 12));
+          }
+        }
+      case FxKind.cast:
+      case FxKind.chant:
+        if (e.actor != null && e.mpAfter != null) _m.targetMp[e.actor!] = e.mpAfter!.toDouble();
+      case FxKind.miss:
+      case FxKind.flee:
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ раскладка
+
+  static Map<String, Rect> layout(Size size, Battle b, Atlas atlas) {
+    final out = <String, Rect>{};
+    final h = size.height, w = size.width;
+    final k = math.max(2.0, (h * 0.2 / 16).floorToDouble());
+    Size spriteSize(String sprite) {
+      if (sprite.startsWith('boss:')) {
+        final n = atlas.naturalSize(sprite);
+        final bk = math.max(1.0, (h * 0.5 / n.height).floorToDouble());
+        return Size(n.width * bk, n.height * bk);
+      }
+      if (sprite.startsWith('mob:')) return Size(32 * k, 32 * k);
+      return Size(16 * k, 16 * k);
+    }
+
+    // враги — слева
+    final en = b.enemies;
+    final n = en.length;
+    final rows = n >= 4 ? 2 : 1;
+    final perRow = (n / rows).ceil();
+    for (var i = 0; i < n; i++) {
+      final row = rows == 1 ? (i % 2) : i ~/ perRow;
+      final col = rows == 1 ? i : i % perRow;
+      final cols = rows == 1 ? n : (row == 0 ? perRow : n - perRow);
+      final span = w * 0.5;
+      final x = w * 0.05 + span * (col + 0.5) / cols + (row == 1 && rows == 2 ? w * 0.03 : 0);
+      final feet = rows == 1 ? (row == 0 ? h * 0.70 : h * 0.84) : (row == 0 ? h * 0.60 : h * 0.86);
+      final s = spriteSize(en[i].sprite);
+      out[en[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
+    }
+    // отряд — справа, лесенкой
+    final pt = b.party;
+    for (var i = 0; i < pt.length; i++) {
+      final s = spriteSize(pt[i].sprite);
+      final f = pt.length == 1 ? 0.5 : i / (pt.length - 1);
+      final feet = h * (0.42 + 0.44 * f);
+      final x = w * (0.66 + 0.04 * f);
+      out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
+    }
+    return out;
+  }
+
+  Combatant? _hit(Offset p) {
+    final b = ctrl.battle;
+    if (b == null) return null;
+    Combatant? best;
+    var bestD = double.infinity;
+    for (final c in b.all) {
+      final r = _rects[c.key];
+      if (r == null) continue;
+      final hit = r.inflate(14);
+      if (hit.contains(p)) {
+        final d = (r.center - p).distance;
+        if (d < bestD) {
+          bestD = d;
+          best = c;
+        }
+      }
+    }
+    return best;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final b = ctrl.battle;
+      final size = Size(box.maxWidth, box.maxHeight);
+      if (b != null) {
+        _size = size;
+        _rects = layout(size, b, widget.atlas);
+      }
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) {
+          final c = _hit(d.localPosition);
+          final can = widget.targetable;
+          if (c != null && can != null && can(c)) widget.onTarget(c);
+        },
+        child: CustomPaint(
+          size: size,
+          painter: _StagePainter(this, _m),
+        ),
+      );
+    });
+  }
+}
+
+class _StagePainter extends CustomPainter {
+  _StagePainter(this.s, this.m) : super(repaint: m);
+  final BattleStageState s;
+  final _StageModel m;
+
+  Atlas get atlas => s.widget.atlas;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final b = s.ctrl.battle;
+    if (b == null) return;
+    final shake = m.screenShake > 0 ? Offset(math.sin(m.time * 70) * 5 * m.screenShake, math.cos(m.time * 55) * 3 * m.screenShake) : Offset.zero;
+    c.save();
+    c.translate(shake.dx, shake.dy);
+    _background(c, size, s.ctrl.battleBg);
+
+    final order = [...b.all]..sort((a, z) => (s._rects[a.key]?.bottom ?? 0).compareTo(s._rects[z.key]?.bottom ?? 0));
+    for (final cb in order) {
+      _fighter(c, cb, b);
+    }
+    for (final a in m.anims) {
+      final src = atlas.fxSrc(a.name, (a.t * a.fps).floor());
+      if (src == null) continue;
+      final w = src.width * a.scale, h = src.height * a.scale;
+      c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(a.x, a.y), width: w, height: h), atlas.px);
+    }
+    for (final f in m.floats) {
+      final k = f.t / 1.1;
+      final y = f.y - 26 * Curves.easeOut.transform(k.clamp(0.0, 1.0));
+      final a = k < 0.7 ? 1.0 : (1 - (k - 0.7) / 0.4).clamp(0.0, 1.0);
+      final pop = f.t < 0.12 ? 1 + (0.12 - f.t) * 4 : 1.0;
+      _text(c, f.text, Offset(f.x, y), f.size * pop, f.color.withValues(alpha: a), bold: true, center: true, outline: true);
+    }
+    c.restore();
+  }
+
+  // ------------------------------------------------------------------ фон
+
+  void _background(Canvas c, Size size, String bg) {
+    final (sky, groundTile, decor) = switch (bg) {
+      'forest' => (const [Color(0xFF2A4A3A), Color(0xFF1A3226)], 'dgrass', ['pine', 'tree1', 'pine', 'tree2']),
+      'road' => (const [Color(0xFF7A8AB8), Color(0xFFD8B080)], 'dirt_15', ['tree1', 'bush', 'tree2']),
+      'yard' => (const [Color(0xFF8AB8E8), Color(0xFFCDE6F0)], 'grass', ['fence_h', 'fence_h', 'fence_h']),
+      'cave' => (const [Color(0xFF14121C), Color(0xFF2A2430)], 'cave_15', ['rock', 'crystal', 'rock2']),
+      'manor' => (const [Color(0xFF3A2A2A), Color(0xFF5A4038)], 'stone', ['statue', 'banner_red', 'plant']),
+      'city' => (const [Color(0xFF7A9AD0), Color(0xFFE0C8A0)], 'cobble_15', ['lamp_post', 'barrel', 'crate']),
+      _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
+    };
+    final horizon = size.height * 0.36;
+    c.drawRect(Rect.fromLTWH(0, 0, size.width, horizon + 2),
+        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, horizon), sky));
+    // земля из тайлов мира, крупно
+    final gi = atlas.m.ground[groundTile] ?? 0;
+    final src = atlas.groundSrc(gi);
+    const k = 3.0;
+    for (var y = horizon; y < size.height; y += 16 * k) {
+      for (var x = 0.0; x < size.width; x += 16 * k) {
+        c.drawImageRect(atlas.ground, src, Rect.fromLTWH(x, y, 16 * k, 16 * k), atlas.px);
+      }
+    }
+    // декорации на горизонте
+    var x = -10.0;
+    var i = 0;
+    while (x < size.width + 20) {
+      final name = decor[i % decor.length];
+      final r = atlas.objectSrc(name);
+      if (r == null) break;
+      final dk = name.startsWith('fence') ? 3.0 : 2.0;
+      final w = r.width * dk, h = r.height * dk;
+      c.drawImageRect(atlas.objects, r, Rect.fromLTWH(x, horizon - h + 10 * dk, w, h), atlas.px);
+      x += w * (name.startsWith('fence') ? 1 : 0.9) + (name.startsWith('fence') ? 0 : 14 + (i * 37 % 40));
+      i++;
+    }
+    // лёгкое затемнение к низу, чтобы бойцы читались
+    c.drawRect(
+      Rect.fromLTWH(0, horizon, size.width, size.height - horizon),
+      Paint()..shader = ui.Gradient.linear(Offset(0, horizon), Offset(0, size.height), const [Color(0x00000000), Color(0x55000000)]),
+    );
+  }
+
+  // ------------------------------------------------------------------ боец
+
+  void _fighter(Canvas c, Combatant cb, Battle b) {
+    final r0 = s._rects[cb.key];
+    if (r0 == null) return;
+    var r = r0;
+    final deadT = m.deadT[cb.key] ?? 0;
+    // рывок к цели
+    if (m.lungeActor == cb.key && m.lungeTarget != null) {
+      final to = s._rects[m.lungeTarget!];
+      if (to != null) {
+        final d = to.center - r.center;
+        final reach = (d.distance - r.width * 0.6).clamp(0.0, 999.0);
+        final dir = d.distance == 0 ? Offset.zero : d / d.distance;
+        r = r.shift(dir * reach * 0.55 * Curves.easeInOut.transform(m.lunge.clamp(0.0, 1.0)));
+      }
+    }
+    final sh = m.shakeOf[cb.key] ?? 0;
+    if (sh > 0) r = r.shift(Offset(math.sin(m.time * 60) * 4 * sh, 0));
+    if (!cb.isEnemy && m.fleeT > 0 && b.outcome == BattleOutcome.fled) r = r.shift(Offset(m.fleeT * 200, 0));
+
+    final alpha = 1 - deadT;
+    // тень
+    c.drawOval(Rect.fromCenter(center: Offset(r.center.dx, r0.bottom - 2), width: r.width * 0.6, height: r.width * 0.16),
+        Paint()..color = Color.fromRGBO(0, 0, 0, 0.35 * alpha));
+
+    // цель можно выбрать — золотая стрелка
+    final can = s.widget.targetable;
+    final targetable = can != null && can(cb);
+    if (targetable) {
+      final bob = math.sin(m.time * 6) * 3;
+      final ax = r0.center.dx, ay = r0.top - 10 + bob;
+      final path = Path()
+        ..moveTo(ax - 7, ay - 9)
+        ..lineTo(ax + 7, ay - 9)
+        ..lineTo(ax, ay)
+        ..close();
+      c.drawPath(path, Paint()..color = Pal.gold);
+    }
+    // ход этого бойца
+    final active = s.ctrl.currentMember?.key == cb.key;
+    if (active) {
+      c.drawOval(Rect.fromCenter(center: Offset(r0.center.dx, r0.bottom - 2), width: r0.width * 0.9, height: r0.width * 0.26),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = Pal.gold.withValues(alpha: 0.6 + 0.4 * math.sin(m.time * 5)));
+    }
+    // свечение колдующего
+    if (m.glow == cb.key) {
+      final g = 0.5 + 0.5 * math.sin(m.glowT * 10);
+      c.drawCircle(r.center, r.width * 0.7,
+          Paint()..shader = ui.Gradient.radial(r.center, r.width * 0.7, [Color.fromRGBO(140, 200, 255, 0.35 * g), const Color(0x00000000)]));
+    }
+
+    // спрайт
+    final paint = Paint()..filterQuality = FilterQuality.none;
+    final fl = m.flash[cb.key] ?? 0;
+    if (fl > 0.5) {
+      paint.colorFilter = const ColorFilter.mode(Color(0xEEFFFFFF), BlendMode.srcATop);
+    } else if (deadT > 0) {
+      paint.colorFilter = ColorFilter.mode(Color.fromRGBO(60, 20, 40, 0.6 * deadT), BlendMode.srcATop);
+    }
+    if (alpha < 1) paint.color = Color.fromRGBO(0, 0, 0, alpha);
+    final lunging = m.lungeActor == cb.key && m.lunge > 0.2;
+    final anim = (m.time * 5).floor() % 4;
+    int frame;
+    if (cb.sprite.startsWith('mob:')) {
+      frame = (cb.isEnemy ? 8 : 4) + anim;
+    } else if (cb.sprite.startsWith('boss:')) {
+      frame = (m.time * 7).floor();
+    } else {
+      frame = cb.isEnemy ? (lunging ? 18 : 8) : (lunging ? 17 : 4);
+    }
+    if (deadT < 1) {
+      final sink = deadT * r.height * 0.15;
+      atlas.draw(c, cb.sprite, r.shift(Offset(0, sink)), frame: frame, paint: paint);
+    }
+
+    // имя, полоски, статусы
+    if (deadT >= 1 && cb.isEnemy) return;
+    final hp = (m.shownHp[cb.key] ?? cb.hp.toDouble()).clamp(0, cb.maxHp.toDouble()).toDouble();
+    if (cb.isEnemy) {
+      final w = math.max(64.0, r0.width * 0.9);
+      final x = r0.center.dx - w / 2;
+      final y = r0.bottom + 3;
+      _text(c, cb.name, Offset(r0.center.dx, y), 11, Colors.white.withValues(alpha: alpha), center: true, outline: true);
+      _bar(c, Rect.fromLTWH(x, y + 14, w, 5), hp / cb.maxHp, Pal.hp, alpha);
+      final next = cb.nextMove;
+      if (cb.alive && next != null && s.ctrl.battlePhase == BattlePhase.choosing) {
+        _text(c, '⚔ ${next.name}', Offset(r0.center.dx, r0.top - 14), 10, const Color(0xFFFFE0A0), center: true, outline: true);
+      }
+      _statuses(c, cb, Offset(r0.center.dx, y + 22), center: true);
+    } else {
+      final x = r0.right + 6;
+      final y = r0.top + r0.height * 0.1;
+      final w = 92.0;
+      _text(c, cb.name, Offset(x, y), 12, active ? Pal.gold : Colors.white, outline: true, bold: true);
+      _bar(c, Rect.fromLTWH(x, y + 16, w, 6), hp / cb.maxHp, Pal.hp, 1);
+      _text(c, '${hp.round()}/${cb.maxHp}', Offset(x + w + 4, y + 13), 10, Pal.dim, outline: true);
+      if (cb.maxMp > 0) {
+        final mp = (m.shownMp[cb.key] ?? cb.mp.toDouble()).clamp(0, cb.maxMp.toDouble()).toDouble();
+        _bar(c, Rect.fromLTWH(x, y + 25, w, 5), mp / cb.maxMp, Pal.mp, 1);
+        _text(c, '${mp.round()}', Offset(x + w + 4, y + 21), 10, Pal.dim, outline: true);
+      }
+      _statuses(c, cb, Offset(x, y + 33));
+    }
+  }
+
+  void _statuses(Canvas c, Combatant cb, Offset at, {bool center = false}) {
+    if (cb.statuses.isEmpty || !cb.alive) return;
+    final txt = cb.statuses.keys.where((st) => st != Status.defending).map((st) => st.title).take(3).join(' · ');
+    if (txt.isEmpty) return;
+    _text(c, txt, at, 9.5, const Color(0xFFC8B0FF), center: center, outline: true);
+  }
+
+  void _bar(Canvas c, Rect r, double f, Color color, double alpha) {
+    c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(2)), Paint()..color = Color.fromRGBO(10, 12, 24, 0.8 * alpha));
+    final fill = Rect.fromLTWH(r.left + 1, r.top + 1, (r.width - 2) * f.clamp(0.0, 1.0), r.height - 2);
+    c.drawRRect(RRect.fromRectAndRadius(fill, const Radius.circular(1.5)), Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  void _text(Canvas c, String text, Offset at, double size, Color color,
+      {bool bold = false, bool center = false, bool outline = false}) {
+    TextPainter tp(Paint? fg, Color? col) => TextPainter(
+          text: TextSpan(
+            text: text,
+            style: TextStyle(
+              fontSize: size,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              foreground: fg,
+              color: col,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+    final main = tp(null, color);
+    final pos = center ? Offset(at.dx - main.width / 2, at.dy) : at;
+    if (outline) {
+      final o = tp(
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = Color.fromRGBO(0, 0, 0, 0.8 * color.a),
+          null);
+      o.paint(c, pos);
+    }
+    main.paint(c, pos);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StagePainter old) => true;
+}
