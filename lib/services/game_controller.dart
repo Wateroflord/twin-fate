@@ -202,12 +202,33 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
     }
+    _unstick();
     _resetSession();
     mode = Mode.explore;
     mapVersion++;
     worldVersion++;
     notifyListeners();
     return null;
+  }
+
+  /// Карты меняются между версиями: если сейв стоит внутри стены — переставить на ближайшую свободную клетку.
+  void _unstick() {
+    final m = mapData;
+    final tx = (state.x / tileSize).floor(), ty = ((state.y - 3) / tileSize).floor();
+    if (!assets.solidAt(m, tx, ty)) return;
+    for (var r = 1; r < 12; r++) {
+      for (var dy = -r; dy <= r; dy++) {
+        for (var dx = -r; dx <= r; dx++) {
+          if (dx.abs() != r && dy.abs() != r) continue;
+          final x = tx + dx, y = ty + dy;
+          if (x < 0 || y < 0 || x >= m.w || y >= m.h || assets.solidAt(m, x, y)) continue;
+          state.x = x * tileSize + tileSize / 2;
+          state.y = y * tileSize + tileSize - 3.0;
+          return;
+        }
+      }
+    }
+    _placeAt(state.homeMap, state.homePoint);
   }
 
   void _resetSession() {
