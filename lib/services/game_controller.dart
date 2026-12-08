@@ -262,7 +262,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (inGame && mode != Mode.title) {
       state.playSeconds++;
       // одна секунда игры = одна минута в мире (сутки — 24 минуты); в бою и диалогах время стоит
-      if (mode == Mode.explore) state.clock = (state.clock + 1) % 1440;
+      if (mode == Mode.explore) {
+        state.clock = (state.clock + 1) % 1440;
+        // раз в 10 игровых минут — обновить часы в интерфейсе и музыку (ночью — своя)
+        if (state.clock % 10 == 0) notifyListeners();
+      }
     }
   }
 

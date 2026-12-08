@@ -9,6 +9,7 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../core/battle.dart';
+import '../core/world.dart';
 import '../services/game_controller.dart';
 
 class SmokePilot {
@@ -42,8 +43,8 @@ class SmokePilot {
     }
   }
 
-  Future<void> _fight() async {
-    for (var round = 0; round < 30 && ctrl.mode == Mode.battle; round++) {
+  Future<void> _fight({double logWait = 2.2, int maxSteps = 30}) async {
+    for (var round = 0; round < maxSteps && ctrl.mode == Mode.battle; round++) {
       final b = ctrl.battle;
       if (b == null) break;
       switch (ctrl.battlePhase) {
@@ -60,7 +61,7 @@ class SmokePilot {
           }
         case BattlePhase.log:
           _log('бой: ${ctrl.roundLog.join(' | ')}');
-          await _wait(2.2); // дать анимации раунда проиграться для скриншотов
+          await _wait(logWait); // дать анимации раунда проиграться для скриншотов
           ctrl.battleContinue();
         case BattlePhase.result:
           _log('итог: ${ctrl.resultLines.join(' | ')}');
@@ -119,7 +120,50 @@ class SmokePilot {
       await _wait(3);
       ctrl.devTeleport('forest');
       await _wait(3);
-      ctrl.playScene('roa_plan');
+
+      // глава 4: поместье, ночь в городе, шахта, кузница, рыбалка, босс
+      ctrl.devSetChapter(4);
+      ctrl.devTeleport('manor');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      await _wait(2);
+      ctrl.state.clock = 22 * 60;
+      ctrl.teleport('roa', 'manor_front');
+      await _wait(3.5);
+      ctrl.teleport('mine', 'entry');
+      await _wait(1);
+      await _walk(const Offset(0, -1), 1.5);
+      await _wait(2);
+      ctrl.state.money = 3000;
+      ctrl.state.addItem('ore_iron', 6);
+      ctrl.openForge();
+      ctrl.mode = Mode.forge;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.state.clock = 13 * 60;
+      ctrl.state.addItem('rod');
+      ctrl.teleport('buena', 'fish_river');
+      await _wait(2);
+      final spot = ctrl.mapDef.objects.firstWhere((o) => o.kind == ObjKind.fishing);
+      ctrl.startFishing(spot);
+      await _wait(3);
+      ctrl.finishFishing(2, 1);
+      await _wait(1);
+      ctrl.openMenu('perks');
+      await _wait(2.5);
+      ctrl.closeMenu();
+      ctrl.godMode = true;
+      ctrl.devLearnAll();
+      ctrl.startBattleDev('cyclops');
+      await _wait(2);
+      await _fight(logWait: 1.2, maxSteps: 200);
+      ctrl.godMode = false;
+      await _wait(1);
+      ctrl.openMenu('beasts');
+      await _wait(2.5);
+      ctrl.closeMenu();
+      ctrl.playScene('eris_birthday');
       await _wait(1);
       await _playDialogues(pace: 0.5);
 

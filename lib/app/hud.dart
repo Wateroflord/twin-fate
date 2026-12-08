@@ -140,7 +140,8 @@ class StatusHud extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('${ctrl.placeName} · ${s.ageText} · ${s.moneyText}', style: const TextStyle(fontSize: 11, color: Pal.dim)),
+            Text('${ctrl.placeName} · ${s.ageText} · ${ctrl.isNight ? '☾' : '☀'} ${(s.clock ~/ 60).toString().padLeft(2, '0')}:${(s.clock % 60).toString().padLeft(2, '0')} · ${s.moneyText}',
+                style: const TextStyle(fontSize: 11, color: Pal.dim)),
             const SizedBox(height: 2),
             for (final c in s.partySheets)
               Padding(

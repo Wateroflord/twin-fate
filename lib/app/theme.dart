@@ -101,8 +101,9 @@ class _SpritePainter extends CustomPainter {
     if (dim) paint.colorFilter = const ColorFilter.mode(Color(0xAA000000), BlendMode.srcATop);
     if (tint != null) paint.colorFilter = ColorFilter.mode(tint!, BlendMode.srcATop);
     final nat = atlas.naturalSize(sprite);
-    // целый масштаб, чтобы пиксели были ровными
-    final k = (size.shortestSide / nat.longestSide).floorToDouble().clamp(1.0, 64.0);
+    // целый масштаб, если спрайт меньше места; иначе — уменьшаем как есть
+    final fit = size.shortestSide / nat.longestSide;
+    final k = fit >= 1 ? fit.floorToDouble() : fit;
     final w = nat.width * k, h = nat.height * k;
     final dst = Rect.fromLTWH((size.width - w) / 2, size.height - h, w, h);
     atlas.draw(canvas, sprite, dst, frame: frame, flip: flip, paint: paint);
