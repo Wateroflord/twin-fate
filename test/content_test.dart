@@ -165,4 +165,59 @@ void main() {
       }
     }
   });
+  test('всё на картах достижимо пешком: NPC, монстры, предметы, двери', () {
+    const starts = {
+      'buena': 'greyrat_front',
+      'greyrat_house': 'entry',
+      'buena_store': 'entry',
+      'buena_elder': 'entry',
+      'guild': 'entry',
+      'roa_inn': 'entry',
+      'manor': 'entry',
+      'forest': 'entry',
+      'road': 'from_buena',
+      'roa': 'entry',
+      'mine': 'entry',
+    };
+    for (final def in mapDefs.values) {
+      final m = maps[def.id]!;
+      final start = m.point(starts[def.id] ?? 'entry');
+      final seen = <int>{start[1] * m.w + start[0]};
+      final queue = [start];
+      while (queue.isNotEmpty) {
+        final p = queue.removeLast();
+        for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final x = p[0] + d.$1, y = p[1] + d.$2;
+          if (x < 0 || y < 0 || x >= m.w || y >= m.h || solid(m, x, y)) continue;
+          if (seen.add(y * m.w + x)) queue.add([x, y]);
+        }
+      }
+      bool near(int x, int y) => [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+          .any((d) => seen.contains((y + d.$2) * m.w + x + d.$1));
+      bool reach(String name) {
+        final p = m.points[name];
+        if (p != null) return near(p[0], p[1]);
+        final r = m.rects[name]!;
+        for (var y = r[1]; y < r[1] + r[3]; y++) {
+          for (var x = r[0]; x < r[0] + r[2]; x++) {
+            if (near(x, y)) return true;
+          }
+        }
+        return false;
+      }
+
+      for (final n in def.npcs) {
+        expect(reach(n.point), isTrue, reason: '${def.id}: до NPC ${n.id} не дойти');
+      }
+      for (final o in def.objects) {
+        expect(reach(o.point), isTrue, reason: '${def.id}: до объекта ${o.id} не дойти');
+      }
+      for (final sp in def.spawns) {
+        expect(reach(sp.point), isTrue, reason: '${def.id}: до монстра ${sp.id} не дойти');
+      }
+      for (final w in def.warps) {
+        expect(reach(w.at), isTrue, reason: '${def.id}: до перехода ${w.at} не дойти');
+      }
+    }
+  });
 }

@@ -52,6 +52,7 @@ class _DevPanelState extends State<DevPanel> {
           GoldButton('1 — Рокси (3 года)', dense: true, onTap: () => _do(() => ctrl.devSetChapter(1))),
           GoldButton('2 — меч и Сильфи (5 лет)', dense: true, onTap: () => _do(() => ctrl.devSetChapter(2))),
           GoldButton('3 — Роа (7 лет)', dense: true, onTap: () => _do(() => ctrl.devSetChapter(3))),
+          GoldButton('4 — поместье Бореас', dense: true, onTap: () => _do(() => ctrl.devSetChapter(4))),
         ]),
         _group('Герой', [
           GoldButton('+1 уровень', dense: true, onTap: () => _do(ctrl.devLevelUp)),

@@ -883,7 +883,7 @@ class TwinGame extends FlameGame {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final top = view.top + 34 / zoom * 1.6;
+    final top = view.top + view.height * 0.34;
     final r = Rect.fromCenter(center: Offset(view.center.dx, top + tp.height / 2), width: tp.width + 40 / zoom, height: tp.height + 10 / zoom);
     c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(4 / zoom)), Paint()..color = Color.fromRGBO(14, 18, 32, 0.7 * a));
     final line = Paint()

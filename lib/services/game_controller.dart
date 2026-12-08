@@ -1367,19 +1367,33 @@ class GameController extends ChangeNotifier implements EffectHost {
         for (final f in ['forest_ok', 'met_sylphie', 'lilia_done', 'lilia_stays', 'sisters_born', 'road_ok', 'to_roa']) {
           s.setFlag(f);
         }
-        for (final b in beats) {
-          s.setFlag('beat_${b.id}');
+        for (final id in const ['lilia', 'births', 'roa_plan']) {
+          s.setFlag('beat_$id');
         }
         s.setFlag('paul_lessons', 4);
         gainSwordXp(s.hero, SwordSchool.swordGod, 120);
         gainSwordXp(s.hero, SwordSchool.waterGod, 80);
         gainSwordXp(s.hero, SwordSchool.northGod, 80);
         s.hero.weapon ??= 'short_sword';
+      case 4:
+        devSetChapter(3);
+        s.day = math.max(s.day, 2600);
+        for (final f in ['guild_member', 'met_ghislaine', 'manor_ok', 'ghis_intro', 'ghis_ready', 'eris_ready']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['manor_invite', 'rudeus_letter', 'manor_arrival']) {
+          s.setFlag('beat_$id');
+        }
+        if (!s.has('manor_pass')) s.addItem('manor_pass');
+        if (!s.has('guild_card')) s.addItem('guild_card');
+        s.homeMap = 'manor';
+        s.homePoint = 'hero_room';
     }
     s.chapter = c;
     s.objective = switch (c) {
       1 => 'Утром прийти на урок к Рокси в кабинет (справа в доме). Спать — в своей кровати.',
       2 => 'Пол учит мечу во дворе — подойди к нему утром. Можно гулять по деревне.',
+      4 => 'Поместье Бореас: возьми урок у Гислен на тренировочном дворе в саду.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

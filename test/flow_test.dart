@@ -2,8 +2,11 @@
 // Лилия → сёстры → Роа → гильдия → сейв/загрузка. Ловит «застревания» в сюжете.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
+import 'package:twin_fate/core/character.dart';
+import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/magic.dart';
 import 'package:twin_fate/core/save_codec.dart';
 import 'package:twin_fate/core/world.dart';
@@ -47,7 +50,7 @@ void fight(GameController c) {
       case BattlePhase.choosing:
         final m = c.currentMember!;
         final target = b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first).key;
-        final spells = m.sheet!.knownSpells.where((s) => !s.onAllies && m.mp >= s.mp).toList();
+        final spells = m.sheet!.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList();
         c.command(spells.isNotEmpty ? SpellCmd(spells.first.id, target, silent: m.sheet!.canSilent(spells.first)) : AttackCmd(target));
       case BattlePhase.log:
       case BattlePhase.result:
@@ -247,7 +250,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 1]) {
+    for (final ch in [2, 3, 4, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -259,5 +262,145 @@ void main() {
     fight(c);
     expect(c.mode, isNot(Mode.battle));
     expect(WidgetsBinding.instance, isNotNull);
+  });
+  test('глава 4: приглашение, поместье, похищение, уроки, бал', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.state.setFlag('guild_member');
+    c.teleport('roa_inn', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.has('manor_pass'), isTrue, reason: 'Гислен приносит пропуск');
+
+    c.teleport('roa', 'mansion_gate');
+    final gate = mapDefs['roa']!.warps.firstWhere((w) => w.at == 'mansion_gate_zone');
+    expect(c.onWarp(gate), isTrue);
+    final door = mapDefs['roa']!.warps.firstWhere((w) => w.at == 'manor_door');
+    expect(c.onWarp(door), isTrue);
+    expect(c.state.mapId, 'manor');
+    play(c, prefer: ['Принять удар']);
+    expect(c.state.chapter, 4);
+    expect(c.state.homeMap, 'manor');
+
+    final ghis = npc('roa', 'ghislaine');
+    c.teleport('roa', 'ghislaine_yard');
+    c.interactNpc(ghis);
+    play(c);
+    c.interactNpc(ghis);
+    play(c, prefer: ['Просто смотреть']);
+    expect(c.state.flagValue('ghislaine_lessons'), 1);
+
+    c.teleport('manor', 'hero_room');
+    sleepAtHome();
+    play(c, prefer: ['Сыграю', 'Готов']);
+    expect(c.state.flag('plot_done'), isTrue, reason: 'похищение пройдено (победа или спасение Гислен)');
+    expect(c.state.aff('eris'), greaterThan(0));
+
+    final eris = npc('manor', 'eris');
+    for (var i = 0; i < 3; i++) {
+      sleepAtHome();
+      c.teleport('roa', 'ghislaine_yard');
+      c.interactNpc(ghis);
+      play(c, prefer: ['Просто смотреть']);
+      c.teleport('manor', 'hero_room');
+      c.interactNpc(eris);
+      play(c, prefer: ['Учиться танцевать', 'Погулять', 'Ты сильная']);
+      c.checkBeats();
+      play(c);
+    }
+    expect(c.state.flag('ball_soon'), isTrue);
+    c.state.addItem('toy_sword');
+    sleepAtHome();
+    play(c, prefer: ['как учили', 'расписной', 'никуда не денусь']);
+    expect(c.state.flag('ch4_done'), isTrue);
+    expect(c.state.has('toy_sword'), isFalse, reason: 'подарок вручён');
+  });
+
+  test('кузница: ковка и улучшение меняют атаку', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.money = 2000;
+    c.state.addItem('ore_iron', 6);
+    c.state.addItem('ore_copper', 1);
+    final r = recipes.firstWhere((r) => r.result == 'iron_sword');
+    expect(c.canCraft(r), isTrue);
+    c.craft(r);
+    expect(c.state.count('iron_sword'), 1);
+    c.equip('hero', 'iron_sword');
+    final atk = c.state.hero.attack;
+    expect(c.upgradeBlocker('iron_sword'), isNull);
+    c.upgrade('iron_sword');
+    expect(plusOf('iron_sword'), 1);
+    expect(c.state.hero.attack, atk + 2);
+    c.upgrade('iron_sword');
+    expect(plusOf('iron_sword'), 2);
+    // улучшения сохраняются
+    await c.saveTo('slot2');
+    c.state.upgrades.clear();
+    expect(await c.loadSlot('slot2'), isNull);
+    expect(plusOf('iron_sword'), 2);
+  });
+
+  test('таланты: очко за уровень, эффекты на статы и ману', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    final h = c.state.hero;
+    expect(h.perkPoints, 0);
+    c.addXp('hero', 2000);
+    expect(h.perkPoints, greaterThan(0));
+    final hp = h.maxHp;
+    c.learnPerk('hero', 'tough');
+    expect(h.hasPerk('tough'), isTrue);
+    expect(h.maxHp, greaterThan(hp));
+    c.learnPerk('hero', 'haggler');
+    expect(h.hasPerk('haggler'), isFalse, reason: 'нельзя через ступень');
+    // старый сейв без очков талантов: очки за набранные уровни
+    final old = h.toJson()
+      ..remove('perkPoints')
+      ..remove('perks');
+    old['level'] = 5;
+    expect(CharacterSheet.fromJson(old).perkPoints, 4);
+  });
+
+  test('рыбалка и шахта: нужны удочка и кирка, добыча возвращается', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    final spot = mapDefs['buena']!.objects.firstWhere((o) => o.kind == ObjKind.fishing);
+    c.interactObject(spot);
+    expect(c.mode, Mode.explore, reason: 'без удочки не рыбачим');
+    c.state.addItem('rod');
+    c.interactObject(spot);
+    expect(c.mode, Mode.fishing);
+    c.finishFishing(3, 2);
+    expect(c.mode, Mode.explore);
+    expect(c.state.count('fish') + c.state.count('fish_big') + c.state.count('golden_fish'), greaterThan(0));
+
+    final ore = mapDefs['mine']!.objects.firstWhere((o) => o.kind == ObjKind.ore);
+    c.interactObject(ore);
+    expect(c.state.count('ore_iron'), 0, reason: 'без кирки не добыть');
+    c.state.addItem('pickaxe');
+    c.interactObject(ore);
+    expect(c.state.count('ore_iron'), greaterThan(0));
+    expect(c.objectAvailable(ore), isFalse);
+    c.advanceDays(4);
+    expect(c.objectAvailable(ore), isTrue);
+  });
+
+  test('бестиарий пополняется после победы, бой с боссом шахты запускается', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.devLearnAll();
+    c.startBattleDev('bats');
+    fight(c);
+    expect(c.mode, isNot(Mode.battle));
+    if (c.state.bestiary.isNotEmpty) expect(c.state.bestiary.containsKey('bat'), isTrue);
+    c.godMode = true;
+    c.startBattleDev('cyclops');
+    expect(c.battle!.group.boss, isTrue);
+    expect(c.currentTrack, 'boss');
+    fight(c);
+    expect(c.state.bestiary['cyclops'], 1);
   });
 }

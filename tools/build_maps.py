@@ -188,6 +188,10 @@ class Grid:
                 continue
             if self.get(x, y) in SOLID:
                 self.set(x, y, base)
+        # перед дверью дома всегда можно встать
+        for name, (x, y) in self.points.items():
+            if name.endswith("_door") and self.get(x, y + 1) in SOLID and self.get(x, y + 1) != "X":
+                self.set(x, y + 1, base)
 
 
 # ------------------------------------------------------------------ земля и объекты
@@ -606,7 +610,7 @@ def greyrat_house():
     g = interior("greyrat_house", rows, {
         "entry": (11, 10), "exit_l": (11, 11), "exit_r": (12, 11),
         "bed_hero": (1, 4), "bed_rudeus": (3, 4), "chest_room": (1, 5),
-        "study_shelf": (12, 1), "study_table": (14, 4), "study_roxy": (16, 3), "study_shelf2": (15, 5),
+        "study_shelf": (13, 1), "study_table": (14, 4), "study_roxy": (16, 3), "study_shelf2": (15, 5),
         "kitchen": (2, 7), "lilia": (3, 9), "zenith": (9, 8), "paul": (17, 8),
         "parents_bed": (20, 4), "sisters": (19, 4), "rudeus_spot": (4, 4), "hero_wake": (2, 4),
         "fireplace": (1, 7), "family_table": (17, 9), "zenith_room": (19, 3),
@@ -733,6 +737,10 @@ def forest():
     g.blob(36, 12, 4, ".", 36, on=("G", "Y", "T"))
     g.blob(36, 12, 3, "~", 35)
     g.smooth("~", ".")
+    g.blob(40, 13, 2, ".", 39, on=("G", "Y", "T"))
+    for y in range(13, 19):
+        if g.get(40, y) != "~":
+            g.set(40, y, ".")
     g.scatter("o", 0.02, 37, on=("G", "."))
     g.scatter("t", 0.03, 38, on=("G", "."))
     g.tree_border(2, "Y", gaps_rect(27, 0, 2, 2))
