@@ -122,7 +122,7 @@ class _BattleViewState extends State<BattleView> {
               ),
             ),
             Container(
-              height: 132,
+              height: 116,
               margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
               padding: const EdgeInsets.all(8),
               decoration: panelBox(),

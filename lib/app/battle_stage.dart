@@ -418,7 +418,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       final cols = rows == 1 ? n : (row == 0 ? perRow : n - perRow);
       final span = w * 0.5;
       final x = w * 0.05 + span * (col + 0.5) / cols + (row == 1 && rows == 2 ? w * 0.03 : 0);
-      final feet = rows == 1 ? (row == 0 ? h * 0.70 : h * 0.84) : (row == 0 ? h * 0.60 : h * 0.86);
+      final feet = rows == 1 ? (row == 0 ? h * 0.64 : h * 0.78) : (row == 0 ? h * 0.54 : h * 0.78);
       final s = spriteSize(en[i].sprite);
       out[en[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
@@ -427,7 +427,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     for (var i = 0; i < pt.length; i++) {
       final s = spriteSize(pt[i].sprite);
       final f = pt.length == 1 ? 0.5 : i / (pt.length - 1);
-      final feet = h * (0.42 + 0.44 * f);
+      final feet = h * (0.40 + 0.42 * f);
       final x = w * (0.66 + 0.04 * f);
       out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
@@ -527,7 +527,7 @@ class _StagePainter extends CustomPainter {
       'city' => (const [Color(0xFF7A9AD0), Color(0xFFE0C8A0)], 'cobble_15', ['lamp_post', 'barrel', 'crate']),
       _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
     };
-    final horizon = size.height * 0.36;
+    final horizon = size.height * 0.30;
     c.drawRect(Rect.fromLTWH(0, 0, size.width, horizon + 2),
         Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, horizon), sky));
     // земля из тайлов мира, крупно

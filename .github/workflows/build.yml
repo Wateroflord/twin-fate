@@ -104,6 +104,10 @@ jobs:
             echo "- \`Twin-Fate-arm64-v8a.apk\` — почти все телефоны. **Если не знаешь — бери этот.**"
             echo "- \`Twin-Fate-armeabi-v7a.apk\` — очень старые телефоны."
             echo "- \`Twin-Fate-x86_64.apk\` — эмуляторы на ПК."
+            if [ -f docs/whats_new.md ]; then
+              echo
+              cat docs/whats_new.md
+            fi
             if [ "$HAS_KEY" != "true" ]; then
               echo
               echo "⚠ Сборка подписана временным ключом (в репозитории ещё нет секрета WINTER_SIGNING). Следующие сборки с постоянным ключом всё равно встанут поверх."
