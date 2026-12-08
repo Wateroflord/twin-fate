@@ -98,7 +98,7 @@ class _BattleViewState extends State<BattleView> {
     final b = ctrl.battle;
     if (b == null) return const SizedBox.shrink();
     final member = ctrl.currentMember;
-    final selecting = _pending != null;
+    final pending = _pending;
     return ColoredBox(
       color: const Color(0xFF0B0A10),
       child: SafeArea(
@@ -109,7 +109,7 @@ class _BattleViewState extends State<BattleView> {
                 key: _stage,
                 ctrl: ctrl,
                 atlas: widget.sheets,
-                targetable: selecting ? (c) => c.alive && (_pending!.targetsAllies == !c.isEnemy) : null,
+                targetable: pending == null ? null : (c) => c.alive && (pending.targetsAllies == !c.isEnemy),
                 onTarget: _target,
                 onProgress: (lines, playing) {
                   if (lines != _lines || playing != _playing) {
