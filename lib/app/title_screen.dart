@@ -116,6 +116,7 @@ class _TitleScreenState extends State<TitleScreen> {
         fit: StackFit.expand,
         children: [
           const CustomPaint(painter: _SkyPainter()),
+          CustomPaint(painter: _LandPainter(widget.sheets)),
           SafeArea(
             child: Row(
               children: [
@@ -236,4 +237,48 @@ class _SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// Ночная Буэна внизу титульного экрана: трава, деревья, дом Грейратов и дерево Сильфи — из тех же спрайтов, что мир.
+class _LandPainter extends CustomPainter {
+  const _LandPainter(this.atlas);
+  final Atlas atlas;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const k = 3.0;
+    final base = size.height - 16 * k * 1.6;
+    final grass = atlas.groundSrc(atlas.m.ground['grass'] ?? 0);
+    for (var y = base; y < size.height; y += 16 * k) {
+      for (var x = 0.0; x < size.width; x += 16 * k) {
+        canvas.drawImageRect(atlas.ground, grass, Rect.fromLTWH(x, y, 16 * k, 16 * k), atlas.px);
+      }
+    }
+    void obj(String name, double cx, double bottom, [double kk = k]) {
+      final r = atlas.objectSrc(name);
+      if (r == null) return;
+      canvas.drawImageRect(atlas.objects, r, Rect.fromLTWH(cx - r.width * kk / 2, bottom - r.height * kk, r.width * kk, r.height * kk), atlas.px);
+    }
+
+    final w = size.width;
+    obj('pine', w * 0.03, base + 18);
+    obj('tree1', w * 0.12, base + 22);
+    obj('house_red', w * 0.62, base + 26);
+    obj('fence_h', w * 0.53, base + 26);
+    obj('fence_h', w * 0.71, base + 26);
+    obj('bigtree', w * 0.86, base + 24);
+    obj('tree2', w * 0.97, base + 20);
+    obj('bush', w * 0.24, base + 30);
+    obj('bush2', w * 0.44, base + 34);
+    // ночь: синяя вуаль и тёплые окна
+    canvas.drawRect(Rect.fromLTWH(0, base - 200, w, size.height - base + 200),
+        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [Color(0x00000000), Color(0x990A1030), Color(0xCC060A1C)]).createShader(Rect.fromLTWH(0, base - 200, w, size.height - base + 200)));
+    for (final x in [w * 0.62 - 30, w * 0.62 + 30]) {
+      canvas.drawCircle(Offset(x, base - 18), 22, Paint()..shader = RadialGradient(colors: const [Color(0x66FFC46A), Color(0x00FFC46A)]).createShader(Rect.fromCircle(center: Offset(x, base - 18), radius: 22)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LandPainter old) => false;
 }
