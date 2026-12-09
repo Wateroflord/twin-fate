@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/ui/
+    - assets/images/emotes/
     - assets/maps/
     - assets/audio/music/
     - assets/audio/sfx/

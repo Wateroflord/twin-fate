@@ -82,14 +82,9 @@ class DialogueBox extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (d.sprite != null)
-                    Container(
-                      margin: const EdgeInsets.only(right: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0A0D18),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Pal.goldDim),
-                      ),
-                      child: SpriteView(sheets: sheets, sprite: sheets.faceFor(d.sprite!), size: 76),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Portrait(sheets: sheets, sprite: d.sprite!, text: d.text, foreign: d.foreign),
                     ),
                   Expanded(
                     child: Column(
@@ -161,6 +156,107 @@ class _ChoiceButton extends StatelessWidget {
                     style: TextStyle(color: ok ? Pal.good : Pal.danger, fontSize: 11)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Настроение реплики по тексту: крик, вопрос, многоточие, радость, грусть, любовь.
+String? emotionOf(String text) {
+  final t = text.trim();
+  final lower = t.toLowerCase();
+  final caps = RegExp(r'[А-ЯЁA-Z]{4,}').hasMatch(t);
+  if (t.contains('?!') || t.contains('!?')) return 'shock';
+  if (caps || t.contains('!!')) return 'shout';
+  if (RegExp(r'(ха-ха|хе-хе|хи-хи|ура|ха!)').hasMatch(lower)) return 'happy';
+  if (RegExp(r'(спасибо|люблю|обними|обнимает)').hasMatch(lower)) return 'love';
+  if (RegExp(r'(прости|скучаю|плач|слёз|больно|страшно)').hasMatch(lower)) return 'sad';
+  if (RegExp(r'(дурак|ненавиж|убью|злая|злой)').hasMatch(lower)) return 'angry';
+  if (t.endsWith('?')) return 'question';
+  if (t.startsWith('…') || t.startsWith('...') || t == '…') return 'dots';
+  return null;
+}
+
+/// Портрет говорящего в пиксельной рамке: вздрагивает от крика, подпрыгивает от удивления,
+/// рядом — облачко эмоции.
+class Portrait extends StatefulWidget {
+  const Portrait({super.key, required this.sheets, required this.sprite, required this.text, this.foreign = false});
+  final SpriteSheets sheets;
+  final String sprite;
+  final String text;
+  final bool foreign;
+
+  @override
+  State<Portrait> createState() => _PortraitState();
+}
+
+class _PortraitState extends State<Portrait> with SingleTickerProviderStateMixin {
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  @override
+  void initState() {
+    super.initState();
+    _a.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(Portrait old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text || old.sprite != widget.sprite) _a.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final emo = widget.foreign ? 'question' : emotionOf(widget.text);
+    return AnimatedBuilder(
+      animation: _a,
+      builder: (context, child) {
+        final t = _a.value;
+        var dx = 0.0, dy = 0.0;
+        if (emo == 'shout' || emo == 'angry') dx = (1 - t) * 4 * ((t * 24).floor().isEven ? 1 : -1);
+        if (emo == 'shock' || emo == 'happy') dy = -6 * (1 - (2 * t - 1) * (2 * t - 1));
+        if (emo == 'sad') dy = 2 * t;
+        return Transform.translate(offset: Offset(dx, dy), child: child);
+      },
+      child: SizedBox(
+        width: 92,
+        height: 92,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Image.asset('assets/images/ui/faceset_box.png',
+                  fit: BoxFit.fill, filterQuality: FilterQuality.none, centerSlice: const Rect.fromLTRB(8, 8, 40, 40)),
+            ),
+            Positioned(
+              left: 8,
+              top: 8,
+              child: ColorFiltered(
+                colorFilter: emo == 'sad'
+                    ? const ColorFilter.mode(Color(0x332A4A9A), BlendMode.srcATop)
+                    : const ColorFilter.mode(Color(0x00000000), BlendMode.srcATop),
+                child: SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(widget.sprite), size: 76),
+              ),
+            ),
+            if (emo != null)
+              Positioned(
+                right: -10,
+                top: -14,
+                child: FadeTransition(
+                  opacity: CurvedAnimation(parent: _a, curve: const Interval(0, 0.3)),
+                  child: Image.asset('assets/images/emotes/$emo.png',
+                      width: 30, height: 28, filterQuality: FilterQuality.none, fit: BoxFit.fill),
+                ),
+              ),
+          ],
         ),
       ),
     );

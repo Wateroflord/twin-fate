@@ -59,6 +59,15 @@ class _Float {
   double t = 0;
 }
 
+/// Искра от удара: летит, падает, гаснет.
+class _Spark {
+  _Spark(this.x, this.y, this.vx, this.vy, this.color, this.size);
+  double x, y, vx, vy;
+  final Color color;
+  final double size;
+  double t = 0;
+}
+
 class _Anim {
   _Anim(this.name, this.x, this.y, this.scale, {this.fps = 16});
   final String name;
@@ -79,6 +88,7 @@ class _StageModel extends ChangeNotifier {
   final Set<String> dead = {};
   final List<_Float> floats = [];
   final List<_Anim> anims = [];
+  final List<_Spark> sparks = [];
   String? lungeActor;
   String? lungeTarget;
   double lunge = 0; // 0..1..0
@@ -232,6 +242,14 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     for (final a in _m.anims) {
       a.t += dt;
     }
+    for (final p in _m.sparks) {
+      p.t += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 420 * dt;
+      p.vx *= 1 - dt * 2;
+    }
+    _m.sparks.removeWhere((p) => p.t > 0.55);
     _m.anims.removeWhere((a) => a.t * a.fps >= widget.atlas.fxFrames(a.name));
     _m.screenShake = math.max(0, _m.screenShake - dt * 3);
     if (_m.glow != null) _m.glowT += dt;
@@ -322,6 +340,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       return;
     }
     if (e.anim != null) _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(t)));
+    _burst(c, e.anim, e.big);
     _m.flash[t] = 1;
     _m.shakeOf[t] = 1;
     if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
@@ -330,6 +349,26 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
         size: e.big ? 22 : 17));
     if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12));
     if (e.big && ctrl.settings.screenShake) _m.screenShake = 1;
+  }
+
+  /// Искры при попадании — цвет по стихии.
+  void _burst(Offset c, String? anim, bool big) {
+    final colors = switch (anim) {
+      'fire' || 'explosion' => const [Color(0xFFFFB040), Color(0xFFFF6A20), Color(0xFFFFE6A0)],
+      'ice' => const [Color(0xFFB0F0FF), Color(0xFFFFFFFF), Color(0xFF6AC8F0)],
+      'water' || 'pillar' => const [Color(0xFF6AB0FF), Color(0xFFD0ECFF)],
+      'rock' || 'spike' => const [Color(0xFFB08A5A), Color(0xFF6A5038), Color(0xFFE0C8A0)],
+      'thunder' || 'spark' => const [Color(0xFFFFF080), Color(0xFFFFFFFF)],
+      'wind' => const [Color(0xFFA0F0B0), Color(0xFFE0FFE8)],
+      _ => const [Color(0xFFFFF4D0), Color(0xFFFFD070), Color(0xFFFFFFFF)],
+    };
+    final n = big ? 18 : 10;
+    for (var i = 0; i < n; i++) {
+      // без случайности: разлёт по кругу с «дрожью» от времени
+      final a = i / n * math.pi * 2 + _m.time * 3;
+      final v = (big ? 170 : 120) * (0.6 + 0.4 * math.sin(i * 7.1 + _m.time * 11).abs());
+      _m.sparks.add(_Spark(c.dx, c.dy, math.cos(a) * v, math.sin(a) * v - 80, colors[i % colors.length], big ? 4 : 3));
+    }
   }
 
   void _end(BattleFx e) {
@@ -506,6 +545,11 @@ class _StagePainter extends CustomPainter {
       final w = src.width * a.scale, h = src.height * a.scale;
       c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(a.x, a.y), width: w, height: h), atlas.px);
     }
+    for (final p in m.sparks) {
+      final a = (1 - p.t / 0.55).clamp(0.0, 1.0);
+      c.drawRect(Rect.fromCenter(center: Offset(p.x.roundToDouble(), p.y.roundToDouble()), width: p.size, height: p.size),
+          Paint()..color = p.color.withValues(alpha: a));
+    }
     for (final f in m.floats) {
       final k = f.t / 1.1;
       final y = f.y - 26 * Curves.easeOut.transform(k.clamp(0.0, 1.0));
@@ -514,6 +558,26 @@ class _StagePainter extends CustomPainter {
       _text(c, f.text, Offset(f.x, y), f.size * pop, f.color.withValues(alpha: a), bold: true, center: true, outline: true);
     }
     c.restore();
+    _bossBanner(c, size, b);
+  }
+
+  /// В начале боя с боссом — полоса с его именем.
+  void _bossBanner(Canvas c, Size size, Battle b) {
+    if (!b.group.boss || m.time > 2.2 || b.round > 1) return;
+    final t = m.time;
+    final inK = Curves.easeOut.transform((t / 0.35).clamp(0.0, 1.0));
+    final outK = t > 1.7 ? ((t - 1.7) / 0.5).clamp(0.0, 1.0) : 0.0;
+    final a = (1 - outK);
+    final h = 46.0;
+    final y = size.height * 0.36;
+    final x = -size.width * (1 - inK) + size.width * outK;
+    c.drawRect(Rect.fromLTWH(x, y, size.width, h), Paint()..color = Color.fromRGBO(10, 6, 16, 0.78 * a));
+    final gold = Paint()..color = Color.fromRGBO(216, 178, 90, a);
+    c.drawRect(Rect.fromLTWH(x, y, size.width, 2), gold);
+    c.drawRect(Rect.fromLTWH(x, y + h - 2, size.width, 2), gold);
+    final boss = b.enemies.firstWhere((e) => e.enemy?.phase2.isNotEmpty ?? false, orElse: () => b.enemies.first);
+    _text(c, '— ${boss.enemy?.name ?? boss.name} —', Offset(x + size.width / 2, y + 9), 22,
+        Color.fromRGBO(255, 232, 170, a), bold: true, center: true, outline: true);
   }
 
   // ------------------------------------------------------------------ фон

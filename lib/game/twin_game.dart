@@ -794,6 +794,8 @@ class TwinGame extends FlameGame {
   void _renderWorld(Canvas c) {
     final view = _view;
     c.drawImage(_groundImage!, Offset.zero, atlas.px);
+    _drawWaterShimmer(c, view);
+    _drawShadows(c, view);
 
     // предметы на земле (травы)
     for (final o in _objs) {
@@ -870,6 +872,47 @@ class TwinGame extends FlameGame {
     _drawLighting(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  static final Paint _objShadow = Paint()..color = const Color(0x2E000000);
+  static const _shadowed = ['tree', 'pine', 'house', 'hall', 'inn', 'shop', 'statue', 'fountain', 'boulder', 'forge',
+      'stall', 'cart', 'well', 'lamp_post', 'bigshelf'];
+
+  /// Мягкие тени у подножия деревьев, домов и статуй.
+  void _drawShadows(Canvas c, Rect view) {
+    final cull = view.inflate(24);
+    for (final o in _data.objects) {
+      if (!_shadowed.any(o.name.contains)) continue;
+      final src = atlas.objectSrc(o.name);
+      if (src == null) continue;
+      final at = Offset(o.x.toDouble(), o.y - 2.0);
+      if (!cull.contains(at)) continue;
+      final w = src.width * (o.name.contains('lamp') ? 0.5 : 0.85);
+      c.drawOval(Rect.fromCenter(center: at + const Offset(2, 0), width: w, height: math.min(10, 4 + w / 8)), _objShadow);
+    }
+  }
+
+  /// Блики на воде: короткие светлые штрихи, которые медленно бегут.
+  void _drawWaterShimmer(Canvas c, Rect view) {
+    if (!ctrl.settings.weather) return;
+    final x0 = math.max(0, (view.left / tileSize).floor()), x1 = math.min(_data.w - 1, (view.right / tileSize).ceil());
+    final y0 = math.max(0, (view.top / tileSize).floor()), y1 = math.min(_data.h - 1, (view.bottom / tileSize).ceil());
+    final phase = (_anim * 1.5).floor();
+    final p = Paint();
+    for (var y = y0; y <= y1; y++) {
+      final row = _data.rows[y];
+      for (var x = x0; x <= x1; x++) {
+        if (row[x] != '~') continue;
+        final h = (x * 73 + y * 151 + phase * 37) % 11;
+        if (h > 1) continue;
+        final k = (_anim * 1.5) % 1;
+        final a = (math.sin(k * math.pi) * 0.55).clamp(0.0, 1.0);
+        p.color = Color.fromRGBO(230, 246, 255, a);
+        final ox = 3 + (x * 5 + y * 3) % 8 + k * 3;
+        final oy = 4 + (x * 7 + y) % 9;
+        c.drawRect(Rect.fromLTWH(x * tileSize + ox, y * tileSize + oy, h == 0 ? 4 : 3, 1), p);
+      }
+    }
   }
 
   void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step) {

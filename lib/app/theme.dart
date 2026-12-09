@@ -41,12 +41,23 @@ ThemeData buildTheme() {
   );
 }
 
-BoxDecoration panelBox({Color? color, double radius = 8, Color border = Pal.goldDim}) => BoxDecoration(
-      color: color ?? Pal.panel,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: border, width: 1.5),
-      boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 10)],
-    );
+/// Панель интерфейса. С обычной золотой рамкой — пиксельная рамка из ui_frame.png.
+BoxDecoration panelBox({Color? color, double radius = 8, Color border = Pal.goldDim}) {
+  final pixel = border == Pal.goldDim;
+  return BoxDecoration(
+    color: color ?? Pal.panel,
+    borderRadius: BorderRadius.circular(pixel ? 3 : radius),
+    border: pixel ? null : Border.all(color: border, width: 1.5),
+    image: pixel
+        ? const DecorationImage(
+            image: AssetImage('assets/images/ui_frame.png'),
+            centerSlice: Rect.fromLTRB(4, 4, 12, 12),
+            filterQuality: FilterQuality.none,
+          )
+        : null,
+    boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 10)],
+  );
+}
 
 /// Картинки спрайтов для интерфейса (портреты, бой, иконки) — тот же атлас, что у мира.
 typedef SpriteSheets = Atlas;
