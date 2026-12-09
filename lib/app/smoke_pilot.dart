@@ -111,8 +111,7 @@ class SmokePilot {
       ctrl.state.setFlag('guild_member');
       ctrl.devTeleport('guild');
       await _wait(3);
-      ctrl.openGuildBoard();
-      ctrl.mode = Mode.board;
+      ctrl.interactObject(ctrl.mapDef.objects.firstWhere((o) => o.kind == ObjKind.board));
       ctrl.refresh();
       await _wait(3);
       ctrl.closePanel();
@@ -217,8 +216,7 @@ class SmokePilot {
       await _wait(2);
       ctrl.teleport('port_inn', 'entry');
       await _wait(1);
-      ctrl.openGuildBoard();
-      ctrl.mode = Mode.board;
+      ctrl.interactObject(ctrl.mapDef.objects.firstWhere((o) => o.kind == ObjKind.board));
       ctrl.refresh();
       await _wait(3);
       ctrl.closePanel();
