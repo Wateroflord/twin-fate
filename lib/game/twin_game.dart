@@ -888,7 +888,7 @@ class TwinGame extends FlameGame {
       final at = Offset(o.x.toDouble(), o.y - 2.0);
       if (!cull.contains(at)) continue;
       final w = src.width * (o.name.contains('lamp') ? 0.5 : 0.85);
-      c.drawOval(Rect.fromCenter(center: at + const Offset(2, 0), width: w, height: math.min(10, 4 + w / 8)), _objShadow);
+      c.drawOval(Rect.fromCenter(center: at + const Offset(2, 0), width: w, height: math.min(10.0, 4 + w / 8)), _objShadow);
     }
   }
 

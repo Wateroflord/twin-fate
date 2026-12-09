@@ -776,8 +776,34 @@ void main() {
         fight(c);
         final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
         final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
-        report.add('гл.$ch $g: ${b.outcome.name}, здоровье отряда ${(100 * hp / max).round()}%');
+        report.add('гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
         expect(b.outcome, BattleOutcome.won, reason: 'глава $ch, группа $g слишком сильная');
+      }
+    }
+    // боссы: должны быть испытанием — не меньше трёх раундов
+    const bosses = {5: ['fire_spirit', 'ruin_guardian'], 6: ['sand_giant', 'kraken'], 7: ['frog_king', 'slaver_boss']};
+    for (final ch in bosses.keys) {
+      for (final g in bosses[ch]!) {
+        c.newGame('Тест', skipPrologue: true);
+        play(c);
+        c.devSetChapter(ch);
+        while (c.state.hero.level < GameController.expectedLevel(ch)) {
+          c.devLevelUp();
+        }
+        for (final it in gear[ch]!) {
+          c.state.addItem(it);
+          c.equip('hero', it);
+        }
+        for (final m in c.state.partySheets) {
+          m.restore();
+        }
+        c.startBattleDev(g);
+        final b = c.battle!;
+        fight(c);
+        final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
+        final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
+        report.add('БОСС гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
+        expect(b.round, greaterThanOrEqualTo(3), reason: 'босс $g падает слишком быстро');
       }
     }
     // ignore: avoid_print
