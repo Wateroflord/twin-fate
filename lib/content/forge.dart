@@ -30,6 +30,8 @@ const List<Recipe> recipes = [
   Recipe('bear_coat', {'bear_pelt': 3, 'spider_silk': 2}, 500),
   Recipe('fang_blade', {'beast_fang': 1, 'ore_silver': 3, 'crystal_shard': 1}, 1300),
   Recipe('holy_robe', {'holy_fur': 1, 'spider_silk': 3, 'crystal_shard': 2}, 1300),
+  // Королевство Драконов
+  Recipe('dragon_mail', {'dragon_scale': 4, 'ore_silver': 3, 'bear_pelt': 1}, 1600),
 ];
 
 /// Зачарование оружия стихией: материалы и цена.

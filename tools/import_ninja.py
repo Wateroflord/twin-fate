@@ -118,6 +118,9 @@ CHARS = {
     "slaver": "NinjaGray",
     "slaver_boss": "NinjaMasked",
     "paul_ally": "FighterWhite",
+    # глава 8
+    "orsted": "NinjaThunder",
+    "nanahoshi": "NinjaEskimo",
 }
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.

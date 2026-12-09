@@ -41,10 +41,10 @@ OBJ = MAN["objects"]
 SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
-                 "zant_inn", "doldia_jail", "millis_tavern",
+                 "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
-DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port"}
+DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"}
 # вода без травяных краёв (порт, корабль)
 SEA_MAPS = {"wind_port", "ship", "zant"}
 # тёмная лесная трава и тёмные тропы
@@ -476,10 +476,13 @@ def slaver_den():
 
 def millishion():
     g = Grid("millishion", 60, 44, "=")
-    g.frame(0, 0, 60, 44, "S", gaps=gaps_rect(29, 43, 2, 1))
-    g.frame(1, 1, 58, 42, "S", gaps=gaps_rect(29, 42, 2, 1))
-    for p in ((29, 43), (30, 43), (29, 42), (30, 42)):
+    g.frame(0, 0, 60, 44, "S", gaps=gaps_rect(29, 43, 2, 1) | gaps_rect(50, 0, 2, 1))
+    g.frame(1, 1, 58, 42, "S", gaps=gaps_rect(29, 42, 2, 1) | gaps_rect(50, 1, 2, 1))
+    for p in ((29, 43), (30, 43), (29, 42), (30, 42), (50, 0), (51, 0), (50, 1), (51, 1)):
         g.set(*p, "g")
+    g.point("from_north", 50, 3)
+    g.point("exit_north", 50, 0)
+    g.area("exit_north_zone", 50, 0, 2, 1)
     # собор
     g.rect(20, 2, 20, 12, "_")
     d = g.house(28, 3, "hall")
@@ -561,6 +564,118 @@ def millis_tavern():
                                                   "stove": (1, 6), "cards": (12, 4)}))
 
 
+# ------------------------------------------------------------------ глава 8: Красная Челюсть
+
+def red_jaw():
+    g = Grid("red_jaw", 60, 42, ";")
+    g.tree_border(3, "o", gaps_rect(28, 0, 3, 3) | gaps_rect(28, 39, 3, 3))
+    # «челюсть» — два ряда скальных зубьев поперёк ущелья, проход посередине
+    for x in range(3, 57):
+        if not 24 <= x <= 34:
+            if x % 3 != 1:
+                g.set(x, 14, "o")
+                g.set(x, 28, "o")
+    for x in range(3, 57, 4):
+        if not 22 <= x <= 36:
+            g.set(x, 13, "o")
+            g.set(x + 1, 29, "o")
+    g.scatter("o", 0.05, 1200, on=(";",))
+    g.scatter("T", 0.025, 1201, on=(";",))
+    g.scatter("%", 0.06, 1202, on=(";",))
+    g.path([(29, 41), (29, 32), (24, 26), (30, 20), (34, 14), (29, 6), (29, 0)], ":", 2)
+    # уступ тэнгу
+    g.blob(48, 8, 4, "%", 1203, on=(";", "o", "T", "%"))
+    g.path([(36, 12), (46, 9)], ":", 1)
+    g.point("tengu", 48, 8)
+    g.area("tengu_area", 44, 5, 8, 7)
+    g.set(51, 6, "c")
+    g.point("chest_tengu", 51, 6)
+    # место встречи с Орстедом
+    g.blob(29, 21, 3, ":", 1204, on=(";", "o", "T", "%"))
+    g.area("orsted_area", 25, 19, 9, 5)
+    g.point("orsted", 29, 18)
+    g.point("nanahoshi", 31, 18)
+    # граница Асуры наверху
+    g.area("border_area", 26, 3, 7, 3)
+    g.point("ruijerd_farewell", 30, 4)
+    g.point("camp", 22, 34)
+    g.point("entry", 29, 39)
+    g.point("exit_south", 29, 41)
+    g.area("exit_south_zone", 28, 41, 3, 1)
+    g.point("from_asura", 29, 2)
+    g.point("exit_north", 29, 0)
+    g.area("exit_north_zone", 28, 0, 3, 1)
+    g.point("drake1", 14, 34)
+    g.point("drake2", 44, 22)
+    g.point("raptor1", 18, 20)
+    g.point("raptor2", 40, 34)
+    g.point("owl1", 10, 8)
+    g.point("owl2", 20, 10)
+    g.set(6, 37, "c")
+    g.point("chest_jaw", 6, 37)
+    return save(g)
+
+
+# ------------------------------------------------------------------ глава 8: развалины Фиттоа
+
+def fittoa_ruins():
+    g = Grid("fittoa_ruins", 56, 40, ".")
+    g.tree_border(2, "Y", gaps_rect(27, 38, 2, 2))
+    g.scatter("o", 0.03, 1300, on=(".",))
+    g.scatter("T", 0.02, 1301, on=(".",))
+    # то, что осталось от Буэны: обломки фундаментов и заборов
+    for (x, y, w, h) in ((8, 8, 5, 4), (16, 6, 4, 3), (38, 7, 5, 4), (44, 16, 4, 3), (10, 28, 5, 3)):
+        g.frame(x, y, w, h, "f", gaps={(x + 1, y), (x + w - 1, y + 1), (x, y + h - 1)})
+        g.set(x + w // 2, y + h // 2, "o")
+    g.path([(27, 39), (27, 26), (27, 20)], ":", 2)
+    # лагерь беженцев в центре
+    g.rect(20, 14, 16, 10, ":")
+    d = g.house(25, 14, "hall")
+    g.point("hq_door", *d)
+    g.point("hq_front", d[0], d[1] + 1)
+    for p in ((21, 21), (33, 21), (22, 15), (34, 16)):
+        g.thing("crate", *p)
+    g.thing("cart", 31, 22, 2, 1)
+    g.thing("stall", 21, 18)
+    g.thing("cauldron", 30, 19)
+    g.point("cooking", 30, 20)
+    g.point("camp_merchant", 22, 19)
+    for p in ((19, 13), (36, 13), (19, 24), (36, 24)):
+        g.thing("lamp_post", *p)
+    # памятник Буэне
+    g.rect(44, 28, 7, 5, ":")
+    for x in (45, 47, 49):
+        g.thing("grave", x, 29)
+    g.point("memorial", 47, 31)
+    g.point("refugee1", 24, 22)
+    g.point("refugee2", 33, 17)
+    g.point("refugee3", 15, 18)
+    g.point("old_farmer", 12, 32)
+    g.point("eris_spot", 40, 22)
+    g.point("entry", 27, 36)
+    g.point("exit_south", 27, 39)
+    g.area("exit_south_zone", 27, 39, 2, 1)
+    g.point("fish_fittoa", 8, 20)
+    g.blob(6, 20, 2, "~", 1302)
+    g.smooth("~", ".")
+    g.point("cat", 30, 26)
+    return save(g)
+
+
+def refugee_hq():
+    rows = [
+        "################",
+        "#kk#nnnn#xx--bb#",
+        "#-------------b#",
+        "#-xx---mm----bb#",
+        "#-hh---mm-----b#",
+        "#F------------p#",
+        "#######EE#######",
+    ]
+    return save(interior("refugee_hq", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "alphonse": (5, 2),
+                                              "beds": (12, 3), "stove": (1, 5), "clerk": (10, 2)}))
+
+
 def base_cat(mid):
     if mid in FOREST_MAPS:
         return "dgrass"
@@ -568,6 +683,8 @@ def base_cat(mid):
         return "cave"
     if mid in ("zant", "millishion"):
         return "cobble"
+    if mid == "red_jaw":
+        return "dirt_flat"
     if mid == "manor":
         return "stone"
     if mid in INTERIOR_MAPS:
@@ -810,7 +927,7 @@ def save(g):
     if g.id not in INTERIOR_MAPS:
         g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v", "wasteland": "v", "ruins": "%",
                                 "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-", "great_forest": "G",
-                                "slaver_den": "v", "zant": "=", "millishion": "="}.get(g.id, "."))
+                                "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";"}.get(g.id, "."))
     ground, overlay, objects = build(g)
     data = {
         "id": g.id,
@@ -1720,7 +1837,7 @@ def preview(data):
 
 
 def main():
-    maps = [zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
+    maps = [red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),

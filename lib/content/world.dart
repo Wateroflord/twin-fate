@@ -923,6 +923,8 @@ final Map<String, MapDef> mapDefs = {
       ],
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'doldia', toPoint: 'from_millis'),
+        WarpDef(at: 'exit_north_zone', toMap: 'red_jaw', toPoint: 'entry', when: hasFlag('ch7_done'),
+            blockedScene: 'millis_north_gate'),
         const WarpDef(at: 'tavern_door', toMap: 'millis_tavern', toPoint: 'entry'),
         WarpDef(at: 'cathedral_door', toMap: '', toPoint: '', when: _never, blockedScene: 'cathedral_sign'),
         WarpDef(at: 'guild_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
@@ -951,6 +953,90 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'millishion', toPoint: 'tavern_front'),
         const WarpDef(at: 'exit_r', toMap: 'millishion', toPoint: 'tavern_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 8: Красная Челюсть
+    MapDef(
+      id: 'red_jaw',
+      name: 'Красная Челюсть',
+      battleBg: 'canyon',
+      npcs: [
+        NpcDef(id: 'orsted_npc', name: 'Орстед', sprite: 'orsted', point: 'orsted',
+            when: (s) => s.chapter == 8 && !s.flag('orsted_met'), talk: [const Talk('orsted_meet')]),
+        NpcDef(id: 'nanahoshi_npc', name: 'Девушка в маске', sprite: 'nanahoshi', point: 'nanahoshi',
+            when: (s) => s.chapter == 8 && !s.flag('orsted_met'), talk: [const Talk('orsted_meet')]),
+      ],
+      objects: [
+        ObjDef(id: 'jaw_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        ObjDef(id: 'chest_jaw', point: 'chest_jaw', kind: ObjKind.chest, loot: {'potion': 2, 'dragon_scale': 1}, money: 300),
+        ObjDef(id: 'chest_tengu', point: 'chest_tengu', kind: ObjKind.chest, loot: {'ore_silver': 3, 'crystal_shard': 2},
+            money: 900, when: (s) => s.defeated.containsKey('rj_tengu')),
+        ObjDef(id: 'border_stone', point: 'ruijerd_farewell', kind: ObjKind.sign, talk: [const Talk('border_stone')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'millishion', toPoint: 'from_north'),
+        WarpDef(at: 'exit_north_zone', toMap: 'fittoa_ruins', toPoint: 'entry', when: hasFlag('orsted_met'),
+            blockedScene: 'border_stone'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'rj_drake1', point: 'drake1', group: 'drakes', sprite: 'mob:dragonling', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'rj_drake2', point: 'drake2', group: 'drakes2', sprite: 'mob:dragonling', respawnDays: 3, wander: 3),
+        const SpawnDef(id: 'rj_raptor1', point: 'raptor1', group: 'raptors', sprite: 'mob:trex', respawnDays: 2, wander: 4,
+            aggro: 5),
+        const SpawnDef(id: 'rj_raptor2', point: 'raptor2', group: 'jaw_mix', sprite: 'mob:trex', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'rj_owl1', point: 'owl1', group: 'owls', sprite: 'mob:owl', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'rj_owl2', point: 'owl2', group: 'owls', sprite: 'mob:owl', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'rj_tengu', point: 'tengu', group: 'jaw_tengu', sprite: 'boss:boss_tengu', respawnDays: -1,
+            wander: 0, aggro: 2),
+      ],
+      triggers: [
+        TriggerDef(area: 'orsted_area', scene: 'orsted_meet', when: (s) => s.chapter == 8 && !s.flag('orsted_met')),
+        TriggerDef(area: 'border_area', scene: 'ruijerd_farewell',
+            when: (s) => s.flag('orsted_met') && !s.flag('ruijerd_left')),
+        TriggerDef(area: 'tengu_area', scene: 'tengu_warning', when: (s) => !s.defeated.containsKey('rj_tengu')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 8: развалины Фиттоа
+    MapDef(
+      id: 'fittoa_ruins',
+      name: 'Развалины Фиттоа',
+      battleBg: 'field',
+      npcs: [
+        NpcDef(id: 'refugee1', name: 'Беженец', sprite: 'villager_m', point: 'refugee1', wander: 2, talk: [const Talk('refugee_talk')]),
+        NpcDef(id: 'refugee2', name: 'Беженка', sprite: 'villager_f', point: 'refugee2', wander: 2, talk: [const Talk('refugee_talk2')]),
+        NpcDef(id: 'refugee3', name: 'Беженец', sprite: 'townsman', point: 'refugee3', wander: 3, talk: [const Talk('refugee_talk')]),
+        NpcDef(id: 'hans_fittoa', name: 'Старый Ханс', sprite: 'farmer', point: 'old_farmer', talk: [const Talk('old_farmer_fittoa')]),
+        NpcDef(id: 'camp_merchant', name: 'Торговка', sprite: 'old_woman', point: 'camp_merchant', talk: [const Talk('camp_merchant')]),
+      ],
+      objects: [
+        ObjDef(id: 'memorial', point: 'memorial', kind: ObjKind.sign, talk: [const Talk('memorial')]),
+        ObjDef(id: 'fittoa_cooking', point: 'cooking', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        const ObjDef(id: 'fish_fittoa', point: 'fish_fittoa', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'red_jaw', toPoint: 'from_asura'),
+        const WarpDef(at: 'hq_door', toMap: 'refugee_hq', toPoint: 'entry'),
+      ],
+    ),
+
+    MapDef(
+      id: 'refugee_hq',
+      name: 'Шатёр лагеря беженцев',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'alphonse', name: 'Альфонс', sprite: 'priest', point: 'alphonse', mark: (s) => !s.flag('heard_sauros'),
+            talk: [Talk('alphonse_news', (s) => !s.flag('heard_sauros')), const Talk('alphonse_idle')]),
+        NpcDef(id: 'hq_clerk', name: 'Писарь', sprite: 'clerk', point: 'clerk', talk: [const Talk('refugee_talk2')]),
+      ],
+      objects: [
+        ObjDef(id: 'hq_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'hq_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'fittoa_ruins', toPoint: 'hq_front'),
+        const WarpDef(at: 'exit_r', toMap: 'fittoa_ruins', toPoint: 'hq_front'),
       ],
     ),
   ])

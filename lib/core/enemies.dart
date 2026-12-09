@@ -509,6 +509,59 @@ const List<EnemyDef> enemies = [
       ],
       phase2Text: 'Пол вдруг трезвеет. В его глазах — не злость, а боль.',
       desc: 'Твой отец. Пьян, зол и сломлен. Даже так — мастер трёх стилей меча.'),
+  // --- глава 8: Королевство Драконов и Красная Челюсть
+  EnemyDef(
+      id: 'red_drake', name: 'Красный дракончик', sprite: 'mob:dragonling', hp: 150, atk: 24, def: 12, mres: 10, agi: 15,
+      intel: 14, xp: 110, money: 45,
+      pattern: [
+        EnemyMove('Огненный выдох', MoveKind.spell, mult: 1.4, element: MagicElement.fire),
+        EnemyMove('Укус', MoveKind.hit, mult: 1.3),
+        EnemyMove('Взмах крыльев', MoveKind.hitAll, mult: 0.8),
+      ],
+      drops: {'dragon_scale': 1}, weak: {MagicElement.water}, resist: {MagicElement.fire},
+      desc: 'Детёныш красного дракона. Даже маленький — дышит огнём.'),
+  EnemyDef(
+      id: 'raptor', name: 'Ящер-скороход', sprite: 'mob:trex', hp: 125, atk: 25, def: 10, mres: 6, agi: 23, xp: 100,
+      money: 30,
+      pattern: [
+        EnemyMove('Рывок', MoveKind.hit, mult: 1.4),
+        EnemyMove('Удар хвостом', MoveKind.stunHit, mult: 0.9),
+        EnemyMove('Рык', MoveKind.howl),
+      ],
+      drops: {'meat': 1}, weak: {MagicElement.water}, desc: 'Охотится стаями в ущельях. Быстрее лошади.'),
+  EnemyDef(
+      id: 'crag_owl', name: 'Скальная сова', sprite: 'mob:owl', hp: 95, atk: 19, def: 8, mres: 15, agi: 25, intel: 14,
+      xp: 90, money: 25,
+      pattern: [
+        EnemyMove('Пике', MoveKind.hit, mult: 1.3),
+        EnemyMove('Вихрь', MoveKind.spell, mult: 1.3, element: MagicElement.wind),
+        EnemyMove('Гипнотический взгляд', MoveKind.stunHit, mult: 0.5),
+      ],
+      drops: {'bat_wing': 2}, weak: {MagicElement.earth}, desc: 'Видит в темноте и гипнотизирует взглядом.'),
+  EnemyDef(
+      id: 'jaw_tengu', name: 'Тэнгу Красной Челюсти', sprite: 'boss:boss_tengu', hp: 950, atk: 26, def: 14, mres: 14,
+      agi: 20, intel: 18, xp: 1500, money: 1600,
+      pattern: [
+        EnemyMove('Веер ветра', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Удар посохом', MoveKind.hit, mult: 1.6),
+        EnemyMove('Медитация', MoveKind.heal, mult: 0.08),
+      ],
+      phase2: [
+        EnemyMove('Буря горных духов', MoveKind.spell, mult: 2.0, element: MagicElement.wind),
+        EnemyMove('Тысяча перьев', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Оглушающий крик', MoveKind.stunHit, mult: 1.2),
+      ],
+      phase2Text: 'Тэнгу срывает маску: «Ты достоин настоящего боя!»',
+      drops: {'tengu_fan': 1, 'crystal_shard': 3}, weak: {MagicElement.fire}, resist: {MagicElement.wind},
+      desc: 'Горный дух, страж перевала. Уважает только силу.'),
+  EnemyDef(
+      id: 'orsted', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 70, def: 99, mres: 99, agi: 99, xp: 0, money: 0,
+      pattern: [
+        EnemyMove('Удар ладонью', MoveKind.hit, mult: 1.5),
+        EnemyMove('Волна маны', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Стиль Бога Драконов', MoveKind.stunHit, mult: 2.0),
+      ],
+      desc: 'Бог Драконов. Сильнейший в мире. Его проклятие — все боятся и ненавидят его с первого взгляда.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -629,6 +682,14 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('slavers2', ['slaver', 'slaver_mage', 'slaver'], bg: 'cave'),
   EncounterGroup('slaver_boss', ['slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
   EncounterGroup('paul_fight', ['paul_drunk'], bg: 'city', canFlee: false, nonLethal: true, boss: true),
+  // глава 8
+  EncounterGroup('drakes', ['red_drake'], bg: 'canyon'),
+  EncounterGroup('drakes2', ['red_drake', 'red_drake'], bg: 'canyon'),
+  EncounterGroup('raptors', ['raptor', 'raptor'], bg: 'canyon'),
+  EncounterGroup('owls', ['crag_owl', 'crag_owl'], bg: 'canyon'),
+  EncounterGroup('jaw_mix', ['raptor', 'crag_owl'], bg: 'canyon'),
+  EncounterGroup('jaw_tengu', ['jaw_tengu'], bg: 'canyon', canFlee: false, boss: true),
+  EncounterGroup('orsted', ['orsted'], bg: 'canyon', canFlee: false, nonLethal: true, boss: true),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

@@ -154,6 +154,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     'slaver_den': 'dungeon',
     'millishion': 'temple',
     'millis_tavern': 'tavern',
+    'red_jaw': 'dragon',
+    'fittoa_ruins': 'lament',
+    'refugee_hq': 'sad',
     'customs': 'home',
     'warehouse': 'night',
     'ship': 'boat',
@@ -302,7 +305,13 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
   List<({String id, String name, String map, String point})> get travelSpots {
-    final all = state.chapter >= 7
+    final all = state.chapter >= 8
+        ? const [
+            (id: 'millishion', name: 'Миллишион', map: 'millishion', point: 'entry'),
+            (id: 'red_jaw', name: 'Красная Челюсть', map: 'red_jaw', point: 'entry'),
+            (id: 'fittoa_ruins', name: 'Лагерь Фиттоа', map: 'fittoa_ruins', point: 'entry'),
+          ]
+        : state.chapter >= 7
         ? const [
             (id: 'zant', name: 'Порт Зант', map: 'zant', point: 'entry'),
             (id: 'doldia', name: 'Деревня Дольдиа', map: 'doldia', point: 'entry'),
@@ -1782,6 +1791,20 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('visited_zant');
         s.homeMap = 'zant_inn';
         s.homePoint = 'beds';
+      case 8:
+        devSetChapter(7);
+        for (final f in ['doldia_ok', 'doldia_welcomed', 'beast_stolen', 'beast_saved', 'doldia_done', 'millis_ok',
+          'paul_lead', 'paul_met', 'ch7_done']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['forest_enter', 'jail_wake', 'doldia_welcome', 'beast_stolen', 'den_enter',
+          'beast_returned', 'millis_arrival', 'ch8_start']) {
+          s.setFlag('beat_$id');
+        }
+        s.day = math.max(s.day, 11 * daysPerYear + 30);
+        s.setFlag('visited_millishion');
+        s.homeMap = 'millis_tavern';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -1791,6 +1814,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       5 => 'Рикарис: задания гильдии, потерявшийся ребёнок, руины супердов на севере пустоши.',
       6 => 'Ветряной порт: узнай у капитана про корабль, достань печать таможни.',
       7 => 'Порт Зант: выходи через северные ворота в Великий лес.',
+      8 => 'Красная Челюсть: иди по ущелью на север, к границе Асуры.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

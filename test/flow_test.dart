@@ -254,7 +254,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 5, 6, 7, 1]) {
+    for (final ch in [2, 3, 4, 5, 6, 7, 8, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -808,5 +808,45 @@ void main() {
     }
     // ignore: avoid_print
     print(report.join('\n'));
+  });
+
+  test('глава 8: Красная Челюсть, Орстед, прощание с Руйердом, Фиттоа, уход Эрис', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(7);
+    c.state.setFlag('ch7_done');
+    c.teleport('millishion', 'entry');
+    final north = mapDefs['millishion']!.warps.firstWhere((w) => w.toMap == 'red_jaw');
+    expect(c.onWarp(north), isTrue);
+    play(c);
+    expect(c.state.chapter, 8);
+    final jaw = mapDefs['red_jaw']!;
+    final toFittoa = jaw.warps.firstWhere((w) => w.toMap == 'fittoa_ruins');
+    expect(c.onWarp(toFittoa), isFalse, reason: 'сначала — ущелье');
+    play(c);
+
+    c.onTrigger(jaw.triggers.firstWhere((t) => t.scene == 'orsted_meet'));
+    play(c, prefer: ['говорил с нами во сне', 'Закрыть брата']);
+    expect(c.state.flag('orsted_met'), isTrue);
+    expect(c.state.flag('took_blow'), isTrue);
+    expect(c.state.party, contains('ruijerd'));
+
+    c.onTrigger(jaw.triggers.firstWhere((t) => t.scene == 'ruijerd_farewell'));
+    play(c, prefer: ['Обещаю']);
+    expect(c.state.party, isNot(contains('ruijerd')));
+    expect(c.state.has('superd_fang'), isTrue);
+
+    expect(c.onWarp(toFittoa), isTrue);
+    play(c);
+    expect(c.state.flag('fittoa_ok'), isTrue);
+    c.teleport('refugee_hq', 'entry');
+    c.interactNpc(npc('refugee_hq', 'alphonse'));
+    play(c, prefer: ['Обнять', 'Посидеть рядом', 'Она вернётся', 'В Широн']);
+    expect(c.state.flag('eris_left'), isTrue);
+    expect(c.state.party, isNot(contains('eris')));
+    expect(c.state.has('eris_letter'), isTrue);
+    expect(c.state.flag('path_shirone'), isTrue);
+    expect(c.state.flag('ch8_done'), isTrue);
+    expect(c.state.flag('ach_homecoming'), isTrue);
   });
 }

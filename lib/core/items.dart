@@ -281,6 +281,17 @@ const List<ItemDef> items = [
       sprite: 'mana_water', rarity: Rarity.fine, desc: 'Освящена в соборе Миллишиона. +70 здоровья, снимает яд.'),
   ItemDef(id: 'search_list', name: 'Список пропавших Фиттоа', kind: ItemKind.key, icon: '📜', sprite: 'letter',
       desc: 'Отряд Пола ищет беженцев. Твоё имя вычеркнуто — ты жив.'),
+  // Королевство Драконов и Асура
+  ItemDef(id: 'dragon_scale', name: 'Драконья чешуя', kind: ItemKind.material, price: 160, icon: '🐉', sprite: 'gem_red',
+      rarity: Rarity.fine, desc: 'Горячая на ощупь. Не горит даже в кузнечном горне.'),
+  ItemDef(id: 'tengu_fan', name: 'Веер тэнгу', kind: ItemKind.accessory, magic: 9, mres: 7, mp: 15, price: 2600, icon: '🪭',
+      sprite: 'staff', rarity: Rarity.epic, desc: 'Взмах — и поднимается горный ветер.'),
+  ItemDef(id: 'dragon_mail', name: 'Драконья кольчуга', kind: ItemKind.armor, def: 19, mres: 9, hp: 35, price: 5200, icon: '🛡',
+      sprite: 'armor', rarity: Rarity.legendary, desc: 'Чешуя красных дракончиков на серебряной сетке.'),
+  ItemDef(id: 'superd_fang', name: 'Клык супердов', kind: ItemKind.accessory, atk: 5, def: 4, hp: 20, price: 2000, icon: '🦷',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Прощальный подарок Руйерда. «Воин не бросает товарища».'),
+  ItemDef(id: 'eris_letter', name: 'Письмо Эрис', kind: ItemKind.key, icon: '✉', sprite: 'letter',
+      desc: 'Короткое письмо крупным упрямым почерком. Перечитывать больно и нужно.'),
   // Инструменты и подарки
   ItemDef(id: 'rod', name: 'Удочка', kind: ItemKind.key, price: 60, icon: '🎣', sprite: 'rod',
       desc: 'Нужна, чтобы рыбачить у реки и пруда.'),

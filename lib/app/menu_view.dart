@@ -643,12 +643,15 @@ class _MenuViewState extends State<MenuView> {
     final spots = ctrl.travelSpots;
     final demon = s.chapter >= 5;
     final millis = s.chapter >= 7;
+    final asura = s.chapter >= 8;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _section(millis ? 'Континент Миллис' : demon ? 'Демонический континент' : 'Королевство Асура', [
+        _section(asura ? 'Путь домой' : millis ? 'Континент Миллис' : demon ? 'Демонический континент' : 'Королевство Асура', [
           Text(
-            millis
+            asura
+                ? 'Миллишион — корабль на север — Королевство Драконов — Красная Челюсть — Асура и то, что осталось от Фиттоа.'
+                : millis
                 ? 'Порт Зант на юге. Через Великий лес — деревня звериного народа Дольдиа, за ней святой город Миллишион.'
                 : demon
                 ? 'Рикарис — город демонов в скалах. К востоку пустыня, за ней Ветряной порт и пролив к Миликису.'
@@ -714,6 +717,9 @@ class _MenuViewState extends State<MenuView> {
         'slaver_den': 'логово работорговцев',
         'millishion': 'Миллишион',
         'millis_tavern': 'таверна «Белый олень»',
+        'red_jaw': 'Красная Челюсть',
+        'fittoa_ruins': 'развалины Фиттоа',
+        'refugee_hq': 'шатёр лагеря',
       }[map] ??
       map;
 

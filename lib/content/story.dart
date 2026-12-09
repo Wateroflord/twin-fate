@@ -9,6 +9,7 @@ import 'scenes_ch4.dart';
 import 'scenes_ch5.dart';
 import 'scenes_ch6.dart';
 import 'scenes_ch7.dart';
+import 'scenes_ch8.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_world.dart';
@@ -92,6 +93,9 @@ final List<Beat> beats = [
   Beat('den_enter', 'den_enter', (s) => s.chapter == 7 && s.mapId == 'slaver_den'),
   Beat('beast_returned', 'beast_returned', (s) => s.chapter == 7 && s.flag('beast_saved') && s.mapId == 'doldia'),
   Beat('millis_arrival', 'millis_arrival', (s) => s.chapter == 7 && s.mapId == 'millishion'),
+  // --- глава 8: Красная Челюсть
+  Beat('ch8_start', 'ch8_start', (s) => s.chapter == 7 && s.flag('ch7_done') && s.mapId == 'red_jaw'),
+  Beat('fittoa_arrival', 'fittoa_arrival', (s) => s.chapter == 8 && s.mapId == 'fittoa_ruins'),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -153,6 +157,10 @@ String storyHint(GameState s) {
   if (s.chapter == 7 && !s.flag('doldia_done')) return 'Вернись со Святым Зверем в деревню Дольдиа.';
   if (s.chapter == 7 && !s.flag('paul_lead')) return 'Через северную тропу Дольдиа — в Миллишион. Там найди доску объявлений у гильдии.';
   if (s.chapter == 7 && !s.flag('ch7_done')) return 'Таверна «Белый олень» к западу от площади. Поговори с Полом.';
+  if (s.chapter == 7 && s.flag('ch7_done')) return 'Северные ворота Миллишиона (справа вверху) — дорога в Королевство Драконов и домой.';
+  if (s.chapter == 8 && !s.flag('orsted_met')) return 'Иди по ущелью Красной Челюсти на север.';
+  if (s.chapter == 8 && !s.flag('ruijerd_left')) return 'Граница Асуры — в самом верху ущелья.';
+  if (s.chapter == 8 && !s.flag('heard_sauros')) return 'Лагерь беженцев Фиттоа: большой шатёр в центре, управляющий Альфонс.';
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
     final e = s.flagValue('eris_time');
@@ -200,6 +208,9 @@ const Map<String, ShopDef> shops = {
     'potion', 'mana_water', 'antidote', 'demon_meat', 'nut', 'honey', 'bread', 'iron_sword', 'rapier', 'chain',
     'iron_armor', 'mage_staff',
   ]),
+  'camp_shop': ShopDef('camp_shop', 'Лавка лагеря беженцев', [
+    'potion', 'mana_water', 'antidote', 'bread', 'meat', 'holy_water', 'white_bread', 'rod',
+  ]),
   'millis_market': ShopDef('millis_market', 'Лавка святого города', [
     'white_bread', 'holy_water', 'potion', 'mana_water', 'antidote', 'mana_tea', 'rod', 'bone_whistle', 'scale_armor',
     'silk_robe', 'katana', 'silver_staff',
@@ -222,6 +233,7 @@ final List<Scene> sceneList = [
   ...ch5Scenes,
   ...ch6Scenes,
   ...ch7Scenes,
+  ...ch8Scenes,
   ...worldScenes,
   ...sideScenes,
   buildPartyTalk(),
