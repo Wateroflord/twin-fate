@@ -599,7 +599,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'leader_fang': 1}, weak: {MagicElement.fire}, desc: 'Старый вожак. Шрам — от медведя, которого он загрыз.'),
   EnemyDef(
-      id: 'ice_wisp', name: 'Ледяной огонёк', sprite: 'mob:ice_wisp', hp: 105, atk: 14, def: 9, mres: 20, agi: 20, intel: 20,
+      id: 'ice_wisp', name: 'Ледяной огонёк', sprite: 'mob:ice_wisp', hp: 80, atk: 14, def: 9, mres: 14, agi: 20, intel: 16,
       xp: 115, money: 25,
       pattern: [
         EnemyMove('Ледяная игла', MoveKind.spell, mult: 1.5, element: MagicElement.water),
@@ -609,7 +609,7 @@ const List<EnemyDef> enemies = [
       drops: {'ghost_dust': 1}, weak: {MagicElement.fire}, resist: {MagicElement.water},
       desc: 'Холодный свет в пещерах. Заманивает путников вглубь.'),
   EnemyDef(
-      id: 'frost_slime', name: 'Морозный слизень', sprite: 'mob:frost_slime', hp: 170, atk: 21, def: 15, mres: 12, agi: 8,
+      id: 'frost_slime', name: 'Морозный слизень', sprite: 'mob:frost_slime', hp: 145, atk: 21, def: 13, mres: 12, agi: 8,
       xp: 120, money: 30,
       pattern: [
         EnemyMove('Ледяная слизь', MoveKind.stunHit, mult: 0.8),
@@ -635,7 +635,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'bear_pelt': 2}, weak: {MagicElement.fire}, desc: 'Чёрно-белый великан севера. Ленивый, пока не разбудишь.'),
   EnemyDef(
-      id: 'snow_bandit', name: 'Снежный разбойник', sprite: 'char:snow_bandit', hp: 150, atk: 27, def: 12, mres: 8, agi: 18,
+      id: 'snow_bandit', name: 'Снежный разбойник', sprite: 'char:snow_bandit', hp: 135, atk: 25, def: 12, mres: 8, agi: 18,
       xp: 120, money: 90,
       pattern: [
         EnemyMove('Топор', MoveKind.hit, mult: 1.4),
@@ -644,17 +644,17 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'potion': 1}, desc: 'Грабят обозы на перевалах. Зимой злее обычного.'),
   EnemyDef(
-      id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 1300, atk: 28, def: 16, mres: 20, agi: 16,
-      intel: 24, xp: 2100, money: 1800,
+      id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 1050, atk: 26, def: 16, mres: 18, agi: 16,
+      intel: 21, xp: 2100, money: 1800,
       pattern: [
         EnemyMove('Ледяной луч', MoveKind.spell, mult: 1.6, element: MagicElement.water),
         EnemyMove('Вьюга', MoveKind.hitAll, mult: 1.1),
         EnemyMove('Заморозка', MoveKind.stunHit, mult: 1.0),
       ],
       phase2: [
-        EnemyMove('Вечная зима', MoveKind.spell, mult: 2.2, element: MagicElement.water),
-        EnemyMove('Ледяные копья', MoveKind.hitAll, mult: 1.4),
-        EnemyMove('Сердце льда', MoveKind.heal, mult: 0.08),
+        EnemyMove('Вечная зима', MoveKind.spell, mult: 1.9, element: MagicElement.water),
+        EnemyMove('Ледяные копья', MoveKind.hitAll, mult: 1.25),
+        EnemyMove('Сердце льда', MoveKind.heal, mult: 0.06),
       ],
       phase2Text: 'Дух раскалывается — и из трещин бьёт синий холод!',
       drops: {'frost_crystal': 1, 'crystal_shard': 3}, weak: {MagicElement.fire}, resist: {MagicElement.water},
