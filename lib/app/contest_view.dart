@@ -128,11 +128,15 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
     return Material(
       color: const Color(0xDD000000),
       child: SafeArea(
-        child: Center(
+        child: LayoutBuilder(builder: (context, box) {
+          // на телефоне в альбомной ориентации высоты мало — поле сжимается
+          final field = (box.maxHeight - 190).clamp(80.0, 150.0);
+          return Center(
+          child: SingleChildScrollView(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 640),
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.all(8),
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
             decoration: panelBox(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -145,14 +149,17 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
                           style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 17)),
                     ),
                     if (!_done)
-                      IconButton(onPressed: widget.ctrl.closeContest, icon: const Icon(Icons.close, color: Pal.gold)),
+                      IconButton(
+                          onPressed: widget.ctrl.closeContest,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.close, color: Pal.gold)),
                   ],
                 ),
-                const SizedBox(height: 8),
-                SizedBox(height: 150, child: _archery ? _archeryField() : _raceField()),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
+                SizedBox(height: field, child: _archery ? _archeryField() : _raceField()),
+                const SizedBox(height: 6),
                 Text(_msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 if (!_done)
                   Center(
                     child: GoldButton(_archery ? 'Выстрел (${5 - _arrow})' : 'Хлыст!',
@@ -161,7 +168,9 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
               ],
             ),
           ),
-        ),
+          ),
+          );
+        }),
       ),
     );
   }
@@ -183,11 +192,11 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
           ),
           // мишень
           Positioned(
-            left: x - 34,
-            top: 41,
+            left: x - c.maxHeight * 0.23,
+            top: c.maxHeight * 0.27,
             child: Container(
-              width: 68,
-              height: 68,
+              width: c.maxHeight * 0.46,
+              height: c.maxHeight * 0.46,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
@@ -200,8 +209,8 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
           // прицел
           Positioned(
             left: w / 2 - 1,
-            top: 20,
-            bottom: 20,
+            top: 8,
+            bottom: 8,
             child: Container(width: 2, color: Color.fromRGBO(255, 230, 120, 0.6 + _flash * 0.4)),
           ),
           Positioned(
