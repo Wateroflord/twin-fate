@@ -291,6 +291,36 @@ class SmokePilot {
       await _wait(2.5);
       ctrl.closeMenu();
 
+      // глава 8 и новые системы: Красная Челюсть, Орстед, Фиттоа, коллекции, лук, дом
+      ctrl.devSetChapter(8);
+      ctrl.state.clock = 16 * 60;
+      ctrl.teleport('red_jaw', 'entry');
+      await _wait(1.5);
+      await _walk(const Offset(0, -1), 2.5);
+      await _wait(1.5);
+      ctrl.onTrigger(ctrl.mapDef.triggers.firstWhere((t) => t.scene == 'orsted_meet'));
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      await _wait(1);
+      ctrl.teleport('fittoa_ruins', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+      await _walk(const Offset(0, -1), 2);
+      await _wait(2);
+      ctrl.openMenu('col');
+      await _wait(2.5);
+      ctrl.closeMenu();
+      ctrl.openContest('archery');
+      ctrl.mode = Mode.contest;
+      ctrl.refresh();
+      await _wait(2);
+      ctrl.finishContest(40);
+      ctrl.state.setFlag('house_owned');
+      ctrl.state.setFlag('house_bed');
+      ctrl.state.setFlag('house_garden');
+      ctrl.teleport('house_millis', 'entry');
+      await _wait(3);
+
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');
