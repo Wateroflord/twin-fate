@@ -273,7 +273,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 5, 6, 7, 8, 9, 1]) {
+    for (final ch in [2, 3, 4, 5, 6, 7, 8, 9, 10, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -777,6 +777,7 @@ void main() {
       7: ['katana', 'bear_coat'],
       8: ['katana', 'bear_coat'],
       9: ['katana', 'fur_cloak'],
+      10: ['katana', 'fur_cloak'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -812,6 +813,7 @@ void main() {
       7: ['frog_king', 'slaver_boss'],
       8: ['jaw_tengu'],
       9: ['ice_spirit'],
+      10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -833,6 +835,11 @@ void main() {
           // у ледяного духа рядом «Ответная стрела»
           c.joinParty('sara');
           c.joinParty('suzanne');
+        }
+        if (ch == 10) {
+          // в Раноа с братьями Фитц, а после фигурки — Заноба
+          c.joinParty('fitz');
+          if (g != 'linia_pursena' && g != 'cliff_duel') c.joinParty('zanoba');
         }
         c.startBattleDev(g);
         final b = c.battle!;
@@ -1022,6 +1029,125 @@ void main() {
     play(c, prefer: ['Поехать']);
     expect(c.state.flag('ch9_done'), isTrue);
     expect(c.state.has('ranoa_letter'), isTrue);
+  });
+
+  test('глава 10: Раноа — зачисление, Фитц, учёба, Заноба, дуэли, Нанахоси, экзамен, турнир и тайна Фитца', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(9);
+    while (c.state.hero.level < GameController.expectedLevel(10)) {
+      c.devLevelUp();
+    }
+    spendPoints(c);
+    c.teleport('rosenberg', 'entry');
+    final west = mapDefs['rosenberg']!.warps.firstWhere((w) => w.toMap == 'sharia');
+    expect(c.onWarp(west), isFalse, reason: 'сначала — письмо из Раноа');
+    play(c);
+    c.state.setFlag('ch9_done');
+    final age0 = c.state.age;
+    expect(c.onWarp(west), isTrue);
+    play(c);
+    expect(c.state.chapter, 10);
+    expect(c.state.age, age0 + 3, reason: 'прошло три года');
+
+    final dormWarp = mapDefs['sharia']!.warps.firstWhere((w) => w.toMap == 'dorm');
+    expect(c.onWarp(dormWarp), isFalse, reason: 'сначала зачисление');
+    c.teleport('uni_hall', 'entry');
+    c.interactNpc(npc('uni_hall', 'jinas'));
+    play(c, prefer: ['Магия огня', 'Язык Бога Битвы']);
+    expect(c.state.flag('enrolled'), isTrue);
+    expect(c.mySubjects, ['fire', 'lang']);
+    c.teleport('sharia', 'entry');
+    expect(c.onWarp(dormWarp), isTrue);
+    play(c);
+    expect(c.state.party, contains('fitz'));
+
+    for (var d = 0; d < 3; d++) {
+      c.teleport('uni_hall', 'entry');
+      c.interactNpc(npc('uni_hall', 'uni_teacher'));
+      play(c, prefer: [d == 1 ? 'Урок: Язык' : 'Урок: Магия огня']);
+      expect(c.mode, Mode.lesson);
+      c.finishLesson(8);
+      c.interactNpc(npc('uni_hall', 'uni_teacher'));
+      expect(play(c).join(), contains('На сегодня всё'), reason: 'один урок в день');
+      c.state.day++;
+    }
+    expect(c.state.flagValue('lessons'), 3);
+    expect(c.state.lang('fight'), greaterThan(0));
+
+    c.godMode = true;
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'linia'));
+    play(c, prefer: ['Никакой дани']);
+    expect(c.state.flag('linia_beaten'), isTrue);
+    c.interactNpc(npc('sharia', 'ariel'));
+    play(c, prefer: ['помощь']);
+    expect(c.state.flag('ariel_met'), isTrue);
+    c.interactNpc(npc('sharia', 'cliff'));
+    play(c, prefer: ['Принять вызов']);
+    expect(c.state.flag('cliff_beaten'), isTrue);
+
+    c.teleport('dorm', 'entry');
+    c.interactNpc(npc('dorm', 'zanoba'));
+    play(c, prefer: ['Сделаем фигурку']);
+    c.interactObject(mapDefs['dorm']!.objects.firstWhere((o) => o.id == 'workbench'));
+    play(c, prefer: ['Лепить']);
+    expect(c.mode, Mode.lesson);
+    c.finishLesson(9);
+    expect(c.state.has('figure_fine'), isTrue);
+    c.interactNpc(npc('dorm', 'zanoba'));
+    play(c, prefer: ['Фигурку мастера']);
+    expect(c.state.flag('zanoba_joined'), isTrue);
+    expect(c.state.party, containsAll(['hero', 'rudeus', 'fitz', 'zanoba']));
+
+    c.teleport('uni_library', 'entry');
+    c.interactNpc(npc('uni_library', 'nanahoshi_lib'));
+    play(c, prefer: ['Японию']);
+    expect(c.state.flag('nanahoshi_japan'), isTrue);
+    c.state.addItem('frost_crystal');
+    c.state.addItem('crystal_shard', 3);
+    c.state.addItem('ghost_dust', 2);
+    c.interactNpc(npc('uni_library', 'nanahoshi_lib'));
+    play(c, prefer: ['Начать опыт']);
+    expect(c.state.flag('nanahoshi_exp'), isTrue);
+    expect(c.state.has('nanahoshi_charm'), isTrue);
+
+    c.teleport('sharia', 'entry');
+    c.interactObject(mapDefs['sharia']!.objects.firstWhere((o) => o.id == 'club_board'));
+    play(c, prefer: ['исследовательский']);
+    c.teleport('uni_library', 'entry');
+    c.interactObject(mapDefs['uni_library']!.objects.firstWhere((o) => o.id == 'lab_desk'));
+    play(c, prefer: ['Исследовать']);
+    expect(c.mode, Mode.lesson);
+    c.finishLesson(7);
+    expect(c.state.flagValue('research_day'), c.state.day + 1);
+
+    // экзамен: огонь после уроков — уже «Высший», можно подтвердить
+    c.teleport('uni_hall', 'entry');
+    c.interactNpc(npc('uni_hall', 'jinas'));
+    play(c, prefer: ['Экзамен: Огонь']);
+    expect(c.mode, Mode.lesson);
+    expect(c.lessonExam, isTrue);
+    c.finishLesson(8);
+    play(c);
+    expect(c.state.hero.certs['fire'], greaterThanOrEqualTo(2));
+    expect(c.state.flag('ach_diploma'), isTrue);
+
+    c.teleport('sharia', 'entry');
+    for (var r = 0; r < 4; r++) {
+      c.interactNpc(npc('sharia', 'duel_master'));
+      play(c, prefer: ['Вступить', 'Круг 1', 'Круг 2', 'Полуфинал', 'Финал']);
+    }
+    expect(c.state.flagValue('tourney'), 4);
+    expect(c.state.has('uni_crest'), isTrue);
+    c.godMode = false;
+
+    c.teleport('dorm', 'entry');
+    sleepAtHome();
+    play(c, prefer: ['Обнять']);
+    expect(c.state.flag('fitz_revealed'), isTrue);
+    expect(c.state.flag('ch10_done'), isTrue);
+    expect(c.state.flag('ach_old_friend'), isTrue);
   });
 
   test('авто-распределение очков по роли', () async {
