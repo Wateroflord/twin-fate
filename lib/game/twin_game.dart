@@ -28,6 +28,19 @@ class _Npc {
   String facing;
   bool moving = false;
   final math.Random rnd = math.Random(1);
+
+  /// Эмоция над головой и сколько ей осталось.
+  String? emote;
+  double emoteT = 0;
+  late double emoteCd = 4 + (def.id.hashCode % 9).abs().toDouble();
+
+  /// Взгляд по сторонам у стоящих на месте.
+  double glanceCd = 3;
+  double glanceT = 0;
+
+  /// Работа (кузнец бьёт молотом): фаза цикла.
+  double work = 0;
+  bool get worker => def.id.contains('smith') || def.sprite == 'smith';
 }
 
 class _Mob {
@@ -116,7 +129,16 @@ class TwinGame extends FlameGame {
   Color backgroundColor() => const Color(0xFF0B0A10);
 
   @override
+  final Map<String, ui.Image> _emotes = {};
+  static const _emoteNames = ['happy', 'dots', 'question', 'love', 'sleep', 'shout', 'shock', 'sad', 'angry'];
+
+  @override
   Future<void> onLoad() async {
+    for (final e in _emoteNames) {
+      try {
+        _emotes[e] = await images.load('emotes/$e.png');
+      } catch (_) {}
+    }
     camera.viewfinder.anchor = Anchor.center;
     world.add(_WorldRenderer(this));
     await _reloadMap();
@@ -589,10 +611,55 @@ class TwinGame extends FlameGame {
     return dx.abs() > dy.abs() ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
   }
 
+  /// Эмоция по характеру: дети радуются, стража скучает, ночью все сонные.
+  String _pickEmote(_Npc n) {
+    final sp = n.def.sprite;
+    if (ctrl.isNight && !sp.contains('guard')) return n.rnd.nextBool() ? 'sleep' : 'dots';
+    if (sp.startsWith('kid') || sp == 'julie') return n.rnd.nextBool() ? 'happy' : 'love';
+    if (sp.contains('guard') || sp == 'knight_gold') return 'dots';
+    if (sp == 'merchant' || n.def.id.contains('market')) return 'happy';
+    if (sp == 'linia' || sp == 'pursena') return n.rnd.nextBool() ? 'shout' : 'happy';
+    if (sp == 'zanoba') return 'love';
+    const pool = ['dots', 'happy', 'question', 'happy', 'shout'];
+    return pool[n.rnd.nextInt(pool.length)];
+  }
+
+  void _updateNpcLife(_Npc n, double dt, bool near) {
+    if (n.emoteT > 0) {
+      n.emoteT -= dt;
+      if (n.emoteT <= 0) n.emote = null;
+    } else if (!near && ctrl.mode == Mode.explore && !n.def.sprite.startsWith('mob:')) {
+      n.emoteCd -= dt;
+      if (n.emoteCd <= 0) {
+        n.emoteCd = 9 + n.rnd.nextDouble() * 14;
+        if (n.rnd.nextDouble() < 0.7) {
+          n.emote = _pickEmote(n);
+          n.emoteT = 1.8;
+        }
+      }
+    }
+    if (n.worker) n.work = (n.work + dt) % 1.1;
+    // стоящие на месте иногда смотрят по сторонам
+    if (n.def.wander == 0 && !near && !n.worker) {
+      if (n.glanceT > 0) {
+        n.glanceT -= dt;
+        if (n.glanceT <= 0) n.facing = n.def.facing;
+      } else {
+        n.glanceCd -= dt;
+        if (n.glanceCd <= 0) {
+          n.glanceCd = 4 + n.rnd.nextDouble() * 5;
+          n.glanceT = 1.2;
+          n.facing = n.rnd.nextBool() ? 'left' : 'right';
+        }
+      }
+    }
+  }
+
   void _updateNpcs(double dt) {
     final s = ctrl.state;
     for (final n in _npcs) {
       final near = (Offset(n.x, n.y) - Offset(s.x, s.y)).distance < 26;
+      _updateNpcLife(n, dt, near);
       if (near || n.def.wander == 0 || ctrl.mode != Mode.explore) {
         n.moving = false;
         if (near) n.facing = _faceTowards(n.x, n.y, s.x, s.y);
@@ -926,9 +993,15 @@ class TwinGame extends FlameGame {
         if (n.def.sprite.startsWith('mob:')) {
           _drawMob(c, n.def.sprite, n.x, n.y, n.facing, n.moving);
         } else {
-          _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st);
+          final hit = n.worker && n.work < 0.22;
+          _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st, frame: hit ? 16 + dirIndex(n.facing) : null);
+          if (n.worker && n.work < 0.12) _drawSparks(c, n);
         }
-        if (ctrl.npcMarked(n.def)) _drawMark(c, n.x, n.y - 20);
+        if (ctrl.npcMarked(n.def)) {
+          _drawMark(c, n.x, n.y - 20);
+        } else if (n.emote != null) {
+          _drawEmote(c, n);
+        }
       }));
     }
     for (final m in _mobList) {
@@ -1020,10 +1093,36 @@ class TwinGame extends FlameGame {
     }
   }
 
-  void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step) {
+  /// Пузырь с эмоцией над головой: всплывает и чуть покачивается.
+  void _drawEmote(Canvas c, _Npc n) {
+    final img = _emotes[n.emote];
+    if (img == null) return;
+    final life = 1.8 - n.emoteT;
+    final pop = math.min(1.0, life / 0.18);
+    final fade = math.min(1.0, n.emoteT / 0.3);
+    final bob = math.sin(life * 6) * 1.2;
+    final w = img.width * pop, h = img.height * pop;
+    c.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        Rect.fromLTWH((n.x - w / 2).roundToDouble(), (n.y - 22 - h + bob).roundToDouble(), w, h),
+        Paint()
+          ..filterQuality = FilterQuality.none
+          ..color = Color.fromRGBO(255, 255, 255, fade));
+  }
+
+  /// Искры от молота кузнеца.
+  void _drawSparks(Canvas c, _Npc n) {
+    final side = n.facing == 'left' ? -1.0 : 1.0;
+    final p = Paint()..color = const Color(0xFFFFD27A);
+    for (var i = 0; i < 4; i++) {
+      final a = i * 1.3 + n.work * 30;
+      c.drawRect(Rect.fromLTWH(n.x + side * (7 + math.cos(a) * 4), n.y - 8 - math.sin(a).abs() * 5, 1, 1), p);
+    }
+  }
+
+  void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step, {int? frame}) {
     final name = sprite.startsWith('char:') ? sprite.substring(5) : sprite;
     c.drawOval(Rect.fromCenter(center: Offset(x, y), width: 11, height: 4), _shadow);
-    final frame = dirIndex(facing) * 4 + step;
+    frame ??= dirIndex(facing) * 4 + step;
     c.drawImageRect(
       atlas.chars,
       atlas.charSrc(name, frame),

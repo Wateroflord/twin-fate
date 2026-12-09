@@ -229,17 +229,49 @@ class _ToastLayerState extends State<ToastLayer> {
         builder: (context, list, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final t in list)
-              Container(
-                key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode),
-                margin: const EdgeInsets.only(bottom: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                constraints: const BoxConstraints(maxWidth: 460),
-                decoration: panelBox(radius: 6),
-                child: Text(t.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
-              ),
+            for (final t in list) _ToastCard(key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode), toast: t),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Одно всплывающее сообщение: въезжает сверху, у достижений и уровней — свой значок и цвет рамки.
+class _ToastCard extends StatelessWidget {
+  const _ToastCard({super.key, required this.toast});
+  final Toast toast;
+
+  (String, Color) get _style {
+    final t = toast.text;
+    if (t.contains('Достижение')) return ('🏆', Pal.gold);
+    if (t.contains('уровень') || t.contains('Уровень')) return ('⭐', const Color(0xFF8AD0FF));
+    if (t.contains('Настрой')) return ('💙', const Color(0xFF6A9AE8));
+    if (t.contains('Диплом') || t.contains('Чемпион')) return ('🎓', Pal.gold);
+    if (t.contains('в отряде') || t.contains('уходит из отряда')) return ('👥', const Color(0xFF9AD08A));
+    if (t.startsWith('+') || t.contains('Получено') || t.contains('Сундук')) return ('✨', Pal.goldDim);
+    return ('', Pal.goldDim);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, border) = _style;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutBack,
+      builder: (context, v, child) => Opacity(
+        opacity: v.clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(0, (1 - v) * -14), child: child),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        constraints: const BoxConstraints(maxWidth: 460),
+        decoration: panelBox(radius: 6, border: border),
+        child: Text(icon.isEmpty ? toast.text : '$icon  ${toast.text}',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
       ),
     );
   }

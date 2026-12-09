@@ -209,7 +209,7 @@ class Bar extends StatelessWidget {
   }
 }
 
-class GoldButton extends StatelessWidget {
+class GoldButton extends StatefulWidget {
   const GoldButton(this.text, {super.key, this.onTap, this.icon, this.dense = false});
   final String text;
   final VoidCallback? onTap;
@@ -217,8 +217,29 @@ class GoldButton extends StatelessWidget {
   final bool dense;
 
   @override
+  State<GoldButton> createState() => _GoldButtonState();
+}
+
+class _GoldButtonState extends State<GoldButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
+    final text = widget.text, onTap = widget.onTap, icon = widget.icon, dense = widget.dense;
     final enabled = onTap != null;
+    return Listener(
+      onPointerDown: enabled ? (_) => setState(() => _down = true) : null,
+      onPointerUp: (_) => setState(() => _down = false),
+      onPointerCancel: (_) => setState(() => _down = false),
+      child: AnimatedScale(
+        scale: _down ? 0.94 : 1,
+        duration: const Duration(milliseconds: 90),
+        child: _body(context, text, onTap, icon, dense, enabled),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, String text, VoidCallback? onTap, IconData? icon, bool dense, bool enabled) {
     return Material(
       color: enabled ? Pal.panel2 : const Color(0xFF141826),
       borderRadius: BorderRadius.circular(6),

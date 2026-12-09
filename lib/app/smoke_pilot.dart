@@ -416,6 +416,72 @@ class SmokePilot {
       await _wait(2);
       ctrl.closeMenu();
 
+      // глава 10: Раноа — город, университет, урок, экзамен, общежитие, библиотека, турнир, тайна Фитца
+      ctrl.devSetChapter(10);
+      for (var i = 0; i < 3; i++) {
+        ctrl.devLevelUp();
+      }
+      for (final m in List.of(ctrl.state.party)) {
+        ctrl.autoAllocate(m);
+      }
+      ctrl.state.clock = 10 * 60;
+      ctrl.teleport('sharia', 'entry');
+      await _wait(1);
+      await _walk(const Offset(0, -1), 3);
+      await _wait(2.5);
+      ctrl.teleport('uni_hall', 'entry');
+      await _wait(1);
+      ctrl.playScene('jinas_enroll');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      await _wait(1);
+      ctrl.playScene('uni_lesson');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      if (ctrl.mode == Mode.lesson) {
+        await _wait(4);
+        ctrl.finishLesson(8);
+      }
+      await _wait(1.5);
+      ctrl.openLesson('runes', 'lang');
+      ctrl.mode = Mode.lesson;
+      ctrl.refresh();
+      await _wait(4);
+      ctrl.finishLesson(6);
+      await _wait(1);
+      ctrl.teleport('dorm', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      await _walk(const Offset(0, -1), 1.5);
+      await _wait(2);
+      ctrl.playScene('zanoba_meet');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.teleport('uni_library', 'entry');
+      await _wait(1);
+      ctrl.playScene('nanahoshi_meet');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.state.clock = 15 * 60;
+      ctrl.teleport('sharia', 'uni_gate');
+      await _wait(1);
+      await _walk(const Offset(0.4, -1), 2.5);
+      await _wait(3);
+      ctrl.godMode = true;
+      ctrl.playScene('linia_bully');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.godMode = false;
+      await _wait(1);
+      ctrl.state.clock = 21 * 60;
+      ctrl.playScene('fitz_reveal');
+      await _wait(1);
+      await _playDialogues(pace: 0.8);
+      await _wait(1);
+      ctrl.openMenu('rel');
+      await _wait(2.5);
+      ctrl.closeMenu();
+
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');
