@@ -41,7 +41,7 @@ OBJ = MAN["objects"]
 SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
-                 "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq",
+                 "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"}
@@ -545,6 +545,10 @@ def millishion():
     g.set(18, 28, "q")
     g.point("cat", 44, 37)
     g.point("dog", 16, 36)
+    g.point("realtor", 47, 10)
+    g.point("arena_master", 40, 21)
+    g.point("fair_master", 46, 21)
+    g.point("home_front", 45, 9)
     return save(g)
 
 
@@ -674,6 +678,22 @@ def refugee_hq():
     ]
     return save(interior("refugee_hq", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "alphonse": (5, 2),
                                               "beds": (12, 3), "stove": (1, 5), "clerk": (10, 2)}))
+
+
+# ------------------------------------------------------------------ свой дом (одна планировка в Роа и Миллишионе)
+
+def my_house(mid):
+    rows = [
+        "################",
+        "#-k---------b-F#",
+        "#-----mm----b--#",
+        "#-xx--mm-------#",
+        "#-hh---------p-#",
+        "#c-------------#",
+        "#######EE#######",
+    ]
+    return save(interior(mid, rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "shelf": (2, 1),
+                                     "bed": (12, 2), "garden": (13, 4), "storage": (1, 5), "stove": (14, 1)}))
 
 
 def base_cat(mid):
@@ -1465,6 +1485,10 @@ def roa():
         g.rect(x, y, w, hh, ".")
         g.set(x + w // 2, y + hh // 2, "T")
     g.scatter("C", 0.004, 54, on=("=",), open_only=True)
+    g.point("realtor", 26, 8)
+    g.point("arena_master", 36, 14)
+    g.point("fair_master", 36, 20)
+    g.point("home_front", 24, 8)
     return save(g)
 
 
@@ -1563,6 +1587,7 @@ def rikarisu():
     g.point("tengu", 41, 21)
     for p in ((22, 20), (30, 20)):
         g.thing("lamp_post", *p)
+    g.point("arena_master", 26, 20)
     return save(g)
 
 
@@ -1837,7 +1862,7 @@ def preview(data):
 
 
 def main():
-    maps = [red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
+    maps = [my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),

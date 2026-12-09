@@ -10,6 +10,7 @@ import '../game/twin_game.dart';
 import '../services/game_controller.dart';
 import 'battle_view.dart';
 import 'cards_view.dart';
+import 'contest_view.dart';
 import 'cooking_view.dart';
 import 'dialogue_box.dart';
 import 'fishing_view.dart';
@@ -72,6 +73,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         ctrl.closePanel();
       case Mode.fishing:
         ctrl.finishFishing(0, 0);
+      case Mode.contest:
+        ctrl.closeContest();
       case Mode.explore:
         ctrl.openMenu();
       default:
@@ -132,6 +135,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.fishing) FishingView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.cooking) CookingView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.cards) CardsView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.contest) ContestView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.board) GuildBoardView(ctrl: ctrl),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха

@@ -12,6 +12,7 @@ import 'scenes_ch7.dart';
 import 'scenes_ch8.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
+import 'scenes_systems.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -236,6 +237,7 @@ final List<Scene> sceneList = [
   ...ch8Scenes,
   ...worldScenes,
   ...sideScenes,
+  ...systemScenes,
   buildPartyTalk(),
 ];
 

@@ -47,6 +47,9 @@ abstract class EffectHost {
   void openCooking();
   void openCards();
   void adoptPet(String id);
+
+  /// Состязание на ярмарке: 'archery' или 'race'.
+  void openContest(String kind);
 }
 
 class Line {

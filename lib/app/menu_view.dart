@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../content/achievements.dart';
+import '../content/collections.dart';
 import '../content/pets.dart';
 import '../content/story.dart';
 import '../core/character.dart';
@@ -48,6 +49,7 @@ class _MenuViewState extends State<MenuView> {
     ('quests', 'Журнал', Icons.menu_book),
     ('map', 'Карта мира', Icons.map),
     ('ach', 'Достижения', Icons.emoji_events),
+    ('col', 'Коллекции', Icons.collections_bookmark),
     ('pet', 'Питомец', Icons.cruelty_free),
     ('langs', 'Языки', Icons.translate),
     ('races', 'Расы', Icons.groups),
@@ -169,6 +171,7 @@ class _MenuViewState extends State<MenuView> {
         'quests' => _questsTab(),
         'map' => _mapTab(),
         'ach' => _achTab(),
+        'col' => _colTab(),
         'pet' => _petTab(),
         'langs' => _langsTab(),
         'races' => _racesTab(),
@@ -755,6 +758,90 @@ class _MenuViewState extends State<MenuView> {
               ],
             ),
           ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------ коллекции
+
+  Widget _colTab() {
+    final s = ctrl.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Карточка монстра выпадает после нескольких побед над ним (у боссов — сразу). '
+            'Собери набор — получишь награду. Всего карточек: ${totalCards(s)}.',
+            style: const TextStyle(color: Pal.dim, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        for (final c in cardSets)
+          _section('${c.title} — ${cardsIn(s, c)}/${c.enemies.length}', [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in c.enemies)
+                  Tooltip(
+                    message: hasCard(s, e, c.need)
+                        ? (enemyById[e]?.name ?? e)
+                        : '??? (побед: ${s.bestiary[e] ?? 0}/${c.need})',
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: panelBox(color: const Color(0xFF141A2E), radius: 4, border: const Color(0xFF3A4058)),
+                      child: hasCard(s, e, c.need) && enemyById[e] != null
+                          ? SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(enemyById[e]!.sprite), size: 40)
+                          : const Center(child: Text('?', style: TextStyle(color: Pal.dim, fontSize: 18))),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Награда: ${formatMoney(c.money)}${c.item != null ? ' и ${itemById[c.item!]?.name ?? c.item}' : ''}',
+                    style: const TextStyle(fontSize: 12, color: Pal.goldDim),
+                  ),
+                ),
+                if (s.flag('set_${c.id}'))
+                  const Text('получено ✓', style: TextStyle(color: Pal.dim, fontSize: 12))
+                else
+                  GoldButton('Забрать', dense: true, onTap: setComplete(s, c) ? () => setState(() => ctrl.claimSet(c.id)) : null),
+              ],
+            ),
+          ]),
+        _section('Сокровища — ${treasuresFound(s)}/${treasureIds.length}', [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in treasureIds)
+                if (itemById[t] != null)
+                  Tooltip(
+                    message: s.flag('treasure_$t') ? itemById[t]!.name : '???',
+                    child: Opacity(
+                      opacity: s.flag('treasure_$t') ? 1 : 0.25,
+                      child: ItemIcon(sheets: widget.sheets, item: itemById[t]!),
+                    ),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Награда за все: ${formatMoney(treasureReward)}',
+                    style: const TextStyle(fontSize: 12, color: Pal.goldDim)),
+              ),
+              if (s.flag('set_treasures'))
+                const Text('получено ✓', style: TextStyle(color: Pal.dim, fontSize: 12))
+              else
+                GoldButton('Забрать', dense: true,
+                    onTap: treasuresFound(s) >= treasureIds.length ? () => setState(ctrl.claimTreasures) : null),
+            ],
+          ),
+        ]),
       ],
     );
   }

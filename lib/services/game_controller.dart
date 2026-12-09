@@ -8,6 +8,7 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../content/achievements.dart';
+import '../content/collections.dart';
 import '../content/cast.dart';
 import '../content/pets.dart';
 import '../content/daily.dart';
@@ -36,7 +37,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest }
 
 enum BattlePhase { choosing, log, result }
 
@@ -301,6 +302,66 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------------ состязания
+
+  /// 'archery' или 'race' — что сейчас на экране состязания.
+  String contestKind = 'archery';
+
+  @override
+  void openContest(String kind) {
+    contestKind = kind;
+    _pendingMode = Mode.contest;
+  }
+
+  /// Итог состязания: для лука [score] — очки (0..50), для скачек — место (1..4).
+  void finishContest(int score) {
+    final s = state;
+    var prize = 0;
+    if (contestKind == 'archery') {
+      prize = score >= 45 ? 300 : score >= 35 ? 120 : score >= 25 ? 50 : 0;
+      if (score > s.flagValue('best_archery')) s.setFlag('best_archery', score);
+      toast('Лук: $score очков из 50${prize > 0 ? ' — приз ${formatMoney(prize)}' : ''}');
+    } else {
+      prize = switch (score) { 1 => 300, 2 => 120, 3 => 40, _ => 0 };
+      final best = s.flagValue('best_race');
+      if (best == 0 || score < best) s.setFlag('best_race', score);
+      toast(score == 1 ? 'Скачки: первое место! Приз ${formatMoney(prize)}' : 'Скачки: $score-е место${prize > 0 ? ', приз ${formatMoney(prize)}' : ''}');
+    }
+    if (prize > 0) {
+      s.money += prize;
+      sound.sfx('victory', volume: 0.8);
+    }
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  void closeContest() {
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ коллекции
+
+  void claimSet(String id) {
+    final c = cardSetById[id];
+    if (c == null || state.flag('set_$id') || !setComplete(state, c)) return;
+    state.setFlag('set_$id');
+    state.money += c.money;
+    if (c.item != null) state.addItem(c.item!);
+    sound.sfx('secret');
+    toast('Набор «${c.title}» собран! +${formatMoney(c.money)}${c.item != null ? ', ${itemById[c.item!]?.name}' : ''}');
+    notifyListeners();
+  }
+
+  void claimTreasures() {
+    if (state.flag('set_treasures') || treasuresFound(state) < treasureIds.length) return;
+    state.setFlag('set_treasures');
+    state.money += treasureReward;
+    sound.sfx('secret');
+    toast('Все сокровища собраны! +${formatMoney(treasureReward)}');
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------------ поездки
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
@@ -415,6 +476,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     _unstick();
     // старые сейвы: после катастрофы героям 10 лет (как в каноне)
     if (state.chapter >= 5 && state.day < 10 * daysPerYear + 3) state.day = 10 * daysPerYear + 3;
+    // сокровища, найденные до появления коллекций
+    for (final t in treasureIds) {
+      if (state.has(t)) state.setFlag('treasure_$t');
+    }
     _resetSession();
     mode = Mode.explore;
     mapVersion++;
@@ -1039,7 +1104,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     if (b.outcome == BattleOutcome.won) {
       final catchUp = xpCatchUp;
-      final xpAmount = (b.xpReward * (state.pet == 'hyena' ? 1.1 : 1.0) * catchUp).round();
+      final rested = state.flagValue('rested_day') == state.day + 1 ? 1.2 : 1.0;
+      final xpAmount = (b.xpReward * (state.pet == 'hyena' ? 1.1 : 1.0) * catchUp * rested).round();
       lines.insert(0, 'Опыт: +$xpAmount${catchUp > 1 ? ' (догоняющий бонус)' : catchUp < 1 ? ' (враги слабы для тебя)' : ''}');
       for (final sh in state.partySheets) {
         lines.addAll(gainXp(sh, xpAmount));

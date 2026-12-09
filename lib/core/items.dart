@@ -292,6 +292,8 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.epic, desc: 'Прощальный подарок Руйерда. «Воин не бросает товарища».'),
   ItemDef(id: 'eris_letter', name: 'Письмо Эрис', kind: ItemKind.key, icon: '✉', sprite: 'letter',
       desc: 'Короткое письмо крупным упрямым почерком. Перечитывать больно и нужно.'),
+  ItemDef(id: 'champion_belt', name: 'Пояс чемпиона', kind: ItemKind.accessory, atk: 6, def: 6, hp: 40, price: 4000,
+      icon: '🏆', sprite: 'ring', rarity: Rarity.legendary, desc: 'Золотой пояс чемпиона арены. Тяжёлый и очень блестящий.'),
   // Инструменты и подарки
   ItemDef(id: 'rod', name: 'Удочка', kind: ItemKind.key, price: 60, icon: '🎣', sprite: 'rod',
       desc: 'Нужна, чтобы рыбачить у реки и пруда.'),
@@ -338,3 +340,10 @@ String formatMoney(int copper) {
   if (c > 0 || parts.isEmpty) parts.add('$c мед.');
   return parts.join(' ');
 }
+
+
+/// Сокровища для коллекции: достаточно однажды получить.
+const List<String> treasureIds = [
+  'golden_fish', 'leader_fang', 'flame_core', 'guardian_steel', 'giant_core', 'kraken_ink', 'frog_crown', 'beast_fang',
+  'holy_fur', 'tengu_fan', 'dragon_scale', 'superd_pendant',
+];

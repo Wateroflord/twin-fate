@@ -47,6 +47,8 @@ class WorldAssets {
     'red_jaw',
     'fittoa_ruins',
     'refugee_hq',
+    'house_roa',
+    'house_millis',
   ];
 
   static Future<WorldAssets> load() async {

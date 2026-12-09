@@ -562,6 +562,23 @@ const List<EnemyDef> enemies = [
         EnemyMove('Стиль Бога Драконов', MoveKind.stunHit, mult: 2.0),
       ],
       desc: 'Бог Драконов. Сильнейший в мире. Его проклятие — все боятся и ненавидят его с первого взгляда.'),
+  // --- арена
+  EnemyDef(
+      id: 'arena_champion', name: 'Чемпион Рагнар', sprite: 'char:gladiator', hp: 1100, atk: 27, def: 14, mres: 11, agi: 19,
+      xp: 1200, money: 0,
+      pattern: [
+        EnemyMove('Удар щитом', MoveKind.stunHit, mult: 1.0),
+        EnemyMove('Гладиус', MoveKind.hit, mult: 1.6),
+        EnemyMove('На публику!', MoveKind.howl),
+        EnemyMove('Вихрь клинка', MoveKind.hitAll, mult: 1.1),
+      ],
+      phase2: [
+        EnemyMove('Ярость арены', MoveKind.hit, mult: 2.0),
+        EnemyMove('Вихрь клинка', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Второе дыхание', MoveKind.heal, mult: 0.1),
+      ],
+      phase2Text: 'Толпа ревёт! Рагнар сбрасывает шлем: «Вот это бой!»',
+      drops: {'champion_belt': 1}, desc: 'Непобедимый чемпион арен трёх континентов. Был.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -682,6 +699,15 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('slavers2', ['slaver', 'slaver_mage', 'slaver'], bg: 'cave'),
   EncounterGroup('slaver_boss', ['slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
   EncounterGroup('paul_fight', ['paul_drunk'], bg: 'city', canFlee: false, nonLethal: true, boss: true),
+  // арена (проигрыш ничего не отнимает)
+  EncounterGroup('arena_e', ['wolf', 'wolf', 'pack_leader'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_d', ['bandit', 'bandit', 'bandit_mage'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_c', ['skeleton', 'goblin', 'eye'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_b', ['lizard', 'hyena', 'hyena'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_a', ['desert_bandit', 'smuggler', 'desert_bandit'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_s', ['forest_bear', 'slaver', 'slaver_mage'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_ss', ['raptor', 'red_drake', 'crag_owl'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('arena_champ', ['arena_champion'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
   // глава 8
   EncounterGroup('drakes', ['red_drake'], bg: 'canyon'),
   EncounterGroup('drakes2', ['red_drake', 'red_drake'], bg: 'canyon'),

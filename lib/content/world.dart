@@ -268,6 +268,12 @@ final Map<String, MapDef> mapDefs = {
           Talk('roa_gossip_ball', (s) => s.chapter == 4 && !s.flag('ball_done')),
           const Talk('townsman'),
         ]),
+        NpcDef(id: 'roa_arena', name: 'Распорядитель арены', sprite: 'gladiator', point: 'arena_master', when: _chMin(3),
+            talk: [const Talk('arena')]),
+        NpcDef(id: 'roa_fair', name: 'Распорядитель ярмарки', sprite: 'merchant', point: 'fair_master', when: _chMin(3),
+            talk: [const Talk('fair')]),
+        NpcDef(id: 'roa_realtor', name: 'Риелтор', sprite: 'noble_m', point: 'realtor', when: _chMin(3),
+            mark: (s) => !s.flag('house_owned') && s.money >= 3000, talk: [const Talk('realtor')]),
         NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', mark: questReady('r_wolves'),
             talk: [const Talk('side_bard')]),
         NpcDef(id: 'pet_cat', name: 'Рыжая кошка', sprite: 'mob:cat', point: 'pet_cat',
@@ -309,7 +315,9 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'inn_door', toMap: 'roa_inn', toPoint: 'entry'),
         WarpDef(at: 'mansion_gate_zone', toMap: '', toPoint: '', when: hasItem('manor_pass'), blockedScene: 'mansion_gate'),
         const WarpDef(at: 'manor_door', toMap: 'manor', toPoint: 'entry'),
-        for (var i = 0; i < 5; i++)
+        WarpDef(at: 'house0_door', toMap: 'house_roa', toPoint: 'entry', when: hasFlag('house_owned'),
+            blockedScene: 'house_for_sale'),
+        for (var i = 1; i < 5; i++)
           WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
       ],
     ),
@@ -483,6 +491,7 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'rik_tengu', name: 'Демон', sprite: 'tengu', point: 'tengu', wander: 2, talk: [const Talk('rik_tengu')]),
         NpcDef(id: 'rik_smith', name: 'Кузнец Горр', sprite: 'gladiator', point: 'smith', facing: 'left',
             talk: [const Talk('rik_smith')]),
+        NpcDef(id: 'rik_arena', name: 'Распорядитель арены', sprite: 'gladiator', point: 'arena_master', talk: [const Talk('arena')]),
         NpcDef(id: 'rik_market', name: 'Торговец', sprite: 'demon_merchant', point: 'market', mark: questReady('k_dust'),
             talk: [const Talk('side_rik_market')]),
         NpcDef(id: 'pip', name: 'Малыш Пип', sprite: 'demon_kid', point: 'kid_lost',
@@ -912,6 +921,10 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'millis_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('millis_bard')]),
         NpcDef(id: 'millis_market', name: 'Торговец', sprite: 'merchant', point: 'market', talk: [const Talk('millis_market')]),
         NpcDef(id: 'millis_smith', name: 'Кузнец', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('millis_smith')]),
+        NpcDef(id: 'millis_arena', name: 'Распорядитель арены', sprite: 'gladiator', point: 'arena_master',
+            talk: [const Talk('arena')]),
+        NpcDef(id: 'millis_fair', name: 'Распорядитель ярмарки', sprite: 'merchant', point: 'fair_master', talk: [const Talk('fair')]),
+        NpcDef(id: 'millis_realtor', name: 'Риелтор', sprite: 'noble_m', point: 'realtor', talk: [const Talk('realtor')]),
         NpcDef(id: 'geese', name: 'Гиз', sprite: 'geese', point: 'geese', mark: (s) => !s.flag('met_geese'),
             talk: [const Talk('millis_geese')]),
       ],
@@ -928,7 +941,9 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'tavern_door', toMap: 'millis_tavern', toPoint: 'entry'),
         WarpDef(at: 'cathedral_door', toMap: '', toPoint: '', when: _never, blockedScene: 'cathedral_sign'),
         WarpDef(at: 'guild_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
-        for (var i = 0; i < 8; i++)
+        WarpDef(at: 'house0_door', toMap: 'house_millis', toPoint: 'entry', when: hasFlag('house_owned'),
+            blockedScene: 'house_for_sale'),
+        for (var i = 1; i < 8; i++)
           WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
       ],
     ),
@@ -1037,6 +1052,42 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'fittoa_ruins', toPoint: 'hq_front'),
         const WarpDef(at: 'exit_r', toMap: 'fittoa_ruins', toPoint: 'hq_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'house_roa',
+      name: 'Твой дом в Роа',
+      indoor: true,
+      objects: [
+        ObjDef(id: 'house_roa_storage', point: 'storage', kind: ObjKind.generic, talk: [const Talk('house_storage')]),
+        ObjDef(id: 'house_roa_bed', point: 'bed', kind: ObjKind.bed, when: hasFlag('house_bed'), talk: [const Talk('house_bed_s')]),
+        ObjDef(id: 'house_roa_garden', point: 'garden', kind: ObjKind.generic, when: hasFlag('house_garden'),
+            talk: [const Talk('house_garden')]),
+        ObjDef(id: 'house_roa_shelf', point: 'shelf', kind: ObjKind.generic, when: hasFlag('house_shelf'), talk: [const Talk('house_shelf')]),
+        ObjDef(id: 'house_roa_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'roa', toPoint: 'home_front'),
+        const WarpDef(at: 'exit_r', toMap: 'roa', toPoint: 'home_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'house_millis',
+      name: 'Твой дом в Миллишионе',
+      indoor: true,
+      objects: [
+        ObjDef(id: 'house_millis_storage', point: 'storage', kind: ObjKind.generic, talk: [const Talk('house_storage')]),
+        ObjDef(id: 'house_millis_bed', point: 'bed', kind: ObjKind.bed, when: hasFlag('house_bed'), talk: [const Talk('house_bed_s')]),
+        ObjDef(id: 'house_millis_garden', point: 'garden', kind: ObjKind.generic, when: hasFlag('house_garden'),
+            talk: [const Talk('house_garden')]),
+        ObjDef(id: 'house_millis_shelf', point: 'shelf', kind: ObjKind.generic, when: hasFlag('house_shelf'), talk: [const Talk('house_shelf')]),
+        ObjDef(id: 'house_millis_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'millishion', toPoint: 'home_front'),
+        const WarpDef(at: 'exit_r', toMap: 'millishion', toPoint: 'home_front'),
       ],
     ),
   ])

@@ -38,9 +38,11 @@ class GameState {
     Map<String, int>? bestiary,
     Map<String, String>? enchants,
     Set<String>? pets,
+    Map<String, int>? storage,
     this.pet,
   })  : upgrades = upgrades ?? {},
         pets = pets ?? {},
+        storage = storage ?? {},
         bestiary = bestiary ?? {},
         enchants = enchants ?? {},
         characters = characters ?? {},
@@ -109,6 +111,9 @@ class GameState {
 
   /// Прирученные питомцы и тот, что сейчас ходит следом.
   final Set<String> pets;
+
+  /// Сундук в своём доме (общий для всех домов).
+  final Map<String, int> storage;
   String? pet;
 
   CharacterSheet get hero => characters['hero']!;
@@ -125,6 +130,7 @@ class GameState {
   bool has(String item, [int n = 1]) => count(item) >= n;
 
   void addItem(String id, [int n = 1]) {
+    if (n > 0 && treasureIds.contains(id)) flags['treasure_$id'] = 1;
     final v = count(id) + n;
     if (v <= 0) {
       items.remove(id);
@@ -182,6 +188,7 @@ class GameState {
         'bestiary': bestiary,
         'enchants': enchants,
         'pets': pets.toList(),
+        'storage': storage,
         'pet': pet,
       };
 
@@ -226,6 +233,7 @@ class GameState {
       bestiary: ((j['bestiary'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
       enchants: ((j['enchants'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, v as String)),
       pets: ((j['pets'] as List?) ?? const []).cast<String>().toSet(),
+      storage: ((j['storage'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
       pet: j['pet'] as String?,
     );
     if (!s.characters.containsKey('hero')) {

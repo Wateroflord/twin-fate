@@ -313,6 +313,8 @@ class TwinGame extends FlameGame {
     _openChests.clear();
     for (final o in _objs) {
       if (o.def.kind == ObjKind.ore && !ctrl.objectAvailable(o.def)) _hiddenTiles.add('${o.tx},${o.ty}');
+      // мебель и сундуки, которых ещё нет (не куплены, босс не побеждён), не рисуются
+      if (o.def.when != null && !o.def.when!(ctrl.state)) _hiddenTiles.add('${o.tx},${o.ty}');
       if (o.def.kind == ObjKind.chest && ctrl.chestOpened(o.def)) _openChests.add('${o.tx},${o.ty}');
     }
     _loadedWorld = ctrl.worldVersion;

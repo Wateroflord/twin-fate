@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
+import 'package:twin_fate/content/collections.dart';
 import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
@@ -848,5 +849,74 @@ void main() {
     expect(c.state.flag('path_shirone'), isTrue);
     expect(c.state.flag('ch8_done'), isTrue);
     expect(c.state.flag('ach_homecoming'), isTrue);
+  });
+
+  test('арена, свой дом, коллекции и состязания', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.teleport('roa', 'entry');
+
+    // арена: первый ранг
+    c.godMode = true;
+    c.interactNpc(npc('roa', 'roa_arena'));
+    play(c, prefer: ['Бой: Ранг E']);
+    c.godMode = false;
+    expect(c.state.flagValue('arena_rank'), 1);
+
+    // дом: купить, мебель, сундук, грядка, кровать
+    c.state.money = 6000;
+    c.interactNpc(npc('roa', 'roa_realtor'));
+    play(c, prefer: ['Купить дом']);
+    expect(c.state.flag('house_owned'), isTrue);
+    c.interactNpc(npc('roa', 'roa_realtor'));
+    play(c, prefer: ['Грядка']);
+    c.interactNpc(npc('roa', 'roa_realtor'));
+    play(c, prefer: ['Большая кровать']);
+    expect(c.state.flag('house_garden'), isTrue);
+    expect(c.state.flag('house_bed'), isTrue);
+    final door = mapDefs['roa']!.warps.firstWhere((w) => w.toMap == 'house_roa');
+    expect(c.onWarp(door), isTrue);
+    expect(c.state.mapId, 'house_roa');
+
+    c.state.addItem('ore_iron', 5);
+    final house = mapDefs['house_roa']!;
+    c.interactObject(house.objects.firstWhere((o) => o.id == 'house_roa_storage'));
+    play(c, prefer: ['Сложить']);
+    expect(c.state.count('ore_iron'), 0);
+    expect(c.state.storage['ore_iron'], 5);
+    // тот же сундук — в доме Миллишиона
+    c.teleport('house_millis', 'entry');
+    c.interactObject(mapDefs['house_millis']!.objects.firstWhere((o) => o.id == 'house_millis_storage'));
+    play(c, prefer: ['Забрать всё']);
+    expect(c.state.count('ore_iron'), 5);
+
+    final herbs = c.state.count('herb');
+    c.interactObject(house.objects.firstWhere((o) => o.id == 'house_roa_garden'));
+    play(c, prefer: ['Собрать']);
+    expect(c.state.count('herb'), herbs + 3);
+    c.interactObject(house.objects.firstWhere((o) => o.id == 'house_roa_bed'));
+    play(c, prefer: ['Спать до утра']);
+    expect(c.state.flagValue('rested_day'), c.state.day + 1);
+
+    // коллекции: набор Буэны
+    for (final e in cardSetById['buena']!.enemies) {
+      c.state.bestiary[e] = 3;
+    }
+    final money = c.state.money;
+    c.claimSet('buena');
+    expect(c.state.flag('set_buena'), isTrue);
+    expect(c.state.money, money + cardSetById['buena']!.money);
+    c.state.addItem('golden_fish');
+    expect(c.state.flag('treasure_golden_fish'), isTrue);
+
+    // состязания
+    c.openContest('archery');
+    c.finishContest(46);
+    expect(c.state.flagValue('best_archery'), 46);
+    expect(c.state.flag('ach_archer'), isTrue);
+    c.openContest('race');
+    c.finishContest(1);
+    expect(c.state.flagValue('best_race'), 1);
   });
 }
