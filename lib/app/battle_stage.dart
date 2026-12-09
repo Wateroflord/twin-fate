@@ -89,6 +89,12 @@ class _StageModel extends ChangeNotifier {
   final List<_Float> floats = [];
   final List<_Anim> anims = [];
   final List<_Spark> sparks = [];
+
+  /// Дуга взмаха оружием: где, в какую сторону, сколько прошло.
+  final List<(Offset, double, double)> swings = [];
+
+  /// Уклонение: кто отпрыгнул и насколько (0..1..0).
+  final Map<String, double> dodge = {};
   String? lungeActor;
   String? lungeTarget;
   double lunge = 0; // 0..1..0
@@ -242,6 +248,15 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     for (final a in _m.anims) {
       a.t += dt;
     }
+    for (var i = 0; i < _m.swings.length; i++) {
+      final sw = _m.swings[i];
+      _m.swings[i] = (sw.$1, sw.$2, sw.$3 + dt);
+    }
+    _m.swings.removeWhere((sw) => sw.$3 > 0.28);
+    for (final k in _m.dodge.keys.toList()) {
+      _m.dodge[k] = _m.dodge[k]! + dt;
+      if (_m.dodge[k]! > 0.4) _m.dodge.remove(k);
+    }
     for (final p in _m.sparks) {
       p.t += dt;
       p.x += p.vx * dt;
@@ -321,6 +336,13 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
         if (k >= 0.3 && !_hitDone) {
           _hitDone = true;
           _impact(e);
+          // взмах оружием у цели (у бойцов отряда — всегда; у врагов — при физическом ударе)
+          if (e.target != null && (e.anim == null || e.anim == 'cut' || e.anim == 'slash' || e.anim == 'claw' || e.anim == 'cutx')) {
+            final t = _center(e.target!);
+            final from = e.actor == null ? t : _center(e.actor!);
+            _m.swings.add((t, (t - from).direction, 0));
+          }
+          if (e.kind == FxKind.miss && e.target != null) _m.dodge[e.target!] = 0;
         }
       case FxKind.flee:
         _m.fleeT = k;
@@ -545,6 +567,22 @@ class _StagePainter extends CustomPainter {
       final w = src.width * a.scale, h = src.height * a.scale;
       c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(a.x, a.y), width: w, height: h), atlas.px);
     }
+    for (final sw in m.swings) {
+      final k = (sw.$3 / 0.28).clamp(0.0, 1.0);
+      final rad = 34.0;
+      final start = sw.$2 - 1.6 + k * 0.6;
+      c.drawArc(
+        Rect.fromCircle(center: sw.$1, radius: rad),
+        start,
+        2.0 * (0.3 + k * 0.7),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 5 * (1 - k) + 1
+          ..color = Color.fromRGBO(255, 250, 230, 0.9 * (1 - k)),
+      );
+    }
     for (final p in m.sparks) {
       final a = (1 - p.t / 0.55).clamp(0.0, 1.0);
       c.drawRect(Rect.fromCenter(center: Offset(p.x.roundToDouble(), p.y.roundToDouble()), width: p.size, height: p.size),
@@ -649,6 +687,11 @@ class _StagePainter extends CustomPainter {
     }
     final sh = m.shakeOf[cb.key] ?? 0;
     if (sh > 0) r = r.shift(Offset(math.sin(m.time * 60) * 4 * sh, 0));
+    final dg = m.dodge[cb.key];
+    if (dg != null) {
+      final k = math.sin((dg / 0.4).clamp(0.0, 1.0) * math.pi);
+      r = r.shift(Offset((cb.isEnemy ? -1 : 1) * 22 * k, -10 * k));
+    }
     if (!cb.isEnemy && m.fleeT > 0 && b.outcome == BattleOutcome.fled) r = r.shift(Offset(m.fleeT * 200, 0));
 
     final alpha = 1 - deadT;
@@ -678,11 +721,29 @@ class _StagePainter extends CustomPainter {
             ..strokeWidth = 2
             ..color = Pal.gold.withValues(alpha: 0.6 + 0.4 * math.sin(m.time * 5)));
     }
-    // свечение колдующего
+    // свечение колдующего и магический круг под ногами
     if (m.glow == cb.key) {
       final g = 0.5 + 0.5 * math.sin(m.glowT * 10);
       c.drawCircle(r.center, r.width * 0.7,
           Paint()..shader = ui.Gradient.radial(r.center, r.width * 0.7, [Color.fromRGBO(140, 200, 255, 0.35 * g), const Color(0x00000000)]));
+      final feet = Offset(r0.center.dx, r0.bottom - 2);
+      final grow = Curves.easeOut.transform((m.glowT * 3).clamp(0.0, 1.0));
+      c.save();
+      c.translate(feet.dx, feet.dy);
+      c.scale(1, 0.32);
+      c.rotate(m.glowT * 2.4);
+      final rad = r0.width * 0.62 * grow;
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color = Color.fromRGBO(150, 210, 255, 0.85 * grow);
+      c.drawCircle(Offset.zero, rad, ring);
+      c.drawCircle(Offset.zero, rad * 0.72, ring..strokeWidth = 1.5);
+      for (var i = 0; i < 6; i++) {
+        final a = i * math.pi / 3;
+        c.drawLine(Offset(math.cos(a), math.sin(a)) * rad * 0.72, Offset(math.cos(a + 2.1), math.sin(a + 2.1)) * rad * 0.72, ring);
+      }
+      c.restore();
     }
 
     // спрайт

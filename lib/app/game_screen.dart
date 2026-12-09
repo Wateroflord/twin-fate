@@ -129,17 +129,37 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               Positioned(left: 24, bottom: 20, child: Joystick(ctrl: ctrl, scale: scale)),
               Positioned(right: 28, bottom: 24, child: ActionButton(ctrl: ctrl, scale: scale)),
             ],
+            // кат-сцены: чёрные полосы сверху и снизу
+            IgnorePointer(
+              child: Column(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 450),
+                    curve: Curves.easeOut,
+                    height: ctrl.cinematic ? 30 : 0,
+                    color: Colors.black,
+                  ),
+                  const Spacer(),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 450),
+                    curve: Curves.easeOut,
+                    height: ctrl.cinematic ? 30 : 0,
+                    color: Colors.black,
+                  ),
+                ],
+              ),
+            ),
             if (mode == Mode.dialogue) DialogueBox(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.battle) BattleView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.menu) MenuView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.shop) ShopView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.forge) ForgeView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.menu) Appear(child: MenuView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.shop) Appear(child: ShopView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.forge) Appear(child: ForgeView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.fishing) FishingView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.cooking) CookingView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.cards) CardsView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.contest) ContestView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.alchemy) AlchemyView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.board) GuildBoardView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.cooking) Appear(child: CookingView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.cards) Appear(child: CardsView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.contest) Appear(child: ContestView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.alchemy) Appear(child: AlchemyView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.board) Appear(child: GuildBoardView(ctrl: ctrl, sheets: widget.sheets)),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
               top: mode == Mode.explore ? 64 : 8,

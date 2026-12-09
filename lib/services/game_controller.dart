@@ -808,6 +808,15 @@ class GameController extends ChangeNotifier implements EffectHost {
   // ------------------------------------------------------------------ диалоги
 
   Scene? _scene;
+
+  /// Сюжетная сцена — показываем «киношные» чёрные полосы.
+  bool get cinematic => mode == Mode.dialogue && _scene != null && _cinematicScenes.contains(_scene!.id);
+
+  static final Set<String> _cinematicScenes = {
+    for (final b in beats) b.scene,
+    'orsted_meet', 'ruijerd_farewell', 'alphonse_news', 'paul_meet', 'ice_boss', 'forest_cage', 'kraken_attack',
+    'den_boss', 'counter_arrow_meet', 'wolf_den_fight', 'ranoa_letter', 'kishirika_meet',
+  };
   Node? _node;
   int _line = 0;
   final List<String> _queue = [];

@@ -41,6 +41,22 @@ ThemeData buildTheme() {
   );
 }
 
+/// Плавное появление окна: прозрачность и лёгкий подъём.
+class Appear extends StatelessWidget {
+  const Appear({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        builder: (context, v, child) =>
+            Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 16), child: child)),
+        child: child,
+      );
+}
+
 /// Панель интерфейса. С обычной золотой рамкой — пиксельная рамка из ui_frame.png.
 BoxDecoration panelBox({Color? color, double radius = 8, Color border = Pal.goldDim}) {
   final pixel = border == Pal.goldDim;
