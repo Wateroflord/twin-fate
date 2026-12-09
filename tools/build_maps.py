@@ -820,7 +820,7 @@ def rosen_inn():
         "#######EE#######",
     ]
     return save(interior("rosen_inn", rows, {"entry": (7, 6), "exit_l": (7, 7), "exit_r": (8, 7), "keeper": (6, 2),
-                                             "beds": (10, 4), "stove": (1, 5), "sara": (12, 5), "rudeus_spot": (3, 5)}))
+                                             "beds": (10, 4), "stove": (1, 5), "sara": (13, 5), "rudeus_spot": (3, 5)}))
 
 
 def rosen_guild():

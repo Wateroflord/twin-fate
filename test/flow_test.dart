@@ -969,9 +969,13 @@ void main() {
     expect(c.onWarp(cave), isTrue);
     play(c);
     c.onTrigger(mapDefs['ice_cave']!.triggers.firstWhere((t) => t.scene == 'ice_boss'));
-    play(c, prefer: ['Ты сможешь']);
+    final bossLog = play(c, prefer: ['Ты сможешь']);
     c.godMode = false;
-    expect(c.state.flag('ice_spirit_done'), isTrue);
+    expect(c.state.flag('ice_spirit_done'), isTrue,
+        reason: 'mode=${c.mode} map=${c.state.mapId} шагов=${bossLog.length} '
+            'враг=${c.battle?.enemies.map((e) => '${e.name}:${e.hp}').join(',')} '
+            'отряд=${c.battle?.party.map((p) => '${p.name}:${p.hp}/${p.baseAtk}/${p.magicPower}').join(',')} '
+            'последнее=${bossLog.length > 3 ? bossLog.sublist(bossLog.length - 3) : bossLog}');
     expect(c.rudeusMood, greaterThanOrEqualTo(70), reason: 'брат в ударе после пещеры');
     expect(c.state.flag('ach_north'), isTrue);
 
