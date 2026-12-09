@@ -1385,7 +1385,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   @override
   void openForge() {
     _pendingMode = Mode.forge;
-    tip('forge', 'Кузница: «Улучшить» поднимает атаку и защиту до +5, «Зачаровать» добавляет оружию стихию.');
+    tip('forge', 'Кузница: «Улучшить» поднимает атаку и защиту до +3, «Зачаровать» добавляет оружию стихию.');
   }
 
   bool hasMats(Map<String, int> mats) => mats.entries.every((e) => state.count(e.key) >= e.value);
