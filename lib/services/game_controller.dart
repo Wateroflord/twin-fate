@@ -183,14 +183,25 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (_checkingAch) return;
     _checkingAch = true;
     try {
+      final got = <Achievement>[];
       for (final a in achievements) {
         final key = 'ach_${a.id}';
         if (state.flag(key) || !a.done(state)) continue;
         state.setFlag(key);
-        if (a.money > 0) state.money += a.money;
-        toast('🏆 Достижение: ${a.title}${a.money > 0 ? ' (+${formatMoney(a.money)})' : ''}');
-        sound.sfx('secret', volume: 0.8);
+        state.money += a.money;
+        got.add(a);
       }
+      if (got.isEmpty) return;
+      final cash = got.fold<int>(0, (sum, a) => sum + a.money);
+      if (got.length <= 2) {
+        for (final a in got) {
+          toast('🏆 Достижение: ${a.title}${a.money > 0 ? ' (+${formatMoney(a.money)})' : ''}');
+        }
+      } else {
+        // например, при загрузке старого сейва — одним сообщением
+        toast('🏆 Открыто достижений: ${got.length} (+${formatMoney(cash)}). Список — в меню.');
+      }
+      sound.sfx('secret', volume: 0.8);
     } finally {
       _checkingAch = false;
     }
@@ -297,8 +308,16 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   static const int travelCost = 30;
 
+  static String _townOf(String mapId) => switch (mapId) {
+        'greyrat_house' || 'buena_store' || 'buena_elder' => 'buena',
+        'guild' || 'roa_inn' => 'roa',
+        'rik_guild' || 'rik_inn' => 'rikarisu',
+        'port_inn' || 'customs' || 'warehouse' => 'wind_port',
+        _ => mapId,
+      };
+
   String? travelBlocker(String map) {
-    if (state.mapId == map) return 'ты уже здесь';
+    if (_townOf(state.mapId) == map) return 'ты уже здесь';
     if (state.money < travelCost) return 'нужно ${formatMoney(travelCost)}';
     if (const {'ship', 'manor', 'mine', 'ruins'}.contains(state.mapId)) return 'отсюда не уехать';
     return null;
