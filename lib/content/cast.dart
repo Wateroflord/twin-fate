@@ -73,6 +73,18 @@ const Map<String, String> speakerSprites = {
   'Нанахоси': 'nanahoshi',
   'Альфонс': 'priest',
   'Сара': 'sara',
+  'Фитц': 'fitz',
+  'Сильфи (Фитц)': 'fitz',
+  'Ариэль': 'ariel',
+  'Люк': 'luke',
+  'Заноба': 'zanoba',
+  'Джули': 'julie',
+  'Клифф': 'cliff',
+  'Линия': 'linia',
+  'Пурсена': 'pursena',
+  'Джинас': 'priest',
+  'Учитель Раноа': 'clerk',
+  'Библиотекарь': 'tutor',
   'Сюзанна': 'suzanne',
   'Тимоти': 'timothy',
   'Северный стражник': 'north_guard',
@@ -203,10 +215,52 @@ CharacterSheet makeSuzanne() => CharacterSheet(
       armor: 'leather',
     );
 
+/// Фитц — охранник принцессы Ариэль: белые волосы, тёмные очки, магия без слов.
+CharacterSheet makeFitz() => CharacterSheet(
+      id: 'fitz',
+      name: 'Фитц',
+      sprite: 'fitz',
+      level: 14,
+      stats: {
+        Stat.str: 4,
+        Stat.agi: 10,
+        Stat.vit: 6,
+        Stat.intel: 10,
+        Stat.ctrl: 11,
+        Stat.cha: 6,
+      },
+      magicXp: {MagicElement.wind: 900, MagicElement.heal: 700, MagicElement.fire: 200},
+      silentTalent: true,
+      silent: {'wind_blade', 'heal'},
+      manaBonus: 20,
+      weapon: 'fitz_wand',
+      armor: 'robe',
+    );
+
+/// Заноба Широн — третий принц Широна, «Божье дитя» с чудовищной силой и любовью к фигуркам.
+CharacterSheet makeZanoba() => CharacterSheet(
+      id: 'zanoba',
+      name: 'Заноба',
+      sprite: 'zanoba',
+      level: 14,
+      stats: {
+        Stat.str: 16,
+        Stat.agi: 3,
+        Stat.vit: 15,
+        Stat.intel: 3,
+        Stat.ctrl: 2,
+        Stat.cha: 4,
+      },
+      weapon: 'zanoba_fists',
+      armor: 'leather',
+    );
+
 /// Какие характеристики спутник прокачивает сам, когда догоняет героя по уровню.
 const Map<String, List<Stat>> companionGrowth = {
   'sara': [Stat.agi, Stat.str],
   'suzanne': [Stat.vit, Stat.str],
+  'fitz': [Stat.intel, Stat.ctrl, Stat.agi],
+  'zanoba': [Stat.str, Stat.vit],
 };
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

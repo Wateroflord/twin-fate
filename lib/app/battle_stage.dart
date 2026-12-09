@@ -634,6 +634,7 @@ class _StagePainter extends CustomPainter {
       'sea' => (const [Color(0xFF243A6A), Color(0xFF6A90C0)], 'plank', ['barrel', 'crate', 'banner_red', 'barrel_big']),
       'snow' => (const [Color(0xFF8AA8D0), Color(0xFFE8F0FA)], 'snow_15', ['pine', 'boulder_grey', 'pine', 'rock2']),
       'ice' => (const [Color(0xFF101A33), Color(0xFF3A5A8A)], 'ice_15', ['crystal', 'rock2', 'crystal', 'boulder_grey']),
+      'academy' => (const [Color(0xFF2A2040), Color(0xFF5A4A78)], 'plank', ['bigshelf', 'statue', 'bigshelf', 'plant']),
       'canyon' => (const [Color(0xFF6A2A2A), Color(0xFFE08A5A)], 'dirt_dark_15', ['boulder', 'dead_tree', 'rock2', 'boulder_grey']),
       _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
     };

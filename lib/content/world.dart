@@ -1161,13 +1161,137 @@ final Map<String, MapDef> mapDefs = {
       objects: [
         ObjDef(id: 'rosen_forge', point: 'forge', kind: ObjKind.generic, talk: [const Talk('rosen_smith')]),
         const ObjDef(id: 'rosen_icefish', point: 'ice_fish', kind: ObjKind.fishing),
+        ObjDef(id: 'ranoa_sign', point: 'ranoa_sign', kind: ObjKind.sign, talk: [const Talk('ranoa_sign')]),
       ],
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'north_road', toPoint: 'from_rosen'),
+        WarpDef(at: 'exit_west_zone', toMap: 'sharia', toPoint: 'entry', when: hasFlag('ch9_done'), blockedScene: 'ranoa_road_blocked'),
         const WarpDef(at: 'guild_door', toMap: 'rosen_guild', toPoint: 'entry'),
         const WarpDef(at: 'inn_door', toMap: 'rosen_inn', toPoint: 'entry'),
         for (var i = 0; i < 7; i++)
           WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ Раноа
+    MapDef(
+      id: 'sharia',
+      name: 'Шария',
+      battleBg: 'yard',
+      npcs: [
+        NpcDef(id: 'sharia_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townsman')]),
+        NpcDef(id: 'sharia_townswoman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 3,
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townswoman')]),
+        NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage', talk: [const Talk('sharia_old_mage')]),
+        NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market', talk: [const Talk('sharia_market')]),
+        NpcDef(id: 'sharia_magic', name: 'Торговец', sprite: 'merchant', point: 'magic_shop', talk: [const Talk('sharia_magic_shop')]),
+        NpcDef(id: 'sharia_alchemist', name: 'Алхимичка', sprite: 'old_woman', point: 'alchemist',
+            mark: noFlag('alchemy_learned'), talk: [const Talk('rosen_alchemist')]),
+        NpcDef(id: 'sharia_smith', name: 'Кузнец', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('sharia_smith')]),
+        // кампус
+        NpcDef(id: 'uni_student1', name: 'Студентка', sprite: 'villager_f', point: 'student1', wander: 2, talk: [const Talk('classmate_a')]),
+        NpcDef(id: 'uni_student2', name: 'Студент', sprite: 'adv_m', point: 'student2', wander: 2, talk: [const Talk('classmate_b')]),
+        NpcDef(id: 'linia', name: 'Линия', sprite: 'linia', point: 'linia_spot', when: chapterAtLeast(10),
+            mark: (s) => s.flag('enrolled') && !s.flag('linia_beaten'),
+            talk: [Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')), const Talk('linia_talk')]),
+        NpcDef(id: 'pursena', name: 'Пурсена', sprite: 'pursena', point: 'pursena_spot', when: chapterAtLeast(10),
+            talk: [Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')), const Talk('pursena_talk')]),
+        NpcDef(id: 'ariel', name: 'Ариэль', sprite: 'ariel', point: 'ariel_spot', when: hasFlag('enrolled'),
+            mark: noFlag('ariel_met'), talk: [Talk('ariel_meet', noFlag('ariel_met')), const Talk('ariel_talk')]),
+        NpcDef(id: 'luke', name: 'Люк', sprite: 'luke', point: 'luke_spot', when: hasFlag('enrolled'),
+            talk: [Talk('ariel_meet', noFlag('ariel_met')), const Talk('luke_talk')]),
+        NpcDef(id: 'cliff', name: 'Клифф', sprite: 'cliff', point: 'cliff_spot', when: hasFlag('enrolled'),
+            mark: noFlag('cliff_beaten'), talk: [Talk('cliff_meet', noFlag('cliff_beaten')), const Talk('cliff_talk')]),
+        NpcDef(id: 'duel_master', name: 'Распорядитель', sprite: 'gladiator', point: 'duel_master', when: chapterAtLeast(10),
+            talk: [const Talk('duel_club')]),
+      ],
+      objects: [
+        ObjDef(id: 'club_board', point: 'club_board', kind: ObjKind.sign, when: chapterAtLeast(10), talk: [const Talk('club_board')]),
+        const ObjDef(id: 'sharia_guild_board', point: 'guild_board', kind: ObjKind.board),
+        ObjDef(id: 'sharia_forge', point: 'forge', kind: ObjKind.generic, talk: [const Talk('sharia_smith')]),
+        const ObjDef(id: 'sharia_well', point: 'well', kind: ObjKind.well),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'rosenberg', toPoint: 'from_west'),
+        WarpDef(at: 'hall_door', toMap: 'uni_hall', toPoint: 'entry', when: chapterAtLeast(10), blocked: 'Корпус закрыт.'),
+        WarpDef(at: 'dorm_door', toMap: 'dorm', toPoint: 'entry', when: hasFlag('enrolled'),
+            blocked: 'Общежитие — только для студентов. Сначала к Джинасу в главный корпус.'),
+        WarpDef(at: 'library_door', toMap: 'uni_library', toPoint: 'entry', when: chapterAtLeast(10), blocked: 'Библиотека закрыта.'),
+        WarpDef(at: 'guild_door', toMap: '', toPoint: '', when: _never, blocked: 'Гильдия на ремонте — доска заданий у входа.'),
+        for (var i = 0; i < 6; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'uni_hall',
+      name: 'Главный корпус университета',
+      indoor: true,
+      battleBg: 'academy',
+      npcs: [
+        NpcDef(id: 'uni_teacher', name: 'Учитель', sprite: 'clerk', point: 'teacher',
+            mark: (s) => s.flag('enrolled') && s.flagValue('lesson_day') != s.day + 1,
+            talk: [
+              Talk('uni_lesson', (s) => s.flag('enrolled') && s.flagValue('lesson_day') != s.day + 1),
+              Talk('lesson_done_today', hasFlag('enrolled')),
+              const Talk('classmate_a'),
+            ]),
+        NpcDef(id: 'uni_classmate1', name: 'Студентка', sprite: 'villager_f', point: 'classmate1', talk: [const Talk('classmate_a')]),
+        NpcDef(id: 'uni_classmate2', name: 'Студент', sprite: 'kid_b', point: 'classmate2', talk: [const Talk('classmate_b')]),
+        NpcDef(id: 'jinas', name: 'Джинас', sprite: 'priest', point: 'jinas', mark: noFlag('enrolled'),
+            talk: [Talk('jinas_enroll', noFlag('enrolled')), const Talk('jinas_office')]),
+        NpcDef(id: 'uni_corridor', name: 'Студент', sprite: 'townsman', point: 'corridor_student', wander: 2, talk: [const Talk('dorm_student')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'sharia', toPoint: 'hall_front'),
+        const WarpDef(at: 'exit_r', toMap: 'sharia', toPoint: 'hall_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'dorm',
+      name: 'Общежитие университета',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'zanoba', name: 'Заноба', sprite: 'zanoba', point: 'zanoba', when: noFlag('zanoba_joined'),
+            mark: (s) => !s.flag('zanoba_met') || s.has('figure') || s.has('figure_fine'),
+            talk: [Talk('zanoba_meet', noFlag('zanoba_met')), const Talk('zanoba_talk')]),
+        NpcDef(id: 'julie', name: 'Джули', sprite: 'julie', point: 'julie', talk: [const Talk('julie_talk')]),
+        NpcDef(id: 'dorm_student', name: 'Студент', sprite: 'adv_m', point: 'common_student', wander: 2, talk: [const Talk('dorm_student')]),
+      ],
+      objects: [
+        ObjDef(id: 'dorm_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_home')]),
+        ObjDef(id: 'dorm_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        ObjDef(id: 'workbench', point: 'workbench', kind: ObjKind.generic, talk: [const Talk('workbench')]),
+        const ObjDef(id: 'chest_dorm', point: 'chest_dorm', kind: ObjKind.chest, loot: {'hi_potion': 2, 'mana_brew': 1}, money: 200),
+        const ObjDef(id: 'dorm_chest2', point: 'dorm_chest', kind: ObjKind.chest, loot: {'crystal_shard': 2, 'ghost_dust': 1}),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'sharia', toPoint: 'dorm_front'),
+        const WarpDef(at: 'exit_r', toMap: 'sharia', toPoint: 'dorm_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'uni_library',
+      name: 'Библиотека университета',
+      indoor: true,
+      battleBg: 'academy',
+      npcs: [
+        NpcDef(id: 'librarian', name: 'Библиотекарь', sprite: 'tutor', point: 'librarian', talk: [const Talk('librarian')]),
+        NpcDef(id: 'nanahoshi_lib', name: 'Нанахоси', sprite: 'nanahoshi', point: 'nanahoshi', when: chapterAtLeast(10),
+            mark: (s) => !s.flag('nanahoshi_met') ||
+                (!s.flag('nanahoshi_exp') && s.has('frost_crystal') && s.has('crystal_shard', 3) && s.has('ghost_dust', 2)),
+            talk: [Talk('nanahoshi_meet', noFlag('nanahoshi_met')), const Talk('nanahoshi_lab')]),
+        NpcDef(id: 'lib_reader', name: 'Студент', sprite: 'kid_quiet', point: 'reader', talk: [const Talk('classmate_a')]),
+      ],
+      objects: [
+        ObjDef(id: 'lab_desk', point: 'lab_desk', kind: ObjKind.generic, talk: [const Talk('lab_desk')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'sharia', toPoint: 'library_front'),
+        const WarpDef(at: 'exit_r', toMap: 'sharia', toPoint: 'library_front'),
       ],
     ),
 

@@ -11,6 +11,7 @@ import 'scenes_ch6.dart';
 import 'scenes_ch7.dart';
 import 'scenes_ch8.dart';
 import 'scenes_ch9.dart';
+import 'scenes_ch10.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -104,6 +105,10 @@ final List<Beat> beats = [
   Beat('ice_cave_enter', 'ice_cave_enter', (s) => s.chapter == 9 && s.mapId == 'ice_cave'),
   Beat('ranoa_letter', 'ranoa_letter', (s) => s.chapter == 9 && s.flag('ice_spirit_done') && s.mapId == 'rosen_inn',
       onWake: true),
+  // --- глава 10: Раноа
+  Beat('ch10_start', 'ch10_start', (s) => s.chapter == 9 && s.flag('ch9_done') && s.mapId == 'sharia'),
+  Beat('fitz_meet', 'fitz_meet', (s) => s.chapter == 10 && s.flag('enrolled') && s.mapId == 'dorm'),
+  Beat('fitz_reveal', 'fitz_reveal', (s) => s.chapter == 10 && revealReady(s) && s.mapId == 'dorm', onWake: true),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -175,6 +180,21 @@ String storyHint(GameState s) {
   if (s.chapter == 9 && !s.flag('wolf_den_done')) return 'Волчье логово — на западе северной дороги, у замёрзшей реки.';
   if (s.chapter == 9 && !s.flag('ice_spirit_done')) return 'Ледяная пещера — на востоке северной дороги. Дух в дальнем зале.';
   if (s.chapter == 9 && !s.flag('ch9_done')) return 'Выспись в таверне «Тёплая печь» в Розенберге.';
+  if (s.chapter == 9 && s.flag('ch9_done')) return 'Дорога в Раноа — западный выезд из Розенберга (глава 10).';
+  if (s.chapter == 10 && !s.flag('enrolled')) return 'Джинас — в главном корпусе университета, в кабинете справа.';
+  if (s.chapter == 10 && !s.flag('fitz_met')) return 'Общежитие — восточный корпус кампуса.';
+  if (s.chapter == 10 && !s.flag('ch10_done')) {
+    final parts = <String>[];
+    final l = s.flagValue('lessons');
+    if (l < 3) parts.add('уроки: $l/3 (учитель в главном корпусе)');
+    if (!s.flag('linia_beaten')) parts.add('Линия и Пурсена у фонтана');
+    if (!s.flag('ariel_met')) parts.add('принцесса Ариэль во дворе');
+    if (!s.flag('cliff_beaten')) parts.add('вызов Клиффа');
+    if (!s.flag('zanoba_joined')) parts.add('фигурка для Занобы (верстак в его комнате)');
+    if (!s.flag('nanahoshi_exp')) parts.add('опыт Нанахоси в библиотеке');
+    if (parts.isEmpty) return 'Выспись в общежитии — утром Фитца ждёт разговор.';
+    return 'Раноа: ${parts.join('; ')}.';
+  }
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
     final e = s.flagValue('eris_time');
@@ -225,6 +245,13 @@ const Map<String, ShopDef> shops = {
   'rosen_market': ShopDef('rosen_market', 'Северная лавка', [
     'hot_soup', 'potion', 'mana_water', 'antidote', 'holy_water', 'rod', 'swift_boots', 'bear_pelt',
   ]),
+  'sharia_market': ShopDef('sharia_market', 'Лавка Шарии', [
+    'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
+    'crystal_shard',
+  ]),
+  'sharia_magic': ShopDef('sharia_magic', 'Магическая лавка Раноа', [
+    'silver_staff', 'tide_staff', 'sage_staff', 'silk_robe', 'scholar_robe', 'mana_ring', 'mana_tea',
+  ]),
   'camp_shop': ShopDef('camp_shop', 'Лавка лагеря беженцев', [
     'potion', 'mana_water', 'antidote', 'bread', 'meat', 'holy_water', 'white_bread', 'rod',
   ]),
@@ -252,6 +279,7 @@ final List<Scene> sceneList = [
   ...ch7Scenes,
   ...ch8Scenes,
   ...ch9Scenes,
+  ...ch10Scenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

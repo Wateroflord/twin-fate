@@ -643,6 +643,90 @@ const List<EnemyDef> enemies = [
         EnemyMove('Грязный приём', MoveKind.poisonHit),
       ],
       drops: {'potion': 1}, desc: 'Грабят обозы на перевалах. Зимой злее обычного.'),
+  // Раноа: дуэли и опыты (почти все бои — без смерти)
+  EnemyDef(
+      id: 'linia_e', name: 'Линия', sprite: 'char:linia', hp: 380, atk: 27, def: 12, mres: 10, agi: 30, xp: 300, money: 0,
+      pattern: [
+        EnemyMove('Кошачий удар', MoveKind.hit, mult: 1.3),
+        EnemyMove('Подсечка', MoveKind.stunHit, mult: 0.9),
+        EnemyMove('«Ня-ха!»', MoveKind.howl),
+      ],
+      desc: 'Принцесса Дольдиа. Заносчивая, ловкая и очень громкая.'),
+  EnemyDef(
+      id: 'pursena_e', name: 'Пурсена', sprite: 'char:pursena', hp: 430, atk: 29, def: 14, mres: 8, agi: 22, xp: 300, money: 0,
+      pattern: [
+        EnemyMove('Укус', MoveKind.hit, mult: 1.4),
+        EnemyMove('Нюх', MoveKind.guard),
+        EnemyMove('Рывок', MoveKind.hit, mult: 1.2),
+      ],
+      desc: 'Вторая принцесса Дольдиа. Ленивая, пока не запахнет мясом.'),
+  EnemyDef(
+      id: 'cliff_e', name: 'Клифф', sprite: 'char:cliff', hp: 520, atk: 14, def: 12, mres: 22, agi: 18, intel: 28, xp: 420, money: 0,
+      pattern: [
+        EnemyMove('Огненный шар', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
+        EnemyMove('Барьер', MoveKind.guard),
+        EnemyMove('Водяное копьё', MoveKind.spell, mult: 1.3, element: MagicElement.water),
+        EnemyMove('Исцеление', MoveKind.heal, mult: 0.1),
+      ],
+      desc: '«Гений Клифф Гримуар». Сам себя так называет.'),
+  EnemyDef(
+      id: 'student_mage', name: 'Студент-маг', sprite: 'char:clerk', hp: 190, atk: 12, def: 9, mres: 14, agi: 14, intel: 22,
+      xp: 120, money: 0, pattern: [
+        EnemyMove('Каменная пуля', MoveKind.spell, mult: 1.3, element: MagicElement.earth),
+        EnemyMove('Ветряной клинок', MoveKind.spell, mult: 1.2, element: MagicElement.wind),
+      ],
+      desc: 'Третий курс. Очень хочет попасть в финал.'),
+  EnemyDef(
+      id: 'student_sword', name: 'Студент-мечник', sprite: 'char:adv_m', hp: 230, atk: 26, def: 13, mres: 8, agi: 18, xp: 120, money: 0,
+      pattern: [
+        EnemyMove('Выпад', MoveKind.hit, mult: 1.3),
+        EnemyMove('Стойка', MoveKind.guard),
+      ],
+      desc: 'Учится мечу Бога Воды. Пока — в основном защите.'),
+  EnemyDef(
+      id: 'duel_ace', name: 'Ас дуэльного клуба', sprite: 'char:adv_f', hp: 640, atk: 31, def: 15, mres: 14, agi: 26, xp: 500, money: 0,
+      pattern: [
+        EnemyMove('Стиль Бога Меча', MoveKind.hit, mult: 1.5),
+        EnemyMove('Встречный удар', MoveKind.guard),
+        EnemyMove('Двойной выпад', MoveKind.hitAll, mult: 0.9),
+      ],
+      desc: 'Непобеждённая два года. Носит соломенную шляпу даже зимой.'),
+  EnemyDef(
+      id: 'duel_luke', name: 'Люк', sprite: 'char:luke', hp: 820, atk: 33, def: 18, mres: 14, agi: 24, xp: 800, money: 0,
+      pattern: [
+        EnemyMove('Рыцарский удар', MoveKind.hit, mult: 1.5),
+        EnemyMove('Щит принцессы', MoveKind.guard),
+        EnemyMove('Северный стиль', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Финт', MoveKind.stunHit, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Всерьёз', MoveKind.hit, mult: 1.8),
+        EnemyMove('Северный стиль', MoveKind.hitAll, mult: 1.1),
+      ],
+      phase2Text: 'Люк перестаёт улыбаться. Теперь — всерьёз.',
+      desc: 'Рыцарь принцессы Ариэль. Красивый, наглый и очень хорошо фехтует.'),
+  EnemyDef(
+      id: 'exam_golem', name: 'Голем экзаменаторов', sprite: 'boss:boss_bamboo', hp: 640, atk: 25, def: 18, mres: 14, agi: 8,
+      xp: 400, money: 0, pattern: [
+        EnemyMove('Тяжёлый удар', MoveKind.hit, mult: 1.4),
+        EnemyMove('Укрепиться', MoveKind.guard),
+        EnemyMove('Волна', MoveKind.hitAll, mult: 0.9),
+      ],
+      desc: 'Голем из заговорённого дерева. Проверяет не силу, а точность.'),
+  EnemyDef(
+      id: 'summon_beast', name: 'Тварь из разрыва', sprite: 'boss:boss_racoon', hp: 1000, atk: 29, def: 15, mres: 16, agi: 18,
+      intel: 24, xp: 1800, money: 600,
+      pattern: [
+        EnemyMove('Когти разрыва', MoveKind.hit, mult: 1.4),
+        EnemyMove('Искажение', MoveKind.spell, mult: 1.4, element: MagicElement.wind),
+        EnemyMove('Вой пустоты', MoveKind.howl),
+      ],
+      phase2: [
+        EnemyMove('Схлопывание', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Когти разрыва', MoveKind.hit, mult: 1.6),
+      ],
+      phase2Text: 'Круг под тварью трещит — она тянет силы из разрыва!',
+      drops: {'crystal_shard': 3}, desc: 'Пришла из ниоткуда, когда круг Нанахоси вспыхнул не тем цветом.'),
   EnemyDef(
       id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 860, atk: 25, def: 14, mres: 15, agi: 16,
       intel: 21, xp: 2100, money: 1800,
@@ -853,6 +937,14 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('frost_bears', ['frost_bear'], bg: 'snow'),
   EncounterGroup('snow_bandits', ['snow_bandit', 'snow_bandit'], bg: 'snow'),
   EncounterGroup('ice_spirit', ['ice_spirit'], bg: 'ice', canFlee: false, boss: true),
+  EncounterGroup('linia_pursena', ['linia_e', 'pursena_e'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('cliff_duel', ['cliff_e'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('duel_r1', ['student_mage', 'student_sword'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('duel_r2', ['student_sword', 'student_mage', 'student_sword'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('duel_r3', ['duel_ace'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('duel_final', ['duel_luke'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('exam_golem', ['exam_golem'], bg: 'academy', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('summon_beast', ['summon_beast'], bg: 'academy', canFlee: false, boss: true),
   // арена (проигрыш ничего не отнимает)
   EncounterGroup('arena_e', ['wolf', 'wolf', 'pack_leader'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('arena_d', ['bandit', 'bandit', 'bandit_mage'], bg: 'yard', canFlee: false, nonLethal: true),

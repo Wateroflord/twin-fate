@@ -30,6 +30,7 @@ import '../core/perks.dart';
 import '../core/progression.dart';
 import '../core/quests.dart';
 import '../core/races.dart';
+import '../core/ranks.dart';
 import '../core/save_codec.dart';
 import '../core/sword.dart';
 import '../core/world.dart';
@@ -39,7 +40,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy, lesson }
 
 enum BattlePhase { choosing, log, result }
 
@@ -158,11 +159,15 @@ class GameController extends ChangeNotifier implements EffectHost {
     'millishion': 'temple',
     'millis_tavern': 'tavern',
     'red_jaw': 'dragon',
-    'north_road': 'adventure',
-    'rosenberg': 'night',
+    'north_road': 'north',
+    'rosenberg': 'north',
     'rosen_inn': 'tavern',
     'rosen_guild': 'home',
-    'ice_cave': 'dungeon',
+    'ice_cave': 'ice',
+    'sharia': 'academy',
+    'uni_hall': 'academy',
+    'uni_library': 'study',
+    'dorm': 'dorm',
     'fittoa_ruins': 'lament',
     'refugee_hq': 'sad',
     'customs': 'home',
@@ -181,7 +186,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     if (musicOverride != null) return musicOverride;
     final id = state.mapId;
-    if (isNight && (id == 'buena' || id == 'roa' || id == 'road')) return 'night';
+    if (isNight && const {'buena', 'roa', 'road', 'rosenberg', 'sharia'}.contains(id)) return 'night';
     return _mapMusic[id] ?? 'village';
   }
 
@@ -368,6 +373,120 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------------ учёба в Раноа
+
+  String lessonKind = 'mana';
+  String lessonSubject = 'fire';
+  bool lessonExam = false;
+
+  /// Предметы, которые можно выбрать при зачислении.
+  static const subjects = ['fire', 'water', 'wind', 'earth', 'heal', 'lang'];
+
+  static String subjectTitle(String s) => switch (s) {
+        'fire' => 'Магия огня',
+        'water' => 'Магия воды',
+        'wind' => 'Магия ветра',
+        'earth' => 'Магия земли',
+        'heal' => 'Исцеление',
+        'lang' => 'Язык Бога Битвы',
+        'carve' => 'Лепка фигурки',
+        'research' => 'Исследование круга',
+        _ => s,
+      };
+
+  List<String> get mySubjects => [for (final s in subjects) if (state.flag('subj_$s')) s];
+  bool get lessonDoneToday => state.flagValue('lesson_day') == state.day + 1;
+
+  @override
+  void openLesson(String kind, String subject, {bool exam = false}) {
+    lessonKind = kind;
+    lessonSubject = subject;
+    lessonExam = exam;
+    _pendingMode = Mode.lesson;
+  }
+
+  void closeLesson() {
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  /// Можно ли сдавать экзамен по стихии: ранг по опыту выше подтверждённого.
+  bool canExam(MagicElement e) {
+    final h = state.hero;
+    if (!h.knows(e) || !state.flag('enrolled')) return false;
+    if (state.flagValue('exam_fail_day') == state.day + 1) return false;
+    return rawRankForXp(h.magicXp[e]!) > (h.certs[e.name] ?? 0);
+  }
+
+  /// Итог мини-игры: [score] — 0..10.
+  void finishLesson(int score) {
+    final s = state;
+    mode = Mode.explore;
+    final subj = lessonSubject;
+    if (lessonExam) {
+      if (score >= 7) {
+        s.setFlag('exam_el', MagicElement.values.indexWhere((e) => e.name == subj) + 1);
+        toast('Теория сдана: $score из 10. Теперь — практика!');
+        notifyListeners();
+        playScene('exam_practical');
+        return;
+      }
+      s.setFlag('exam_fail_day', s.day + 1);
+      toast('Экзамен не сдан: $score из 10 (нужно 7). Приходи завтра.');
+      sound.sfx('cancel');
+      notifyListeners();
+      return;
+    }
+    switch (subj) {
+      case 'carve':
+        s.setFlag('carve_day', s.day + 1);
+        final fig = score >= 8 ? 'figure_fine' : score >= 5 ? 'figure' : 'figure_rough';
+        s.addItem(fig);
+        s.setFlag('figures_made', s.flagValue('figures_made') + 1);
+        toast('Готово: ${itemById[fig]!.name} ($score из 10)');
+        if (score >= 8) affinity('zanoba', 3);
+      case 'research':
+        s.setFlag('research_day', s.day + 1);
+        const loot = ['crystal_shard', 'ghost_dust', 'mana_water', 'frost_crystal'];
+        final got = loot[(s.day + score) % (score >= 8 ? 4 : 3)];
+        s.addItem(got);
+        addMagicXp('hero', MagicElement.wind, score * 6);
+        affinity('nanahoshi', score >= 6 ? 2 : 1);
+        toast('Исследование: $score из 10. Найдено: ${itemById[got]?.name ?? got}');
+      default:
+        s.setFlag('lesson_day', s.day + 1);
+        s.setFlag('lessons', s.flagValue('lessons') + 1);
+        if (subj == 'lang') {
+          learnLanguage('fight', score * 2 + 2);
+        } else {
+          final e = MagicElement.values.firstWhere((e) => e.name == subj);
+          addMagicXp('hero', e, score * 14 + 10);
+          if (state.party.contains('rudeus')) addMagicXp('rudeus', e, score * 6);
+        }
+        if (score >= 7) changeMood(2);
+        toast('${subjectTitle(subj)}: $score из 10${score >= 9 ? ' — учитель в восторге!' : ''}');
+    }
+    sound.sfx(score >= 5 ? 'bonus' : 'cancel', volume: 0.7);
+    notifyListeners();
+  }
+
+  /// Практика сдана — ранг подтверждён.
+  @override
+  void certifyExam() {
+    final i = state.flagValue('exam_el') - 1;
+    if (i < 0) return;
+    final e = MagicElement.values[i];
+    final h = state.hero;
+    final r = rawRankForXp(h.magicXp[e] ?? 0);
+    h.certs[e.name] = r;
+    state.flags.remove('exam_el');
+    state.setFlag('exams_passed', state.flagValue('exams_passed') + 1);
+    final prize = 150 * (r + 1);
+    state.money += prize;
+    toast('Диплом: ${e.title} — ранг «${rankName(r)}»! Премия ${formatMoney(prize)}');
+    sound.sfx('victory', volume: 0.8);
+  }
+
   // ------------------------------------------------------------------ охота за наградами
 
   /// Объявления, доступные в этой главе.
@@ -427,7 +546,13 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
   List<({String id, String name, String map, String point})> get travelSpots {
-    final all = state.chapter >= 9
+    final all = state.chapter >= 10
+        ? const [
+            (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
+            (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
+            (id: 'fittoa_ruins', name: 'Лагерь Фиттоа', map: 'fittoa_ruins', point: 'entry'),
+          ]
+        : state.chapter >= 9
         ? const [
             (id: 'fittoa_ruins', name: 'Лагерь Фиттоа', map: 'fittoa_ruins', point: 'entry'),
             (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
@@ -1045,7 +1170,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18][chapter.clamp(0, 9)];
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20][chapter.clamp(0, 10)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -1623,6 +1748,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'ruijerd') state.characters['ruijerd'] = makeRuijerd();
       if (id == 'sara') state.characters['sara'] = makeSara();
       if (id == 'suzanne') state.characters['suzanne'] = makeSuzanne();
+      if (id == 'fitz') state.characters['fitz'] = makeFitz();
+      if (id == 'zanoba') state.characters['zanoba'] = makeZanoba();
       // новые спутники догоняют героя по уровню и сами распределяют очки
       final c = state.characters[id];
       final growth = companionGrowth[id];
@@ -2038,6 +2165,17 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('visited_fittoa_ruins');
         s.homeMap = 'refugee_hq';
         s.homePoint = 'beds';
+      case 10:
+        devSetChapter(9);
+        for (final f in ['rosen_guild', 'arrow_met', 'wolf_den_done', 'arrow_joined', 'ice_spirit_done', 'ch9_done']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['rosen_arrival', 'ice_cave_enter', 'ranoa_letter', 'ch10_start']) {
+          s.setFlag('beat_$id');
+        }
+        s.setFlag('rudeus_mood', 45);
+        s.day = math.max(s.day, 15 * daysPerYear + 40);
+        s.setFlag('visited_sharia');
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -2049,6 +2187,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       7 => 'Порт Зант: выходи через северные ворота в Великий лес.',
       8 => 'Красная Челюсть: иди по ущелью на север, к границе Асуры.',
       9 => 'Север: дорога к Розенбергу. Поддерживай Рудеуса.',
+      10 => 'Раноа: найди Джинаса в главном корпусе университета (север Шарии).',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

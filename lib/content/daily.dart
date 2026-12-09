@@ -45,7 +45,7 @@ const Map<String, List<DailyTask>> dailyPool = {
 /// Регион доски заданий по карте.
 String regionOf(String mapId) {
   if (mapId.startsWith('rik')) return 'rik';
-  if (mapId.startsWith('rosen') || mapId == 'north_road') return 'north';
+  if (mapId.startsWith('rosen') || mapId == 'north_road' || mapId == 'sharia') return 'north';
   if (const {'wind_port', 'port_inn', 'customs', 'desert'}.contains(mapId)) return 'port';
   return 'roa';
 }

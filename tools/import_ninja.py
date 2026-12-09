@@ -122,12 +122,48 @@ CHARS = {
     "orsted": "NinjaThunder",
     "nanahoshi": "NinjaEskimo",
     # глава 9: север
-    "sara": "NinjaLeaf",
-    "suzanne": "GladiatorBlue",
+    "sara": ("Cavegirl2", {(143, 62, 86): (178, 86, 52), (84, 60, 82): (112, 52, 40)}),
+    "suzanne": ("Samurai", {(143, 62, 86): (70, 100, 160), (224, 57, 76): (112, 150, 210), (209, 75, 52): (84, 120, 180)}),
     "timothy": "NinjaMageOrange",
     "north_guard": "NinjaBlue",
     "snow_bandit": "NinjaRed2",
+    # глава 10: Раноа (часть — перекраска готовых спрайтов)
+    "fitz": ("Cavegirl", {(86, 134, 76): (228, 232, 238), (52, 90, 82): (150, 160, 182)}, "glasses"),
+    "ariel": ("Princess", {(59, 54, 67): (214, 168, 72), (78, 72, 74): (246, 212, 118)}),
+    "luke": ("Knight", {(141, 151, 127): (160, 184, 222), (95, 113, 96): (96, 118, 170)}),
+    "cliff": ("Villager", {(84, 135, 137): (226, 226, 232), (121, 184, 206): (250, 250, 255)}),
+    "zanoba": "EggBoy",
+    "julie": "Child",
+    "linia": "MaskGoldRacoon",
+    "pursena": "MaskRacoon",
 }
+
+
+def recolor(im, mapping):
+    """Заменить цвета палитры (для своих персонажей из готовых спрайтов)."""
+    im = im.convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            p = px[x, y]
+            if p[3] and p[:3] in mapping:
+                px[x, y] = mapping[p[:3]] + (p[3],)
+    return im
+
+
+def glasses(face):
+    """Тёмные очки на портрете (38x38) — Фитц прячет глаза."""
+    face = face.convert("RGBA")
+    px = face.load()
+    dark, shine = (26, 28, 38, 255), (128, 140, 168, 255)
+    for x0 in (8, 16):
+        for y in range(20, 24):
+            for x in range(x0, x0 + 5):
+                px[x, y] = dark
+        px[x0 + 1, 20] = shine
+    for x in range(13, 16):
+        px[x, 21] = dark
+    return face
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.
 NA_DIR = {"down": 0, "up": 1, "left": 2, "right": 3}
@@ -590,6 +626,13 @@ MUSIC = {
     "dungeon": "21 - Dungeon.ogg",
     "mystic": "13 - Mystical.ogg",
     "adventure": "35 - Adventure.ogg",
+    # сборка 9: север и Раноа
+    "north": "19 - Ascension.ogg",
+    "ice": "18 - Aquatic.ogg",
+    "academy": "36 - Village.ogg",
+    "study": "22 - Dream.ogg",
+    "dorm": "25 - End Theme 2.ogg",
+    "revelation": "3 - Revelation.ogg",
 }
 
 SFX = {
@@ -829,8 +872,14 @@ def main():
 
     # персонажи + портреты
     rows, faces, chars, face_idx = [], [], {}, {}
-    for name, folder in CHARS.items():
+    for name, spec in CHARS.items():
+        folder = spec if isinstance(spec, str) else spec[0]
         row, face = char_row(folder)
+        if not isinstance(spec, str):
+            row = recolor(row, spec[1])
+            face = recolor(face, spec[1]) if face is not None else None
+            if len(spec) > 2 and spec[2] == "glasses" and face is not None:
+                face = glasses(face.resize((38, 38), Image.NEAREST))
         chars[name] = len(rows)
         rows.append(row)
         if face is not None:

@@ -42,7 +42,7 @@ SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
-                 "rosen_guild",
+                 "rosen_guild", "uni_hall", "dorm", "uni_library",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"}
@@ -766,9 +766,9 @@ def north_road():
 
 def rosenberg():
     g = Grid("rosenberg", 52, 40, ".")
-    g.tree_border(3, "Y", gaps_rect(25, 37, 2, 3))
-    g.frame(4, 4, 44, 32, "f", gaps=gaps_rect(25, 35, 2, 1))
-    g.path([(25, 39), (25, 20), (10, 20), (42, 20)], ":", 2)
+    g.tree_border(3, "Y", gaps_rect(25, 37, 2, 3) | gaps_rect(0, 20, 4, 2))
+    g.frame(4, 4, 44, 32, "f", gaps=gaps_rect(25, 35, 2, 1) | gaps_rect(4, 20, 1, 2))
+    g.path([(25, 39), (25, 20), (0, 20), (42, 20)], ":", 2)
     g.path([(25, 20), (25, 8)], ":", 2)
     d = g.house(22, 5, "hall")
     g.point("guild_door", *d)
@@ -800,12 +800,169 @@ def rosenberg():
     g.point("entry", 25, 36)
     g.point("exit_south", 25, 39)
     g.area("exit_south_zone", 25, 39, 2, 1)
+    g.point("from_west", 2, 20)
+    g.area("exit_west_zone", 0, 20, 1, 2)
+    g.set(6, 19, "y")
+    g.point("ranoa_sign", 6, 19)
     g.point("guard", 23, 34)
     g.point("townsman1", 18, 21)
     g.point("townsman2", 36, 18)
     g.point("old_man", 10, 22)
     g.point("chicken1", 8, 16)
     return save(g)
+
+
+def sharia():
+    """Город магии Шария: на севере — Магический университет Раноа за стеной, на юге — город."""
+    g = Grid("sharia", 58, 46, "=")
+    g.frame(0, 0, 58, 46, "S", gaps=gaps_rect(28, 45, 2, 1))
+    g.set(28, 45, "g")
+    g.set(29, 45, "g")
+    # стена университета с воротами
+    g.hline(1, 56, 20, "S")
+    g.set(28, 20, "g")
+    g.set(29, 20, "g")
+    g.point("uni_gate", 28, 21)
+    # кампус: трава, дорожки, корпуса
+    g.rect(1, 1, 56, 19, ".")
+    g.scatter('"', 0.05, 1601, area=(1, 1, 56, 19))
+    g.path([(28, 20), (28, 12), (12, 12), (46, 12)], ":", 2)
+    g.path([(28, 12), (28, 6)], ":", 2)
+    d = g.house(26, 1, "hall")
+    g.point("hall_door", *d)
+    g.point("hall_front", d[0], d[1] + 1)
+    d = g.house(42, 6, "inn")
+    g.point("dorm_door", *d)
+    g.point("dorm_front", d[0], d[1] + 1)
+    d = g.house(10, 7, "house_dark")
+    g.point("library_door", *d)
+    g.point("library_front", d[0], d[1] + 1)
+    # дуэльная площадка клуба
+    g.rect(4, 14, 14, 5, ":")
+    for x in (5, 16):
+        g.set(x, 15, "d")
+    g.point("duel_master", 10, 15)
+    g.point("club_board", 20, 14)
+    g.set(20, 14, "y")
+    g.prefab("fountain", 33, 14, 2, 2, "O")
+    for p in ((23, 5), (32, 5)):
+        g.thing("statue", *p)
+    for p in ((38, 2), (44, 2), (50, 2), (20, 2), (14, 2), (52, 9)):
+        g.thing("blossom", *p)
+    g.thing("bench", 36, 17, 3, 1)
+    g.thing("bench", 22, 17, 3, 1)
+    for p in ((24, 9), (33, 9), (24, 17), (33, 17)):
+        g.thing("lamp_post", *p)
+    g.scatter("T", 0.25, 1602, area=(48, 13, 8, 6))
+    g.scatter("T", 0.25, 1603, area=(2, 2, 7, 4))
+    g.point("student1", 31, 16)
+    g.point("student2", 22, 13)
+    g.point("linia_spot", 38, 16)
+    g.point("pursena_spot", 40, 16)
+    g.point("ariel_spot", 35, 10)
+    g.point("luke_spot", 37, 10)
+    g.point("cliff_spot", 18, 11)
+    g.point("fitz_spot", 30, 4)
+    # город
+    d = g.house(6, 24, "hall")
+    g.point("guild_door", *d)
+    g.point("guild_front", d[0], d[1] + 1)
+    g.point("guild_board", d[0] + 2, d[1] + 1)
+    g.set(d[0] + 2, d[1] + 1, "y")
+    for i, (x, y, kind) in enumerate([(44, 24, "house_red"), (50, 24, "house_beige"), (44, 33, "house_orange"),
+                                      (16, 36, "house_orange2"), (6, 36, "house_beige"), (50, 35, "house_red")]):
+        d = g.house(x, y, kind)
+        g.point(f"house{i}_door", *d)
+    g.rect(22, 26, 14, 7, "_")
+    for x in range(23, 35, 3):
+        g.set(x, 27, "M")
+    g.point("market", 24, 28)
+    g.point("magic_shop", 30, 28)
+    g.point("alchemist", 33, 28)
+    g.prefab("forge", 38, 36, 3, 4, "X")
+    g.point("forge", 39, 40)
+    g.point("smith", 41, 40)
+    for p in ((22, 24), (36, 24), (22, 34), (36, 34), (26, 42), (32, 42)):
+        g.thing("lamp_post", *p)
+    g.thing("bench", 26, 31, 3, 1)
+    g.set(12, 31, "u")
+    g.point("well", 12, 31)
+    g.scatter("T", 0.3, 1604, area=(2, 40, 10, 4), on=("=",))
+    g.scatter("T", 0.3, 1605, area=(46, 40, 10, 4), on=("=",))
+    for p in ((3, 22), (54, 22), (3, 32), (54, 31)):
+        g.thing("tree_yellow", *p)
+    g.point("townsman1", 18, 30)
+    g.point("townswoman1", 40, 29)
+    g.point("old_mage", 14, 41)
+    g.point("entry", 28, 42)
+    g.point("exit_south", 28, 45)
+    g.area("exit_south_zone", 28, 45, 2, 1)
+    return save(g)
+
+
+def uni_hall():
+    rows = [
+        "##########################",
+        "#kkkk-q-kkkk#kk-k-k-kk-kk#",
+        "#-----------#------------#",
+        "#-xx-xx-xx--#---xxx------#",
+        "#-hh-hh-hh--#---hhh---p--#",
+        "#-xx-xx-xx--#-----------m#",
+        "#-hh-hh-hh------------mmm#",
+        "#-----------#----------mm#",
+        "#p----------#####-########",
+        "#-----------+++++-+++++++#",
+        "#++++++++++++++++++++++++#",
+        "############EE############",
+    ]
+    return save(interior("uni_hall", rows, {
+        "entry": (12, 10), "exit_l": (12, 11), "exit_r": (13, 11),
+        "teacher": (6, 2), "lesson_desk": (6, 3), "board": (6, 1), "classmate1": (2, 4), "classmate2": (8, 6),
+        "jinas": (17, 2), "jinas_desk": (17, 3), "exam_spot": (20, 6), "office_shelf": (14, 1),
+        "corridor_student": (20, 9),
+    }))
+
+
+def dorm():
+    rows = [
+        "########################",
+        "#b-b--k#kkkkk#kk-b-----#",
+        "#b-b---#-----#------x--#",
+        "#------#--x--#--xx--h--#",
+        "#c-----#--h--#--hh-----#",
+        "###-####-----####-######",
+        "#F-------------------p-#",
+        "#--xxx-------mmm-------#",
+        "#--hhh-------mmm-----c-#",
+        "#----------------------#",
+        "###########EE###########",
+    ]
+    return save(interior("dorm", rows, {
+        "entry": (11, 9), "exit_l": (11, 10), "exit_r": (12, 10),
+        "beds": (1, 2), "chest_dorm": (1, 4), "rudeus_spot": (3, 3), "stove": (1, 6), "hero_wake": (2, 3),
+        "zanoba": (10, 2), "julie": (11, 4), "figure_shelf": (9, 1), "workbench": (10, 3),
+        "fitz_room": (19, 3), "fitz_desk": (20, 2), "common_student": (16, 8), "dorm_chest": (21, 8),
+    }))
+
+
+def uni_library():
+    rows = [
+        "######################",
+        "#kkkkkkk-kkkkkk#kk-kk#",
+        "#--------------#-----#",
+        "#-kk-kk-kk-kk--#--K--#",
+        "#--------------#-KKK-#",
+        "#-kk-kk-kk-kk------K-#",
+        "#--------------#-----#",
+        "#--xxx----xxx--#x--p-#",
+        "#--hhh----hhh--#h----#",
+        "##########EE##########",
+    ]
+    return save(interior("uni_library", rows, {
+        "entry": (10, 8), "exit_l": (10, 9), "exit_r": (11, 9),
+        "librarian": (7, 2), "book_shelf": (4, 1), "reader": (4, 8),
+        "nanahoshi": (18, 2), "summon_circle": (18, 4), "lab_desk": (16, 7),
+    }))
 
 
 def rosen_inn():
@@ -2051,7 +2208,7 @@ def preview(data):
 
 
 def main():
-    maps = [north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
+    maps = [sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),

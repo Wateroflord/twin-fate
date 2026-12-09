@@ -56,6 +56,13 @@ abstract class EffectHost {
 
   /// Состязание на ярмарке: 'archery' или 'race'.
   void openContest(String kind);
+
+  /// Урок или работа с мини-игрой: [kind] — 'mana' (удержание маны) или 'runes' (повтори руны);
+  /// [subject] — стихия ('fire'…), 'lang', 'carve' (фигурка) или 'research'.
+  void openLesson(String kind, String subject, {bool exam = false});
+
+  /// Практика экзамена сдана — подтвердить ранг.
+  void certifyExam();
 }
 
 class Line {
