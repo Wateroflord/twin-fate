@@ -271,6 +271,7 @@ final List<Scene> ch5Scenes = [
   Scene('stove', [
     n('s0', [nar('Печь растоплена. Можно что-нибудь приготовить.')], choices: [
       ch('Готовить', fx: [custom((h) => h.openCooking())]),
+      ch('Котёл алхимика', when: hasFlag('alchemy_learned'), hide: true, fx: [custom((h) => h.openAlchemy())]),
       ch('Не сейчас'),
     ]),
   ]),

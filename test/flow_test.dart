@@ -3,9 +3,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
+import 'package:twin_fate/content/alchemy.dart';
+import 'package:twin_fate/content/bounties.dart';
 import 'package:twin_fate/content/collections.dart';
 import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
+import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -255,7 +258,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 5, 6, 7, 8, 1]) {
+    for (final ch in [2, 3, 4, 5, 6, 7, 8, 9, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -918,5 +921,117 @@ void main() {
     c.openContest('race');
     c.finishContest(1);
     expect(c.state.flagValue('best_race'), 1);
+  });
+
+  test('глава 9: север, «Ответная стрела», настрой Рудеуса, ледяной дух и письмо из Раноа', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(8);
+    c.state.setFlag('ch8_done');
+    c.state.setFlag('path_shirone');
+    c.state.party.remove('ruijerd');
+    c.state.party.remove('eris');
+    c.teleport('fittoa_ruins', 'entry');
+    final north = mapDefs['fittoa_ruins']!.warps.firstWhere((w) => w.toMap == 'north_road');
+    expect(c.onWarp(north), isFalse, reason: 'выбран другой путь');
+    play(c, prefer: ['Идти на север']);
+    expect(c.state.flag('path_north'), isTrue);
+    expect(c.onWarp(north), isTrue);
+    play(c);
+    expect(c.state.chapter, 9);
+    expect(c.rudeusMood, 20);
+
+    c.interactNpc(npc('north_road', 'wolf_cub'));
+    play(c, prefer: ['Освободить']);
+    expect(c.state.pet, 'snow_wolf');
+    expect(c.rudeusMood, 28);
+
+    final toRosen = mapDefs['north_road']!.warps.firstWhere((w) => w.toMap == 'rosenberg');
+    expect(c.onWarp(toRosen), isTrue);
+    play(c);
+    expect(c.state.flag('rosen_ok'), isTrue);
+    c.teleport('rosen_guild', 'entry');
+    c.interactNpc(npc('rosen_guild', 'rosen_clerk'));
+    play(c);
+    c.interactNpc(npc('rosen_guild', 'suzanne'));
+    play(c, prefer: ['Заступиться']);
+    expect(c.state.flag('arrow_met'), isTrue);
+    expect(c.boardRegion, 'north');
+
+    c.teleport('north_road', 'entry');
+    final cave = mapDefs['north_road']!.warps.firstWhere((w) => w.toMap == 'ice_cave');
+    expect(c.onWarp(cave), isFalse, reason: 'сначала — испытание волками');
+    play(c);
+    c.godMode = true;
+    c.onTrigger(mapDefs['north_road']!.triggers.firstWhere((t) => t.scene == 'wolf_den_fight'));
+    play(c);
+    expect(c.state.flag('arrow_joined'), isTrue);
+    expect(c.onWarp(cave), isTrue);
+    play(c);
+    c.onTrigger(mapDefs['ice_cave']!.triggers.firstWhere((t) => t.scene == 'ice_boss'));
+    play(c, prefer: ['Ты сможешь']);
+    c.godMode = false;
+    expect(c.state.flag('ice_spirit_done'), isTrue);
+    expect(c.rudeusMood, greaterThanOrEqualTo(70), reason: 'брат в ударе после пещеры');
+    expect(c.state.flag('ach_north'), isTrue);
+
+    c.teleport('rosen_inn', 'entry');
+    sleepAtHome();
+    play(c, prefer: ['Поехать']);
+    expect(c.state.flag('ch9_done'), isTrue);
+    expect(c.state.has('ranoa_letter'), isTrue);
+  });
+
+  test('алхимия, рост питомца, зимние забавы и розыск', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.teleport('roa', 'entry');
+    c.interactNpc(npc('roa', 'roa_alchemist'));
+    play(c, prefer: ['Научиться']);
+    expect(c.state.flag('alchemy_learned'), isTrue);
+    c.state.addItem('herb', 10);
+    final potion = brews.firstWhere((b) => b.result == 'potion');
+    final before = c.state.count('potion');
+    for (var i = 0; i < 4; i++) {
+      c.brew(potion);
+    }
+    expect(c.state.count('potion'), before + 4);
+    expect(c.alchemyLv, 2);
+    expect(c.canBrew(brews.firstWhere((b) => b.result == 'elixir')), isFalse);
+
+    // питомец растёт и кусает в бою
+    c.state.pets.add('dog');
+    c.state.pet = 'dog';
+    c.state.setFlag('petxp_dog', 45);
+    expect(petLevel(c.state.flags, 'dog'), 3);
+    c.godMode = true;
+    c.startBattleDev('wolves2');
+    expect(c.battle!.petPower, greaterThan(0));
+    fight(c);
+    c.godMode = false;
+    expect(c.state.flagValue('petxp_dog'), greaterThan(45));
+
+    // розыск: взять, победить, получить награду
+    c.teleport('guild', 'entry');
+    final b = bountyById['wolf']!;
+    c.takeBounty(b);
+    expect(c.bountyState(b), 1);
+    c.teleport('forest', 'entry');
+    expect(c.mapDef.spawns.any((sp) => sp.id == b.spawnId && sp.when!(c.state)), isTrue);
+    c.state.defeated[b.spawnId] = -1;
+    expect(c.bountyState(b), 2);
+    final money = c.state.money;
+    c.claimBounty(b);
+    expect(c.bountyState(b), 3);
+    expect(c.state.money, money + b.money);
+
+    // зимние забавы
+    c.openContest('snowball');
+    c.finishContest(9);
+    expect(c.state.flagValue('best_snowball'), 9);
+    c.openContest('sled');
+    c.finishContest(7);
+    expect(c.state.flagValue('best_sled'), 7);
   });
 }

@@ -39,9 +39,10 @@ GROUND = MAN["ground"]
 OBJ = MAN["objects"]
 
 SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
-ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%')
+ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
-                 "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis",
+                 "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
+                 "rosen_guild",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"}
@@ -49,6 +50,8 @@ DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"
 SEA_MAPS = {"wind_port", "ship", "zant"}
 # тёмная лесная трава и тёмные тропы
 FOREST_MAPS = {"forest", "great_forest"}
+# снежный север: снег вместо травы, тропы по снегу, лёд «I» (по нему можно ходить)
+SNOW_MAPS = {"rosenberg", "north_road"}
 
 # готовые дома: ширина, высота (в клетках), смещение двери от левого верхнего угла
 HOUSES = {
@@ -351,6 +354,7 @@ def great_forest():
     g.point("chest_forest", 6, 40)
     g.point("sign", 33, 41)
     g.set(33, 41, "y")
+    g.point("bounty", 44, 21)
     return save(g)
 
 
@@ -617,6 +621,7 @@ def red_jaw():
     g.point("owl2", 20, 10)
     g.set(6, 37, "c")
     g.point("chest_jaw", 6, 37)
+    g.point("bounty", 20, 32)
     return save(g)
 
 
@@ -624,7 +629,11 @@ def red_jaw():
 
 def fittoa_ruins():
     g = Grid("fittoa_ruins", 56, 40, ".")
-    g.tree_border(2, "Y", gaps_rect(27, 38, 2, 2))
+    g.tree_border(2, "Y", gaps_rect(27, 38, 2, 2) | gaps_rect(27, 0, 2, 2))
+    g.path([(27, 0), (27, 13)], ":", 2)
+    g.point("from_north", 27, 2)
+    g.point("exit_north", 27, 0)
+    g.area("exit_north_zone", 27, 0, 2, 1)
     g.scatter("o", 0.03, 1300, on=(".",))
     g.scatter("T", 0.02, 1301, on=(".",))
     # то, что осталось от Буэны: обломки фундаментов и заборов
@@ -696,11 +705,170 @@ def my_house(mid):
                                      "bed": (12, 2), "garden": (13, 4), "storage": (1, 5), "stove": (14, 1)}))
 
 
+# ------------------------------------------------------------------ глава 9: север (Басерант)
+
+def north_road():
+    g = Grid("north_road", 60, 44, ".")
+    g.scatter("Y", 0.10, 1400, on=(".",))
+    g.scatter("t", 0.02, 1401, on=(".",))
+    g.scatter("o", 0.015, 1402, on=(".",))
+    for i, (cx, cy, r) in enumerate([(8, 8, 6), (50, 8, 5), (10, 36, 5), (52, 36, 6), (40, 22, 3)]):
+        g.blob(cx, cy, r, "Y", 1410 + i)
+    g.path([(29, 43), (29, 34), (22, 28), (22, 18), (30, 12), (30, 0)], ":", 2)
+    # замёрзшая река поперёк — по льду можно идти
+    for x in range(60):
+        y = 24 + round(1.5 * __import__("math").sin(x / 5))
+        for d in range(3):
+            if g.get(x, y + d) in (".", "Y", "t", "o", ":"):
+                g.set(x, y + d, "I")
+    # волчье логово на западе
+    g.blob(9, 22, 3, ".", 1420, on=("Y", "t", "o", "."))
+    g.area("wolf_den", 6, 19, 7, 6)
+    g.point("wolf_den", 9, 22)
+    # лагерь снежных разбойников на востоке
+    g.blob(48, 16, 4, ":", 1421, on=("Y", "t", "o", "."))
+    g.thing("cart", 46, 14, 2, 1)
+    g.thing("crate", 50, 15)
+    g.point("bandit_camp", 48, 17)
+    g.area("bandit_area", 44, 13, 9, 7)
+    # вход в ледяную пещеру
+    g.blob(52, 30, 2, ".", 1422, on=("Y", "t", "o", "."))
+    g.set(55, 30, "V")
+    g.set(55, 31, "V")
+    g.point("cave_door", 54, 30)
+    g.area("cave_zone", 54, 29, 1, 3)
+    g.point("from_cave", 52, 30)
+    g.point("camp", 26, 36)
+    g.point("wolf_cub", 14, 30)
+    g.point("ice_fish", 30, 25)
+    g.tree_border(2, "Y", gaps_rect(29, 42, 2, 2) | gaps_rect(30, 0, 2, 2))
+    for (x, y) in gaps_rect(29, 41, 2, 3):
+        g.set(x, y, ":")
+    for (x, y) in gaps_rect(30, 0, 2, 3):
+        g.set(x, y, ":")
+    g.point("entry", 29, 41)
+    g.point("exit_south", 29, 43)
+    g.area("exit_south_zone", 29, 43, 2, 1)
+    g.point("from_rosen", 30, 2)
+    g.point("exit_north", 30, 0)
+    g.area("exit_north_zone", 30, 0, 2, 1)
+    for i, p in enumerate([(18, 34), (38, 34), (16, 12), (42, 8), (36, 30)]):
+        g.point(f"herb{i + 1}", *p)
+    g.point("wolves1", 18, 16)
+    g.point("wolves2", 38, 36)
+    g.point("wisp1", 34, 18)
+    g.point("slime1", 14, 38)
+    g.point("owl1", 44, 28)
+    g.point("bear1", 24, 8)
+    g.point("bounty_n", 40, 10)
+    return save(g)
+
+
+def rosenberg():
+    g = Grid("rosenberg", 52, 40, ".")
+    g.tree_border(3, "Y", gaps_rect(25, 37, 2, 3))
+    g.frame(4, 4, 44, 32, "f", gaps=gaps_rect(25, 35, 2, 1))
+    g.path([(25, 39), (25, 20), (10, 20), (42, 20)], ":", 2)
+    g.path([(25, 20), (25, 8)], ":", 2)
+    d = g.house(22, 5, "hall")
+    g.point("guild_door", *d)
+    g.point("guild_front", d[0], d[1] + 1)
+    d = g.house(32, 9, "inn")
+    g.point("inn_door", *d)
+    g.point("inn_front", d[0], d[1] + 1)
+    for i, (x, y, kind) in enumerate([(7, 7, "house_wood"), (13, 7, "house_dark"), (40, 7, "house_wood"),
+                                      (7, 24, "house_wood"), (14, 25, "house_round"), (38, 25, "house_dark"),
+                                      (43, 14, "house_wood")]):
+        d = g.house(x, y, kind)
+        g.point(f"house{i}_door", *d)
+    g.prefab("forge", 15, 14, 3, 4, "X")
+    g.point("forge", 16, 18)
+    g.point("smith", 18, 18)
+    for x in range(28, 37, 3):
+        g.set(x, 22, "M")
+    g.point("market", 29, 23)
+    g.point("alchemist", 35, 23)
+    # замёрзший пруд — каток и подлёдная рыбалка
+    g.blob(40, 31, 3, "I", 1500)
+    g.point("ice_fish", 38, 31)
+    g.point("winter_master", 34, 30)
+    g.point("kids", 31, 32)
+    for p in ((20, 19), (31, 19), (20, 23), (31, 23), (25, 33)):
+        g.thing("lamp_post", *p)
+    g.thing("barrel", 12, 19)
+    g.thing("hay", 9, 15, 2, 1)
+    g.point("entry", 25, 36)
+    g.point("exit_south", 25, 39)
+    g.area("exit_south_zone", 25, 39, 2, 1)
+    g.point("guard", 23, 34)
+    g.point("townsman1", 18, 21)
+    g.point("townsman2", 36, 18)
+    g.point("old_man", 10, 22)
+    g.point("chicken1", 8, 16)
+    return save(g)
+
+
+def rosen_inn():
+    rows = [
+        "################",
+        "#kk#nnnn#-----F#",
+        "#--------b-b-b-#",
+        "#-xx-----b-b-b-#",
+        "#-hh-----------#",
+        "#F---------xx--#",
+        "#----------hh--#",
+        "#######EE#######",
+    ]
+    return save(interior("rosen_inn", rows, {"entry": (7, 6), "exit_l": (7, 7), "exit_r": (8, 7), "keeper": (6, 2),
+                                             "beds": (10, 4), "stove": (1, 5), "sara": (12, 5), "rudeus_spot": (3, 5)}))
+
+
+def rosen_guild():
+    rows = [
+        "################",
+        "#kk--nnnn--q---#",
+        "#--------------#",
+        "#-xx-------xx--#",
+        "#-hh-------hh--#",
+        "#--------------#",
+        "#######EE#######",
+    ]
+    return save(interior("rosen_guild", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "clerk": (7, 2),
+                                               "board": (11, 1), "suzanne": (3, 5), "timothy": (12, 5)}))
+
+
+def ice_cave():
+    g = Grid("ice_cave", 40, 30, "V")
+    rooms = [(20, 25, 3), (12, 18, 4), (26, 16, 4), (18, 8, 4), (31, 6, 3)]
+    for i, (cx, cy, r) in enumerate(rooms):
+        g.blob(cx, cy, r, "v", 1600 + i)
+    for a, b in [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4)]:
+        (x1, y1, _), (x2, y2, _) = rooms[a], rooms[b]
+        g.path([(x1, y1), (x1, y2), (x2, y2)], "v", 2)
+    g.vline(20, 25, 29, "v", 2)
+    g.scatter("o", 0.05, 1610, on=("v",), open_only=True)
+    g.scatter("*", 0.04, 1611, on=("v",), open_only=True)
+    g.point("entry", 20, 27)
+    g.point("exit", 20, 29)
+    g.area("exit_zone", 20, 29, 2, 1)
+    g.point("wisps1", 12, 18)
+    g.point("wisps2", 26, 16)
+    g.point("boss", 31, 6)
+    g.area("boss_area", 28, 3, 7, 7)
+    g.set(34, 8, "c")
+    g.point("chest_ice", 34, 8)
+    g.set(9, 20, "c")
+    g.point("chest_ice2", 9, 20)
+    return save(g)
+
+
 def base_cat(mid):
     if mid in FOREST_MAPS:
         return "dgrass"
-    if mid == "slaver_den":
+    if mid in ("slaver_den", "ice_cave"):
         return "cave"
+    if mid in SNOW_MAPS:
+        return "snow"
     if mid in ("zant", "millishion"):
         return "cobble"
     if mid == "red_jaw":
@@ -726,7 +894,7 @@ CHAR_CAT = {
     " ": "void", ".": "grass", ",": "grass", '"': "grass", "w": "grass", ":": "dirt", "=": "cobble", "g": "cobble",
     "~": "water", "B": "water", "G": "dgrass", "#": "wall", "S": "city_wall", "-": "plank", "+": "stone",
     "m": "rug", "K": "rug_blue", "E": "mat", "v": "cave", "V": "cave_wall",
-    ";": "dirt_flat", "_": "cobble_dark", "%": "stone_green",
+    ";": "dirt_flat", "_": "cobble_dark", "%": "stone_green", "I": "ice",
 }
 
 
@@ -741,6 +909,8 @@ def categories(g):
                 c = CHAR_CAT[ch]
                 if g.id in FOREST_MAPS and c == "grass":
                     c = "dgrass"
+                if g.id in SNOW_MAPS and c in ("grass", "dgrass"):
+                    c = "snow"
                 cat[y][x] = c
     for y in range(g.h):
         for x in range(g.w):
@@ -748,7 +918,7 @@ def categories(g):
                 continue
             ch = g.g[y][x]
             if ch in "TYtoL" and g.id not in ("mine", "slaver_den") and g.id not in DEMON_MAPS:
-                cat[y][x] = "dgrass" if (ch == "Y" or g.id in FOREST_MAPS) else "grass"
+                cat[y][x] = "snow" if g.id in SNOW_MAPS else "dgrass" if (ch == "Y" or g.id in FOREST_MAPS) else "grass"
                 continue
             votes = Counter()
             for r in (1, 2, 3):
@@ -760,6 +930,11 @@ def categories(g):
                 if votes:
                     break
             cat[y][x] = votes.most_common(1)[0][0] if votes else base
+    if g.id in SNOW_MAPS:
+        for y in range(g.h):
+            for x in range(g.w):
+                if cat[y][x] in ("grass", "dgrass"):
+                    cat[y][x] = "snow"
     return cat
 
 
@@ -767,6 +942,7 @@ SAME = {
     "dirt": {"dirt"},
     "water": {"water"},
     "cobble": {"cobble", "stone", "city_wall", "wall"},
+    "ice": {"ice"},
 }
 
 
@@ -812,7 +988,12 @@ def build(g):
             elif c == "water":
                 t = "water_15" if g.id in SEA_MAPS else autotile(cat, g, x, y, "water", "water")
             elif c == "dirt":
-                t = autotile(cat, g, x, y, "dirt_dark" if dark_path else "dirt", "dirt")
+                t = autotile(cat, g, x, y, "dirt_snow" if g.id in SNOW_MAPS else "dirt_dark" if dark_path else "dirt", "dirt")
+            elif c == "ice":
+                t = autotile(cat, g, x, y, "ice", "ice")
+            elif c == "snow":
+                r = hsh(x, y, 5) % 100
+                t = f"snow_t{1 + hsh(x, y, 6) % 4}" if r < 5 else "snow_15"
             elif c == "cobble":
                 t = autotile(cat, g, x, y, "cobble", "cobble")
             elif c == "wall":
@@ -852,6 +1033,9 @@ def build(g):
             elif ch in "TY" and g.id in DEMON_MAPS:
                 if (x + y) % 2 == 0 or not any(g.get(x + dx, y + dy) in ("T", "Y") for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     objects.append([("dead_tree", "dead_tree", "big_stump")[hsh(x, y, 2) % 3], cx, by + 4])
+            elif ch in "TY" and g.id in SNOW_MAPS:
+                if (x + y) % 2 == 0 or not any(g.get(x + dx, y + dy) in ("T", "Y") for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    objects.append(["pine", cx + (hsh(x, y, 9) % 3) - 1, by + 4])
             elif ch in "TY":
                 nb = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if g.get(x + dx, y + dy) in ("T", "Y"))
                 if (x + y) % 2 == 0 or nb == 0:
@@ -1307,6 +1491,7 @@ def forest():
     g.point("frog1", 32, 12)
     g.point("sign", 29, 4)
     g.set(29, 4, "y")
+    g.point("bounty", 40, 13)
     return save(g)
 
 
@@ -1392,6 +1577,7 @@ def mine():
     g.set(7, 11, "c")
     g.point("chest_mine", 7, 11)
     g.point("lost_miner", 20, 6)
+    g.point("bounty", 35, 9)
     return save(g)
 
 
@@ -1488,6 +1674,7 @@ def roa():
     g.point("realtor", 26, 8)
     g.point("arena_master", 36, 14)
     g.point("fair_master", 36, 20)
+    g.point("alchemist", 38, 20)
     g.point("home_front", 24, 8)
     return save(g)
 
@@ -1534,6 +1721,7 @@ def wasteland():
     g.set(32, 4, "y")
     g.thing("grave", 16, 9)
     g.thing("grave", 17, 10)
+    g.point("bounty", 5, 18)
     return save(g)
 
 
@@ -1706,6 +1894,7 @@ def desert():
     g.point("hyena1", 10, 20)
     g.set(6, 6, "c")
     g.point("chest_ruin", 6, 6)
+    g.point("bounty", 29, 17)
     return save(g)
 
 
@@ -1862,7 +2051,7 @@ def preview(data):
 
 
 def main():
-    maps = [my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
+    maps = [north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),

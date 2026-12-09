@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../content/bounties.dart';
 import '../content/story.dart';
 import '../core/dialogue.dart' show isQuestReady;
 import '../core/enemies.dart';
@@ -123,14 +124,55 @@ class ItemRow extends StatelessWidget {
 }
 
 class GuildBoardView extends StatefulWidget {
-  const GuildBoardView({super.key, required this.ctrl});
+  const GuildBoardView({super.key, required this.ctrl, required this.sheets});
   final GameController ctrl;
+  final SpriteSheets sheets;
 
   @override
   State<GuildBoardView> createState() => _GuildBoardViewState();
 }
 
 class _GuildBoardViewState extends State<GuildBoardView> {
+  Widget _bounty(GameController ctrl, Bounty b) {
+    final st = ctrl.bountyState(b);
+    final enemy = enemyById[b.group];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: panelBox(color: const Color(0xFF3A2418), radius: 4, border: const Color(0xFF8A4A30)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: st == 3
+                ? const Icon(Icons.check_circle, color: Pal.dim)
+                : SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(enemy?.sprite ?? b.sprite), size: 40),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(b.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('Где: ${b.where}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD8CDB0))),
+                Text('Награда: ${formatMoney(b.money)}${b.item != null ? ' + ${itemById[b.item!]?.name ?? b.item}' : ''}',
+                    style: const TextStyle(fontSize: 11, color: Pal.gold)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          switch (st) {
+            0 => GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.takeBounty(b))),
+            1 => const Text('в розыске', style: TextStyle(color: Color(0xFFE07050), fontSize: 12)),
+            2 => GoldButton('Награда', dense: true, onTap: () => setState(() => ctrl.claimBounty(b))),
+            _ => const Text('выплачено', style: TextStyle(color: Pal.dim, fontSize: 12)),
+          },
+        ],
+      ),
+    );
+  }
+
   Widget _daily(GameController ctrl) {
     final r = ctrl.boardRegion;
     final t = ctrl.dailyTask(r);
@@ -184,6 +226,14 @@ class _GuildBoardViewState extends State<GuildBoardView> {
       onClose: ctrl.closePanel,
       children: [
         _daily(ctrl),
+        if (ctrl.openBounties.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.only(top: 2, bottom: 4),
+            child: Text('РАЗЫСКИВАЮТСЯ', style: TextStyle(color: Color(0xFFE07050), fontWeight: FontWeight.bold, letterSpacing: 2)),
+          ),
+          for (final b in ctrl.openBounties) _bounty(ctrl, b),
+          const SizedBox(height: 6),
+        ],
         for (final q in ctrl.boardQuests)
           Builder(builder: (context) {
             final st = s.quests[q.id];

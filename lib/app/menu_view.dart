@@ -596,12 +596,12 @@ class _MenuViewState extends State<MenuView> {
             Text('Ранг ${guildRanks[s.guildRank]} · очков: ${s.guildPoints}'
                 '${s.guildRank < guildRanks.length - 1 ? ' (до ${guildRanks[s.guildRank + 1]}: ${guildRankPoints[s.guildRank + 1] - s.guildPoints})' : ''}'),
           ]),
-        for (final r in const ['roa', 'rik', 'port'])
+        for (final r in const ['roa', 'rik', 'port', 'north'])
           if (ctrl.dailyTaken(r) && !ctrl.dailyDone(r))
             _section('Заказ дня', [
               Text('${ctrl.dailyTask(r).title} — ${ctrl.dailyProgress(r).clamp(0, ctrl.dailyTask(r).count)}/${ctrl.dailyTask(r).count}',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text('Сдать до утра у доски: ${const {'roa': 'гильдия Роа', 'rik': 'гильдия Рикариса', 'port': 'таверна Ветряного порта'}[r]}',
+              Text('Сдать до утра у доски: ${const {'roa': 'гильдия Роа', 'rik': 'гильдия Рикариса', 'port': 'таверна Ветряного порта', 'north': 'гильдия Розенберга'}[r]}',
                   style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
             ]),
         _section('Задания', [
@@ -723,6 +723,13 @@ class _MenuViewState extends State<MenuView> {
         'red_jaw': 'Красная Челюсть',
         'fittoa_ruins': 'развалины Фиттоа',
         'refugee_hq': 'шатёр лагеря',
+        'north_road': 'северная дорога',
+        'rosenberg': 'Розенберг',
+        'rosen_inn': 'таверна «Тёплая печь»',
+        'rosen_guild': 'гильдия Розенберга',
+        'ice_cave': 'ледяная пещера',
+        'house_roa': 'твой дом в Роа',
+        'house_millis': 'твой дом в Миллишионе',
       }[map] ??
       map;
 
@@ -853,7 +860,8 @@ class _MenuViewState extends State<MenuView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Питомец ходит следом и помогает. С собой можно брать одного.', style: TextStyle(color: Pal.dim)),
+        const Text('Питомец ходит следом и помогает. С собой можно брать одного. После побед он растёт — до 5-го уровня.',
+            style: TextStyle(color: Pal.dim)),
         const SizedBox(height: 6),
         for (final p in pets)
           Container(
@@ -872,7 +880,13 @@ class _MenuViewState extends State<MenuView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.pets.contains(p.id) ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text(p.bonus, style: const TextStyle(fontSize: 12)),
+                      Text(
+                          s.pets.contains(p.id)
+                              ? 'Уровень ${petLevel(s.flags, p.id)}'
+                                  '${petLevel(s.flags, p.id) < 5 ? ' (опыт ${petXpInLevel(s.flags, p.id)}/20)' : ' — максимум'} · '
+                                  '${petBonusText(p.id, petLevel(s.flags, p.id))}'
+                              : p.bonus,
+                          style: const TextStyle(fontSize: 12)),
                       if (!s.pets.contains(p.id)) Text('Где найти: ${p.where}', style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
                     ],
                   ),
@@ -935,11 +949,34 @@ class _MenuViewState extends State<MenuView> {
       ('ghislaine', 'Гислен', 'учительница меча'),
       ('ruijerd', 'Руйерд', 'воин-супердия'),
       ('gyes', 'Гис', 'брат Гислен из Дольдиа'),
+      ('sara', 'Сара', 'лучница «Ответной стрелы»'),
     ];
     final s = ctrl.state;
+    final mood = ctrl.rudeusMood;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (s.chapter >= 9 && s.party.contains('rudeus'))
+          _section('Настрой Рудеуса: $mood / 100', [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: mood / 100,
+                minHeight: 10,
+                backgroundColor: const Color(0xFF2A2A3A),
+                color: mood >= 70 ? const Color(0xFFFFB040) : mood < 30 ? const Color(0xFF6A7A9A) : const Color(0xFF6AC86A),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              mood >= 70
+                  ? 'В ударе: атака и магия Рудеуса +20%.'
+                  : mood < 30
+                      ? '«Болото»: атака и магия Рудеуса −25%. Поддержи брата — разговоры у костра, добрые слова, победы.'
+                      : 'Ровный настрой. С 70 — Рудеус в ударе (+20%).',
+              style: const TextStyle(fontSize: 12, color: Pal.dim),
+            ),
+          ]),
         for (final p in people)
           if (s.affinity.containsKey(p.$1) || p.$1 == 'rudeus' || p.$1 == 'paul' || p.$1 == 'zenith')
             Container(

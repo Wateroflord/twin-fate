@@ -8,6 +8,8 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../content/achievements.dart';
+import '../content/alchemy.dart';
+import '../content/bounties.dart';
 import '../content/collections.dart';
 import '../content/cast.dart';
 import '../content/pets.dart';
@@ -37,7 +39,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy }
 
 enum BattlePhase { choosing, log, result }
 
@@ -156,6 +158,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     'millishion': 'temple',
     'millis_tavern': 'tavern',
     'red_jaw': 'dragon',
+    'north_road': 'adventure',
+    'rosenberg': 'night',
+    'rosen_inn': 'tavern',
+    'rosen_guild': 'home',
+    'ice_cave': 'dungeon',
     'fittoa_ruins': 'lament',
     'refugee_hq': 'sad',
     'customs': 'home',
@@ -264,6 +271,21 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  int get _dogBonus => state.pet == 'dog' ? (petLevel(state.flags, 'dog') >= 4 ? 2 : 1) : 0;
+
+  // ------------------------------------------------------------------ настрой Рудеуса (глава 9, «Болото»)
+
+  int get rudeusMood => state.flags.containsKey('rudeus_mood') ? state.flagValue('rudeus_mood') : 50;
+
+  /// Изменить настрой и показать, куда он сдвинулся.
+  void changeMood(int delta) {
+    final before = rudeusMood;
+    final after = (before + delta).clamp(0, 100);
+    state.setFlag('rudeus_mood', after);
+    if (after == before) return;
+    toast('Настрой Рудеуса: $before → $after${after >= 70 ? ' (в ударе!)' : after < 30 ? ' («Болото»)' : ''}');
+  }
+
   void choosePet(String? id) {
     state.pet = id;
     worldVersion++;
@@ -321,6 +343,12 @@ class GameController extends ChangeNotifier implements EffectHost {
       prize = score >= 45 ? 300 : score >= 35 ? 120 : score >= 25 ? 50 : 0;
       if (score > s.flagValue('best_archery')) s.setFlag('best_archery', score);
       toast('Лук: $score очков из 50${prize > 0 ? ' — приз ${formatMoney(prize)}' : ''}');
+    } else if (contestKind == 'snowball' || contestKind == 'sled') {
+      prize = score >= 9 ? 200 : score >= 6 ? 80 : score >= 3 ? 20 : 0;
+      final key = 'best_$contestKind';
+      if (score > s.flagValue(key)) s.setFlag(key, score);
+      toast('${contestKind == 'snowball' ? 'Снежки: попаданий' : 'Санки: чистых прыжков'} $score из 10'
+          '${prize > 0 ? ' — приз ${formatMoney(prize)}' : ''}');
     } else {
       prize = switch (score) { 1 => 300, 2 => 120, 3 => 40, _ => 0 };
       final best = s.flagValue('best_race');
@@ -337,6 +365,39 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   void closeContest() {
     mode = Mode.explore;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ охота за наградами
+
+  /// Объявления, доступные в этой главе.
+  List<Bounty> get openBounties => [for (final b in bounties) if (state.chapter >= b.minChapter) b];
+
+  /// 0 — не взято, 1 — в розыске, 2 — побеждён (награда ждёт), 3 — выплачено.
+  int bountyState(Bounty b) {
+    final v = state.flagValue('bty_${b.id}');
+    if (v >= 2) return 3;
+    if (v == 1 && state.defeated.containsKey(b.spawnId)) return 2;
+    return v;
+  }
+
+  void takeBounty(Bounty b) {
+    if (bountyState(b) != 0) return;
+    state.setFlag('bty_${b.id}');
+    sound.sfx('accept', volume: 0.7);
+    toast('Розыск: «${b.title}» — ${b.where}.');
+    worldVersion++;
+    notifyListeners();
+  }
+
+  void claimBounty(Bounty b) {
+    if (bountyState(b) != 2) return;
+    state.setFlag('bty_${b.id}', 2);
+    state.money += b.money;
+    if (b.item != null) state.addItem(b.item!);
+    state.setFlag('bounties_done', state.flagValue('bounties_done') + 1);
+    sound.sfx('powerup');
+    toast('Награда за «${b.title}»: ${formatMoney(b.money)}${b.item != null ? ' и ${itemById[b.item!]?.name}' : ''}');
     notifyListeners();
   }
 
@@ -366,7 +427,12 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
   List<({String id, String name, String map, String point})> get travelSpots {
-    final all = state.chapter >= 8
+    final all = state.chapter >= 9
+        ? const [
+            (id: 'fittoa_ruins', name: 'Лагерь Фиттоа', map: 'fittoa_ruins', point: 'entry'),
+            (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
+          ]
+        : state.chapter >= 8
         ? const [
             (id: 'millishion', name: 'Миллишион', map: 'millishion', point: 'entry'),
             (id: 'red_jaw', name: 'Красная Челюсть', map: 'red_jaw', point: 'entry'),
@@ -682,7 +748,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
       case ObjKind.herb:
         if (!objectAvailable(o)) return;
-        o.loot.forEach((id, n) => state.addItem(id, n + (state.pet == 'dog' ? 1 : 0)));
+        o.loot.forEach((id, n) => state.addItem(id, n + _dogBonus));
         state.defeated['obj:${o.id}'] = o.respawnDays > 0 ? state.day + o.respawnDays : -1;
         toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}');
         sound.sfx('bonus', volume: 0.7);
@@ -695,7 +761,7 @@ class GameController extends ChangeNotifier implements EffectHost {
             toast('Тут блестит руда. Нужна кирка — её продаёт кузнец в Роа.');
             return;
           }
-          o.loot.forEach((id, n) => state.addItem(id, n + (state.pet == 'dog' ? 1 : 0)));
+          o.loot.forEach((id, n) => state.addItem(id, n + _dogBonus));
           state.defeated['obj:${o.id}'] = state.day + (o.respawnDays > 0 ? o.respawnDays : 3);
           sound.sfx('impact', volume: 0.7);
           toast('Добыто: ${o.loot.entries.map((e) => '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}').join(', ')}');
@@ -998,7 +1064,17 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void _startBattle(EncounterGroup g) {
-    battle = Battle(group: g, partySheets: state.partySheets, items: state.items, bonds: partyBonds);
+    final pet = state.pet;
+    final petLv = pet == null ? 0 : petLevel(state.flags, pet);
+    battle = Battle(
+      group: g,
+      partySheets: state.partySheets,
+      items: state.items,
+      bonds: partyBonds,
+      moods: state.chapter >= 9 && state.party.contains('rudeus') ? {'rudeus': rudeusMood} : const {},
+      petName: pet == null ? null : (petById[pet]?.name.split(' ').last ?? 'Питомец'),
+      petPower: pet == null ? 0 : petBite(pet, petLv),
+    );
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
     commands.clear();
@@ -1105,12 +1181,20 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (b.outcome == BattleOutcome.won) {
       final catchUp = xpCatchUp;
       final rested = state.flagValue('rested_day') == state.day + 1 ? 1.2 : 1.0;
-      final xpAmount = (b.xpReward * (state.pet == 'hyena' ? 1.1 : 1.0) * catchUp * rested).round();
+      final petLv = state.pet == null ? 0 : petLevel(state.flags, state.pet!);
+      final hyena = state.pet == 'hyena' ? 1.1 + (petLv - 1) * 0.03 : 1.0;
+      final xpAmount = (b.xpReward * hyena * catchUp * rested).round();
+      if (state.pet != null) {
+        final before = petLv;
+        state.setFlag('petxp_${state.pet}', state.flagValue('petxp_${state.pet}') + b.enemies.length);
+        final after = petLevel(state.flags, state.pet!);
+        if (after > before) lines.add('${petById[state.pet!]?.name ?? 'Питомец'}: уровень $after!');
+      }
       lines.insert(0, 'Опыт: +$xpAmount${catchUp > 1 ? ' (догоняющий бонус)' : catchUp < 1 ? ' (враги слабы для тебя)' : ''}');
       for (final sh in state.partySheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }
-      final cash = state.pet == 'cat' ? (b.moneyReward * 1.25).round() : b.moneyReward;
+      final cash = state.pet == 'cat' ? (b.moneyReward * (1.25 + (petLv - 1) * 0.05)).round() : b.moneyReward;
       if (cash > 0) {
         state.money += cash;
         lines.add('Деньги: +${formatMoney(cash)}');
@@ -1127,7 +1211,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         });
       }
       for (final eid in b.defeatedEnemyIds) {
-        for (final r in const ['roa', 'rik', 'port']) {
+        for (final r in const ['roa', 'rik', 'port', 'north']) {
           final t = dailyTask(r);
           if (t.kill && t.target == eid && dailyTaken(r) && !dailyDone(r)) {
             state.setFlag('daily_${r}_prog', state.flagValue('daily_${r}_prog') + 1);
@@ -1336,7 +1420,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   /// Доска гильдии: в Рикарисе — задания Демонического континента (id на «d_»), в Роа — свои.
   List<QuestDef> get boardQuests => quests
       .where((q) => q.guild && q.minRank <= state.guildRank + 1)
-      .where((q) => boardRegion != 'port' && q.id.startsWith('d_') == (boardRegion == 'rik'))
+      .where((q) => boardRegion != 'port' && boardRegion != 'north' && q.id.startsWith('d_') == (boardRegion == 'rik'))
       .where((q) {
         final st = state.quests[q.id];
         return st == null || st.status == 'active' || q.repeatable;
@@ -1641,6 +1725,29 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   bool canCook(Dish d) => hasMats(d.ingredients);
 
+  // ------------------------------------------------------------------ алхимия
+
+  @override
+  void openAlchemy() {
+    _pendingMode = Mode.alchemy;
+  }
+
+  int get alchemyLv => alchemyLevel(state.flagValue('brewed'));
+
+  bool canBrew(Brew b) => alchemyLv >= b.level && hasMats(b.ingredients);
+
+  void brew(Brew b) {
+    if (!canBrew(b)) return;
+    final before = alchemyLv;
+    b.ingredients.forEach((k, v) => state.addItem(k, -v));
+    state.addItem(b.result, b.count);
+    state.setFlag('brewed', state.flagValue('brewed') + 1);
+    sound.sfx('heal', volume: 0.7);
+    toast('Сварено: ${itemById[b.result]?.name ?? b.result}${b.count > 1 ? ' ×${b.count}' : ''}');
+    if (alchemyLv > before) toast('Алхимия: уровень $alchemyLv! Открыты новые рецепты.');
+    notifyListeners();
+  }
+
   void cook(Dish d) {
     if (!canCook(d)) return;
     d.ingredients.forEach((k, v) => state.addItem(k, -v));
@@ -1871,6 +1978,21 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('visited_millishion');
         s.homeMap = 'millis_tavern';
         s.homePoint = 'beds';
+      case 9:
+        devSetChapter(8);
+        for (final f in ['orsted_met', 'ruijerd_left', 'fittoa_ok', 'heard_sauros', 'eris_left', 'path_north', 'ch8_done']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['fittoa_arrival', 'ch9_start']) {
+          s.setFlag('beat_$id');
+        }
+        s.party.remove('ruijerd');
+        s.party.remove('eris');
+        s.setFlag('rudeus_mood', 30);
+        s.day = math.max(s.day, 12 * daysPerYear + 60);
+        s.setFlag('visited_fittoa_ruins');
+        s.homeMap = 'refugee_hq';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -1881,6 +2003,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       6 => 'Ветряной порт: узнай у капитана про корабль, достань печать таможни.',
       7 => 'Порт Зант: выходи через северные ворота в Великий лес.',
       8 => 'Красная Челюсть: иди по ущелью на север, к границе Асуры.',
+      9 => 'Север: дорога к Розенбергу. Поддерживай Рудеуса.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

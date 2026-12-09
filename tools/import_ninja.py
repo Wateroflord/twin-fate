@@ -121,6 +121,12 @@ CHARS = {
     # глава 8
     "orsted": "NinjaThunder",
     "nanahoshi": "NinjaEskimo",
+    # глава 9: север
+    "sara": "NinjaLeaf",
+    "suzanne": "GladiatorBlue",
+    "timothy": "NinjaMageOrange",
+    "north_guard": "NinjaBlue",
+    "snow_bandit": "NinjaRed2",
 }
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.
@@ -193,6 +199,11 @@ MOBS = {
     "racoon": ("Monster/Racoon", "monster"),
     "kappa_red": ("Monster/KappaRed", "monster"),
     "holy_beast": ("Animal/Dog2", "animal"),
+    "snow_wolf": ("Animal/Dog", "animal"),
+    "ice_wisp": ("Monster/Spirit2", "monster"),
+    "frost_slime": ("Monster/Slime3", "monster"),
+    "snow_owl": ("Monster/Owl2", "monster"),
+    "frost_bear": ("Monster/Panda", "monster"),
 }
 
 
@@ -255,6 +266,8 @@ BOSSES = {
     "boss_cyclops2": ("DemonCyclop2", "Idle.png", 5),
     "boss_frog2": ("GiantFrog2", "Idle.png", 5),
     "boss_bamboo2": ("GiantBamboo2", "Idle.png", 6),
+    "boss_spirit": ("GiantSpirit", "Idle.png", 5),
+    "boss_slime2": ("GiantSlime2", "Idle.png", 5),
 }
 
 # ------------------------------------------------------------------ эффекты: (путь, ширина кадра, кадров)
@@ -394,6 +407,10 @@ AUTOTILE = {
     "water": ("Backgrounds/Tilesets/TilesetWater.png", 0, 6),
     "cobble": ("Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png", 0, 12),
     "cave": ("Backgrounds/Tilesets/TilesetFloor.png", 11, 14),
+    # север: снег, тропа по снегу, лёд
+    "snow": ("Backgrounds/Tilesets/TilesetFloor.png", 0, 14),
+    "dirt_snow": ("Backgrounds/Tilesets/TilesetFloor.png", 11, 14),
+    "ice": ("Backgrounds/Tilesets/TilesetFloor.png", 0, 21),
 }
 # маска соседей того же типа: N=1, E=2, S=4, W=8 → (столбец, строка) в блоке
 MASK = {
@@ -415,6 +432,10 @@ SINGLE = {
     "dgrass_t2": ("Backgrounds/Tilesets/TilesetFloor.png", 13, 12),
     "dgrass_t3": ("Backgrounds/Tilesets/TilesetFloor.png", 14, 12),
     "dgrass_t4": ("Backgrounds/Tilesets/TilesetFloor.png", 15, 12),
+    "snow_t1": ("Backgrounds/Tilesets/TilesetFloor.png", 0, 18),
+    "snow_t2": ("Backgrounds/Tilesets/TilesetFloor.png", 1, 18),
+    "snow_t3": ("Backgrounds/Tilesets/TilesetFloor.png", 1, 19),
+    "snow_t4": ("Backgrounds/Tilesets/TilesetFloor.png", 3, 19),
     "plank": ("Backgrounds/Tilesets/TilesetWater.png", 1, 13),
     "plank2": ("Backgrounds/Tilesets/TilesetWater.png", 6, 13),
     "stone": ("Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png", 12, 1),

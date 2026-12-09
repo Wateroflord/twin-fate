@@ -40,13 +40,30 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
   int _place = 0;
 
   bool get _archery => widget.ctrl.contestKind == 'archery';
+  bool get _snowball => widget.ctrl.contestKind == 'snowball';
+  bool get _sled => widget.ctrl.contestKind == 'sled';
+
+  // снежки: в одном из 6 окошек выглядывает мальчишка
+  int _pop = -1;
+  double _popT = 0;
+  int _throws = 0;
+  int _hitsN = 0;
+
+  // санки: препятствия едут навстречу, прыгать — когда кочка в зоне
+  double _bump = 1.2;
+  int _bumps = 0;
+  int _clean = 0;
+  double _air = 0;
 
   @override
   void initState() {
     super.initState();
-    _msg = _archery
-        ? 'Мишень качается. Стреляй, когда она ровно в прицеле! 5 стрел.'
-        : 'Жми «Хлыст», когда метка в зелёной зоне, — лошадь ускорится. Промах — устанет.';
+    _msg = switch (widget.ctrl.contestKind) {
+      'archery' => 'Мишень качается. Стреляй, когда она ровно в прицеле! 5 стрел.',
+      'snowball' => 'Мальчишки выглядывают из-за сугробов. Жми на того, кто высунулся! 10 снежков.',
+      'sled' => 'Летишь с горки! Жми «Прыжок», когда кочка в синей зоне. 10 кочек.',
+      _ => 'Жми «Хлыст», когда метка в зелёной зоне, — лошадь ускорится. Промах — устанет.',
+    };
     _ticker = createTicker(_tick)..start();
   }
 
@@ -64,7 +81,20 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
     setState(() {
       _t += dt;
       _flash = math.max(0, _flash - dt * 3);
-      if (!_archery) {
+      if (_snowball) {
+        _popT -= dt;
+        if (_popT <= 0) {
+          _pop = _pop < 0 ? _rnd.nextInt(6) : -1;
+          _popT = _pop < 0 ? 0.35 + _rnd.nextDouble() * 0.5 : 0.85 - _throws * 0.03;
+        }
+      } else if (_sled) {
+        _air = math.max(0, _air - dt);
+        _bump -= dt * (0.55 + _bumps * 0.04);
+        if (_bump < -0.05) {
+          if (_air <= 0) _msg = 'Бум! Санки подбросило.';
+          _nextBump();
+        }
+      } else if (!_archery) {
         _beat = (_beat + dt * 1.3) % 1;
         _speed = math.max(0.045, _speed - dt * 0.012);
         _me += _speed * dt;
@@ -99,6 +129,50 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
   }
 
   bool get _inZone => _beat > 0.42 && _beat < 0.62;
+
+  void _throw(int i) {
+    if (_done || !_snowball) return;
+    _throws++;
+    if (i == _pop) {
+      _hitsN++;
+      _pop = -1;
+      _popT = 0.3;
+      _msg = 'Попал! ($_hitsN)';
+      widget.ctrl.sound.sfx('hit', volume: 0.5, rate: 1.4);
+    } else {
+      _msg = 'Мимо!';
+      widget.ctrl.sound.sfx('whoosh', volume: 0.4);
+    }
+    if (_throws >= 10) _finishScore(_hitsN);
+  }
+
+  void _jump() {
+    if (_done || !_sled || _air > 0) return;
+    final ok = _bump > 0.08 && _bump < 0.26;
+    _air = 0.45;
+    if (ok) {
+      _clean++;
+      _msg = 'Чистый прыжок! ($_clean)';
+      widget.ctrl.sound.sfx('jump', volume: 0.5);
+      _nextBump();
+    } else {
+      _msg = 'Рано или поздно!';
+    }
+  }
+
+  void _nextBump() {
+    _bumps++;
+    _bump = 1.0 + _rnd.nextDouble() * 0.4;
+    if (_bumps >= 10) _finishScore(_clean);
+  }
+
+  void _finishScore(int score) {
+    _done = true;
+    _msg = 'Итог: $score из 10.';
+    Future.delayed(const Duration(milliseconds: 1300), () {
+      if (mounted) widget.ctrl.finishContest(score);
+    });
+  }
 
   void _whip() {
     if (_done) return;
@@ -145,7 +219,13 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
                 Row(
                   children: [
                     Expanded(
-                      child: Text(_archery ? 'Стрельба из лука' : 'Скачки',
+                      child: Text(
+                          switch (widget.ctrl.contestKind) {
+                            'archery' => 'Стрельба из лука',
+                            'snowball' => 'Снежная битва',
+                            'sled' => 'Санки с Ледяной горки',
+                            _ => 'Скачки',
+                          },
                           style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 17)),
                     ),
                     if (!_done)
@@ -156,14 +236,24 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
                   ],
                 ),
                 const SizedBox(height: 4),
-                SizedBox(height: field, child: _archery ? _archeryField() : _raceField()),
+                SizedBox(
+                    height: field,
+                    child: _archery
+                        ? _archeryField()
+                        : _snowball
+                            ? _snowField()
+                            : _sled
+                                ? _sledField()
+                                : _raceField()),
                 const SizedBox(height: 6),
                 Text(_msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
                 const SizedBox(height: 6),
-                if (!_done)
+                if (!_done && !_snowball)
                   Center(
-                    child: GoldButton(_archery ? 'Выстрел (${5 - _arrow})' : 'Хлыст!',
-                        icon: _archery ? Icons.gps_fixed : Icons.bolt, onTap: _archery ? _shoot : _whip),
+                    child: _sled
+                        ? GoldButton('Прыжок!', icon: Icons.keyboard_double_arrow_up, onTap: _jump)
+                        : GoldButton(_archery ? 'Выстрел (${5 - _arrow})' : 'Хлыст!',
+                            icon: _archery ? Icons.gps_fixed : Icons.bolt, onTap: _archery ? _shoot : _whip),
                   ),
               ],
             ),
@@ -173,6 +263,82 @@ class _ContestViewState extends State<ContestView> with SingleTickerProviderStat
         }),
       ),
     );
+  }
+
+  Widget _snowField() {
+    return Column(
+      children: [
+        for (var row = 0; row < 2; row++)
+          Expanded(
+            child: Row(
+              children: [
+                for (var col = 0; col < 3; col++)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _throw(row * 3 + col)),
+                      child: Container(
+                        margin: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F0FA),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFB0C4DC), width: 2),
+                        ),
+                        alignment: Alignment.center,
+                        child: _pop == row * 3 + col
+                            ? SpriteView(sheets: widget.sheets, sprite: 'char:kid_b', size: 34)
+                            : const Icon(Icons.ac_unit, color: Color(0xFFB0C4DC), size: 18),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Text('Снежков: ${10 - _throws} · попаданий: $_hitsN', style: const TextStyle(fontSize: 12)),
+      ],
+    );
+  }
+
+  Widget _sledField() {
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      final zoneL = w * 0.18, zoneW = w * 0.14;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF9AB8E0), Color(0xFFF2F6FC)]),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+          Positioned(left: zoneL, width: zoneW, top: 0, bottom: 0, child: Container(color: const Color(0x334A90E0))),
+          // кочка
+          Positioned(
+            left: w * 0.12 + _bump * w * 0.8,
+            bottom: 14,
+            child: Container(width: 26, height: 14, decoration: const BoxDecoration(
+                color: Color(0xFFCCD8E8), borderRadius: BorderRadius.vertical(top: Radius.circular(14)))),
+          ),
+          // санки с героем
+          Positioned(
+            left: w * 0.18,
+            bottom: 14 + math.sin((_air / 0.45) * math.pi) * 40,
+            child: Container(
+              width: 40,
+              height: 24,
+              alignment: Alignment.topCenter,
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Color(0xFF8A5A2A), width: 4)),
+              ),
+              child: const Icon(Icons.sledding, color: Color(0xFFD04040), size: 22),
+            ),
+          ),
+          Positioned(left: 8, top: 6, child: Text('Кочек: $_bumps/10 · чистых: $_clean', style: const TextStyle(fontSize: 12))),
+        ],
+      );
+    });
   }
 
   Widget _archeryField() {

@@ -10,6 +10,7 @@ import '../game/twin_game.dart';
 import '../services/game_controller.dart';
 import 'battle_view.dart';
 import 'cards_view.dart';
+import 'alchemy_view.dart';
 import 'contest_view.dart';
 import 'cooking_view.dart';
 import 'dialogue_box.dart';
@@ -68,6 +69,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       case Mode.shop:
       case Mode.board:
       case Mode.forge:
+      case Mode.alchemy:
       case Mode.cooking:
       case Mode.cards:
         ctrl.closePanel();
@@ -136,7 +138,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.cooking) CookingView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.cards) CardsView(ctrl: ctrl, sheets: widget.sheets),
             if (mode == Mode.contest) ContestView(ctrl: ctrl, sheets: widget.sheets),
-            if (mode == Mode.board) GuildBoardView(ctrl: ctrl),
+            if (mode == Mode.alchemy) AlchemyView(ctrl: ctrl, sheets: widget.sheets),
+            if (mode == Mode.board) GuildBoardView(ctrl: ctrl, sheets: widget.sheets),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
               top: mode == Mode.explore ? 64 : 8,

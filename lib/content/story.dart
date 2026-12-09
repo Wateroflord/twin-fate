@@ -10,6 +10,7 @@ import 'scenes_ch5.dart';
 import 'scenes_ch6.dart';
 import 'scenes_ch7.dart';
 import 'scenes_ch8.dart';
+import 'scenes_ch9.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -97,6 +98,12 @@ final List<Beat> beats = [
   // --- глава 8: Красная Челюсть
   Beat('ch8_start', 'ch8_start', (s) => s.chapter == 7 && s.flag('ch7_done') && s.mapId == 'red_jaw'),
   Beat('fittoa_arrival', 'fittoa_arrival', (s) => s.chapter == 8 && s.mapId == 'fittoa_ruins'),
+  // --- глава 9: север
+  Beat('ch9_start', 'ch9_start', (s) => s.chapter == 8 && s.flag('ch8_done') && s.mapId == 'north_road'),
+  Beat('rosen_arrival', 'rosen_arrival', (s) => s.chapter == 9 && s.mapId == 'rosenberg'),
+  Beat('ice_cave_enter', 'ice_cave_enter', (s) => s.chapter == 9 && s.mapId == 'ice_cave'),
+  Beat('ranoa_letter', 'ranoa_letter', (s) => s.chapter == 9 && s.flag('ice_spirit_done') && s.mapId == 'rosen_inn',
+      onWake: true),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -162,6 +169,12 @@ String storyHint(GameState s) {
   if (s.chapter == 8 && !s.flag('orsted_met')) return 'Иди по ущелью Красной Челюсти на север.';
   if (s.chapter == 8 && !s.flag('ruijerd_left')) return 'Граница Асуры — в самом верху ущелья.';
   if (s.chapter == 8 && !s.flag('heard_sauros')) return 'Лагерь беженцев Фиттоа: большой шатёр в центре, управляющий Альфонс.';
+  if (s.chapter == 8 && s.flag('ch8_done')) return 'Северная дорога из лагеря Фиттоа ведёт в Басерант (глава 9).';
+  if (s.chapter == 9 && !s.flag('rosen_ok')) return 'Иди по северной дороге до города Розенберг.';
+  if (s.chapter == 9 && !s.flag('arrow_met')) return 'Гильдия Розенберга: поговори с регистратором и Сюзанной.';
+  if (s.chapter == 9 && !s.flag('wolf_den_done')) return 'Волчье логово — на западе северной дороги, у замёрзшей реки.';
+  if (s.chapter == 9 && !s.flag('ice_spirit_done')) return 'Ледяная пещера — на востоке северной дороги. Дух в дальнем зале.';
+  if (s.chapter == 9 && !s.flag('ch9_done')) return 'Выспись в таверне «Тёплая печь» в Розенберге.';
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
     final e = s.flagValue('eris_time');
@@ -209,6 +222,9 @@ const Map<String, ShopDef> shops = {
     'potion', 'mana_water', 'antidote', 'demon_meat', 'nut', 'honey', 'bread', 'iron_sword', 'rapier', 'chain',
     'iron_armor', 'mage_staff',
   ]),
+  'rosen_market': ShopDef('rosen_market', 'Северная лавка', [
+    'hot_soup', 'potion', 'mana_water', 'antidote', 'holy_water', 'rod', 'swift_boots', 'bear_pelt',
+  ]),
   'camp_shop': ShopDef('camp_shop', 'Лавка лагеря беженцев', [
     'potion', 'mana_water', 'antidote', 'bread', 'meat', 'holy_water', 'white_bread', 'rod',
   ]),
@@ -235,6 +251,7 @@ final List<Scene> sceneList = [
   ...ch6Scenes,
   ...ch7Scenes,
   ...ch8Scenes,
+  ...ch9Scenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

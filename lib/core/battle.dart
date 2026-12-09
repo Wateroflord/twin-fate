@@ -35,7 +35,8 @@ class Combatant {
   });
 
   /// [bond] — дружба с отрядом: 1 — +2 к атаке и защите, 2 — ещё и «плечом к плечу» (раз за бой не падает).
-  factory Combatant.fromSheet(CharacterSheet s, {int bond = 0}) => Combatant._(
+  /// [mood] — настрой (0..100, только у Рудеуса в главе 9): ниже 30 — слабее, выше 70 — сильнее.
+  factory Combatant.fromSheet(CharacterSheet s, {int bond = 0, int? mood}) => Combatant._(
         key: 'p:${s.id}',
         name: s.name,
         sprite: 'char:${s.sprite}',
@@ -44,11 +45,11 @@ class Combatant {
         maxHp: s.maxHp,
         mp: s.mp,
         maxMp: s.maxMp,
-        baseAtk: s.attack + (bond >= 1 ? 2 : 0) + (bond >= 2 ? 1 : 0),
+        baseAtk: ((s.attack + (bond >= 1 ? 2 : 0) + (bond >= 2 ? 1 : 0)) * _moodMul(mood)).round(),
         baseDef: s.defense + (bond >= 1 ? 2 : 0),
         baseMres: s.magicDefense,
         baseAgi: s.stat(Stat.agi) + (s.hasPerk('demon_eye') ? 3 : 0),
-        magicPower: s.magicPower,
+        magicPower: (s.magicPower * _moodMul(mood)).round(),
         sheet: s,
         aura: s.aura,
         bond: bond,
@@ -88,6 +89,14 @@ class Combatant {
   final int magicPower;
   final double aura;
   final int bond;
+
+  static double _moodMul(int? mood) => mood == null
+      ? 1.0
+      : mood < 30
+          ? 0.75
+          : mood >= 70
+              ? 1.2
+              : 1.0;
 
   /// «Плечом к плечу» уже спасло в этом бою.
   bool stoodFast = false;
@@ -199,8 +208,11 @@ class Battle {
       {required this.group,
       required List<CharacterSheet> partySheets,
       required Map<String, int> items,
-      Map<String, int> bonds = const {}})
-      : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0)],
+      Map<String, int> bonds = const {},
+      Map<String, int> moods = const {},
+      this.petName,
+      this.petPower = 0})
+      : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
         enemies = _makeEnemies(group),
         _items = Map.of(items);
 
@@ -222,6 +234,10 @@ class Battle {
   }
 
   final EncounterGroup group;
+
+  /// Питомец, который помогает в бою (с 3-го уровня): имя и сила укуса.
+  final String? petName;
+  final int petPower;
   final List<Combatant> party;
   final List<Combatant> enemies;
   final Map<String, int> _items;
@@ -854,6 +870,22 @@ class Battle {
   }
 
   void _endOfRound(List<String> log) {
+    // питомец кусает первого живого врага
+    if (petName != null && petPower > 0 && party.any((p) => p.alive)) {
+      final targets = enemies.where((e) => e.alive).toList();
+      if (targets.isNotEmpty) {
+        final t = targets.first;
+        final d = math.max(1, petPower - t.baseDef ~/ 3);
+        t.hp = math.max(0, t.hp - d);
+        log.add('$petName кусает ${t.name}: $d урона.');
+        _fx(log, FxKind.hit, target: t.key, amount: d, anim: 'claw', text: petName);
+        if (!t.alive) {
+          log.add(_downText(t));
+          _fx(log, FxKind.down, target: t.key, anim: 'smoke');
+          defeatedEnemyIds.add(t.enemy!.id);
+        }
+      }
+    }
     for (final c in all.where((c) => c.alive).toList()) {
       if (c.has(Status.burning)) {
         final d = math.max(2, (c.maxHp * 0.08).round());

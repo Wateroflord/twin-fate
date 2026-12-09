@@ -48,6 +48,12 @@ abstract class EffectHost {
   void openCards();
   void adoptPet(String id);
 
+  /// Котёл алхимика.
+  void openAlchemy();
+
+  /// Настрой Рудеуса в главе 9 (± к шкале 0..100).
+  void changeMood(int delta);
+
   /// Состязание на ярмарке: 'archery' или 'race'.
   void openContest(String kind);
 }

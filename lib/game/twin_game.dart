@@ -250,15 +250,24 @@ class TwinGame extends FlameGame {
         case 'fountain':
           if (!_indoor) _staticLights.add(_Light(o.x.toDouble(), o.y - 8.0, 26, const Color(0x2260A0FF)));
       }
+      // окна домов ночью светятся тёплым светом
+      if (!_indoor && (o.name.startsWith('house') || o.name == 'inn' || o.name == 'hall' || o.name == 'shop')) {
+        _staticLights.add(_Light(o.x - 9.0, o.y - 13.0, 15, const Color(0x77FFC060)));
+        _staticLights.add(_Light(o.x + 9.0, o.y - 13.0, 15, const Color(0x77FFC060)));
+      }
     }
   }
 
   /// Подземелья: темно, свет только от фонаря героя и кристаллов.
-  bool get _dark => const {'mine', 'ruins', 'slaver_den'}.contains(_data.id);
+  bool get _dark => const {'mine', 'ruins', 'slaver_den', 'ice_cave'}.contains(_data.id);
+
+  /// Снежный север: метель или ясные морозные ночи с северным сиянием.
+  bool get _north => const {'north_road', 'rosenberg'}.contains(_data.id);
 
   _Weather _pickWeather() {
     final id = _data.id;
     if (!ctrl.settings.weather) return _Weather.clear;
+    if (_north) return (ctrl.state.day * 7 + id.length) % 3 == 0 ? _Weather.clear : _Weather.snow;
     if (id == 'mine' || id == 'ruins' || id == 'wasteland') return _Weather.dust;
     if (id == 'rikarisu' || id == 'slaver_den') return _Weather.clear;
     if (_indoor) return _Weather.clear;
@@ -722,7 +731,7 @@ class TwinGame extends FlameGame {
     final v = _view;
     final rate = switch (_weather) {
       _Weather.rain => 90.0,
-      _Weather.snow => 22.0,
+      _Weather.snow => _north ? 60.0 : 22.0,
       _Weather.leaves => 2.5,
       _Weather.dust => 5.0,
       _Weather.clear => 0.0,
@@ -736,7 +745,9 @@ class TwinGame extends FlameGame {
           case _Weather.rain:
             _particles.add(_Particle(0, x, y, -40, 280, 0.5 + _rnd.nextDouble() * 0.5));
           case _Weather.snow:
-            _particles.add(_Particle(2, x, y, -6, 22 + _rnd.nextDouble() * 14, 6));
+            _particles.add(_north
+                ? _Particle(2, x + 40, y, -38 - _rnd.nextDouble() * 20, 34 + _rnd.nextDouble() * 18, 5)
+                : _Particle(2, x, y, -6, 22 + _rnd.nextDouble() * 14, 6));
           case _Weather.leaves:
             _particles.add(_Particle(1, x, y, 8, 16 + _rnd.nextDouble() * 8, 9));
           case _Weather.dust:
@@ -935,8 +946,37 @@ class TwinGame extends FlameGame {
 
     _drawParticles(c, view);
     _drawLighting(c, view);
+    _drawAurora(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  /// Северное сияние — ясной ночью на севере.
+  void _drawAurora(Canvas c, Rect view) {
+    if (!_north || !ctrl.isNight || _weather != _Weather.clear || !ctrl.settings.weather) return;
+    const colors = [Color(0x5530FFA0), Color(0x4440C0FF), Color(0x44B060FF)];
+    for (var band = 0; band < 3; band++) {
+      final path = Path();
+      final baseY = view.top + view.height * (0.12 + band * 0.07);
+      path.moveTo(view.left, baseY);
+      for (var x = 0.0; x <= view.width + 8; x += 8) {
+        final y = baseY + math.sin(x / 38 + _anim * 0.6 + band * 1.7) * 10 + math.sin(x / 17 - _anim * 0.9) * 4;
+        path.lineTo(view.left + x, y);
+      }
+      path.lineTo(view.right + 8, baseY + 46);
+      for (var x = view.width + 8; x >= 0; x -= 8) {
+        final y = baseY + 46 + math.sin(x / 41 + _anim * 0.5 + band) * 8;
+        path.lineTo(view.left + x, y);
+      }
+      path.close();
+      c.drawPath(
+        path,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(Offset(view.left, baseY), Offset(view.left, baseY + 50),
+              [colors[band], const Color(0x00000000)]),
+      );
+    }
   }
 
   static final Paint _objShadow = Paint()..color = const Color(0x2E000000);

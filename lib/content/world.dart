@@ -5,6 +5,7 @@ library;
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/world.dart';
+import 'bounties.dart';
 import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
@@ -200,6 +201,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'exit_zone', toMap: 'buena', toPoint: 'from_forest'),
       ],
       spawns: [
+        ...bountySpawns('forest'),
         const SpawnDef(id: 'f_wolf1', point: 'wolf1', group: 'wolves2', sprite: 'mob:wolf'),
         const SpawnDef(id: 'f_wolf2', point: 'wolf2', group: 'wolf1', sprite: 'mob:wolf', respawnDays: 2),
         const SpawnDef(id: 'f_wolf3', point: 'wolf3', group: 'wolves3', sprite: 'mob:wolf', respawnDays: 4),
@@ -272,6 +274,8 @@ final Map<String, MapDef> mapDefs = {
             talk: [const Talk('arena')]),
         NpcDef(id: 'roa_fair', name: 'Распорядитель ярмарки', sprite: 'merchant', point: 'fair_master', when: _chMin(3),
             talk: [const Talk('fair')]),
+        NpcDef(id: 'roa_alchemist', name: 'Алхимичка', sprite: 'townswoman', point: 'alchemist', when: _chMin(3),
+            mark: noFlag('alchemy_learned'), talk: [const Talk('rosen_alchemist')]),
         NpcDef(id: 'roa_realtor', name: 'Риелтор', sprite: 'noble_m', point: 'realtor', when: _chMin(3),
             mark: (s) => !s.flag('house_owned') && s.money >= 3000, talk: [const Talk('realtor')]),
         NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', mark: questReady('r_wolves'),
@@ -423,6 +427,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'exit_zone', toMap: 'road', toPoint: 'mine_entry'),
       ],
       spawns: [
+        ...bountySpawns('mine'),
         const SpawnDef(id: 'm_bat1', point: 'bat1', group: 'bats', sprite: 'mob:bat', respawnDays: 2, wander: 3, aggro: 4),
         const SpawnDef(id: 'm_bat2', point: 'bat2', group: 'bats', sprite: 'mob:bat', respawnDays: 2, wander: 3, aggro: 4),
         const SpawnDef(id: 'm_spider1', point: 'spider1', group: 'spiders', sprite: 'mob:spider', respawnDays: 3, wander: 2),
@@ -458,6 +463,7 @@ final Map<String, MapDef> mapDefs = {
             blocked: 'Сначала осмотрись: рядом кто-то есть.'),
       ],
       spawns: [
+        ...bountySpawns('wasteland'),
         const SpawnDef(id: 'w_lizard1', point: 'lizard1', group: 'lizards', sprite: 'mob:lizard2', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'w_lizard2', point: 'lizard2', group: 'lizards', sprite: 'mob:lizard2', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'w_hyena', point: 'hyena1', group: 'hyenas', sprite: 'mob:hyena', respawnDays: 2, wander: 4, aggro: 4),
@@ -610,6 +616,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'exit_east_zone', toMap: 'wind_port', toPoint: 'entry'),
       ],
       spawns: [
+        ...bountySpawns('desert'),
         const SpawnDef(id: 'd_monitor1', point: 'reptile1', group: 'monitors', sprite: 'mob:reptile', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'd_monitor2', point: 'reptile2', group: 'monitors', sprite: 'mob:reptile', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'd_moles', point: 'mole1', group: 'moles', sprite: 'mob:mole2', respawnDays: 2, wander: 2),
@@ -803,6 +810,7 @@ final Map<String, MapDef> mapDefs = {
             blockedScene: 'forest_north_blocked'),
       ],
       spawns: [
+        ...bountySpawns('great_forest'),
         const SpawnDef(id: 'gf_bear1', point: 'bear1', group: 'bears', sprite: 'mob:bear', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'gf_bear2', point: 'bear2', group: 'forest_mix', sprite: 'mob:bear', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'gf_spider1', point: 'spider1', group: 'spiders2', sprite: 'mob:spider2', respawnDays: 2, wander: 2),
@@ -995,6 +1003,7 @@ final Map<String, MapDef> mapDefs = {
             blockedScene: 'border_stone'),
       ],
       spawns: [
+        ...bountySpawns('red_jaw'),
         const SpawnDef(id: 'rj_drake1', point: 'drake1', group: 'drakes', sprite: 'mob:dragonling', respawnDays: 2, wander: 3),
         const SpawnDef(id: 'rj_drake2', point: 'drake2', group: 'drakes2', sprite: 'mob:dragonling', respawnDays: 3, wander: 3),
         const SpawnDef(id: 'rj_raptor1', point: 'raptor1', group: 'raptors', sprite: 'mob:trex', respawnDays: 2, wander: 4,
@@ -1033,6 +1042,8 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'red_jaw', toPoint: 'from_asura'),
         const WarpDef(at: 'hq_door', toMap: 'refugee_hq', toPoint: 'entry'),
+        WarpDef(at: 'exit_north_zone', toMap: 'north_road', toPoint: 'entry',
+            when: (s) => s.flag('ch8_done') && s.flag('path_north'), blockedScene: 'fittoa_north_gate'),
       ],
     ),
 
@@ -1088,6 +1099,135 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'millishion', toPoint: 'home_front'),
         const WarpDef(at: 'exit_r', toMap: 'millishion', toPoint: 'home_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 9: север
+    MapDef(
+      id: 'north_road',
+      name: 'Северная дорога',
+      battleBg: 'snow',
+      npcs: [
+        NpcDef(id: 'wolf_cub', name: 'Волчонок', sprite: 'mob:snow_wolf', point: 'wolf_cub', wander: 1,
+            when: (s) => s.chapter >= 9 && !s.pets.contains('snow_wolf'), talk: [const Talk('pet_wolf')]),
+      ],
+      objects: [
+        for (var i = 1; i <= 5; i++)
+          ObjDef(id: 'nr_herb$i', point: 'herb$i', kind: ObjKind.herb, loot: _herbLoot, respawnDays: 2),
+        ObjDef(id: 'nr_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        const ObjDef(id: 'nr_icefish', point: 'ice_fish', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'fittoa_ruins', toPoint: 'from_north'),
+        const WarpDef(at: 'exit_north_zone', toMap: 'rosenberg', toPoint: 'entry'),
+        WarpDef(at: 'cave_zone', toMap: 'ice_cave', toPoint: 'entry', when: hasFlag('arrow_joined'), blockedScene: 'ice_cave_blocked'),
+      ],
+      spawns: [
+        ...bountySpawns('north_road'),
+        const SpawnDef(id: 'nr_wolves1', point: 'wolves1', group: 'snow_wolves', sprite: 'mob:snow_wolf', respawnDays: 2, wander: 4,
+            aggro: 5),
+        const SpawnDef(id: 'nr_wolves2', point: 'wolves2', group: 'snow_wolves', sprite: 'mob:snow_wolf', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'nr_wisp', point: 'wisp1', group: 'frost_slimes', sprite: 'mob:ice_wisp', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'nr_slime', point: 'slime1', group: 'frost_slimes', sprite: 'mob:frost_slime', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'nr_owl', point: 'owl1', group: 'snow_owls', sprite: 'mob:snow_owl', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'nr_bear', point: 'bear1', group: 'frost_bears', sprite: 'mob:frost_bear', respawnDays: 3, wander: 2),
+        const SpawnDef(id: 'nr_bandits', point: 'bandit_camp', group: 'snow_bandits', sprite: 'char:snow_bandit', respawnDays: 3,
+            wander: 2, aggro: 4),
+      ],
+      triggers: [
+        TriggerDef(area: 'wolf_den', scene: 'wolf_den_fight', when: (s) => s.flag('arrow_met') && !s.flag('wolf_den_done')),
+      ],
+    ),
+
+    MapDef(
+      id: 'rosenberg',
+      name: 'Розенберг',
+      battleBg: 'snow',
+      npcs: [
+        NpcDef(id: 'rosen_guard', name: 'Стражник', sprite: 'north_guard', point: 'guard', talk: [const Talk('rosen_guard')]),
+        NpcDef(id: 'rosen_townsman', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3,
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('rosen_townsman')]),
+        NpcDef(id: 'rosen_townsman2', name: 'Горожанка', sprite: 'villager_f', point: 'townsman2', wander: 3,
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('rosen_townsman')]),
+        NpcDef(id: 'rosen_old', name: 'Старик', sprite: 'priest', point: 'old_man', talk: [const Talk('rosen_old_man')]),
+        NpcDef(id: 'rosen_market', name: 'Торговец', sprite: 'merchant', point: 'market', talk: [const Talk('rosen_market')]),
+        NpcDef(id: 'rosen_smith', name: 'Кузнец', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('rosen_smith')]),
+        NpcDef(id: 'rosen_alchemist', name: 'Алхимичка', sprite: 'townswoman', point: 'alchemist',
+            mark: noFlag('alchemy_learned'), talk: [const Talk('rosen_alchemist')]),
+        NpcDef(id: 'winter_master', name: 'Распорядитель забав', sprite: 'north_guard', point: 'winter_master',
+            talk: [const Talk('winter_fun')]),
+        NpcDef(id: 'rosen_kids', name: 'Дети', sprite: 'kid_b', point: 'kids', wander: 2, talk: [const Talk('winter_fun')]),
+      ],
+      objects: [
+        ObjDef(id: 'rosen_forge', point: 'forge', kind: ObjKind.generic, talk: [const Talk('rosen_smith')]),
+        const ObjDef(id: 'rosen_icefish', point: 'ice_fish', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'north_road', toPoint: 'from_rosen'),
+        const WarpDef(at: 'guild_door', toMap: 'rosen_guild', toPoint: 'entry'),
+        const WarpDef(at: 'inn_door', toMap: 'rosen_inn', toPoint: 'entry'),
+        for (var i = 0; i < 7; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'rosen_inn',
+      name: 'Таверна «Тёплая печь»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'rosen_innkeeper', name: 'Хозяйка', sprite: 'maid', point: 'keeper', talk: [const Talk('rosen_innkeeper')]),
+        NpcDef(id: 'sara_inn', name: 'Сара', sprite: 'sara', point: 'sara', when: hasFlag('arrow_met'), talk: [const Talk('sara_talk')]),
+      ],
+      objects: [
+        ObjDef(id: 'rosen_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'rosen_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'rosenberg', toPoint: 'inn_front'),
+        const WarpDef(at: 'exit_r', toMap: 'rosenberg', toPoint: 'inn_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'rosen_guild',
+      name: 'Гильдия Розенберга',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'rosen_clerk', name: 'Регистратор', sprite: 'clerk', point: 'clerk', mark: noFlag('rosen_guild'),
+            talk: [Talk('rosen_clerk', noFlag('rosen_guild')), const Talk('rosen_clerk_idle')]),
+        NpcDef(id: 'suzanne', name: 'Сюзанна', sprite: 'suzanne', point: 'suzanne',
+            mark: (s) => s.flag('rosen_guild') && !s.flag('arrow_met'),
+            talk: [Talk('counter_arrow_meet', (s) => s.flag('rosen_guild') && !s.flag('arrow_met')), const Talk('suzanne_talk')]),
+        NpcDef(id: 'timothy', name: 'Тимоти', sprite: 'timothy', point: 'timothy', talk: [const Talk('timothy_talk')]),
+      ],
+      objects: [
+        const ObjDef(id: 'rosen_board', point: 'board', kind: ObjKind.board),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'rosenberg', toPoint: 'guild_front'),
+        const WarpDef(at: 'exit_r', toMap: 'rosenberg', toPoint: 'guild_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'ice_cave',
+      name: 'Ледяная пещера',
+      battleBg: 'cave',
+      objects: [
+        ObjDef(id: 'chest_ice', point: 'chest_ice', kind: ObjKind.chest, loot: {'crystal_shard': 3, 'mana_tea': 2}, money: 1200,
+            when: hasFlag('ice_spirit_done')),
+        ObjDef(id: 'chest_ice2', point: 'chest_ice2', kind: ObjKind.chest, loot: {'ore_silver': 2, 'hot_soup': 2}, money: 400),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_zone', toMap: 'north_road', toPoint: 'from_cave'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'ic_wisps1', point: 'wisps1', group: 'wisps', sprite: 'mob:ice_wisp', respawnDays: 3, wander: 2, aggro: 4),
+        const SpawnDef(id: 'ic_wisps2', point: 'wisps2', group: 'wisps', sprite: 'mob:ice_wisp', respawnDays: 3, wander: 2, aggro: 4),
+      ],
+      triggers: [
+        TriggerDef(area: 'boss_area', scene: 'ice_boss', when: noFlag('ice_spirit_done')),
       ],
     ),
   ])

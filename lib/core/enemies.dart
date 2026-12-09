@@ -579,6 +579,143 @@ const List<EnemyDef> enemies = [
       ],
       phase2Text: 'Толпа ревёт! Рагнар сбрасывает шлем: «Вот это бой!»',
       drops: {'champion_belt': 1}, desc: 'Непобедимый чемпион арен трёх континентов. Был.'),
+  // --- глава 9: север
+  EnemyDef(
+      id: 'snow_wolf_e', name: 'Снежный волк', sprite: 'mob:snow_wolf', hp: 135, atk: 26, def: 11, mres: 8, agi: 23, xp: 110,
+      money: 20,
+      pattern: [
+        EnemyMove('Укус', MoveKind.hit, mult: 1.3),
+        EnemyMove('Вой', MoveKind.howl),
+        EnemyMove('Рывок из сугроба', MoveKind.stunHit, mult: 0.9),
+      ],
+      drops: {'meat': 1}, weak: {MagicElement.fire}, desc: 'Белые, как снег. Охотятся стаями в метель.'),
+  EnemyDef(
+      id: 'wolf_alpha', name: 'Вожак со шрамом', sprite: 'mob:pack_leader', hp: 480, atk: 29, def: 13, mres: 10, agi: 24,
+      xp: 650, money: 300,
+      pattern: [
+        EnemyMove('Клыки', MoveKind.hit, mult: 1.6),
+        EnemyMove('Зов стаи', MoveKind.howl),
+        EnemyMove('Прыжок на горло', MoveKind.stunHit, mult: 1.3),
+      ],
+      drops: {'leader_fang': 1}, weak: {MagicElement.fire}, desc: 'Старый вожак. Шрам — от медведя, которого он загрыз.'),
+  EnemyDef(
+      id: 'ice_wisp', name: 'Ледяной огонёк', sprite: 'mob:ice_wisp', hp: 105, atk: 14, def: 9, mres: 20, agi: 20, intel: 20,
+      xp: 115, money: 25,
+      pattern: [
+        EnemyMove('Ледяная игла', MoveKind.spell, mult: 1.5, element: MagicElement.water),
+        EnemyMove('Морозное касание', MoveKind.stunHit, mult: 0.6),
+        EnemyMove('Мерцание', MoveKind.guard),
+      ],
+      drops: {'ghost_dust': 1}, weak: {MagicElement.fire}, resist: {MagicElement.water},
+      desc: 'Холодный свет в пещерах. Заманивает путников вглубь.'),
+  EnemyDef(
+      id: 'frost_slime', name: 'Морозный слизень', sprite: 'mob:frost_slime', hp: 170, atk: 21, def: 15, mres: 12, agi: 8,
+      xp: 120, money: 30,
+      pattern: [
+        EnemyMove('Ледяная слизь', MoveKind.stunHit, mult: 0.8),
+        EnemyMove('Шлепок', MoveKind.hit, mult: 1.3),
+        EnemyMove('Затвердеть', MoveKind.guard),
+      ],
+      drops: {'potion': 1}, weak: {MagicElement.fire}, desc: 'Внутри видно замёрзшую рыбу. И чей-то сапог.'),
+  EnemyDef(
+      id: 'snow_owl_e', name: 'Полярная сова', sprite: 'mob:snow_owl', hp: 115, atk: 22, def: 9, mres: 16, agi: 28, intel: 16,
+      xp: 110, money: 20,
+      pattern: [
+        EnemyMove('Пике', MoveKind.hit, mult: 1.4),
+        EnemyMove('Снежный вихрь', MoveKind.spell, mult: 1.3, element: MagicElement.wind),
+      ],
+      drops: {'bat_wing': 1}, weak: {MagicElement.earth}, desc: 'Бесшумная. Видишь её, только когда уже поздно.'),
+  EnemyDef(
+      id: 'frost_bear', name: 'Снежный медведь', sprite: 'mob:frost_bear', hp: 260, atk: 31, def: 16, mres: 8, agi: 10,
+      xp: 190, money: 40,
+      pattern: [
+        EnemyMove('Медвежья лапа', MoveKind.hit, mult: 1.5),
+        EnemyMove('Рёв', MoveKind.howl),
+        EnemyMove('Обхват', MoveKind.stunHit, mult: 1.1),
+      ],
+      drops: {'bear_pelt': 2}, weak: {MagicElement.fire}, desc: 'Чёрно-белый великан севера. Ленивый, пока не разбудишь.'),
+  EnemyDef(
+      id: 'snow_bandit', name: 'Снежный разбойник', sprite: 'char:snow_bandit', hp: 150, atk: 27, def: 12, mres: 8, agi: 18,
+      xp: 120, money: 90,
+      pattern: [
+        EnemyMove('Топор', MoveKind.hit, mult: 1.4),
+        EnemyMove('Снежок с камнем', MoveKind.stunHit, mult: 0.8),
+        EnemyMove('Грязный приём', MoveKind.poisonHit),
+      ],
+      drops: {'potion': 1}, desc: 'Грабят обозы на перевалах. Зимой злее обычного.'),
+  EnemyDef(
+      id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 1300, atk: 28, def: 16, mres: 20, agi: 16,
+      intel: 24, xp: 2100, money: 1800,
+      pattern: [
+        EnemyMove('Ледяной луч', MoveKind.spell, mult: 1.6, element: MagicElement.water),
+        EnemyMove('Вьюга', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Заморозка', MoveKind.stunHit, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Вечная зима', MoveKind.spell, mult: 2.2, element: MagicElement.water),
+        EnemyMove('Ледяные копья', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Сердце льда', MoveKind.heal, mult: 0.08),
+      ],
+      phase2Text: 'Дух раскалывается — и из трещин бьёт синий холод!',
+      drops: {'frost_crystal': 1, 'crystal_shard': 3}, weak: {MagicElement.fire}, resist: {MagicElement.water},
+      desc: 'Спал под горой тысячу лет. Огонь — единственное, что он помнит со страхом.'),
+  // --- розыск (элитные монстры)
+  EnemyDef(
+      id: 'elite_wolf', name: 'Седой вожак', sprite: 'mob:pack_leader', hp: 300, atk: 16, def: 8, mres: 6, agi: 15, xp: 320,
+      money: 0,
+      pattern: [
+        EnemyMove('Клыки старого волка', MoveKind.hit, mult: 1.5),
+        EnemyMove('Вой стаи', MoveKind.howl),
+        EnemyMove('Прыжок', MoveKind.stunHit, mult: 1.1),
+      ], weak: {MagicElement.fire}, desc: 'Шерсть седая, глаза умные. Стая слушается его без звука.'),
+  EnemyDef(
+      id: 'elite_slime', name: 'Королевский желатин', sprite: 'boss:boss_slime', hp: 600, atk: 19, def: 12, mres: 8, agi: 7, xp: 600,
+      money: 0,
+      pattern: [
+        EnemyMove('Поглотить', MoveKind.hit, mult: 1.5),
+        EnemyMove('Кислота', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Делиться', MoveKind.heal, mult: 0.08),
+      ], weak: {MagicElement.fire}, desc: 'Огромный и прозрачный. Внутри — чьи-то монеты.'),
+  EnemyDef(
+      id: 'elite_lizard', name: 'Каменный василиск', sprite: 'mob:lizard2', hp: 850, atk: 24, def: 16, mres: 10, agi: 14, xp: 900,
+      money: 0,
+      pattern: [
+        EnemyMove('Каменный взгляд', MoveKind.stunHit, mult: 1.2),
+        EnemyMove('Хвост', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Укус', MoveKind.hit, mult: 1.6),
+      ], weak: {MagicElement.water}, desc: 'Его взгляд сковывает, как камень.'),
+  EnemyDef(
+      id: 'elite_bandit', name: 'Пустынный бей', sprite: 'char:demon_m', hp: 1000, atk: 27, def: 15, mres: 10, agi: 20, xp: 1200,
+      money: 0,
+      pattern: [
+        EnemyMove('Ятаган', MoveKind.hit, mult: 1.7),
+        EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.9),
+        EnemyMove('Свист', MoveKind.howl),
+      ], desc: 'Главарь всех разбойников пустыни. Цена за голову — как за дом.'),
+  EnemyDef(
+      id: 'elite_bear', name: 'Медведь-людоед', sprite: 'mob:bear', hp: 1300, atk: 31, def: 17, mres: 9, agi: 12, xp: 1500,
+      money: 0,
+      pattern: [
+        EnemyMove('Удар лапой', MoveKind.hit, mult: 1.8),
+        EnemyMove('Ярость', MoveKind.howl),
+        EnemyMove('Сокрушение', MoveKind.hitAll, mult: 1.1),
+      ], weak: {MagicElement.fire}, desc: 'Огромный, в шрамах от стрел. Деревни Дольдиа его боятся.'),
+  EnemyDef(
+      id: 'elite_drake', name: 'Огненный дракон-подросток', sprite: 'mob:dragonling', hp: 1600, atk: 33, def: 18, mres: 16, agi: 18, xp: 1900,
+      money: 0,
+      pattern: [
+        EnemyMove('Пламя', MoveKind.spell, mult: 1.8, element: MagicElement.fire),
+        EnemyMove('Крылья', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Когти', MoveKind.hit, mult: 1.6),
+      ], weak: {MagicElement.water}, desc: 'Почти взрослый. Почти.'),
+  EnemyDef(
+      id: 'elite_slime2', name: 'Ледяной король слизней', sprite: 'boss:boss_slime2', hp: 1900, atk: 34, def: 20, mres: 18, agi: 10, xp: 2400,
+      money: 0,
+      pattern: [
+        EnemyMove('Ледяная волна', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Заморозить', MoveKind.stunHit, mult: 1.2),
+        EnemyMove('Регенерация', MoveKind.heal, mult: 0.06),
+      ], weak: {MagicElement.fire}, desc: 'Корона изо льда и аппетит на путников.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -699,6 +836,23 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('slavers2', ['slaver', 'slaver_mage', 'slaver'], bg: 'cave'),
   EncounterGroup('slaver_boss', ['slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
   EncounterGroup('paul_fight', ['paul_drunk'], bg: 'city', canFlee: false, nonLethal: true, boss: true),
+  // розыск
+  EncounterGroup('elite_wolf', ['elite_wolf', 'wolf', 'wolf'], canFlee: false, boss: true),
+  EncounterGroup('elite_slime', ['elite_slime'], bg: 'cave', canFlee: false, boss: true),
+  EncounterGroup('elite_lizard', ['elite_lizard'], bg: 'waste', canFlee: false, boss: true),
+  EncounterGroup('elite_bandit', ['desert_bandit', 'elite_bandit', 'desert_bandit'], bg: 'desert', canFlee: false, boss: true),
+  EncounterGroup('elite_bear', ['elite_bear'], bg: 'forest', canFlee: false, boss: true),
+  EncounterGroup('elite_drake', ['elite_drake'], bg: 'canyon', canFlee: false, boss: true),
+  EncounterGroup('elite_slime2', ['elite_slime2', 'frost_slime'], bg: 'snow', canFlee: false, boss: true),
+  // глава 9
+  EncounterGroup('snow_wolves', ['snow_wolf_e', 'snow_wolf_e'], bg: 'snow'),
+  EncounterGroup('snow_wolves_den', ['snow_wolf_e', 'wolf_alpha', 'snow_wolf_e'], bg: 'snow', canFlee: false, boss: true),
+  EncounterGroup('wisps', ['ice_wisp', 'ice_wisp'], bg: 'cave'),
+  EncounterGroup('frost_slimes', ['frost_slime', 'ice_wisp'], bg: 'snow'),
+  EncounterGroup('snow_owls', ['snow_owl_e', 'snow_owl_e'], bg: 'snow'),
+  EncounterGroup('frost_bears', ['frost_bear'], bg: 'snow'),
+  EncounterGroup('snow_bandits', ['snow_bandit', 'snow_bandit'], bg: 'snow'),
+  EncounterGroup('ice_spirit', ['ice_spirit'], bg: 'cave', canFlee: false, boss: true),
   // арена (проигрыш ничего не отнимает)
   EncounterGroup('arena_e', ['wolf', 'wolf', 'pack_leader'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('arena_d', ['bandit', 'bandit', 'bandit_mage'], bg: 'yard', canFlee: false, nonLethal: true),
