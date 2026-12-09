@@ -7,6 +7,7 @@ import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/sword.dart';
 import 'cast.dart';
+import 'scenes_party.dart';
 
 /// Утром после сна: можно заниматься с Гислен и проводить время с Эрис.
 Cond ghislaineReady() => (s) => s.chapter >= 4 && s.flag('ghis_ready') && s.flag('plot_done');
@@ -528,6 +529,7 @@ final List<Scene> ch4Scenes = [
   ]),
   Scene('bed_manor', [
     n('b', [nar('Мягкая кровать в твоей комнате поместья.')], choices: [
+      partyTalkChoice(),
       ch('Потренировать ману и спать', fx: [custom((h) => h.trainMana()), custom((h) => h.sleep())]),
       ch('Спать до утра', fx: [custom((h) => h.sleep())]),
       ch('Сохраниться', fx: [custom((h) => h.openSaveMenu())]),

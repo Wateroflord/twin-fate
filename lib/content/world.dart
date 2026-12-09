@@ -9,6 +9,7 @@ import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
 import 'scenes_ch6.dart' show hasPassage;
+import 'scenes_side.dart' show nightVariant;
 
 Cond _ch(int c) => (s) => s.chapter == c;
 Cond _chMin(int c) => (s) => s.chapter >= c;
@@ -257,9 +258,18 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'mansion_guard1', name: 'Стражник', sprite: 'guard', point: 'mansion_guard1', talk: [const Talk('mansion_gate')]),
         NpcDef(id: 'mansion_guard2', name: 'Стражник', sprite: 'guard', point: 'mansion_guard2', talk: [const Talk('mansion_gate')]),
         NpcDef(id: 'market1', name: 'Торговец', sprite: 'merchant', point: 'market1', talk: [const Talk('market')]),
-        NpcDef(id: 'townsman1', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3, talk: [const Talk('townsman')]),
-        NpcDef(id: 'townsman2', name: 'Горожанка', sprite: 'villager_f', point: 'townsman2', wander: 3, talk: [const Talk('townsman')]),
-        NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('bard')]),
+        NpcDef(id: 'townsman1', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3, talk: [
+          Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), 
+          Talk('roa_gossip_light', (s) => s.chapter == 4 && s.flag('ball_done')),
+          const Talk('townsman'),
+        ]),
+        NpcDef(id: 'townsman2', name: 'Горожанка', sprite: 'villager_f', point: 'townsman2', wander: 3, talk: [
+          Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), 
+          Talk('roa_gossip_ball', (s) => s.chapter == 4 && !s.flag('ball_done')),
+          const Talk('townsman'),
+        ]),
+        NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', mark: questReady('r_wolves'),
+            talk: [const Talk('side_bard')]),
         NpcDef(id: 'pet_cat', name: 'Рыжая кошка', sprite: 'mob:cat', point: 'pet_cat',
             when: (s) => !s.pets.contains('cat'), talk: [const Talk('pet_cat')]),
         NpcDef(id: 'smith', name: 'Кузнец Грет', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('smith')]),
@@ -462,14 +472,19 @@ final Map<String, MapDef> mapDefs = {
       battleBg: 'waste',
       npcs: [
         NpcDef(id: 'rik_guard', name: 'Стражник-демон', sprite: 'demon_guard', point: 'gate_guard', talk: [const Talk('rik_guard')]),
-        NpcDef(id: 'rik_demon1', name: 'Демон', sprite: 'demon_m', point: 'demon1', wander: 3, talk: [const Talk('demon_talk')]),
+        NpcDef(id: 'rik_demon1', name: 'Демон', sprite: 'demon_m', point: 'demon1', wander: 3, talk: [
+          Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), 
+          Talk('rik_gossip_hero', (s) => s.defeated.containsKey('r_guardian')),
+          const Talk('demon_talk'),
+        ]),
         NpcDef(id: 'rik_demon2', name: 'Демоница', sprite: 'demon_f', point: 'demon2', wander: 3, talk: [const Talk('demon_talk2')]),
         NpcDef(id: 'rik_demon3', name: 'Демон', sprite: 'lion_boy', point: 'demon3', wander: 2, talk: [const Talk('demon_talk')]),
         NpcDef(id: 'rik_elder', name: 'Старейшина', sprite: 'demon_elder', point: 'elder', talk: [const Talk('rik_elder')]),
         NpcDef(id: 'rik_tengu', name: 'Демон', sprite: 'tengu', point: 'tengu', wander: 2, talk: [const Talk('rik_tengu')]),
         NpcDef(id: 'rik_smith', name: 'Кузнец Горр', sprite: 'gladiator', point: 'smith', facing: 'left',
             talk: [const Talk('rik_smith')]),
-        NpcDef(id: 'rik_market', name: 'Торговец', sprite: 'demon_merchant', point: 'market', talk: [const Talk('rik_market')]),
+        NpcDef(id: 'rik_market', name: 'Торговец', sprite: 'demon_merchant', point: 'market', mark: questReady('k_dust'),
+            talk: [const Talk('side_rik_market')]),
         NpcDef(id: 'pip', name: 'Малыш Пип', sprite: 'demon_kid', point: 'kid_lost',
             when: (s) => !s.flag('talked_lost_kid'), mark: questActive('d_lost_kid'), talk: [const Talk('lost_kid')]),
         NpcDef(
@@ -618,7 +633,8 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'port_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
             talk: [const Talk('port_townsman')]),
         NpcDef(id: 'port_townsman2', name: 'Горожанка', sprite: 'townswoman', point: 'townsman2', wander: 3,
-            talk: [const Talk('port_townsman')]),
+            mark: questReady('p_bread'),
+            talk: [Talk('port_gossip_kraken', hasFlag('ch6_done')), const Talk('side_port_woman')]),
         NpcDef(id: 'dock_guard', name: 'Стражник', sprite: 'guard', point: 'dock_guard', talk: [const Talk('dock_guard')]),
       ],
       objects: [
@@ -718,7 +734,7 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => !s.flag('zant_trader_done') || s.flag('zant_trader_reported'), talk: [const Talk('zant_trader')]),
         NpcDef(id: 'zant_market', name: 'Торговка', sprite: 'townswoman', point: 'market', talk: [const Talk('zant_market')]),
         NpcDef(id: 'zant_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
-            talk: [const Talk('zant_townsman')]),
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('zant_townsman')]),
         NpcDef(id: 'zant_townsman2', name: 'Горожанин', sprite: 'villager_m', point: 'townsman2', wander: 3,
             talk: [const Talk('zant_townsman')]),
         NpcDef(id: 'zant_captain', name: 'Капитан', sprite: 'captain', point: 'captain_z', talk: [const Talk('ship_captain')]),
@@ -743,7 +759,8 @@ final Map<String, MapDef> mapDefs = {
       indoor: true,
       npcs: [
         NpcDef(id: 'zant_innkeeper', name: 'Хозяйка', sprite: 'maid', point: 'keeper', talk: [const Talk('zant_innkeeper')]),
-        NpcDef(id: 'zant_pilgrim', name: 'Пилигрим', sprite: 'priest', point: 'guest', talk: [const Talk('zant_guest')]),
+        NpcDef(id: 'zant_pilgrim', name: 'Пилигрим', sprite: 'priest', point: 'guest',
+            mark: (s) => !s.quests.containsKey('z_letter'), talk: [const Talk('side_pilgrim')]),
       ],
       objects: [
         ObjDef(id: 'zant_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
@@ -765,7 +782,7 @@ final Map<String, MapDef> mapDefs = {
           ObjDef(id: 'gf_herb$i', point: 'herb$i', kind: ObjKind.herb, loot: _herbLoot, respawnDays: 2),
         ObjDef(id: 'gf_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
         const ObjDef(id: 'gf_fish', point: 'fish_river', kind: ObjKind.fishing),
-        ObjDef(id: 'gf_sign', point: 'sign', kind: ObjKind.sign, talk: [const Talk('forest_sign')]),
+        ObjDef(id: 'gf_sign', point: 'sign', kind: ObjKind.sign, talk: [const Talk('gforest_sign')]),
         ObjDef(id: 'chest_great_forest', point: 'chest_forest', kind: ObjKind.chest,
             loot: {'potion': 2, 'crystal_shard': 1}, money: 200),
         ObjDef(id: 'chest_swamp', point: 'chest_swamp', kind: ObjKind.chest, loot: {'ore_silver': 2, 'mana_tea': 2},
@@ -889,7 +906,7 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'millis_knight2', name: 'Рыцарь храма', sprite: 'guard', point: 'knight2', talk: [const Talk('millis_knight')]),
         NpcDef(id: 'millis_priest', name: 'Священник', sprite: 'monk', point: 'priest', talk: [const Talk('millis_priest')]),
         NpcDef(id: 'millis_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
-            talk: [const Talk('millis_townsman')]),
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('millis_townsman')]),
         NpcDef(id: 'millis_townsman2', name: 'Горожанка', sprite: 'noble_girl', point: 'townsman2', wander: 3,
             talk: [const Talk('millis_townsman')]),
         NpcDef(id: 'millis_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('millis_bard')]),
@@ -920,9 +937,10 @@ final Map<String, MapDef> mapDefs = {
       indoor: true,
       npcs: [
         NpcDef(id: 'paul_millis', name: 'Пол', sprite: 'father', point: 'paul', mark: (s) => s.flag('paul_lead') && !s.flag('ch7_done'),
-            talk: [Talk('paul_meet', (s) => !s.flag('ch7_done')), const Talk('paul_idle')]),
+            talk: [Talk('paul_meet', (s) => !s.flag('ch7_done')), const Talk('paul_idle7')]),
         NpcDef(id: 'norn', name: 'Норн', sprite: 'norn', point: 'norn', talk: [const Talk('norn_talk')]),
-        NpcDef(id: 'vierra', name: 'Вьера', sprite: 'paul_ally', point: 'vierra', talk: [const Talk('millis_vierra')]),
+        NpcDef(id: 'vierra', name: 'Вьера', sprite: 'paul_ally', point: 'vierra', mark: questActive('z_letter'),
+            talk: [Talk('side_vierra_letter', questActive('z_letter')), const Talk('millis_vierra')]),
         NpcDef(id: 'millis_innkeeper', name: 'Хозяин', sprite: 'innkeeper', point: 'keeper', talk: [const Talk('millis_innkeeper')]),
         NpcDef(id: 'millis_gambler', name: 'Картёжник', sprite: 'adv_f', point: 'cards', talk: [const Talk('rik_gambler')]),
       ],

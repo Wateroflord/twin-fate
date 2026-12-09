@@ -853,13 +853,29 @@ class _MenuViewState extends State<MenuView> {
               margin: const EdgeInsets.only(bottom: 5),
               padding: const EdgeInsets.all(8),
               decoration: panelBox(color: Pal.panel2, radius: 6),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 150, child: Text('${p.$2} · ${p.$3}')),
-                  Expanded(
-                    child: Text(_hearts(s.aff(p.$1)), style: const TextStyle(color: Color(0xFFE07A8A), letterSpacing: 2)),
+                  Row(
+                    children: [
+                      SizedBox(width: 150, child: Text('${p.$2} · ${p.$3}')),
+                      Expanded(
+                        child: Text(_hearts(s.aff(p.$1)),
+                            style: const TextStyle(color: Color(0xFFE07A8A), letterSpacing: 2)),
+                      ),
+                      Text('${s.aff(p.$1)}', style: const TextStyle(color: Pal.dim)),
+                    ],
                   ),
-                  Text('${s.aff(p.$1)}', style: const TextStyle(color: Pal.dim)),
+                  if (const {'rudeus', 'eris', 'ruijerd', 'sylphie'}.contains(p.$1))
+                    Text(
+                      switch (GameController.bondLevel(s.aff(p.$1))) {
+                        2 => 'В бою: +3 к атаке, +2 к защите и «плечом к плечу» — раз за бой не падает'
+                            '${p.$1 == 'rudeus' ? ' (и ты тоже)' : ''}.',
+                        1 => 'В бою: +2 к атаке и защите. С 60 — «плечом к плечу».',
+                        _ => 'С 30 — бонус в бою. Разговоры у костра и общие дела сближают.',
+                      },
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFB0E0FF)),
+                    ),
                 ],
               ),
             ),

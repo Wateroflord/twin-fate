@@ -112,7 +112,7 @@ final List<Scene> ch7Scenes = [
     ]),
   ]),
 
-  Scene('forest_sign', [
+  Scene('gforest_sign', [
     n('s0', [nar('«ВЕЛИКИЙ ЛЕС. Дальше — земли звериного народа. Людям без приглашения — не входить». Табличка исцарапана когтями.')]),
   ]),
 
@@ -610,7 +610,7 @@ final List<Scene> ch7Scenes = [
     ]),
   ]),
 
-  Scene('paul_idle', [
+  Scene('paul_idle7', [
     n('p0', [say('Пол', 'О, мои авантюристы! Как дела? Не пью, не пью. Почти.')], choices: [
       ch('Сразиться для тренировки', to: 'spar'),
       ch('Поиграть с Норн', to: 'norn', fx: [aff('paul', 2)]),

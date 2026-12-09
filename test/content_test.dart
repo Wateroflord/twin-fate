@@ -238,6 +238,13 @@ void main() {
     }
   });
 
+  test('id сцен не повторяются', () {
+    final seen = <String>{};
+    for (final sc in sceneList) {
+      expect(seen.add(sc.id), isTrue, reason: 'сцена ${sc.id} объявлена дважды');
+    }
+  });
+
   test('питомцы, заказы дня и достижения ссылаются на существующее', () {
     for (final p in pets) {
       expect(manifest.mobs.containsKey(p.sprite.substring(4)), isTrue, reason: 'питомец ${p.id}');

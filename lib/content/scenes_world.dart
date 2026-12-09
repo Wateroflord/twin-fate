@@ -3,11 +3,13 @@ library;
 
 import '../core/dialogue.dart';
 import '../core/magic.dart';
+import 'scenes_party.dart';
 
 final List<Scene> worldScenes = [
   // ------------------------------------------------------------------ дом
   Scene('bed_home', [
     n('b0', [nar('Твоя кровать. Рядом сопит Рудеус — или читает под одеялом при свете маны.')], choices: [
+      partyTalkChoice(),
       ch('Потренировать ману и спать', fx: [custom((h) => h.trainMana()), custom((h) => h.sleep())]),
       ch('Просто спать до утра', fx: [custom((h) => h.sleep())]),
       ch('Сохранить игру', fx: [custom((h) => h.openSaveMenu())]),
@@ -16,6 +18,7 @@ final List<Scene> worldScenes = [
   ]),
   Scene('bed_inn', [
     n('b0', [nar('Узкая кровать в таверне. Чисто и тихо.')], choices: [
+      partyTalkChoice(),
       ch('Потренировать ману и спать', fx: [custom((h) => h.trainMana()), custom((h) => h.sleep())]),
       ch('Спать до утра', fx: [custom((h) => h.sleep())]),
       ch('Сохранить игру', fx: [custom((h) => h.openSaveMenu())]),

@@ -378,7 +378,7 @@ def doldia():
     d = g.house(8, 6, "hall")
     g.point("chief_door", *d)
     g.point("chief_front", d[0], d[1] + 1)
-    d = g.house(6, 28, "house_dark")
+    d = g.house(6, 25, "house_dark")
     g.point("jail_door", *d)
     g.point("jail_front", d[0], d[1] + 1)
     for i, (x, y, kind) in enumerate([(15, 5, "house_wood"), (40, 26, "house_round"), (16, 30, "house_wood"),

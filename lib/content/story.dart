@@ -9,6 +9,8 @@ import 'scenes_ch4.dart';
 import 'scenes_ch5.dart';
 import 'scenes_ch6.dart';
 import 'scenes_ch7.dart';
+import 'scenes_party.dart';
+import 'scenes_side.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -212,6 +214,17 @@ const Map<String, ShopDef> shops = {
   'roa_smith': ShopDef('roa_smith', 'Кузница Грета', ['pickaxe', 'short_sword', 'iron_sword', 'rapier', 'leather', 'chain']),
 };
 
-final Map<String, Scene> allScenes = {
-  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...ch6Scenes, ...ch7Scenes, ...worldScenes]) s.id: s,
-};
+/// Все сцены игры (id не должны повторяться — это проверяет тест).
+final List<Scene> sceneList = [
+  ...ch1Scenes,
+  ...ch2Scenes,
+  ...ch4Scenes,
+  ...ch5Scenes,
+  ...ch6Scenes,
+  ...ch7Scenes,
+  ...worldScenes,
+  ...sideScenes,
+  buildPartyTalk(),
+];
+
+final Map<String, Scene> allScenes = {for (final s in sceneList) s.id: s};

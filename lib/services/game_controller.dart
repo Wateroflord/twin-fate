@@ -861,6 +861,14 @@ class GameController extends ChangeNotifier implements EffectHost {
     return b.party[memberIndex];
   }
 
+  /// Уровень дружбы с отрядом для боя: 0, 1 (30+) или 2 (60+). Герою — по брату.
+  static int bondLevel(int aff) => aff >= 60 ? 2 : aff >= 30 ? 1 : 0;
+
+  Map<String, int> get partyBonds => {
+        for (final id in state.party)
+          id: bondLevel(id == 'hero' ? state.aff('rudeus') : state.aff(id)),
+      };
+
   void startBattleDev(String groupId) {
     final g = groupById[groupId];
     if (g == null) return;
@@ -869,7 +877,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void _startBattle(EncounterGroup g) {
-    battle = Battle(group: g, partySheets: state.partySheets, items: state.items);
+    battle = Battle(group: g, partySheets: state.partySheets, items: state.items, bonds: partyBonds);
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
     commands.clear();

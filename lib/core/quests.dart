@@ -114,6 +114,23 @@ const List<QuestDef> quests = [
       desc: 'В глубине леса у Буэны поселился огромный чёрный волк. Принеси его клык.',
       type: QuestType.collect, target: 'leader_fang', count: 1, money: 500, xp: 150, guildPoints: 60,
       rewardItems: {'mana_ring': 1}),
+  // --- побочные задания у жителей
+  QuestDef(
+      id: 'r_wolves', title: 'Баллада о волках', giver: 'Бард Роа',
+      desc: 'Барду нужна песня о подвиге. Прогони 5 волков в лесу у Буэны или на дороге.',
+      type: QuestType.kill, target: 'wolf', count: 5, money: 90, xp: 90, rewardItems: {'charm': 1}),
+  QuestDef(
+      id: 'k_dust', title: 'Пыль из руин', giver: 'Торговец Рикариса',
+      desc: 'Торговцу нужна призрачная пыль. Принеси 2 щепотки (её роняют духи руин).',
+      type: QuestType.collect, target: 'ghost_dust', count: 2, money: 350, xp: 150),
+  QuestDef(
+      id: 'p_bread', title: 'Сухари для беженцев', giver: 'Горожанка Ветряного порта',
+      desc: 'Беженцы из Асуры голодают на пристани. Принеси 4 морских сухаря.',
+      type: QuestType.collect, target: 'sea_bread', count: 4, money: 120, xp: 120, rewardItems: {'honey': 2}),
+  QuestDef(
+      id: 'z_letter', title: 'Письмо пилигрима', giver: 'Вьера (Миллишион)',
+      desc: 'Отнеси письмо пилигрима из Занта девушке Вьере в таверну «Белый олень» в Миллишионе.',
+      type: QuestType.talk, target: 'pilgrim_letter', money: 200, xp: 200, rewardItems: {'holy_water': 2}),
   // --- Дольдиа (глава 7)
   QuestDef(
       id: 'b_herbs', title: 'Травы для бабушки Минитоны', giver: 'Минитона',

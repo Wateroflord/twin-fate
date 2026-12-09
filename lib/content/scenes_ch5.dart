@@ -6,6 +6,7 @@ import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import 'cast.dart';
+import 'scenes_party.dart';
 
 /// Сколько заданий гильдии Рикариса сдано.
 int deadEndQuests(GameState s) => s.quests.entries.where((e) => e.key.startsWith('d_') && e.value.times > 0).length;
@@ -281,6 +282,7 @@ final List<Scene> ch5Scenes = [
   ]),
   Scene('camp_bed', [
     n('b', [nar('Костёр. Руйерд стоит на часах. Можно отдохнуть.')], choices: [
+      partyTalkChoice(),
       ch('Спать до утра', fx: [custom((h) => h.sleep())]),
       ch('Сохраниться', fx: [custom((h) => h.openSaveMenu())]),
       ch('Не сейчас'),

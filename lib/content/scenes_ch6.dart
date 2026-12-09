@@ -5,6 +5,7 @@ library;
 import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
+import 'scenes_party.dart';
 
 /// Можно ли сесть на корабль: таможня пропустила или договорились с контрабандистами.
 bool hasPassage(GameState s) =>
@@ -262,6 +263,7 @@ final List<Scene> ch6Scenes = [
   ]),
   Scene('ship_bunk', [
     n('b', [nar('Узкая койка в трюме. Качает.')], choices: [
+      partyTalkChoice(),
       ch('Спать', fx: [custom((h) => h.sleep())]),
       ch('Сохраниться', fx: [custom((h) => h.openSaveMenu())]),
       ch('Не сейчас'),

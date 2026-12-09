@@ -31,9 +31,11 @@ class Combatant {
     this.sheet,
     this.enemy,
     this.aura = 0,
+    this.bond = 0,
   });
 
-  factory Combatant.fromSheet(CharacterSheet s) => Combatant._(
+  /// [bond] — дружба с отрядом: 1 — +2 к атаке и защите, 2 — ещё и «плечом к плечу» (раз за бой не падает).
+  factory Combatant.fromSheet(CharacterSheet s, {int bond = 0}) => Combatant._(
         key: 'p:${s.id}',
         name: s.name,
         sprite: 'char:${s.sprite}',
@@ -42,13 +44,14 @@ class Combatant {
         maxHp: s.maxHp,
         mp: s.mp,
         maxMp: s.maxMp,
-        baseAtk: s.attack,
-        baseDef: s.defense,
+        baseAtk: s.attack + (bond >= 1 ? 2 : 0) + (bond >= 2 ? 1 : 0),
+        baseDef: s.defense + (bond >= 1 ? 2 : 0),
         baseMres: s.magicDefense,
         baseAgi: s.stat(Stat.agi) + (s.hasPerk('demon_eye') ? 3 : 0),
         magicPower: s.magicPower,
         sheet: s,
         aura: s.aura,
+        bond: bond,
       );
 
   factory Combatant.fromEnemy(EnemyDef d, int index, String suffix) => Combatant._(
@@ -84,6 +87,10 @@ class Combatant {
   final int baseAgi;
   final int magicPower;
   final double aura;
+  final int bond;
+
+  /// «Плечом к плечу» уже спасло в этом бою.
+  bool stoodFast = false;
 
   final Map<Status, int> statuses = {};
   final Map<String, int> damageFrom = {};
@@ -188,8 +195,12 @@ class UsageEvent {
 }
 
 class Battle {
-  Battle({required this.group, required List<CharacterSheet> partySheets, required Map<String, int> items})
-      : party = [for (final s in partySheets) Combatant.fromSheet(s)],
+  Battle(
+      {required this.group,
+      required List<CharacterSheet> partySheets,
+      required Map<String, int> items,
+      Map<String, int> bonds = const {}})
+      : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0)],
         enemies = _makeEnemies(group),
         _items = Map.of(items);
 
@@ -678,6 +689,7 @@ class Battle {
     _applyDamage(a, t, d);
     final tail = notes.isEmpty ? '' : ' (${notes.join(', ')})';
     log.add('${a.name} $verb ${t.name}: $d урона$tail.');
+    _flushStood(log);
     _fx(log, FxKind.hit,
         actor: a.key,
         target: t.key,
@@ -741,6 +753,7 @@ class Battle {
     final d = dmg.round();
     _applyDamage(a, t, d);
     log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
+    _flushStood(log);
     final combo = notes.contains('ОБЛЕДЕНЕНИЕ')
         ? 'ice'
         : notes.contains('пар шипит')
@@ -813,10 +826,26 @@ class Battle {
     _fx(log, FxKind.status, target: t.key, anim: 'explosion', text: 'вторая фаза!', big: true);
   }
 
+  final List<Combatant> _stood = [];
+
   void _applyDamage(Combatant a, Combatant t, int d) {
     t.hp = math.max(0, t.hp - d);
+    if (!t.alive && !t.isEnemy && t.bond >= 2 && !t.stoodFast && !group.nonLethal) {
+      t.hp = 1;
+      t.stoodFast = true;
+      _stood.add(t);
+    }
     t.damageFrom[a.key] = (t.damageFrom[a.key] ?? 0) + d;
     if (!t.alive && t.isEnemy) defeatedEnemyIds.add(t.enemy!.id);
+  }
+
+  /// Сообщить, кто устоял благодаря друзьям.
+  void _flushStood(List<String> log) {
+    for (final t in _stood) {
+      log.add('${t.name} держится на ногах ради друзей!');
+      _fx(log, FxKind.status, target: t.key, anim: 'aura', text: 'плечом к плечу');
+    }
+    _stood.clear();
   }
 
   String _downText(Combatant t) {
