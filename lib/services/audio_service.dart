@@ -12,6 +12,9 @@ class AudioService extends Sound {
   AudioService();
 
   final AudioPlayer _music = AudioPlayer(playerId: 'music');
+  final AudioPlayer _amb = AudioPlayer(playerId: 'ambient');
+  String? _ambLoop;
+  double _ambVol = 0.5;
   final List<AudioPlayer> _pool = [for (var i = 0; i < 6; i++) AudioPlayer(playerId: 'sfx$i')];
   int _next = 0;
   String? _track;
@@ -25,6 +28,7 @@ class AudioService extends Sound {
     try {
       await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
       await _music.setReleaseMode(ReleaseMode.loop);
+      await _amb.setReleaseMode(ReleaseMode.loop);
       for (final p in _pool) {
         await p.setPlayerMode(PlayerMode.lowLatency);
         await p.setReleaseMode(ReleaseMode.stop);
@@ -39,6 +43,24 @@ class AudioService extends Sound {
     _musicVol = music;
     _sfxVol = sfx;
     if (_fade == null) _music.setVolume(_musicVol).catchError((_) {});
+    _amb.setVolume((_sfxVol * _ambVol).clamp(0.0, 1.0)).catchError((_) {});
+  }
+
+  @override
+  void ambient(String? loop, {double volume = 0.5}) {
+    if (loop == _ambLoop && volume == _ambVol) return;
+    final changed = loop != _ambLoop;
+    _ambLoop = loop;
+    _ambVol = volume;
+    if (!changed) {
+      _amb.setVolume((_sfxVol * _ambVol).clamp(0.0, 1.0)).catchError((_) {});
+      return;
+    }
+    _amb.stop().then((_) async {
+      final loop = _ambLoop;
+      if (loop == null || _paused || _sfxVol <= 0) return;
+      await _amb.play(AssetSource('audio/sfx/$loop.ogg'), volume: (_sfxVol * _ambVol).clamp(0.0, 1.0));
+    }).catchError((_) {});
   }
 
   @override
@@ -69,7 +91,7 @@ class AudioService extends Sound {
   }
 
   @override
-  void sfx(String name, {double volume = 1}) {
+  void sfx(String name, {double volume = 1, double rate = 1}) {
     if (_sfxVol <= 0 || _paused) return;
     // один и тот же звук не чаще раза в 60 мс (например, много попаданий подряд)
     final now = DateTime.now();
@@ -78,13 +100,17 @@ class AudioService extends Sound {
     _lastPlayed[name] = now;
     final p = _pool[_next];
     _next = (_next + 1) % _pool.length;
-    p.stop().then((_) => p.play(AssetSource('audio/sfx/$name.ogg'), volume: (_sfxVol * volume).clamp(0.0, 1.0))).catchError((_) {});
+    p.stop().then((_) async {
+      await p.setPlaybackRate(rate);
+      await p.play(AssetSource('audio/sfx/$name.ogg'), volume: (_sfxVol * volume).clamp(0.0, 1.0));
+    }).catchError((_) {});
   }
 
   @override
   void pause() {
     _paused = true;
     _music.pause().catchError((_) {});
+    _amb.pause().catchError((_) {});
   }
 
   @override
@@ -92,5 +118,6 @@ class AudioService extends Sound {
     if (!_paused) return;
     _paused = false;
     if (_track != null) _music.resume().catchError((_) {});
+    if (_ambLoop != null) _amb.resume().catchError((_) {});
   }
 }

@@ -175,6 +175,7 @@ class TwinGame extends FlameGame {
     _rebuildActors();
     _collectLights();
     _weather = _pickWeather();
+    _ambientSound();
     _loadedMap = version;
     _lastTx = (ctrl.state.x / tileSize).floor();
     _lastTy = ((ctrl.state.y - 3) / tileSize).floor();
@@ -348,6 +349,7 @@ class TwinGame extends FlameGame {
       if (!_loading) _reloadMap();
       return;
     }
+    if (ctrl.mode == Mode.explore) _lifeSounds(dt);
     if (ctrl.worldVersion != _loadedWorld) _rebuildActors();
     dt = math.min(dt, 0.05);
     _anim += dt;
@@ -394,6 +396,67 @@ class TwinGame extends FlameGame {
         _stepDust = 0.28;
         _particles.add(_Particle(5, s.x + (_rnd.nextDouble() - 0.5) * 4, s.y, 0, -4, 0.45));
       }
+      _stepSound -= dt;
+      if (_stepSound <= 0) {
+        _stepSound = 0.31;
+        ctrl.sound.sfx(_stepKind(s.x, s.y), volume: 0.22, rate: 0.9 + _rnd.nextDouble() * 0.2);
+      }
+    }
+  }
+
+  double _stepSound = 0;
+  double _critterSound = 6;
+
+  /// Звук шага по тому, на чём стоит герой.
+  String _stepKind(double x, double y) {
+    if (_indoor || _data.id == 'ship') return 'step_wood';
+    final ch = _data.tileAt((x / tileSize).floor(), ((y - 3) / tileSize).floor());
+    if (const {'=', '_', '+', '%', 'g', 'v', 'B'}.contains(ch)) return ch == 'B' ? 'step_wood' : 'step_stone';
+    if (const {'desert', 'wasteland'}.contains(_data.id)) return 'step_sand';
+    return 'step_grass';
+  }
+
+  /// Фон окружения: дождь, волны, река, ветер — по карте и погоде.
+  void _ambientSound() {
+    final id = _data.id;
+    String? loop;
+    var vol = 0.45;
+    if (_weather == _Weather.rain && !_indoor) {
+      loop = 'rain';
+      vol = 0.5;
+    } else if (const {'wind_port', 'zant', 'ship'}.contains(id)) {
+      loop = 'waves';
+      vol = 0.35;
+    } else if (const {'desert', 'wasteland', 'red_jaw'}.contains(id)) {
+      loop = 'wind_loop';
+      vol = 0.35;
+    } else if (const {'buena', 'forest', 'great_forest', 'doldia', 'millishion'}.contains(id)) {
+      loop = 'river';
+      vol = 0.18;
+    } else if (_weather == _Weather.rain && _indoor) {
+      loop = 'rain';
+      vol = 0.18;
+    }
+    if (!ctrl.settings.weather && loop == 'rain') loop = null;
+    ctrl.sound.ambient(loop, volume: vol);
+  }
+
+  /// Птицы днём на природе, утки у воды, гул в тавернах.
+  void _lifeSounds(double dt) {
+    _critterSound -= dt;
+    if (_critterSound > 0) return;
+    _critterSound = 5 + _rnd.nextDouble() * 7;
+    final id = _data.id;
+    final day = !ctrl.isNight;
+    if (const {'roa_inn', 'rik_inn', 'port_inn', 'zant_inn', 'millis_tavern', 'guild', 'rik_guild'}.contains(id)) {
+      ctrl.sound.sfx(_rnd.nextBool() ? 'voice' : 'voice3', volume: 0.12, rate: 0.7 + _rnd.nextDouble() * 0.6);
+      return;
+    }
+    if (_indoor || _dark || _weather == _Weather.rain || !day) return;
+    if (const {'buena', 'forest', 'road', 'great_forest', 'doldia', 'roa', 'millishion', 'zant'}.contains(id)) {
+      ctrl.sound.sfx(_rnd.nextInt(4) == 0 ? 'wings' : 'bird', volume: 0.16, rate: 0.9 + _rnd.nextDouble() * 0.3);
+    } else if (const {'wind_port', 'ship'}.contains(id)) {
+      ctrl.sound.sfx('bird', volume: 0.12, rate: 0.7);
     }
   }
 

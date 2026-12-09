@@ -532,6 +532,21 @@ MUSIC = {
     "cave": "2 - The Cave.ogg",
     "story": "6 - Story.ogg",
     "night": "9 - Quiet.ogg",
+    # сборка 7: свои треки для глав и важных сцен
+    "dragon": "24 - Final Area.ogg",
+    "temple": "12 - Temple.ogg",
+    "lost_village": "26 - Lost Village.ogg",
+    "dark_forest": "37 - Dark Forest.ogg",
+    "arena": "34  - Fight.ogg",
+    "festival": "20 - Good Time.ogg",
+    "curse": "14 - Curse.ogg",
+    "lament": "29 - Lament.ogg",
+    "farewell": "16 - Melancholia.ogg",
+    "boat": "39 - Boat.ogg",
+    "sunny": "31 - Sunny.ogg",
+    "dungeon": "21 - Dungeon.ogg",
+    "mystic": "13 - Mystical.ogg",
+    "adventure": "35 - Adventure.ogg",
 }
 
 SFX = {
@@ -572,6 +587,18 @@ SFX = {
     "secret": "Jingles/Secret1.wav",
     "rain": "Sounds/Ambient/Rain.wav",
     "river": "Sounds/Ambient/River.wav",
+    # окружение и действия (сборка 7)
+    "wind_loop": "Sounds/Ambient/Wind.wav",
+    "waves": "Sounds/Ambient/Wave.wav",
+    "storm": "Sounds/Ambient/Storm.wav",
+    "duck": "Sounds/Creature/Duck.wav",
+    "wings": "Sounds/Creature/Wings.wav",
+    "door": "Sounds/Hit & Impact/Impact4.wav",
+    "voice3": "Sounds/Voice/Voice2.wav",
+    "voice4": "Sounds/Voice/Voice6.wav",
+    "voice5": "Sounds/Voice/Voice8.wav",
+    "voice6": "Sounds/Voice/Voice10.wav",
+    "close": "Sounds/Menu/Cancel2.wav",
 }
 
 UI = {

@@ -138,25 +138,25 @@ class GameController extends ChangeNotifier implements EffectHost {
     'roa_inn': 'tavern',
     'manor': 'manor',
     'mine': 'cave',
-    'wasteland': 'story',
+    'wasteland': 'mystic',
     'rikarisu': 'city',
     'rik_guild': 'tavern',
     'rik_inn': 'tavern',
-    'ruins': 'cave',
-    'desert': 'road',
-    'wind_port': 'city',
+    'ruins': 'dungeon',
+    'desert': 'adventure',
+    'wind_port': 'sunny',
     'port_inn': 'tavern',
     'zant': 'city',
     'zant_inn': 'tavern',
-    'great_forest': 'forest',
-    'doldia': 'village',
+    'great_forest': 'dark_forest',
+    'doldia': 'lost_village',
     'doldia_jail': 'sad',
-    'slaver_den': 'cave',
-    'millishion': 'city',
+    'slaver_den': 'dungeon',
+    'millishion': 'temple',
     'millis_tavern': 'tavern',
     'customs': 'home',
     'warehouse': 'night',
-    'ship': 'story',
+    'ship': 'boat',
   };
 
   String? get currentTrack {
@@ -165,6 +165,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       final b = battle;
       if (b == null) return 'battle';
       if (battlePhase == BattlePhase.result) return b.outcome == BattleOutcome.lost ? 'sad' : null;
+      if (b.group.id.startsWith('arena')) return 'arena';
       return b.group.boss ? 'boss' : 'battle';
     }
     if (musicOverride != null) return musicOverride;
@@ -446,6 +447,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   void toTitle() {
     autosave();
+    sound.ambient(null);
     _state = null;
     _resetSession();
     mode = Mode.title;
@@ -523,6 +525,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final ok = w.when == null || w.when!(state);
     if (ok) {
       if (w.toMap.isEmpty) return true;
+      sound.sfx('door', volume: 0.5);
       teleport(w.toMap, w.toPoint);
       autosave();
       checkBeats();
@@ -706,8 +709,38 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (node.lines.isEmpty) {
       _afterLines();
     } else {
+      _voice();
       notifyListeners();
     }
+  }
+
+  /// Короткий «голос» при новой реплике: у каждого персонажа свой тембр и высота.
+  void _voice() {
+    final node = _node;
+    if (node == null || _line >= node.lines.length) return;
+    final who = node.lines[_line].who;
+    if (who == null) return;
+    const voices = {
+      'Рудеус': ('voice2', 1.1),
+      '{name}': ('voice2', 1.0),
+      'Эрис': ('voice5', 1.15),
+      'Руйерд': ('voice4', 0.8),
+      'Пол': ('voice4', 0.95),
+      'Сильфи': ('voice5', 1.3),
+      'Рокси': ('voice3', 1.15),
+      'Гислен': ('voice4', 1.0),
+      'Кисирика': ('voice6', 1.35),
+      'Норн': ('voice5', 1.45),
+      'Гис': ('voice4', 0.85),
+    };
+    final v = voices[who];
+    if (v != null) {
+      sound.sfx(v.$1, volume: 0.35, rate: v.$2);
+      return;
+    }
+    final h = who.codeUnits.fold<int>(7, (a, c) => (a * 31 + c) & 0xffff);
+    const pool = ['voice', 'voice2', 'voice3', 'voice4', 'voice5', 'voice6'];
+    sound.sfx(pool[h % pool.length], volume: 0.3, rate: 0.85 + (h % 7) * 0.07);
   }
 
   void _afterLines() {
@@ -741,6 +774,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (_line >= node.lines.length) {
         _afterLines();
       } else {
+        _voice();
         notifyListeners();
       }
     }
@@ -1619,6 +1653,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void closeMenu() {
+    sound.sfx('close', volume: 0.5);
     mode = Mode.explore;
     notifyListeners();
   }
