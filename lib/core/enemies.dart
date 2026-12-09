@@ -644,7 +644,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'potion': 1}, desc: 'Грабят обозы на перевалах. Зимой злее обычного.'),
   EnemyDef(
-      id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 1050, atk: 26, def: 16, mres: 18, agi: 16,
+      id: 'ice_spirit', name: 'Дух вечной мерзлоты', sprite: 'boss:boss_spirit', hp: 860, atk: 25, def: 14, mres: 15, agi: 16,
       intel: 21, xp: 2100, money: 1800,
       pattern: [
         EnemyMove('Ледяной луч', MoveKind.spell, mult: 1.6, element: MagicElement.water),
