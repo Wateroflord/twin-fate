@@ -12,6 +12,7 @@ import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/core/world.dart';
+import 'package:twin_fate/services/world_assets.dart';
 
 Map<String, dynamic> _json(String path) => (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, dynamic>();
 
@@ -23,6 +24,12 @@ void main() {
 
   bool solid(MapData m, int x, int y) => manifest.isSolid(m.tileAt(x, y));
   bool hasArea(MapData m, String name) => m.points.containsKey(name) || m.rects.containsKey(name);
+
+  test('все карты из описаний мира загружаются', () {
+    for (final id in mapDefs.keys) {
+      expect(WorldAssets.mapIds, contains(id), reason: 'карта $id не загружается в WorldAssets.mapIds');
+    }
+  });
 
   test('у каждой карты есть файл, строки ровные, тайлы известны', () {
     for (final m in maps.values) {

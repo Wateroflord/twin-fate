@@ -54,6 +54,10 @@ class WorldAssets {
     'rosen_inn',
     'rosen_guild',
     'ice_cave',
+    'sharia',
+    'uni_hall',
+    'dorm',
+    'uni_library',
   ];
 
   static Future<WorldAssets> load() async {
