@@ -140,6 +140,12 @@ class GameController extends ChangeNotifier implements EffectHost {
     'rik_guild': 'tavern',
     'rik_inn': 'tavern',
     'ruins': 'cave',
+    'desert': 'road',
+    'wind_port': 'city',
+    'port_inn': 'tavern',
+    'customs': 'home',
+    'warehouse': 'night',
+    'ship': 'story',
   };
 
   String? get currentTrack {

@@ -328,6 +328,75 @@ const List<EnemyDef> enemies = [
       phase2Text: 'Доспех стража трескается — из щелей бьёт красный свет!',
       drops: {'guardian_steel': 1, 'ore_silver': 2}, weak: {MagicElement.earth}, resist: {MagicElement.wind},
       desc: 'Древний воин, охраняющий руины деревни супердов. Ждёт в стойке, потом бьёт насмерть.'),
+  // --- глава 6: пустыня и море
+  EnemyDef(
+      id: 'monitor', name: 'Песчаный варан', sprite: 'mob:reptile', hp: 70, atk: 16, def: 9, mres: 4, agi: 11, xp: 46,
+      money: 22,
+      pattern: [EnemyMove('Зарывается', MoveKind.guard), EnemyMove('Ядовитый укус', MoveKind.poisonHit, mult: 1.3),
+          EnemyMove('Хлёст хвостом', MoveKind.hit, mult: 1.2)],
+      drops: {'lizard_scale': 1}, weak: {MagicElement.water}, desc: 'Прячется в песке, потом кусает с ядом.'),
+  EnemyDef(
+      id: 'sand_mole', name: 'Песчаный крот', sprite: 'mob:mole2', hp: 55, atk: 14, def: 12, mres: 2, agi: 7, xp: 38,
+      money: 16,
+      pattern: [EnemyMove('Подкоп', MoveKind.guard), EnemyMove('Выпрыгивает!', MoveKind.stunHit, mult: 1.4)],
+      drops: {'ore_copper': 1}, weak: {MagicElement.water, MagicElement.wind}, desc: 'Твёрдый, как камень. Бьёт снизу.'),
+  EnemyDef(
+      id: 'desert_bandit', name: 'Пустынный разбойник', sprite: 'char:demon_m', hp: 75, atk: 15, def: 7, mres: 5, agi: 12,
+      xp: 52, money: 60,
+      pattern: [
+        EnemyMove('Ятаган', MoveKind.hit, mult: 1.2),
+        EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.6),
+        EnemyMove('Пьёт зелье', MoveKind.heal, mult: 0.2),
+      ],
+      drops: {'potion': 1}, desc: 'Грабят караваны между Рикарисом и портом.'),
+  EnemyDef(
+      id: 'sand_giant', name: 'Песчаный исполин', sprite: 'boss:boss_cyclops2', hp: 520, atk: 21, def: 12, mres: 8,
+      agi: 7, xp: 650, money: 900,
+      pattern: [
+        EnemyMove('Удар кулаком', MoveKind.hit, mult: 1.5),
+        EnemyMove('Песчаная буря', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Набирает песок', MoveKind.heal, mult: 0.08),
+      ],
+      phase2: [
+        EnemyMove('Землетрясение', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Глаз-луч', MoveKind.spell, mult: 2.2, element: MagicElement.fire),
+        EnemyMove('Раздавить', MoveKind.stunHit, mult: 2.0),
+      ],
+      phase2Text: 'Исполин рассыпается и собирается снова — ещё больше!',
+      drops: {'giant_core': 1, 'ore_silver': 3}, weak: {MagicElement.water}, resist: {MagicElement.earth},
+      desc: 'Огромный циклоп из песка и камня. Вода размывает его.'),
+  EnemyDef(
+      id: 'smuggler', name: 'Контрабандист', sprite: 'char:smuggler', hp: 80, atk: 15, def: 8, mres: 5, agi: 14, xp: 55,
+      money: 80,
+      pattern: [EnemyMove('Нож', MoveKind.hit, mult: 1.1), EnemyMove('Отравленный нож', MoveKind.poisonHit),
+          EnemyMove('Дымовая бомба', MoveKind.guard)],
+      drops: {'antidote': 1}, desc: 'Ловкие ребята из портовых складов.'),
+  EnemyDef(
+      id: 'smuggler_boss', name: 'Главарь Гарос', sprite: 'char:smuggler', hp: 200, atk: 18, def: 10, mres: 8, agi: 15,
+      xp: 220, money: 400,
+      pattern: [
+        EnemyMove('Бомба', MoveKind.hitAll, mult: 0.9),
+        EnemyMove('Удар в спину', MoveKind.hit, mult: 1.6),
+        EnemyMove('Приказ', MoveKind.howl),
+      ],
+      drops: {'potion': 2, 'ghost_dust': 1}, desc: 'Хозяин всех тайных путей через пролив.'),
+  EnemyDef(
+      id: 'kraken', name: 'Кракен пролива', sprite: 'boss:boss_squid', hp: 640, atk: 20, def: 10, mres: 10, agi: 10,
+      xp: 900, money: 1200, intel: 12,
+      pattern: [
+        EnemyMove('Щупальце', MoveKind.hit, mult: 1.4),
+        EnemyMove('Волна', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Чернила', MoveKind.stunHit, mult: 0.8),
+      ],
+      phase2: [
+        EnemyMove('Водоворот', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Хватка', MoveKind.stunHit, mult: 1.6),
+        EnemyMove('Струя', MoveKind.spell, mult: 2.0, element: MagicElement.water),
+        EnemyMove('Щупальце', MoveKind.hit, mult: 1.6),
+      ],
+      phase2Text: 'Кракен обвивает корабль всеми щупальцами! Палуба трещит!',
+      drops: {'kraken_ink': 1, 'crystal_shard': 3}, weak: {MagicElement.fire, MagicElement.wind}, resist: {MagicElement.water},
+      desc: 'Хозяин пролива между Демоническим континентом и Миллисом. Огонь и ветер — его слабость.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -429,6 +498,13 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('larvae', ['larva', 'larva', 'larva'], bg: 'ruins'),
   EncounterGroup('fire_spirit', ['fire_spirit'], bg: 'waste', canFlee: false, boss: true),
   EncounterGroup('ruin_guardian', ['ruin_guardian'], bg: 'ruins', canFlee: false, boss: true),
+  // глава 6
+  EncounterGroup('monitors', ['monitor', 'monitor'], bg: 'desert'),
+  EncounterGroup('moles', ['sand_mole', 'sand_mole', 'sand_mole'], bg: 'desert'),
+  EncounterGroup('desert_bandits', ['desert_bandit', 'desert_bandit', 'desert_bandit'], bg: 'desert'),
+  EncounterGroup('sand_giant', ['sand_giant'], bg: 'desert', canFlee: false, boss: true),
+  EncounterGroup('smugglers', ['smuggler', 'smuggler_boss', 'smuggler'], bg: 'city', canFlee: false, boss: true),
+  EncounterGroup('kraken', ['kraken'], bg: 'sea', canFlee: false, boss: true),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

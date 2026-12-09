@@ -528,6 +528,8 @@ class _StagePainter extends CustomPainter {
       'city' => (const [Color(0xFF7A9AD0), Color(0xFFE0C8A0)], 'cobble_15', ['lamp_post', 'barrel', 'crate']),
       'waste' => (const [Color(0xFF3A1A2A), Color(0xFFB0603A)], 'cave_15', ['dead_tree', 'boulder_grey', 'rock', 'boulder']),
       'ruins' => (const [Color(0xFF0E1016), Color(0xFF2A3430)], 'stone_green', ['statue', 'rock2', 'crystal', 'boulder_grey']),
+      'desert' => (const [Color(0xFF6AA0E0), Color(0xFFF0D8A0)], 'stone', ['dead_tree', 'boulder', 'rock', 'boulder_grey']),
+      'sea' => (const [Color(0xFF243A6A), Color(0xFF6A90C0)], 'plank', ['barrel', 'crate', 'banner_red', 'barrel_big']),
       _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
     };
     final horizon = size.height * 0.26;
@@ -652,7 +654,10 @@ class _StagePainter extends CustomPainter {
       _bar(c, Rect.fromLTWH(x, y + 14, w, 5), hp / cb.maxHp, Pal.hp, alpha);
       final next = cb.nextMove;
       if (cb.alive && next != null && s.ctrl.battlePhase == BattlePhase.choosing) {
-        _text(c, '⚔ ${next.name}', Offset(r0.center.dx, r0.top - 14), 10, const Color(0xFFFFE0A0), center: true, outline: true);
+        final eye = b.party.any((p) => p.sheet?.hasPerk('demon_eye') ?? false);
+        final after = eye ? cb.moveAt(1) : null;
+        _text(c, '⚔ ${next.name}${after != null ? '  →  ${after.name}' : ''}', Offset(r0.center.dx, r0.top - 14), 10,
+            const Color(0xFFFFE0A0), center: true, outline: true);
       }
       _statuses(c, cb, Offset(r0.center.dx, y + 22), center: true);
     } else if (b.party.length >= 3) {

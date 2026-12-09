@@ -103,6 +103,12 @@ CHARS = {
     "demon_merchant": "Sultan2",
     "demon_kid": "MaskFrog",
     "lion_boy": "LionBoy",
+    # глава 6: Ветряной порт
+    "kishirika": "NinjaMageBlack",
+    "captain": "SamuraiBlue",
+    "sailor": "NinjaBlue2",
+    "customs_officer": "Inspector",
+    "smuggler": "NinjaBomb",
 }
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.

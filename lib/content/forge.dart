@@ -24,6 +24,8 @@ const List<Recipe> recipes = [
   Recipe('demon_staff', {'crystal_shard': 3, 'ghost_dust': 2, 'ore_silver': 1}, 500),
   Recipe('flame_blade', {'flame_core': 1, 'katana': 1, 'ore_silver': 2}, 800, note: 'Сними изогнутый клинок перед ковкой'),
   Recipe('guardian_armor', {'guardian_steel': 1, 'scale_armor': 1}, 900, note: 'Сними чешуйчатую броню перед ковкой'),
+  Recipe('giant_hammer', {'giant_core': 1, 'ore_silver': 3, 'lizard_scale': 2}, 1000),
+  Recipe('tide_staff', {'kraken_ink': 1, 'demon_staff': 1, 'crystal_shard': 2}, 1100, note: 'Сними посох рогатого мага перед ковкой'),
 ];
 
 /// Зачарование оружия стихией: материалы и цена.

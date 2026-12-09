@@ -40,9 +40,12 @@ OBJ = MAN["objects"]
 
 SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%')
-INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn"}
+INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
+                 "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
-DEMON_MAPS = {"wasteland", "rikarisu", "ruins"}
+DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port"}
+# вода без травяных краёв (порт, корабль)
+SEA_MAPS = {"wind_port", "ship"}
 
 # готовые дома: ширина, высота (в клетках), смещение двери от левого верхнего угла
 HOUSES = {
@@ -210,6 +213,12 @@ def base_cat(mid):
         return "plank"
     if mid in ("mine", "wasteland", "ruins"):
         return "cave"
+    if mid == "desert":
+        return "stone"
+    if mid == "wind_port":
+        return "cobble"
+    if mid == "ship":
+        return "plank"
     if mid == "rikarisu":
         return "cobble_dark"
     return "grass"
@@ -303,7 +312,7 @@ def build(g):
             if c == "void":
                 t = "void"
             elif c == "water":
-                t = autotile(cat, g, x, y, "water", "water")
+                t = "water_15" if g.id in SEA_MAPS else autotile(cat, g, x, y, "water", "water")
             elif c == "dirt":
                 t = autotile(cat, g, x, y, "dirt_dark" if dark_path else "dirt", "dirt")
             elif c == "cobble":
@@ -339,7 +348,10 @@ def build(g):
             # --- объекты (центр по x, низ по y)
             cx = x * T + T // 2
             by = y * T + T
-            if ch in "TY" and g.id in DEMON_MAPS:
+            if ch == "T" and g.id == "desert":
+                if (x + y) % 2 == 0 or not any(g.get(x + dx, y + dy) == "T" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    objects.append([("tree2", "tree1")[hsh(x, y) % 2], cx, by + 4])
+            elif ch in "TY" and g.id in DEMON_MAPS:
                 if (x + y) % 2 == 0 or not any(g.get(x + dx, y + dy) in ("T", "Y") for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     objects.append([("dead_tree", "dead_tree", "big_stump")[hsh(x, y, 2) % 3], cx, by + 4])
             elif ch in "TY":
@@ -436,7 +448,7 @@ def build(g):
 def save(g):
     if g.id not in INTERIOR_MAPS:
         g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v", "wasteland": "v", "ruins": "%",
-                                "rikarisu": "_"}.get(g.id, "."))
+                                "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-"}.get(g.id, "."))
     ground, overlay, objects = build(g)
     data = {
         "id": g.id,
@@ -1060,6 +1072,7 @@ def rikarisu():
     g.point("exit_west", 0, 19)
     g.area("exit_west_zone", 0, 19, 1, 2)
     g.point("exit_east", 51, 19)
+    g.point("from_desert", 48, 19)
     g.area("exit_east_zone", 51, 19, 1, 2)
     g.point("gate_guard", 4, 17)
     g.point("demon1", 20, 15)
@@ -1144,6 +1157,179 @@ def ruins():
     return save(g)
 
 
+# ------------------------------------------------------------------ глава 6: пустыня каравана
+
+def desert():
+    g = Grid("desert", 64, 28, "+")
+    g.tree_border(2, "o", gaps_rect(0, 13, 2, 2) | gaps_rect(62, 13, 2, 2))
+    g.path([(0, 13), (14, 13), (26, 16), (40, 15), (52, 12), (63, 13)], ";", 2)
+    # оазис
+    g.blob(30, 6, 4, ".", 500, on=("+",))
+    g.blob(30, 6, 2, "~", 501)
+    g.smooth("~", ".")
+    for p in ((26, 4), (34, 4), (27, 9), (33, 8), (25, 7)):
+        g.set(*p, "T")
+    g.point("oasis", 30, 9)
+    g.point("fish_oasis", 31, 9)
+    # стоянка каравана
+    g.thing("cart", 34, 19, 2, 1)
+    g.thing("hay", 37, 20, 2, 1)
+    g.thing("cauldron", 32, 21)
+    g.point("caravan", 33, 18)
+    g.point("caravan_master", 36, 17)
+    g.point("camp", 31, 19)
+    g.point("donkey1", 39, 18)
+    g.point("horse1", 40, 21)
+    g.scatter("o", 0.03, 502, on=("+",), open_only=True)
+    g.scatter("Y", 0.015, 503, on=("+",), open_only=True)
+    g.scatter("*", 0.004, 504, on=("+",), open_only=True)
+    # логово песчаного исполина на юго-востоке
+    g.blob(54, 22, 3, "+", 505)
+    g.point("giant", 54, 22)
+    g.area("giant_area", 50, 19, 8, 7)
+    g.set(57, 24, "c")
+    g.point("chest_giant", 57, 24)
+    g.point("entry", 2, 13)
+    g.point("exit_west", 0, 13)
+    g.area("exit_west_zone", 0, 12, 1, 4)
+    g.point("from_port", 61, 13)
+    g.point("exit_east", 63, 13)
+    g.area("exit_east_zone", 63, 12, 1, 4)
+    g.point("reptile1", 16, 8)
+    g.point("reptile2", 44, 8)
+    g.point("mole1", 22, 21)
+    g.point("bandits", 47, 16)
+    g.point("hyena1", 10, 20)
+    g.set(6, 6, "c")
+    g.point("chest_ruin", 6, 6)
+    return save(g)
+
+
+# ------------------------------------------------------------------ Ветряной порт
+
+def wind_port():
+    g = Grid("wind_port", 56, 40, "=")
+    g.tree_border(2, "o", gaps_rect(0, 12, 2, 2))
+    for y in range(31, 40):
+        for x in range(56):
+            g.set(x, y, "~")
+    # пирсы
+    for (x, y1, y2) in ((12, 31, 35), (30, 31, 38), (44, 31, 35)):
+        for y in range(y1, y2 + 1):
+            g.set(x, y, "B")
+            g.set(x + 1, y, "B")
+    g.rect(2, 2, 52, 2, ".")
+    g.scatter("T", 0.25, 600, on=(".",))
+    d = g.house(25, 17, "hall")
+    g.point("customs_door", *d)
+    g.point("customs_front", d[0], d[1] + 1)
+    g.set(d[0] + 2, d[1] + 1, "y")
+    g.point("customs_sign", d[0] + 2, d[1] + 1)
+    d = g.house(40, 7, "inn")
+    g.point("inn_door", *d)
+    g.point("inn_front", d[0], d[1] + 1)
+    d = g.house(6, 22, "house_dark")
+    g.point("warehouse_door", *d)
+    g.point("warehouse_front", d[0], d[1] + 1)
+    for i, (x, y, kind) in enumerate([(14, 6, "house_wood"), (22, 5, "house_round"), (48, 18, "house_dark"),
+                                      (16, 22, "house_orange2")]):
+        d = g.house(x, y, kind)
+        g.point(f"house{i}_door", *d)
+    for x in range(30, 42, 3):
+        g.set(x, 14, "M")
+    g.point("market", 33, 15)
+    g.point("kishirika", 37, 16)
+    g.scatter("C", 0.02, 601, area=(2, 26, 52, 5), on=("=",), open_only=True)
+    for p in ((10, 28), (24, 28), (36, 28), (48, 28)):
+        g.thing("lamp_post", *p)
+    g.point("entry", 3, 12)
+    g.point("exit_west", 0, 12)
+    g.area("exit_west_zone", 0, 12, 1, 2)
+    g.point("sailor", 33, 29)
+    g.point("captain", 28, 29)
+    g.point("ship_board", 30, 38)
+    g.area("ship_zone", 30, 38, 2, 1)
+    g.point("fish_port", 13, 35)
+    g.point("fisher2", 11, 33)
+    g.point("dock_guard", 32, 30)
+    g.point("townsman1", 20, 12)
+    g.point("townsman2", 44, 24)
+    g.point("cat", 26, 26)
+    g.point("dog", 9, 15)
+    g.point("slum_contact", 4, 26)
+    return save(g)
+
+
+def port_inn():
+    rows = [
+        "##################",
+        "#kk#nnnn#-------F#",
+        "#--------b-b-b-b-#",
+        "#-xx-----b-b-b-b-#",
+        "#-hh------mm-----#",
+        "#F--------mm-xx--#",
+        "#------------hh-p#",
+        "########EE########",
+    ]
+    return save(interior("port_inn", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
+                                            "beds": (11, 4), "stove": (1, 5), "cards": (13, 6), "guest": (3, 6)}))
+
+
+def customs():
+    rows = [
+        "##############",
+        "#kk#nnnnn#kkp#",
+        "#------------#",
+        "#-xx------CC-#",
+        "#-hh---------#",
+        "######EE######",
+    ]
+    return save(interior("customs", rows, {"entry": (6, 4), "exit_l": (6, 5), "exit_r": (7, 5), "officer": (6, 2),
+                                           "counter": (6, 1), "guard": (11, 4)}))
+
+
+def warehouse():
+    rows = [
+        "################",
+        "#CC-CCC---CC-CC#",
+        "#--------------#",
+        "#-CC---xx---C--#",
+        "#------hh------#",
+        "#C------------C#",
+        "#######EE#######",
+    ]
+    return save(interior("warehouse", rows, {"entry": (7, 5), "exit_l": (7, 6), "exit_r": (8, 6), "boss": (8, 2),
+                                             "thug1": (4, 2), "thug2": (12, 2)}))
+
+
+# ------------------------------------------------------------------ корабль
+
+def ship():
+    g = Grid("ship", 32, 16, "~")
+    g.rect(4, 3, 24, 10, "-")
+    for x in range(5, 27):
+        g.set(x, 2, "-")
+        g.set(x, 13, "-")
+    g.rect(1, 6, 3, 4, "-")
+    g.rect(28, 6, 3, 4, "-")
+    g.set(15, 7, "X")
+    g.set(16, 7, "X")
+    g.thing("barrel_big", 6, 4)
+    g.thing("crate", 7, 4)
+    g.thing("crate", 24, 11)
+    g.thing("barrel", 25, 11)
+    g.thing("sack", 6, 11)
+    g.extra.append(("banner_red", 15 * T + 16, 7 * T - 2))
+    g.point("entry", 6, 8)
+    g.point("captain", 26, 5)
+    g.point("sailor", 10, 10)
+    g.point("bunk", 4, 9)
+    g.point("bow", 29, 8)
+    g.area("bow_area", 27, 5, 4, 6)
+    g.point("kraken", 30, 8)
+    return save(g)
+
+
 # ------------------------------------------------------------------ превью
 
 def preview(data):
@@ -1171,7 +1357,8 @@ def preview(data):
 
 
 def main():
-    maps = [wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
+    maps = [desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
+            wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),
             mine()]
     MAN["solid"] = "".join(sorted(SOLID))

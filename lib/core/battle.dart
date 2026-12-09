@@ -45,7 +45,7 @@ class Combatant {
         baseAtk: s.attack,
         baseDef: s.defense,
         baseMres: s.magicDefense,
-        baseAgi: s.stat(Stat.agi),
+        baseAgi: s.stat(Stat.agi) + (s.hasPerk('demon_eye') ? 3 : 0),
         magicPower: s.magicPower,
         sheet: s,
         aura: s.aura,
@@ -100,10 +100,13 @@ class Combatant {
   int get agi => has(Status.slowed) ? baseAgi ~/ 2 : baseAgi;
 
   /// Следующий ход врага (чтобы показывать подсказку «готовит: …»).
-  EnemyMove? get nextMove {
+  EnemyMove? get nextMove => moveAt(0);
+
+  /// Ход врага через [offset] ходов (Глаз предвидения показывает на один дальше).
+  EnemyMove? moveAt(int offset) {
     final p = phased && (enemy?.phase2.isNotEmpty ?? false) ? enemy!.phase2 : enemy?.pattern;
     if (p == null || p.isEmpty) return null;
-    return p[patternIndex % p.length];
+    return p[(patternIndex + offset) % p.length];
   }
 }
 

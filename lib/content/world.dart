@@ -8,6 +8,7 @@ import '../core/world.dart';
 import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
+import 'scenes_ch6.dart' show hasPassage;
 
 Cond _ch(int c) => (s) => s.chapter == c;
 Cond _chMin(int c) => (s) => s.chapter >= c;
@@ -488,7 +489,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'exit_west_zone', toMap: 'wasteland', toPoint: 'from_rik'),
         const WarpDef(at: 'guild_door', toMap: 'rik_guild', toPoint: 'entry'),
         const WarpDef(at: 'inn_door', toMap: 'rik_inn', toPoint: 'entry'),
-        const WarpDef(at: 'exit_east_zone', toMap: '', toPoint: '', when: _never, blockedScene: 'rik_east_blocked'),
+        WarpDef(at: 'exit_east_zone', toMap: 'desert', toPoint: 'entry', when: hasFlag('ch5_done'), blockedScene: 'rik_east_blocked'),
         for (var i = 0; i < 5; i++)
           WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
       ],
@@ -556,6 +557,146 @@ final Map<String, MapDef> mapDefs = {
       ],
       triggers: [
         TriggerDef(area: 'boss_area', scene: 'ruins_boss_warning', when: (s) => !s.defeated.containsKey('r_guardian')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 6: пустыня каравана
+    MapDef(
+      id: 'desert',
+      name: 'Пустыня каравана',
+      battleBg: 'desert',
+      npcs: [
+        NpcDef(id: 'caravan_master', name: 'Караванщик', sprite: 'demon_merchant', point: 'caravan_master',
+            talk: [const Talk('caravan_master')]),
+      ],
+      objects: [
+        ObjDef(id: 'desert_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        const ObjDef(id: 'fish_oasis', point: 'fish_oasis', kind: ObjKind.fishing),
+        ObjDef(id: 'chest_ruin_desert', point: 'chest_ruin', kind: ObjKind.chest, loot: {'crystal_shard': 1, 'sea_bread': 3},
+            money: 120),
+        ObjDef(id: 'chest_giant', point: 'chest_giant', kind: ObjKind.chest, loot: {'ore_silver': 2, 'ghost_dust': 2},
+            money: 500, when: (s) => s.defeated.containsKey('d_giant')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'rikarisu', toPoint: 'from_desert'),
+        const WarpDef(at: 'exit_east_zone', toMap: 'wind_port', toPoint: 'entry'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'd_monitor1', point: 'reptile1', group: 'monitors', sprite: 'mob:reptile', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'd_monitor2', point: 'reptile2', group: 'monitors', sprite: 'mob:reptile', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'd_moles', point: 'mole1', group: 'moles', sprite: 'mob:mole2', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'd_hyena', point: 'hyena1', group: 'hyenas', sprite: 'mob:hyena', respawnDays: 2, wander: 4, aggro: 4),
+        const SpawnDef(id: 'd_bandits', point: 'bandits', group: 'desert_bandits', sprite: 'char:demon_m', respawnDays: 3,
+            wander: 2, aggro: 4),
+        const SpawnDef(id: 'd_giant', point: 'giant', group: 'sand_giant', sprite: 'boss:boss_cyclops2', respawnDays: -1,
+            wander: 1, aggro: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'giant_area', scene: 'giant_warning', when: (s) => !s.defeated.containsKey('d_giant')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ Ветряной порт
+    MapDef(
+      id: 'wind_port',
+      name: 'Ветряной порт',
+      battleBg: 'city',
+      npcs: [
+        NpcDef(id: 'captain', name: 'Капитан', sprite: 'captain', point: 'captain', facing: 'down',
+            mark: (s) => s.chapter == 6 && !s.flag('voyage'), talk: [const Talk('captain_talk')]),
+        NpcDef(id: 'port_sailor', name: 'Матрос', sprite: 'sailor', point: 'sailor', wander: 2, talk: [const Talk('ship_sailor')]),
+        NpcDef(id: 'kishirika', name: 'Кисирика', sprite: 'kishirika', point: 'kishirika',
+            when: noFlag('kishirika_done'), mark: (s) => s.chapter >= 6, talk: [const Talk('kishirika_meet')]),
+        NpcDef(id: 'slum_contact', name: 'Контрабандист', sprite: 'smuggler', point: 'slum_contact',
+            when: (s) => s.flag('smuggler_hint') && !hasPassage(s), mark: noFlag('smuggler_lead'),
+            talk: [const Talk('slum_contact')]),
+        NpcDef(id: 'port_market', name: 'Торговец', sprite: 'merchant', point: 'market', talk: [const Talk('port_market')]),
+        NpcDef(id: 'port_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
+            talk: [const Talk('port_townsman')]),
+        NpcDef(id: 'port_townsman2', name: 'Горожанка', sprite: 'townswoman', point: 'townsman2', wander: 3,
+            talk: [const Talk('port_townsman')]),
+        NpcDef(id: 'dock_guard', name: 'Стражник', sprite: 'guard', point: 'dock_guard', talk: [const Talk('dock_guard')]),
+      ],
+      objects: [
+        ObjDef(id: 'customs_sign', point: 'customs_sign', kind: ObjKind.sign, talk: [const Talk('sign_customs')]),
+        const ObjDef(id: 'fish_port', point: 'fish_port', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'desert', toPoint: 'from_port'),
+        const WarpDef(at: 'customs_door', toMap: 'customs', toPoint: 'entry'),
+        const WarpDef(at: 'inn_door', toMap: 'port_inn', toPoint: 'entry'),
+        WarpDef(at: 'warehouse_door', toMap: 'warehouse', toPoint: 'entry', when: hasFlag('smuggler_lead'), blockedScene: 'locked'),
+        WarpDef(at: 'ship_zone', toMap: 'ship', toPoint: 'entry', when: hasPassage, blockedScene: 'ship_blocked'),
+        for (var i = 0; i < 4; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'port_inn',
+      name: 'Таверна «Солёный ветер»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'port_innkeeper', name: 'Хозяин таверны', sprite: 'innkeeper', point: 'keeper', talk: [const Talk('port_innkeeper')]),
+        NpcDef(id: 'port_gambler', name: 'Картёжник', sprite: 'sailor', point: 'cards', talk: [const Talk('rik_gambler')]),
+      ],
+      objects: [
+        ObjDef(id: 'port_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'port_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        ObjDef(id: 'refugee_wall', point: 'guest', kind: ObjKind.sign, talk: [const Talk('port_guest')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'wind_port', toPoint: 'inn_front'),
+        const WarpDef(at: 'exit_r', toMap: 'wind_port', toPoint: 'inn_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'customs',
+      name: 'Таможня',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'customs_officer', name: 'Таможенник', sprite: 'customs_officer', point: 'officer',
+            mark: (s) => s.chapter == 6 && !hasPassage(s), talk: [const Talk('customs_talk')]),
+        NpcDef(id: 'customs_guard', name: 'Стражник', sprite: 'guard', point: 'guard', talk: [const Talk('dock_guard')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'wind_port', toPoint: 'customs_front'),
+        const WarpDef(at: 'exit_r', toMap: 'wind_port', toPoint: 'customs_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'warehouse',
+      name: 'Склад у западной стены',
+      indoor: true,
+      battleBg: 'city',
+      npcs: [
+        NpcDef(id: 'smuggler_boss', name: 'Гарос', sprite: 'smuggler', point: 'boss',
+            mark: (s) => !hasPassage(s), talk: [Talk('smuggler_deal', (s) => !hasPassage(s)), const Talk('smuggler_idle')]),
+        NpcDef(id: 'thug1', name: 'Контрабандист', sprite: 'smuggler', point: 'thug1', talk: [const Talk('smuggler_idle')]),
+        NpcDef(id: 'thug2', name: 'Контрабандист', sprite: 'bandit', point: 'thug2', talk: [const Talk('smuggler_idle')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'wind_port', toPoint: 'warehouse_front'),
+        const WarpDef(at: 'exit_r', toMap: 'wind_port', toPoint: 'warehouse_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ корабль
+    MapDef(
+      id: 'ship',
+      name: '«Морская ласточка»',
+      battleBg: 'sea',
+      npcs: [
+        NpcDef(id: 'ship_captain', name: 'Капитан', sprite: 'captain', point: 'captain', talk: [const Talk('ship_captain')]),
+        NpcDef(id: 'ship_sailor', name: 'Матрос', sprite: 'sailor', point: 'sailor', wander: 2, talk: [const Talk('ship_sailor')]),
+      ],
+      objects: [
+        ObjDef(id: 'ship_bunk', point: 'bunk', kind: ObjKind.bed, talk: [const Talk('ship_bunk')]),
+      ],
+      triggers: [
+        TriggerDef(area: 'bow_area', scene: 'kraken_attack', when: (s) => s.flag('voyage') && !s.flag('kraken_beaten')),
       ],
     ),
   ])

@@ -183,6 +183,12 @@ void main() {
       'rik_guild': 'entry',
       'rik_inn': 'entry',
       'ruins': 'entry',
+      'desert': 'entry',
+      'wind_port': 'entry',
+      'port_inn': 'entry',
+      'customs': 'entry',
+      'warehouse': 'entry',
+      'ship': 'entry',
     };
     for (final def in mapDefs.values) {
       final m = maps[def.id]!;

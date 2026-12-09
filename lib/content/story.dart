@@ -7,6 +7,7 @@ import 'scenes_ch1.dart';
 import 'scenes_ch2.dart';
 import 'scenes_ch4.dart';
 import 'scenes_ch5.dart';
+import 'scenes_ch6.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -70,6 +71,10 @@ final List<Beat> beats = [
       deadEndQuests(s) >= 3 &&
       s.mapId == 'rik_inn',
       onWake: true),
+  // --- глава 6: Ветряной порт
+  Beat('desert_start', 'desert_start', (s) => s.chapter == 5 && s.flag('ch5_done') && s.mapId == 'desert'),
+  Beat('port_arrival', 'port_arrival', (s) => s.chapter == 6 && s.mapId == 'wind_port'),
+  Beat('voyage_start', 'voyage_start', (s) => s.chapter == 6 && s.mapId == 'ship'),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -104,6 +109,17 @@ String storyHint(GameState s) {
     if (parts.isNotEmpty) return 'До конца главы: ${parts.join(', ')}.';
     return 'Выспись в таверне Рикариса.';
   }
+  if (s.chapter == 6 && !s.flag('port_ok')) return 'Иди на восток через пустыню — в Ветряной порт.';
+  if (s.chapter == 6 && !s.flag('voyage')) {
+    final parts = <String>[
+      if (!s.flag('customs_bribed') && !s.flag('customs_letter') && !s.flag('passage_smuggle'))
+        'договорись о проезде Руйерда: таможня (дом в центре) или склад у западной стены',
+      if (!s.flag('kishirika_done')) 'странная девочка в плаще на рынке хочет есть',
+    ];
+    if (parts.isEmpty) return 'Иди по длинному пирсу на корабль.';
+    return parts.join('; ');
+  }
+  if (s.chapter == 6 && !s.flag('ch6_done')) return 'Пройди на нос корабля.';
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
     final e = s.flagValue('eris_time');
@@ -151,9 +167,13 @@ const Map<String, ShopDef> shops = {
     'potion', 'mana_water', 'antidote', 'demon_meat', 'nut', 'honey', 'bread', 'iron_sword', 'rapier', 'chain',
     'iron_armor', 'mage_staff',
   ]),
+  'port_market': ShopDef('port_market', 'Лавка Ветряного порта', [
+    'sea_bread', 'potion', 'mana_water', 'antidote', 'meat', 'honey', 'bread', 'rod', 'bone_whistle', 'chain',
+    'iron_armor', 'mage_staff', 'scale_armor',
+  ]),
   'roa_smith': ShopDef('roa_smith', 'Кузница Грета', ['pickaxe', 'short_sword', 'iron_sword', 'rapier', 'leather', 'chain']),
 };
 
 final Map<String, Scene> allScenes = {
-  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...worldScenes]) s.id: s,
+  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...ch6Scenes, ...worldScenes]) s.id: s,
 };

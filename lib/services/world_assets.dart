@@ -30,6 +30,12 @@ class WorldAssets {
     'rik_guild',
     'rik_inn',
     'ruins',
+    'desert',
+    'wind_port',
+    'port_inn',
+    'customs',
+    'warehouse',
+    'ship',
   ];
 
   static Future<WorldAssets> load() async {
