@@ -146,6 +146,14 @@ class GameController extends ChangeNotifier implements EffectHost {
     'desert': 'road',
     'wind_port': 'city',
     'port_inn': 'tavern',
+    'zant': 'city',
+    'zant_inn': 'tavern',
+    'great_forest': 'forest',
+    'doldia': 'village',
+    'doldia_jail': 'sad',
+    'slaver_den': 'cave',
+    'millishion': 'city',
+    'millis_tavern': 'tavern',
     'customs': 'home',
     'warehouse': 'night',
     'ship': 'story',
@@ -293,8 +301,13 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
   List<({String id, String name, String map, String point})> get travelSpots {
-    final demon = state.chapter >= 5;
-    final all = demon
+    final all = state.chapter >= 7
+        ? const [
+            (id: 'zant', name: 'Порт Зант', map: 'zant', point: 'entry'),
+            (id: 'doldia', name: 'Деревня Дольдиа', map: 'doldia', point: 'entry'),
+            (id: 'millishion', name: 'Миллишион', map: 'millishion', point: 'entry'),
+          ]
+        : state.chapter >= 5
         ? const [
             (id: 'rikarisu', name: 'Рикарис', map: 'rikarisu', point: 'entry'),
             (id: 'wind_port', name: 'Ветряной порт', map: 'wind_port', point: 'entry'),
@@ -313,13 +326,19 @@ class GameController extends ChangeNotifier implements EffectHost {
         'guild' || 'roa_inn' => 'roa',
         'rik_guild' || 'rik_inn' => 'rikarisu',
         'port_inn' || 'customs' || 'warehouse' => 'wind_port',
+        'zant_inn' => 'zant',
+        'millis_tavern' => 'millishion',
         _ => mapId,
       };
 
   String? travelBlocker(String map) {
     if (_townOf(state.mapId) == map) return 'ты уже здесь';
     if (state.money < travelCost) return 'нужно ${formatMoney(travelCost)}';
-    if (const {'ship', 'manor', 'mine', 'ruins'}.contains(state.mapId)) return 'отсюда не уехать';
+    if (const {'ship', 'manor', 'mine', 'ruins', 'doldia_jail', 'slaver_den'}.contains(state.mapId)) return 'отсюда не уехать';
+    // в сезон дождей дороги размыты
+    if (state.chapter == 7 && !state.flag('doldia_done') && (map == 'millishion' || state.mapId.startsWith('doldia'))) {
+      return 'дороги размыло дождём';
+    }
     return null;
   }
 
@@ -384,6 +403,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       _placeAt(state.homeMap, state.homePoint);
     }
     _unstick();
+    // старые сейвы: после катастрофы героям 10 лет (как в каноне)
+    if (state.chapter >= 5 && state.day < 10 * daysPerYear + 3) state.day = 10 * daysPerYear + 3;
     _resetSession();
     mode = Mode.explore;
     mapVersion++;
@@ -1600,6 +1621,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     // Руйерд по вечерам учит языку демонов
     if (state.party.contains('ruijerd')) learnLanguage('demon', 6);
+    // в Дольдиа по вечерам Гис учит языку зверей
+    if (state.chapter >= 7 && state.mapId.startsWith('doldia')) learnLanguage('beast', 6);
     state.flags.remove('read_today');
     _justWoke = true;
     worldVersion++;
@@ -1664,7 +1687,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.homePoint = 'hero_room';
       case 5:
         devSetChapter(4);
-        s.day = math.max(s.day, 3000);
+        s.day = math.max(s.day, 10 * daysPerYear + 3);
         for (final f in ['ch4_done', 'ball_done', 'plot_done', 'met_ruijerd', 'rik_ok', 'party_named', 'guild_member']) {
           s.setFlag(f);
         }
@@ -1690,6 +1713,18 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('visited_wind_port');
         s.homeMap = 'port_inn';
         s.homePoint = 'beds';
+      case 7:
+        devSetChapter(6);
+        for (final f in ['ch6_done', 'voyage', 'kraken_beaten', 'customs_bribed', 'zant_ok']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['voyage_start', 'zant_arrival']) {
+          s.setFlag('beat_$id');
+        }
+        s.languages['beast'] = math.max(s.lang('beast'), 10);
+        s.setFlag('visited_zant');
+        s.homeMap = 'zant_inn';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -1698,6 +1733,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       4 => 'Поместье Бореас: возьми урок у Гислен на тренировочном дворе в саду.',
       5 => 'Рикарис: задания гильдии, потерявшийся ребёнок, руины супердов на севере пустоши.',
       6 => 'Ветряной порт: узнай у капитана про корабль, достань печать таможни.',
+      7 => 'Порт Зант: выходи через северные ворота в Великий лес.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

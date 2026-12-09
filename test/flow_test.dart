@@ -254,7 +254,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 5, 1]) {
+    for (final ch in [2, 3, 4, 5, 6, 7, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -650,5 +650,97 @@ void main() {
     c.teleport('port_inn', 'entry');
     expect(c.boardRegion, 'port');
     expect(c.boardQuests, isEmpty);
+  });
+
+  test('глава 7: Зант, Великий лес, тюрьма Дольдиа, Святой Зверь, Миллишион и Пол', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(6);
+    c.state.setFlag('ch6_done');
+    c.teleport('ship', 'entry');
+    c.interactNpc(npc('ship', 'ship_captain'));
+    play(c, prefer: ['Зант']);
+    expect(c.state.mapId, 'zant');
+    c.checkBeats();
+    play(c);
+    expect(c.state.chapter, 7);
+    expect(c.state.age, greaterThanOrEqualTo(10), reason: 'как в каноне');
+
+    // торговец детьми: выведать путь к логову
+    c.interactNpc(npc('zant', 'zant_trader'));
+    play(c, prefer: ['выведать']);
+    expect(c.state.flag('slaver_route'), isTrue);
+
+    final north = mapDefs['zant']!.warps.firstWhere((w) => w.toMap == 'great_forest');
+    expect(c.onWarp(north), isTrue);
+    play(c);
+    final toDoldia = mapDefs['great_forest']!.warps.firstWhere((w) => w.toMap == 'doldia');
+    expect(c.onWarp(toDoldia), isFalse, reason: 'воины не пускают чужаков');
+    play(c);
+
+    final cage = mapDefs['great_forest']!.triggers.firstWhere((t) => t.scene == 'forest_cage');
+    c.onTrigger(cage);
+    play(c, prefer: ['Сломать замок', 'Поднять руки']);
+    c.checkBeats();
+    play(c, prefer: ['Учить язык']);
+    expect(c.state.mapId, 'doldia');
+    expect(c.state.party, containsAll(['hero', 'rudeus', 'eris', 'ruijerd']));
+    expect(c.state.lang('beast'), greaterThanOrEqualTo(40));
+    c.checkBeats();
+    play(c);
+    expect(c.state.flag('doldia_welcomed'), isTrue);
+
+    // задания деревни
+    c.interactNpc(npc('doldia', 'minitona'));
+    play(c, prefer: ['помощь']);
+    c.state.addItem('herb', 4);
+    c.interactNpc(npc('doldia', 'minitona'));
+    play(c, prefer: ['Вот травы']);
+    expect(c.state.quests['b_herbs']?.status, 'done');
+
+    final east = mapDefs['doldia']!.warps.firstWhere((w) => w.toMap == 'slaver_den');
+    expect(c.onWarp(east), isFalse, reason: 'до похищения туда не ходят');
+    play(c);
+
+    // сезон дождей: через пару ночей крадут Святого Зверя
+    for (var i = 0; i < 3 && !c.state.flag('beast_stolen'); i++) {
+      sleepAtHome();
+      play(c);
+    }
+    expect(c.state.flag('beast_stolen'), isTrue);
+    expect(c.onWarp(east), isTrue);
+    play(c);
+    expect(c.state.mapId, 'slaver_den');
+    final den = mapDefs['slaver_den']!;
+    c.onTrigger(den.triggers.firstWhere((t) => t.scene == 'den_kids'));
+    play(c);
+    c.godMode = true;
+    c.onTrigger(den.triggers.firstWhere((t) => t.scene == 'den_boss'));
+    play(c, prefer: ['Отдать его']);
+    c.godMode = false;
+    expect(c.state.flag('den_boss_done'), isTrue);
+    c.onTrigger(den.triggers.firstWhere((t) => t.scene == 'den_beast'));
+    play(c);
+    expect(c.state.flag('beast_saved'), isTrue);
+
+    expect(c.onWarp(den.warps.first), isTrue);
+    play(c);
+    expect(c.state.flag('doldia_done'), isTrue);
+    expect(c.state.has('beast_fang'), isTrue);
+
+    final toMillis = mapDefs['doldia']!.warps.firstWhere((w) => w.toMap == 'millishion');
+    expect(c.onWarp(toMillis), isTrue);
+    play(c);
+    expect(c.state.flag('millis_ok'), isTrue);
+    c.interactObject(mapDefs['millishion']!.objects.firstWhere((o) => o.id == 'search_board'));
+    play(c);
+    expect(c.state.flag('paul_lead'), isTrue);
+
+    c.teleport('millis_tavern', 'entry');
+    c.interactNpc(npc('millis_tavern', 'paul_millis'));
+    play(c, prefer: ['Встать рядом с братом', 'Расскажи про маму', 'Мы вернёмся']);
+    expect(c.state.flag('ch7_done'), isTrue);
+    expect(c.state.flag('paul_fought'), isTrue);
+    expect(c.state.flag('ach_family'), isTrue);
   });
 }

@@ -36,6 +36,14 @@ class WorldAssets {
     'customs',
     'warehouse',
     'ship',
+    'zant',
+    'zant_inn',
+    'great_forest',
+    'doldia',
+    'doldia_jail',
+    'slaver_den',
+    'millishion',
+    'millis_tavern',
   ];
 
   static Future<WorldAssets> load() async {

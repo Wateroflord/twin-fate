@@ -26,6 +26,10 @@ const List<Recipe> recipes = [
   Recipe('guardian_armor', {'guardian_steel': 1, 'scale_armor': 1}, 900, note: 'Сними чешуйчатую броню перед ковкой'),
   Recipe('giant_hammer', {'giant_core': 1, 'ore_silver': 3, 'lizard_scale': 2}, 1000),
   Recipe('tide_staff', {'kraken_ink': 1, 'demon_staff': 1, 'crystal_shard': 2}, 1100, note: 'Сними посох рогатого мага перед ковкой'),
+  // Миллис
+  Recipe('bear_coat', {'bear_pelt': 3, 'spider_silk': 2}, 500),
+  Recipe('fang_blade', {'beast_fang': 1, 'ore_silver': 3, 'crystal_shard': 1}, 1300),
+  Recipe('holy_robe', {'holy_fur': 1, 'spider_silk': 3, 'crystal_shard': 2}, 1300),
 ];
 
 /// Зачарование оружия стихией: материалы и цена.

@@ -642,12 +642,15 @@ class _MenuViewState extends State<MenuView> {
     final s = ctrl.state;
     final spots = ctrl.travelSpots;
     final demon = s.chapter >= 5;
+    final millis = s.chapter >= 7;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _section(demon ? 'Демонический континент' : 'Королевство Асура', [
+        _section(millis ? 'Континент Миллис' : demon ? 'Демонический континент' : 'Королевство Асура', [
           Text(
-            demon
+            millis
+                ? 'Порт Зант на юге. Через Великий лес — деревня звериного народа Дольдиа, за ней святой город Миллишион.'
+                : demon
                 ? 'Рикарис — город демонов в скалах. К востоку пустыня, за ней Ветряной порт и пролив к Миликису.'
                 : 'Буэна — родная деревня. Через лес и дорогу — город Роа, столица области Фиттоа.',
             style: const TextStyle(fontSize: 12.5, color: Pal.dim),
@@ -703,6 +706,14 @@ class _MenuViewState extends State<MenuView> {
         'customs': 'таможня',
         'warehouse': 'склад контрабандистов',
         'ship': 'корабль',
+        'zant': 'порт Зант',
+        'zant_inn': 'таверна Занта',
+        'great_forest': 'Великий лес',
+        'doldia': 'деревня Дольдиа',
+        'doldia_jail': 'тюрьма Дольдиа',
+        'slaver_den': 'логово работорговцев',
+        'millishion': 'Миллишион',
+        'millis_tavern': 'таверна «Белый олень»',
       }[map] ??
       map;
 
@@ -827,6 +838,10 @@ class _MenuViewState extends State<MenuView> {
       ('lilia', 'Лилия', 'служанка'),
       ('roxy', 'Рокси', 'учительница магии'),
       ('sylphie', 'Сильфи', 'подруга'),
+      ('eris', 'Эрис', 'внучка Сауроса, напарница'),
+      ('ghislaine', 'Гислен', 'учительница меча'),
+      ('ruijerd', 'Руйерд', 'воин-супердия'),
+      ('gyes', 'Гис', 'брат Гислен из Дольдиа'),
     ];
     final s = ctrl.state;
     return Column(

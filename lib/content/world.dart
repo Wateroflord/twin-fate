@@ -704,6 +704,237 @@ final Map<String, MapDef> mapDefs = {
         TriggerDef(area: 'bow_area', scene: 'kraken_attack', when: (s) => s.flag('voyage') && !s.flag('kraken_beaten')),
       ],
     ),
+
+    // ------------------------------------------------------------------ глава 7: порт Зант
+    MapDef(
+      id: 'zant',
+      name: 'Порт Зант',
+      battleBg: 'city',
+      npcs: [
+        NpcDef(id: 'zant_guard', name: 'Рыцарь храма', sprite: 'knight_gold', point: 'gate_guard', talk: [const Talk('zant_gate_guard')]),
+        NpcDef(id: 'zant_priest', name: 'Священник', sprite: 'monk', point: 'priest', talk: [const Talk('zant_priest')]),
+        NpcDef(id: 'zant_trader', name: 'Торговец', sprite: 'noble_m', point: 'beast_trader',
+            mark: (s) => s.chapter == 7 && !s.flag('zant_trader_done'),
+            when: (s) => !s.flag('zant_trader_done') || s.flag('zant_trader_reported'), talk: [const Talk('zant_trader')]),
+        NpcDef(id: 'zant_market', name: 'Торговка', sprite: 'townswoman', point: 'market', talk: [const Talk('zant_market')]),
+        NpcDef(id: 'zant_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
+            talk: [const Talk('zant_townsman')]),
+        NpcDef(id: 'zant_townsman2', name: 'Горожанин', sprite: 'villager_m', point: 'townsman2', wander: 3,
+            talk: [const Talk('zant_townsman')]),
+        NpcDef(id: 'zant_captain', name: 'Капитан', sprite: 'captain', point: 'captain_z', talk: [const Talk('ship_captain')]),
+      ],
+      objects: [
+        ObjDef(id: 'church_sign_z', point: 'church_sign', kind: ObjKind.sign, talk: [const Talk('church_sign')]),
+        const ObjDef(id: 'fish_zant', point: 'fish_zant', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_north_zone', toMap: 'great_forest', toPoint: 'entry'),
+        const WarpDef(at: 'inn_door', toMap: 'zant_inn', toPoint: 'entry'),
+        const WarpDef(at: 'ship_zone', toMap: 'ship', toPoint: 'entry'),
+        WarpDef(at: 'church_door', toMap: '', toPoint: '', when: _never, blockedScene: 'church_sign'),
+        for (var i = 0; i < 5; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'zant_inn',
+      name: 'Таверна «Святой якорь»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'zant_innkeeper', name: 'Хозяйка', sprite: 'maid', point: 'keeper', talk: [const Talk('zant_innkeeper')]),
+        NpcDef(id: 'zant_pilgrim', name: 'Пилигрим', sprite: 'priest', point: 'guest', talk: [const Talk('zant_guest')]),
+      ],
+      objects: [
+        ObjDef(id: 'zant_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'zant_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'zant', toPoint: 'inn_front'),
+        const WarpDef(at: 'exit_r', toMap: 'zant', toPoint: 'inn_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 7: Великий лес
+    MapDef(
+      id: 'great_forest',
+      name: 'Великий лес',
+      battleBg: 'forest',
+      objects: [
+        for (var i = 1; i <= 6; i++)
+          ObjDef(id: 'gf_herb$i', point: 'herb$i', kind: ObjKind.herb, loot: _herbLoot, respawnDays: 2),
+        ObjDef(id: 'gf_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        const ObjDef(id: 'gf_fish', point: 'fish_river', kind: ObjKind.fishing),
+        ObjDef(id: 'gf_sign', point: 'sign', kind: ObjKind.sign, talk: [const Talk('forest_sign')]),
+        ObjDef(id: 'chest_great_forest', point: 'chest_forest', kind: ObjKind.chest,
+            loot: {'potion': 2, 'crystal_shard': 1}, money: 200),
+        ObjDef(id: 'chest_swamp', point: 'chest_swamp', kind: ObjKind.chest, loot: {'ore_silver': 2, 'mana_tea': 2},
+            money: 600, when: (s) => s.defeated.containsKey('gf_frog')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'zant', toPoint: 'entry'),
+        WarpDef(at: 'exit_north_zone', toMap: 'doldia', toPoint: 'entry', when: hasFlag('doldia_ok'),
+            blockedScene: 'forest_north_blocked'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'gf_bear1', point: 'bear1', group: 'bears', sprite: 'mob:bear', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'gf_bear2', point: 'bear2', group: 'forest_mix', sprite: 'mob:bear', respawnDays: 2, wander: 3),
+        const SpawnDef(id: 'gf_spider1', point: 'spider1', group: 'spiders2', sprite: 'mob:spider2', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'gf_spider2', point: 'spider2', group: 'spiders2', sprite: 'mob:spider2', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'gf_racoon', point: 'racoon1', group: 'racoons', sprite: 'mob:racoon', respawnDays: 2, wander: 4,
+            aggro: 3),
+        const SpawnDef(id: 'gf_kappa1', point: 'kappa1', group: 'kappas', sprite: 'mob:kappa_red', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'gf_kappa2', point: 'kappa2', group: 'kappas', sprite: 'mob:kappa_red', respawnDays: 2, wander: 2),
+        const SpawnDef(id: 'gf_bear3', point: 'snake1', group: 'bears', sprite: 'mob:bear', respawnDays: 3, wander: 2),
+        const SpawnDef(id: 'gf_frog', point: 'frog_boss', group: 'frog_king', sprite: 'boss:boss_frog2', respawnDays: -1,
+            wander: 1, aggro: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'cage_area', scene: 'forest_cage', when: (s) => s.chapter == 7 && !s.flag('doldia_ok')),
+        TriggerDef(area: 'frog_area', scene: 'frog_warning', when: (s) => !s.defeated.containsKey('gf_frog')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 7: деревня Дольдиа
+    MapDef(
+      id: 'doldia',
+      name: 'Деревня Дольдиа',
+      battleBg: 'forest',
+      npcs: [
+        NpcDef(id: 'gustav', name: 'Густав', sprite: 'doldia_chief', point: 'chief',
+            mark: (s) => s.flag('beast_stolen') && !s.flag('beast_saved'), talk: [const Talk('doldia_chief')]),
+        NpcDef(id: 'gyes', name: 'Гис', sprite: 'gyes', point: 'gyes', mark: questReady('b_bears'),
+            talk: [const Talk('doldia_gyes')]),
+        NpcDef(id: 'minitona', name: 'Минитона', sprite: 'beast_girl', point: 'minitona', wander: 2,
+            mark: (s) => !s.quests.containsKey('b_herbs') || isQuestReady(s, 'b_herbs'), talk: [const Talk('doldia_minitona')]),
+        NpcDef(id: 'tersena', name: 'Терсена', sprite: 'beast_girl', point: 'tersena', talk: [const Talk('doldia_tersena')]),
+        NpcDef(id: 'doldia_w1', name: 'Воин Дольдиа', sprite: 'beast_warrior', point: 'warrior1',
+            talk: [Talk('doldia_rain_blocked', noFlag('doldia_done')), const Talk('doldia_warrior')]),
+        NpcDef(id: 'doldia_w2', name: 'Воин Дольдиа', sprite: 'beast_warrior', point: 'warrior2', talk: [const Talk('doldia_warrior')]),
+        NpcDef(id: 'doldia_elder', name: 'Старая охотница', sprite: 'old_woman', point: 'elder_w', talk: [const Talk('doldia_trader')]),
+        NpcDef(id: 'doldia_kid1', name: 'Ребёнок', sprite: 'lion_boy', point: 'kid1', wander: 3, talk: [const Talk('doldia_kid')]),
+        NpcDef(id: 'doldia_kid2', name: 'Ребёнок', sprite: 'beast_girl', point: 'kid2', wander: 3, talk: [const Talk('doldia_kid')]),
+        NpcDef(id: 'holy_beast_npc', name: 'Святой Зверь', sprite: 'mob:holy_beast', point: 'holy_beast',
+            when: (s) => !s.flag('beast_stolen') || s.flag('beast_saved'), talk: [const Talk('doldia_shrine')]),
+      ],
+      objects: [
+        ObjDef(id: 'doldia_camp', point: 'camp', kind: ObjKind.bed, talk: [const Talk('camp_bed')]),
+        ObjDef(id: 'great_tree', point: 'great_tree', kind: ObjKind.sign, talk: [const Talk('great_tree')]),
+        ObjDef(id: 'doldia_shrine', point: 'shrine', kind: ObjKind.generic,
+            talk: [Talk('doldia_shrine_empty', (s) => s.flag('beast_stolen') && !s.flag('beast_saved')), const Talk('doldia_shrine')]),
+        ObjDef(id: 'doldia_cooking', point: 'cooking', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        const ObjDef(id: 'fish_doldia', point: 'fish_doldia', kind: ObjKind.fishing),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'great_forest', toPoint: 'from_doldia'),
+        WarpDef(at: 'exit_north_zone', toMap: 'millishion', toPoint: 'entry', when: hasFlag('doldia_done'),
+            blockedScene: 'doldia_rain_blocked'),
+        WarpDef(at: 'exit_east_zone', toMap: 'slaver_den', toPoint: 'entry', when: hasFlag('beast_stolen'),
+            blockedScene: 'doldia_east_blocked'),
+        const WarpDef(at: 'jail_door', toMap: 'doldia_jail', toPoint: 'entry'),
+        WarpDef(at: 'chief_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+        for (var i = 0; i < 5; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'doldia_jail',
+      name: 'Тюрьма Дольдиа',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'jail_guard', name: 'Воин Дольдиа', sprite: 'beast_warrior', point: 'guard', talk: [const Talk('doldia_warrior')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'doldia', toPoint: 'jail_front'),
+        const WarpDef(at: 'exit_r', toMap: 'doldia', toPoint: 'jail_front'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 7: логово работорговцев
+    MapDef(
+      id: 'slaver_den',
+      name: 'Логово работорговцев',
+      battleBg: 'cave',
+      objects: [
+        ObjDef(id: 'chest_den', point: 'chest_den', kind: ObjKind.chest, loot: {'potion': 3, 'mana_water': 2},
+            money: 900, when: (s) => s.flag('den_boss_done')),
+        ObjDef(id: 'chest_loot', point: 'chest_loot', kind: ObjKind.chest, loot: {'ore_silver': 1, 'antidote': 2}, money: 300),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_zone', toMap: 'doldia', toPoint: 'from_den'),
+      ],
+      spawns: [
+        const SpawnDef(id: 'den_guards1', point: 'guards1', group: 'slavers', sprite: 'char:slaver', respawnDays: -1, wander: 2,
+            aggro: 4),
+        const SpawnDef(id: 'den_guards2', point: 'guards2', group: 'slavers', sprite: 'char:slaver', respawnDays: -1, wander: 2,
+            aggro: 4),
+        const SpawnDef(id: 'den_mage', point: 'mage', group: 'slavers2', sprite: 'char:mage_enemy', respawnDays: -1, wander: 2,
+            aggro: 4),
+      ],
+      triggers: [
+        TriggerDef(area: 'kids_area', scene: 'den_kids', when: noFlag('kids_freed')),
+        TriggerDef(area: 'boss_area', scene: 'den_boss', when: noFlag('den_boss_done')),
+        TriggerDef(area: 'beast_area', scene: 'den_beast', when: (s) => s.flag('den_boss_done') && !s.flag('beast_saved')),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 7: Миллишион
+    MapDef(
+      id: 'millishion',
+      name: 'Святой город Миллишион',
+      battleBg: 'city',
+      npcs: [
+        NpcDef(id: 'millis_knight1', name: 'Рыцарь храма', sprite: 'knight_gold', point: 'knight1', talk: [const Talk('millis_knight')]),
+        NpcDef(id: 'millis_knight2', name: 'Рыцарь храма', sprite: 'guard', point: 'knight2', talk: [const Talk('millis_knight')]),
+        NpcDef(id: 'millis_priest', name: 'Священник', sprite: 'monk', point: 'priest', talk: [const Talk('millis_priest')]),
+        NpcDef(id: 'millis_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
+            talk: [const Talk('millis_townsman')]),
+        NpcDef(id: 'millis_townsman2', name: 'Горожанка', sprite: 'noble_girl', point: 'townsman2', wander: 3,
+            talk: [const Talk('millis_townsman')]),
+        NpcDef(id: 'millis_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('millis_bard')]),
+        NpcDef(id: 'millis_market', name: 'Торговец', sprite: 'merchant', point: 'market', talk: [const Talk('millis_market')]),
+        NpcDef(id: 'millis_smith', name: 'Кузнец', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('millis_smith')]),
+        NpcDef(id: 'geese', name: 'Гиз', sprite: 'geese', point: 'geese', mark: (s) => !s.flag('met_geese'),
+            talk: [const Talk('millis_geese')]),
+      ],
+      objects: [
+        ObjDef(id: 'search_board', point: 'search_board', kind: ObjKind.sign, talk: [const Talk('search_board')]),
+        ObjDef(id: 'cathedral_sign', point: 'cathedral_sign', kind: ObjKind.sign, talk: [const Talk('cathedral_sign')]),
+        ObjDef(id: 'tavern_sign', point: 'tavern_sign', kind: ObjKind.sign, talk: [const Talk('tavern_sign')]),
+        ObjDef(id: 'millis_forge', point: 'forge', kind: ObjKind.generic, talk: [const Talk('millis_smith')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'doldia', toPoint: 'from_millis'),
+        const WarpDef(at: 'tavern_door', toMap: 'millis_tavern', toPoint: 'entry'),
+        WarpDef(at: 'cathedral_door', toMap: '', toPoint: '', when: _never, blockedScene: 'cathedral_sign'),
+        WarpDef(at: 'guild_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+        for (var i = 0; i < 8; i++)
+          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'millis_tavern',
+      name: 'Таверна «Белый олень»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'paul_millis', name: 'Пол', sprite: 'father', point: 'paul', mark: (s) => s.flag('paul_lead') && !s.flag('ch7_done'),
+            talk: [Talk('paul_meet', (s) => !s.flag('ch7_done')), const Talk('paul_idle')]),
+        NpcDef(id: 'norn', name: 'Норн', sprite: 'norn', point: 'norn', talk: [const Talk('norn_talk')]),
+        NpcDef(id: 'vierra', name: 'Вьера', sprite: 'paul_ally', point: 'vierra', talk: [const Talk('millis_vierra')]),
+        NpcDef(id: 'millis_innkeeper', name: 'Хозяин', sprite: 'innkeeper', point: 'keeper', talk: [const Talk('millis_innkeeper')]),
+        NpcDef(id: 'millis_gambler', name: 'Картёжник', sprite: 'adv_f', point: 'cards', talk: [const Talk('rik_gambler')]),
+      ],
+      objects: [
+        ObjDef(id: 'millis_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'millis_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'millishion', toPoint: 'tavern_front'),
+        const WarpDef(at: 'exit_r', toMap: 'millishion', toPoint: 'tavern_front'),
+      ],
+    ),
   ])
     m.id: m,
 };

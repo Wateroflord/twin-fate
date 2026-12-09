@@ -8,6 +8,7 @@ import 'scenes_ch2.dart';
 import 'scenes_ch4.dart';
 import 'scenes_ch5.dart';
 import 'scenes_ch6.dart';
+import 'scenes_ch7.dart';
 import 'scenes_world.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
@@ -75,6 +76,20 @@ final List<Beat> beats = [
   Beat('desert_start', 'desert_start', (s) => s.chapter == 5 && s.flag('ch5_done') && s.mapId == 'desert'),
   Beat('port_arrival', 'port_arrival', (s) => s.chapter == 6 && s.mapId == 'wind_port'),
   Beat('voyage_start', 'voyage_start', (s) => s.chapter == 6 && s.mapId == 'ship'),
+  // --- глава 7: Миллис
+  Beat('zant_arrival', 'zant_arrival', (s) => s.chapter == 6 && s.flag('ch6_done') && s.mapId == 'zant'),
+  Beat('forest_enter', 'forest_enter', (s) => s.chapter == 7 && s.mapId == 'great_forest'),
+  Beat('jail_wake', 'jail_wake', (s) => s.chapter == 7 && s.flag('jailed') && s.mapId == 'doldia_jail'),
+  Beat('doldia_welcome', 'doldia_welcome', (s) => s.chapter == 7 && s.flag('doldia_ok') && s.mapId == 'doldia'),
+  Beat('beast_stolen', 'beast_stolen', (s) =>
+      s.chapter == 7 &&
+      s.flag('doldia_welcomed') &&
+      s.day >= s.flagValue('doldia_day') + rainyDays &&
+      s.mapId == 'doldia',
+      onWake: true),
+  Beat('den_enter', 'den_enter', (s) => s.chapter == 7 && s.mapId == 'slaver_den'),
+  Beat('beast_returned', 'beast_returned', (s) => s.chapter == 7 && s.flag('beast_saved') && s.mapId == 'doldia'),
+  Beat('millis_arrival', 'millis_arrival', (s) => s.chapter == 7 && s.mapId == 'millishion'),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -120,6 +135,22 @@ String storyHint(GameState s) {
     return parts.join('; ');
   }
   if (s.chapter == 6 && !s.flag('ch6_done')) return 'Пройди на нос корабля.';
+  if (s.chapter == 6 && s.flag('ch6_done')) return 'Поговори с капитаном у штурвала — он высадит вас в порту Зант.';
+  if (s.chapter == 7 && !s.flag('doldia_ok')) {
+    return s.mapId == 'zant' || s.mapId == 'zant_inn'
+        ? 'Выходи через северные ворота Занта в Великий лес.'
+        : 'В Великом лесу проверь поляну к западу от тропы, за рекой.';
+  }
+  if (s.chapter == 7 && !s.flag('beast_stolen')) {
+    final left = s.flagValue('doldia_day') + rainyDays - s.day;
+    return left > 0
+        ? 'Сезон дождей: помоги Гису и Минитоне, потренируйся, отдохни (ещё $left дн.). Спать — у костра в деревне.'
+        : 'Выспись у костра в деревне Дольдиа.';
+  }
+  if (s.chapter == 7 && !s.flag('beast_saved')) return 'Восточная тропа из деревни — к логову работорговцев. Спаси детей и Святого Зверя.';
+  if (s.chapter == 7 && !s.flag('doldia_done')) return 'Вернись со Святым Зверем в деревню Дольдиа.';
+  if (s.chapter == 7 && !s.flag('paul_lead')) return 'Через северную тропу Дольдиа — в Миллишион. Там найди доску объявлений у гильдии.';
+  if (s.chapter == 7 && !s.flag('ch7_done')) return 'Таверна «Белый олень» к западу от площади. Поговори с Полом.';
   if (s.chapter == 4 && !s.flag('ball_done')) {
     final g = s.flagValue('ghislaine_lessons');
     final e = s.flagValue('eris_time');
@@ -167,6 +198,13 @@ const Map<String, ShopDef> shops = {
     'potion', 'mana_water', 'antidote', 'demon_meat', 'nut', 'honey', 'bread', 'iron_sword', 'rapier', 'chain',
     'iron_armor', 'mage_staff',
   ]),
+  'millis_market': ShopDef('millis_market', 'Лавка святого города', [
+    'white_bread', 'holy_water', 'potion', 'mana_water', 'antidote', 'mana_tea', 'rod', 'bone_whistle', 'scale_armor',
+    'silk_robe', 'katana', 'silver_staff',
+  ]),
+  'doldia_trade': ShopDef('doldia_trade', 'Охотница Дольдиа', [
+    'meat', 'honey', 'nut', 'herb', 'potion', 'antidote', 'bear_pelt', 'swift_boots',
+  ]),
   'port_market': ShopDef('port_market', 'Лавка Ветряного порта', [
     'sea_bread', 'potion', 'mana_water', 'antidote', 'meat', 'honey', 'bread', 'rod', 'bone_whistle', 'chain',
     'iron_armor', 'mage_staff', 'scale_armor',
@@ -175,5 +213,5 @@ const Map<String, ShopDef> shops = {
 };
 
 final Map<String, Scene> allScenes = {
-  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...ch6Scenes, ...worldScenes]) s.id: s,
+  for (final s in [...ch1Scenes, ...ch2Scenes, ...ch4Scenes, ...ch5Scenes, ...ch6Scenes, ...ch7Scenes, ...worldScenes]) s.id: s,
 };

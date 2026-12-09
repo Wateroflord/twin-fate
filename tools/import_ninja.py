@@ -109,6 +109,15 @@ CHARS = {
     "sailor": "NinjaBlue2",
     "customs_officer": "Inspector",
     "smuggler": "NinjaBomb",
+    # глава 7: Миллис, Великий лес, Дольдиа
+    "gyes": "CaveLion",
+    "doldia_chief": "ShamanLion",
+    "beast_girl": "CaveLion2",
+    "geese": "Monkey",
+    "norn": "EggGirl",
+    "slaver": "NinjaGray",
+    "slaver_boss": "NinjaMasked",
+    "paul_ally": "FighterWhite",
 }
 
 # NA: столбцы — вниз, вверх, влево, вправо; строки 0–3 — шаги, 4 — удар.
@@ -176,6 +185,11 @@ MOBS = {
     "dragonling": ("Monster/Dragon", "monster"),
     "octopus": ("Monster/Octopus", "monster"),
     "hyena": ("Animal/Hyena", "animal"),
+    "bear": ("Monster/Bear", "monster"),
+    "spider2": ("Monster/SpiderYellow", "monster"),
+    "racoon": ("Monster/Racoon", "monster"),
+    "kappa_red": ("Monster/KappaRed", "monster"),
+    "holy_beast": ("Animal/Dog2", "animal"),
 }
 
 
@@ -236,6 +250,8 @@ BOSSES = {
     "boss_tengu": ("TenguRed", "Idle.png", 6),
     "boss_squid": ("SquidGreen", "Idle.png", 4),
     "boss_cyclops2": ("DemonCyclop2", "Idle.png", 5),
+    "boss_frog2": ("GiantFrog2", "Idle.png", 5),
+    "boss_bamboo2": ("GiantBamboo2", "Idle.png", 6),
 }
 
 # ------------------------------------------------------------------ эффекты: (путь, ширина кадра, кадров)

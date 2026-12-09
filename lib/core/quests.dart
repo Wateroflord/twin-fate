@@ -114,6 +114,15 @@ const List<QuestDef> quests = [
       desc: 'В глубине леса у Буэны поселился огромный чёрный волк. Принеси его клык.',
       type: QuestType.collect, target: 'leader_fang', count: 1, money: 500, xp: 150, guildPoints: 60,
       rewardItems: {'mana_ring': 1}),
+  // --- Дольдиа (глава 7)
+  QuestDef(
+      id: 'b_herbs', title: 'Травы для бабушки Минитоны', giver: 'Минитона',
+      desc: 'Бабушка Минитоны кашляет. Принеси 4 пучка лечебной травы из Великого леса.',
+      type: QuestType.collect, target: 'herb', count: 4, money: 60, xp: 120, rewardItems: {'nut': 3, 'honey': 1}),
+  QuestDef(
+      id: 'b_bears', title: 'Медведи у тропы', giver: 'Гис',
+      desc: 'Сезон дождей гонит медведей к деревне. Прогони 3 лесных медведей в Великом лесу.',
+      type: QuestType.kill, target: 'forest_bear', count: 3, money: 250, xp: 220, rewardItems: {'bear_pelt': 2}),
   // --- Буэна: рыбак
   QuestDef(
       id: 'v_fish', title: 'Улов для старого Тома', giver: 'Рыбак Том',

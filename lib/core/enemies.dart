@@ -397,6 +397,118 @@ const List<EnemyDef> enemies = [
       phase2Text: 'Кракен обвивает корабль всеми щупальцами! Палуба трещит!',
       drops: {'kraken_ink': 1, 'crystal_shard': 3}, weak: {MagicElement.fire, MagicElement.wind}, resist: {MagicElement.water},
       desc: 'Хозяин пролива между Демоническим континентом и Миллисом. Огонь и ветер — его слабость.'),
+  // --- глава 7: Великий лес, Дольдиа, Миллишион
+  EnemyDef(
+      id: 'forest_bear', name: 'Лесной медведь', sprite: 'mob:bear', hp: 125, atk: 19, def: 9, mres: 4, agi: 8, xp: 72,
+      money: 24,
+      pattern: [
+        EnemyMove('Лапа', MoveKind.hit, mult: 1.3),
+        EnemyMove('Рёв', MoveKind.howl),
+        EnemyMove('Медвежья хватка', MoveKind.stunHit, mult: 1.1),
+      ],
+      drops: {'bear_pelt': 1}, weak: {MagicElement.fire}, desc: 'Хозяин Великого леса. Не любит, когда шумят.'),
+  EnemyDef(
+      id: 'web_spider', name: 'Жёлтый паук', sprite: 'mob:spider2', hp: 72, atk: 15, def: 6, mres: 6, agi: 16, xp: 50,
+      money: 16,
+      pattern: [
+        EnemyMove('Укус', MoveKind.poisonHit),
+        EnemyMove('Паутина', MoveKind.stunHit, mult: 0.5),
+        EnemyMove('Жвала', MoveKind.hit, mult: 1.2),
+      ],
+      drops: {'spider_silk': 1}, weak: {MagicElement.fire}, desc: 'Плетёт сети между деревьями. Яд жжёт до вечера.'),
+  EnemyDef(
+      id: 'thief_racoon', name: 'Енот-воришка', sprite: 'mob:racoon', hp: 62, atk: 13, def: 5, mres: 5, agi: 21, xp: 42,
+      money: 70,
+      pattern: [
+        EnemyMove('Цап!', MoveKind.hit),
+        EnemyMove('Шмыг в кусты', MoveKind.guard),
+        EnemyMove('Шишкой в лоб', MoveKind.stunHit, mult: 0.7),
+      ],
+      drops: {'nut': 2}, desc: 'Ворует у путников всё, что блестит. Деньги прячет в дупле.'),
+  EnemyDef(
+      id: 'river_kappa', name: 'Красный каппа', sprite: 'mob:kappa_red', hp: 92, atk: 16, def: 8, mres: 10, agi: 12,
+      intel: 10, xp: 62, money: 22,
+      pattern: [
+        EnemyMove('Водяной плевок', MoveKind.spell, mult: 1.3, element: MagicElement.water),
+        EnemyMove('Удар клювом', MoveKind.hit, mult: 1.1),
+        EnemyMove('Прячется в панцирь', MoveKind.guard),
+      ],
+      drops: {'fish': 1}, weak: {MagicElement.earth}, resist: {MagicElement.water}, desc: 'Речной дух. Земля его сушит.'),
+  EnemyDef(
+      id: 'frog_king', name: 'Король болотных жаб', sprite: 'boss:boss_frog2', hp: 760, atk: 22, def: 12, mres: 10, agi: 9,
+      intel: 12, xp: 1100, money: 1000,
+      pattern: [
+        EnemyMove('Язык-хлыст', MoveKind.hit, mult: 1.5),
+        EnemyMove('Прыжок', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Ядовитая слизь', MoveKind.poisonHit, mult: 1.2),
+      ],
+      phase2: [
+        EnemyMove('Дождь жаб', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Болотный поток', MoveKind.spell, mult: 2.0, element: MagicElement.water),
+        EnemyMove('Проглотить', MoveKind.stunHit, mult: 1.8),
+      ],
+      phase2Text: 'Король жаб раздувается и зовёт весь болотный хор!',
+      drops: {'frog_crown': 1, 'crystal_shard': 2}, weak: {MagicElement.fire}, resist: {MagicElement.water},
+      desc: 'Сезон дождей — его время. Огонь заставляет его квакать по-другому.'),
+  EnemyDef(
+      id: 'beast_warrior', name: 'Воин Дольдиа', sprite: 'char:beast_warrior', hp: 110, atk: 17, def: 9, mres: 6, agi: 19,
+      xp: 40, money: 0, race: 'beastfolk',
+      pattern: [
+        EnemyMove('Когти', MoveKind.hit, mult: 1.2),
+        EnemyMove('Рык', MoveKind.howl),
+        EnemyMove('Подсечка', MoveKind.stunHit, mult: 0.8),
+      ],
+      desc: 'Воины звериного народа. Сильны, быстры и очень подозрительны.'),
+  EnemyDef(
+      id: 'slaver', name: 'Работорговец', sprite: 'char:slaver', hp: 98, atk: 18, def: 9, mres: 6, agi: 14, xp: 66,
+      money: 75,
+      pattern: [
+        EnemyMove('Сабля', MoveKind.hit, mult: 1.3),
+        EnemyMove('Кнут', MoveKind.stunHit, mult: 0.8),
+        EnemyMove('Грязный приём', MoveKind.poisonHit),
+      ],
+      drops: {'potion': 1}, desc: 'Охотятся на детей звериного народа. Их ненавидит весь лес.'),
+  EnemyDef(
+      id: 'slaver_mage', name: 'Маг-работорговец', sprite: 'char:mage_enemy', hp: 82, atk: 8, def: 6, mres: 14, agi: 11,
+      intel: 16, xp: 78, money: 85,
+      pattern: [
+        EnemyMove('Огненный шар', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
+        EnemyMove('Ледяная стрела', MoveKind.spell, mult: 1.4, element: MagicElement.water),
+        EnemyMove('Усыпляющий туман', MoveKind.stunHit, mult: 0.4),
+        EnemyMove('Зелье', MoveKind.heal, mult: 0.2),
+      ],
+      drops: {'mana_water': 1}, desc: 'Наёмный маг. За деньги усыпит хоть Святого Зверя.'),
+  EnemyDef(
+      id: 'slaver_boss', name: 'Главарь Гальвин', sprite: 'char:slaver_boss', hp: 440, atk: 24, def: 13, mres: 10,
+      agi: 16, xp: 950, money: 1500,
+      pattern: [
+        EnemyMove('Двойной удар', MoveKind.hit, mult: 1.6),
+        EnemyMove('Приказ', MoveKind.howl),
+        EnemyMove('Сеть', MoveKind.stunHit, mult: 0.9),
+        EnemyMove('Взмах', MoveKind.hitAll, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Ярость', MoveKind.hit, mult: 2.1),
+        EnemyMove('Дымовая бомба', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Зелье', MoveKind.heal, mult: 0.15),
+      ],
+      phase2Text: 'Гальвин срывает маску: «Живыми не уйдёте!»',
+      drops: {'potion': 2, 'ore_silver': 2}, desc: 'Главарь работорговцев Великого леса. Холодный и расчётливый.'),
+  EnemyDef(
+      id: 'paul_drunk', name: 'Пол', sprite: 'char:father', hp: 380, atk: 21, def: 12, mres: 8, agi: 22, xp: 300,
+      money: 0,
+      pattern: [
+        EnemyMove('Пьяный замах', MoveKind.hit, mult: 0.9),
+        EnemyMove('Стиль Бога Меча', MoveKind.hit, mult: 1.5),
+        EnemyMove('Стойка Бога Воды', MoveKind.guard),
+        EnemyMove('Северный финт', MoveKind.stunHit, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Удар без злобы', MoveKind.hit, mult: 1.2),
+        EnemyMove('Три стиля разом', MoveKind.hitAll, mult: 1.1),
+      ],
+      phase2Text: 'Пол вдруг трезвеет. В его глазах — не злость, а боль.',
+      desc: 'Твой отец. Пьян, зол и сломлен. Даже так — мастер трёх стилей меча.'),
   // --- глава 4
   EnemyDef(
       id: 'kidnapper', name: 'Похититель', sprite: 'char:kidnapper', hp: 50, atk: 10, def: 4, mres: 2, agi: 9, xp: 30,
@@ -505,6 +617,18 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('sand_giant', ['sand_giant'], bg: 'desert', canFlee: false, boss: true),
   EncounterGroup('smugglers', ['smuggler', 'smuggler_boss', 'smuggler'], bg: 'city', canFlee: false, boss: true),
   EncounterGroup('kraken', ['kraken'], bg: 'sea', canFlee: false, boss: true),
+  // глава 7
+  EncounterGroup('bears', ['forest_bear']),
+  EncounterGroup('spiders2', ['web_spider', 'web_spider']),
+  EncounterGroup('racoons', ['thief_racoon', 'thief_racoon', 'thief_racoon']),
+  EncounterGroup('kappas', ['river_kappa', 'river_kappa']),
+  EncounterGroup('forest_mix', ['forest_bear', 'web_spider']),
+  EncounterGroup('frog_king', ['frog_king'], canFlee: false, boss: true),
+  EncounterGroup('beast_ambush', ['beast_warrior', 'beast_warrior', 'beast_warrior'], canFlee: false, nonLethal: true),
+  EncounterGroup('slavers', ['slaver', 'slaver'], bg: 'cave'),
+  EncounterGroup('slavers2', ['slaver', 'slaver_mage', 'slaver'], bg: 'cave'),
+  EncounterGroup('slaver_boss', ['slaver', 'slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
+  EncounterGroup('paul_fight', ['paul_drunk'], bg: 'city', canFlee: false, nonLethal: true, boss: true),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

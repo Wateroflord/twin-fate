@@ -252,13 +252,18 @@ class TwinGame extends FlameGame {
     }
   }
 
+  /// Подземелья: темно, свет только от фонаря героя и кристаллов.
+  bool get _dark => const {'mine', 'ruins', 'slaver_den'}.contains(_data.id);
+
   _Weather _pickWeather() {
     final id = _data.id;
     if (!ctrl.settings.weather) return _Weather.clear;
     if (id == 'mine' || id == 'ruins' || id == 'wasteland') return _Weather.dust;
-    if (id == 'rikarisu') return _Weather.clear;
+    if (id == 'rikarisu' || id == 'slaver_den') return _Weather.clear;
     if (_indoor) return _Weather.clear;
     final s = ctrl.state;
+    // сезон дождей в Великом лесу — пока Святой Зверь не спасён
+    if ((id == 'great_forest' || id == 'doldia') && s.chapter == 7 && !s.flag('doldia_done')) return _Weather.rain;
     final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
     final month = s.monthOfYear;
     if ((month == 12 || month <= 2) && h % 3 != 0) return _Weather.snow;
@@ -678,7 +683,7 @@ class TwinGame extends FlameGame {
       n -= 1;
     }
     // светлячки — тёплыми ночами на природе
-    if (!_indoor && _data.id != 'mine' && _data.id != 'ruins' && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
+    if (!_indoor && !_dark && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
       final fire = _particles.where((p) => p.kind == 4).length;
       if (fire < 14 && _rnd.nextDouble() < dt * 3) {
         _particles.add(_Particle(4, v.left + _rnd.nextDouble() * v.width, v.top + _rnd.nextDouble() * v.height,
@@ -718,7 +723,7 @@ class TwinGame extends FlameGame {
 
   /// Насколько темно (0 — светлый день) и каким цветом.
   (double, Color) _ambient() {
-    if (_data.id == 'mine' || _data.id == 'ruins') return (0.86, const Color(0xFF05040A));
+    if (_dark) return (0.86, const Color(0xFF05040A));
     final t = ctrl.timeOfDay;
     double night;
     if (t >= 7 && t < 18) {
@@ -744,7 +749,7 @@ class TwinGame extends FlameGame {
     final lights = <_Light>[
       for (final l in _staticLights)
         if (view.inflate(l.r).contains(Offset(l.x, l.y))) l,
-      _Light(ctrl.state.x, ctrl.state.y - 8, _data.id == 'mine' || _data.id == 'ruins' ? 76 : 46, const Color(0x33FFD9A0)),
+      _Light(ctrl.state.x, ctrl.state.y - 8, _dark ? 76 : 46, const Color(0x33FFD9A0)),
       for (final p in _particles)
         if (p.kind == 4) _Light(p.x, p.y, 10, const Color(0x66D8FF70)),
     ];
