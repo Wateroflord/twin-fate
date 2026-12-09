@@ -251,6 +251,15 @@ class _MenuViewState extends State<MenuView> {
                     ),
                 ],
               ),
+            if (c.statPoints > 0)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.auto_fix_high, size: 16),
+                  label: const Text('Распределить сам'),
+                  onPressed: () => setState(() => ctrl.autoAllocate(c.id)),
+                ),
+              ),
           ]),
         ),
         SizedBox(

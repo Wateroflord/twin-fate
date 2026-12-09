@@ -1024,6 +1024,21 @@ void main() {
     expect(c.state.has('ranoa_letter'), isTrue);
   });
 
+  test('авто-распределение очков по роли', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(5);
+    c.devLevelUp();
+    final r = c.state.characters['rudeus']!;
+    final before = r.stat(Stat.intel);
+    expect(r.statPoints, greaterThan(0));
+    c.autoAllocate('rudeus');
+    expect(r.statPoints, 0);
+    expect(r.stat(Stat.intel), greaterThan(before));
+    c.autoAllocate('hero');
+    expect(c.state.hero.statPoints, 0);
+  });
+
   test('алхимия, рост питомца, зимние забавы и розыск', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);

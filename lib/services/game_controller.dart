@@ -1416,6 +1416,27 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  /// Распределить все свободные очки по роли персонажа.
+  void autoAllocate(String memberId) {
+    final c = state.characters[memberId];
+    if (c == null) return;
+    final plan = companionGrowth[memberId] ??
+        switch (memberId) {
+          'rudeus' || 'sylphie' => const [Stat.intel, Stat.ctrl, Stat.intel, Stat.vit],
+          'eris' || 'ruijerd' => const [Stat.str, Stat.agi, Stat.vit],
+          _ => c.stat(Stat.intel) > c.stat(Stat.str)
+              ? const [Stat.intel, Stat.ctrl, Stat.vit]
+              : const [Stat.str, Stat.vit, Stat.str, Stat.agi],
+        };
+    for (var i = 0; c.statPoints > 0; i++) {
+      c.statPoints--;
+      final st = plan[i % plan.length];
+      c.stats[st] = c.stat(st) + 1;
+    }
+    sound.sfx('powerup', volume: 0.6);
+    notifyListeners();
+  }
+
   void allocate(String memberId, Stat s) {
     final c = state.characters[memberId];
     if (c == null || c.statPoints <= 0) return;
