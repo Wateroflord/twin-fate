@@ -627,7 +627,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('beast_ambush', ['beast_warrior', 'beast_warrior', 'beast_warrior'], canFlee: false, nonLethal: true),
   EncounterGroup('slavers', ['slaver', 'slaver'], bg: 'cave'),
   EncounterGroup('slavers2', ['slaver', 'slaver_mage', 'slaver'], bg: 'cave'),
-  EncounterGroup('slaver_boss', ['slaver', 'slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
+  EncounterGroup('slaver_boss', ['slaver_boss', 'slaver_mage'], bg: 'cave', canFlee: false, boss: true),
   EncounterGroup('paul_fight', ['paul_drunk'], bg: 'city', canFlee: false, nonLethal: true, boss: true),
 ];
 
