@@ -28,15 +28,19 @@ Map<String, String> itemEnchant = {};
 String? elementOf(String id) => itemEnchant[id] ?? itemById[id]?.element;
 
 const Map<String, String> elementTitles = {'fire': 'огня', 'water': 'воды', 'wind': 'ветра', 'earth': 'земли'};
-const int maxPlus = 3;
+const int maxPlus = 5;
 
 /// Можно ли улучшать у кузнеца.
 bool upgradable(ItemDef i) => i.kind == ItemKind.weapon || i.kind == ItemKind.armor;
 
-int effAtk(ItemDef i) => i.atk + (i.kind == ItemKind.weapon && i.magic == 0 ? plusOf(i.id) * 2 : 0);
-int effMagic(ItemDef i) => i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ? plusOf(i.id) * 2 : 0);
-int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? plusOf(i.id) : 0);
-int effMres(ItemDef i) => i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? plusOf(i.id) : 0);
+/// Ступени +4 и +5 дают больше, чем первые три.
+int _weaponPlus(int p) => p * 2 + (p > 3 ? p - 3 : 0);
+int _armorPlus(int p) => p + (p > 3 ? p - 3 : 0);
+
+int effAtk(ItemDef i) => i.atk + (i.kind == ItemKind.weapon && i.magic == 0 ? _weaponPlus(plusOf(i.id)) : 0);
+int effMagic(ItemDef i) => i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ? _weaponPlus(plusOf(i.id)) : 0);
+int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? _armorPlus(plusOf(i.id)) : 0);
+int effMres(ItemDef i) => i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? _armorPlus(plusOf(i.id)) : 0);
 
 /// Имя с «+N».
 String itemTitle(String id) {

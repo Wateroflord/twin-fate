@@ -63,7 +63,10 @@ class _ForgeViewState extends State<ForgeView> {
               final to = plusOf(id) + 1;
               final maxed = to > maxPlus;
               final blocker = ctrl.upgradeBlocker(id);
-              final gain = d.kind == ItemKind.weapon ? (d.magic > 0 ? 'сила магии +2' : 'атака +2') : 'защита +1';
+              final step = to > 3 ? 1 : 0;
+              final gain = d.kind == ItemKind.weapon
+                  ? (d.magic > 0 ? 'сила магии +${2 + step}' : 'атака +${2 + step}')
+                  : 'защита +${1 + step}';
               return ItemRow(
                 sheets: widget.sheets,
                 item: d,

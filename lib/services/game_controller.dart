@@ -861,6 +861,19 @@ class GameController extends ChangeNotifier implements EffectHost {
     return b.party[memberIndex];
   }
 
+  /// Какой уровень героя ожидает глава (для ровной прокачки).
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16][chapter.clamp(0, 8)];
+
+  /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
+  double get xpCatchUp {
+    final d = state.hero.level - expectedLevel(state.chapter);
+    if (d <= -3) return 1.6;
+    if (d <= -1) return 1.25;
+    if (d >= 4) return 0.6;
+    if (d >= 3) return 0.8;
+    return 1.0;
+  }
+
   /// Уровень дружбы с отрядом для боя: 0, 1 (30+) или 2 (60+). Герою — по брату.
   static int bondLevel(int aff) => aff >= 60 ? 2 : aff >= 30 ? 1 : 0;
 
@@ -982,8 +995,9 @@ class GameController extends ChangeNotifier implements EffectHost {
       }
     }
     if (b.outcome == BattleOutcome.won) {
-      final xpAmount = state.pet == 'hyena' ? (b.xpReward * 1.1).round() : b.xpReward;
-      lines.insert(0, 'Опыт: +$xpAmount');
+      final catchUp = xpCatchUp;
+      final xpAmount = (b.xpReward * (state.pet == 'hyena' ? 1.1 : 1.0) * catchUp).round();
+      lines.insert(0, 'Опыт: +$xpAmount${catchUp > 1 ? ' (догоняющий бонус)' : catchUp < 1 ? ' (враги слабы для тебя)' : ''}');
       for (final sh in state.partySheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }

@@ -39,6 +39,16 @@ final List<Achievement> achievements = [
   Achievement('gambler', 'Счастливая рука', 'Выиграть в карты 5 серебра в сумме.', (s) => s.flagValue('cards_won') >= 500,
       money: 200),
   Achievement('smith', 'Подмастерье кузнеца', 'Улучшить предмет до +3.', (s) => s.upgrades.values.any((v) => v >= 3), money: 300),
+  Achievement('master_smith', 'Мастер-кузнец', 'Улучшить предмет до +5.', (s) => s.upgrades.values.any((v) => v >= 5),
+      money: 1000),
+  Achievement('best_friends', 'Плечом к плечу', 'Подружиться с кем-то из отряда (60 очков отношений).',
+      (s) => ['rudeus', 'eris', 'ruijerd', 'sylphie'].any((id) => s.aff(id) >= 60), money: 400),
+  Achievement('helper', 'Добрый сосед', 'Выполнить 4 задания жителей вне гильдии.',
+      (s) => ['v_fish', 'v_herbs', 'r_wolves', 'k_dust', 'p_bread', 'z_letter', 'b_herbs', 'b_bears']
+              .where((q) => s.quests[q]?.status == 'done')
+              .length >=
+          4,
+      money: 400),
   Achievement('enchanter', 'Зачарователь', 'Зачаровать оружие стихией.', (s) => s.enchants.isNotEmpty, money: 150),
   Achievement('legend', 'Легенда', 'Получить легендарный предмет.', (s) => _hasRarity(s, Rarity.legendary), money: 500),
   Achievement('cyclops', 'Хозяин шахты', 'Победить циклопа в старой шахте.', (s) => s.defeated.containsKey('m_cyclops'),

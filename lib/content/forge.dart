@@ -36,11 +36,13 @@ const List<Recipe> recipes = [
 const Map<String, int> enchantMats = {'crystal_shard': 2, 'ghost_dust': 1};
 const int enchantMoney = 250;
 
-/// Материалы для улучшения до уровня [to] (1..3).
+/// Материалы для улучшения до уровня [to] (1..5). +4 и +5 — для оружия глав 6–7.
 Map<String, int> upgradeMats(int to) => switch (to) {
       1 => {'ore_iron': 1},
       2 => {'ore_iron': 2, 'ore_copper': 1},
-      _ => {'ore_silver': 1, 'crystal_shard': 1},
+      3 => {'ore_silver': 1, 'crystal_shard': 1},
+      4 => {'ore_silver': 2, 'crystal_shard': 2, 'spider_silk': 1},
+      _ => {'ore_silver': 3, 'crystal_shard': 3, 'bear_pelt': 1},
     };
 
-int upgradeMoney(int to) => switch (to) { 1 => 60, 2 => 150, _ => 320 };
+int upgradeMoney(int to) => switch (to) { 1 => 60, 2 => 150, 3 => 320, 4 => 600, _ => 1000 };

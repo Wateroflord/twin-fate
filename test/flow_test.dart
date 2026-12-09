@@ -743,4 +743,44 @@ void main() {
     expect(c.state.flag('paul_fought'), isTrue);
     expect(c.state.flag('ach_family'), isTrue);
   });
+
+  test('баланс: отряд нужного уровня побеждает обычных врагов глав 5–7', () async {
+    const byChapter = {
+      5: ['skulls', 'ruin_ghosts', 'larvae'],
+      6: ['monitors', 'moles', 'desert_bandits'],
+      7: ['bears', 'spiders2', 'racoons', 'kappas', 'forest_mix', 'slavers', 'slavers2'],
+    };
+    const gear = {
+      5: ['katana', 'scale_armor'],
+      6: ['katana', 'scale_armor'],
+      7: ['katana', 'bear_coat'],
+    };
+    final report = <String>[];
+    for (final ch in byChapter.keys) {
+      for (final g in byChapter[ch]!) {
+        c.newGame('Тест', skipPrologue: true);
+        play(c);
+        c.devSetChapter(ch);
+        while (c.state.hero.level < GameController.expectedLevel(ch)) {
+          c.devLevelUp();
+        }
+        for (final it in gear[ch]!) {
+          c.state.addItem(it);
+          c.equip('hero', it);
+        }
+        for (final m in c.state.partySheets) {
+          m.restore();
+        }
+        c.startBattleDev(g);
+        final b = c.battle!;
+        fight(c);
+        final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
+        final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
+        report.add('гл.$ch $g: ${b.outcome.name}, здоровье отряда ${(100 * hp / max).round()}%');
+        expect(b.outcome, BattleOutcome.won, reason: 'глава $ch, группа $g слишком сильная');
+      }
+    }
+    // ignore: avoid_print
+    print(report.join('\n'));
+  });
 }
