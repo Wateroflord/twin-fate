@@ -1046,8 +1046,8 @@ void main() {
     c.state.setFlag('ch9_done');
     final age0 = c.state.age;
     expect(c.onWarp(west), isTrue);
-    play(c);
-    expect(c.state.chapter, 10);
+    final arrival = play(c);
+    expect(c.state.chapter, 10, reason: 'map=${c.state.mapId} mode=${c.mode} seen=${arrival.take(4).join(' | ')}');
     expect(c.state.age, age0 + 3, reason: 'прошло три года');
 
     final dormWarp = mapDefs['sharia']!.warps.firstWhere((w) => w.toMap == 'dorm');
