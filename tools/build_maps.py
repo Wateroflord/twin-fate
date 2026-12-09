@@ -516,7 +516,7 @@ def buena():
     g.thing("cart", 6, 6, 2, 1)
     g.thing("hay", 16, 6, 2, 1)
     g.thing("barrel", 14, 7)
-    g.point("dog", 8, 13)
+    g.point("pet_dog", 8, 13)
 
     # --- дома деревни
     d = g.house(31, 11, "house_beige")
@@ -980,7 +980,7 @@ def roa():
     g.point("townsman1", 30, 14)
     g.point("townsman2", 18, 28)
     g.point("bard", 31, 23)
-    g.point("cat", 33, 16)
+    g.point("pet_cat", 33, 16)
     g.point("dog", 7, 26)
     for (x, y, w, hh) in [(30, 12, 3, 2), (4, 13, 3, 3), (48, 14, 4, 3), (8, 37, 4, 3), (31, 30, 2, 6)]:
         g.rect(x, y, w, hh, ".")
@@ -1263,7 +1263,7 @@ def wind_port():
 def port_inn():
     rows = [
         "##################",
-        "#kk#nnnn#-------F#",
+        "#kk#nnnn#q------F#",
         "#--------b-b-b-b-#",
         "#-xx-----b-b-b-b-#",
         "#-hh------mm-----#",
@@ -1272,7 +1272,8 @@ def port_inn():
         "########EE########",
     ]
     return save(interior("port_inn", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
-                                            "beds": (11, 4), "stove": (1, 5), "cards": (13, 6), "guest": (3, 6)}))
+                                            "beds": (11, 4), "stove": (1, 5), "cards": (13, 6), "guest": (3, 6),
+                                            "board": (9, 1)}))
 
 
 def customs():

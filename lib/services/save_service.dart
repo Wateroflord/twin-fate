@@ -39,6 +39,9 @@ class Settings {
     this.sfxVolume = 0.8,
     this.screenShake = true,
     this.weather = true,
+    this.minimap = true,
+    this.tips = true,
+    this.fastBattle = false,
   });
   bool devMenu;
   double joystickScale;
@@ -47,6 +50,11 @@ class Settings {
   double sfxVolume;
   bool screenShake;
   bool weather;
+  bool minimap;
+  bool tips;
+
+  /// Ускоренный показ хода в бою.
+  bool fastBattle;
 
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
@@ -56,6 +64,9 @@ class Settings {
         'sfxVolume': sfxVolume,
         'screenShake': screenShake,
         'weather': weather,
+        'minimap': minimap,
+        'tips': tips,
+        'fastBattle': fastBattle,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -66,6 +77,9 @@ class Settings {
         sfxVolume: (j['sfxVolume'] as num?)?.toDouble() ?? 0.8,
         screenShake: j['screenShake'] as bool? ?? true,
         weather: j['weather'] as bool? ?? true,
+        minimap: j['minimap'] as bool? ?? true,
+        tips: j['tips'] as bool? ?? true,
+        fastBattle: j['fastBattle'] as bool? ?? false,
       );
 }
 

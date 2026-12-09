@@ -7,7 +7,10 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
+import '../content/achievements.dart';
 import '../content/cast.dart';
+import '../content/pets.dart';
+import '../content/daily.dart';
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
@@ -164,8 +167,153 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   @override
   void notifyListeners() {
+    if (inGame) {
+      _checkAchievements();
+      if (mode == Mode.explore) _contextTips();
+    }
     sound.music(currentTrack);
     super.notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ достижения
+
+  bool _checkingAch = false;
+
+  void _checkAchievements() {
+    if (_checkingAch) return;
+    _checkingAch = true;
+    try {
+      for (final a in achievements) {
+        final key = 'ach_${a.id}';
+        if (state.flag(key) || !a.done(state)) continue;
+        state.setFlag(key);
+        if (a.money > 0) state.money += a.money;
+        toast('🏆 Достижение: ${a.title}${a.money > 0 ? ' (+${formatMoney(a.money)})' : ''}');
+        sound.sfx('secret', volume: 0.8);
+      }
+    } finally {
+      _checkingAch = false;
+    }
+  }
+
+  int get achievementsDone => achievements.where((a) => state.flag('ach_${a.id}')).length;
+
+  // ------------------------------------------------------------------ подсказки новичку
+
+  /// Показать подсказку один раз за игру.
+  void tip(String id, String text) {
+    if (!inGame || !settings.tips || state.flag('tip_$id')) return;
+    state.setFlag('tip_$id');
+    toast('💡 $text');
+  }
+
+  /// Подсказки по ситуации — не больше одной за раз.
+  void _contextTips() {
+    final s = state;
+    final list = <(String, bool, String)>[
+      ('move', true, 'Джойстик слева — идти. Кнопка «A» — говорить, открывать, собирать. ☰ — меню.'),
+      ('objective', s.objective.isNotEmpty, 'Цель сверху справа. Нажми на неё — откроется журнал с подсказкой.'),
+      ('menu', s.hero.level >= 2, 'Новый уровень! В меню (☰) раздай очки и выбери талант во вкладке «Таланты».'),
+      ('daily', s.flag('guild_member'), 'На доске гильдии каждый день новый «Заказ дня» — за него платят больше.'),
+      ('travel', travelSpots.length >= 2, 'Карта мира — в меню. Нажми на мини-карту: можно уехать на повозке в знакомый город.'),
+      ('ach', achievementsDone >= 1, 'Достижения дают деньги. Список — в меню, вкладка «Достижения».'),
+    ];
+    for (final t in list) {
+      if (t.$2 && !s.flag('tip_${t.$1}')) {
+        tip(t.$1, t.$3);
+        return;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ питомцы
+
+  @override
+  void adoptPet(String id) {
+    final p = petById[id];
+    if (p == null) return;
+    state.pets.add(id);
+    state.pet = id;
+    sound.sfx('bonus');
+    toast('${p.name} теперь с тобой! ${p.bonus}');
+    worldVersion++;
+    notifyListeners();
+  }
+
+  void choosePet(String? id) {
+    state.pet = id;
+    worldVersion++;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ заказ дня
+
+  String get boardRegion => regionOf(state.mapId);
+  DailyTask dailyTask(String region) => dailyFor(region, state.day);
+  bool dailyTaken(String region) => state.flagValue('daily_${region}_taken') == state.day + 1;
+  bool dailyDone(String region) => state.flagValue('daily_${region}_done') == state.day + 1;
+  int dailyProgress(String region) {
+    final t = dailyTask(region);
+    return t.kill ? state.flagValue('daily_${region}_prog') : state.count(t.target);
+  }
+
+  void acceptDaily(String region) {
+    if (dailyTaken(region) || dailyDone(region)) return;
+    state.setFlag('daily_${region}_taken', state.day + 1);
+    state.setFlag('daily_${region}_prog', 0);
+    sound.sfx('accept', volume: 0.7);
+    notifyListeners();
+  }
+
+  void completeDaily(String region) {
+    final t = dailyTask(region);
+    if (!dailyTaken(region) || dailyDone(region) || dailyProgress(region) < t.count) return;
+    if (!t.kill) state.addItem(t.target, -t.count);
+    state.setFlag('daily_${region}_done', state.day + 1);
+    state.setFlag('daily_done', state.flagValue('daily_done') + 1);
+    state.money += t.money;
+    state.guildPoints += t.points;
+    sound.sfx('powerup');
+    toast('Заказ дня «${t.title}» выполнен: ${formatMoney(t.money)}, ${t.points} очков гильдии');
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ поездки
+
+  /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
+  List<({String id, String name, String map, String point})> get travelSpots {
+    final demon = state.chapter >= 5;
+    final all = demon
+        ? const [
+            (id: 'rikarisu', name: 'Рикарис', map: 'rikarisu', point: 'entry'),
+            (id: 'wind_port', name: 'Ветряной порт', map: 'wind_port', point: 'entry'),
+          ]
+        : const [
+            (id: 'buena', name: 'Буэна', map: 'buena', point: 'greyrat_front'),
+            (id: 'roa', name: 'Роа', map: 'roa', point: 'entry'),
+          ];
+    return [for (final t in all) if (state.flag('visited_${t.map}')) t];
+  }
+
+  static const int travelCost = 30;
+
+  String? travelBlocker(String map) {
+    if (state.mapId == map) return 'ты уже здесь';
+    if (state.money < travelCost) return 'нужно ${formatMoney(travelCost)}';
+    if (const {'ship', 'manor', 'mine', 'ruins'}.contains(state.mapId)) return 'отсюда не уехать';
+    return null;
+  }
+
+  void travel(String map, String point) {
+    if (travelBlocker(map) != null) return;
+    state.money -= travelCost;
+    state.clock = (state.clock + 120) % 1440;
+    mode = Mode.explore;
+    sound.sfx('move', volume: 0.6);
+    teleport(map, point);
+    toast('Повозка довезла вас за пару часов.');
+    autosave();
+    checkBeats();
   }
 
   @override
@@ -315,6 +463,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final data = assets.maps[mapId] ?? assets.maps['greyrat_house']!;
     final p = data.hasPoint(point) ? data.point(point) : [data.w ~/ 2, data.h ~/ 2];
     state.mapId = data.id;
+    state.setFlag('visited_${data.id}');
     state.x = p[0] * tileSize + tileSize / 2;
     state.y = p[1] * tileSize + tileSize - 3;
     state.facing = 'down';
@@ -416,7 +565,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
       case ObjKind.herb:
         if (!objectAvailable(o)) return;
-        o.loot.forEach((id, n) => state.addItem(id, n));
+        o.loot.forEach((id, n) => state.addItem(id, n + (state.pet == 'dog' ? 1 : 0)));
         state.defeated['obj:${o.id}'] = o.respawnDays > 0 ? state.day + o.respawnDays : -1;
         toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}');
         sound.sfx('bonus', volume: 0.7);
@@ -429,7 +578,7 @@ class GameController extends ChangeNotifier implements EffectHost {
             toast('Тут блестит руда. Нужна кирка — её продаёт кузнец в Роа.');
             return;
           }
-          o.loot.forEach((id, n) => state.addItem(id, n));
+          o.loot.forEach((id, n) => state.addItem(id, n + (state.pet == 'dog' ? 1 : 0)));
           state.defeated['obj:${o.id}'] = state.day + (o.respawnDays > 0 ? o.respawnDays : 3);
           sound.sfx('impact', volume: 0.7);
           toast('Добыто: ${o.loot.entries.map((e) => '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}').join(', ')}');
@@ -689,6 +838,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     roundLog = ['${g.enemies.map((e) => enemyById[e]?.name ?? e).toSet().join(', ')} — бой!'];
     resultLines = const [];
     mode = Mode.battle;
+    tip('battle', 'Бой: выбери действие каждому бойцу, потом цель. «Быстрее ▸▸» — промотать ход.');
     joystick = Offset.zero;
     notifyListeners();
   }
@@ -784,14 +934,15 @@ class GameController extends ChangeNotifier implements EffectHost {
       }
     }
     if (b.outcome == BattleOutcome.won) {
-      final xpAmount = b.xpReward;
+      final xpAmount = state.pet == 'hyena' ? (b.xpReward * 1.1).round() : b.xpReward;
       lines.insert(0, 'Опыт: +$xpAmount');
       for (final sh in state.partySheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }
-      if (b.moneyReward > 0) {
-        state.money += b.moneyReward;
-        lines.add('Деньги: +${formatMoney(b.moneyReward)}');
+      final cash = state.pet == 'cat' ? (b.moneyReward * 1.25).round() : b.moneyReward;
+      if (cash > 0) {
+        state.money += cash;
+        lines.add('Деньги: +${formatMoney(cash)}');
       }
       b.drops.forEach((id, n) {
         state.addItem(id, n);
@@ -805,6 +956,12 @@ class GameController extends ChangeNotifier implements EffectHost {
         });
       }
       for (final eid in b.defeatedEnemyIds) {
+        for (final r in const ['roa', 'rik', 'port']) {
+          final t = dailyTask(r);
+          if (t.kill && t.target == eid && dailyTaken(r) && !dailyDone(r)) {
+            state.setFlag('daily_${r}_prog', state.flagValue('daily_${r}_prog') + 1);
+          }
+        }
         final first = !state.bestiary.containsKey(eid);
         state.bestiary[eid] = (state.bestiary[eid] ?? 0) + 1;
         if (first) lines.add('Бестиарий: ${enemyById[eid]?.name ?? eid}');
@@ -1008,7 +1165,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   /// Доска гильдии: в Рикарисе — задания Демонического континента (id на «d_»), в Роа — свои.
   List<QuestDef> get boardQuests => quests
       .where((q) => q.guild && q.minRank <= state.guildRank + 1)
-      .where((q) => q.id.startsWith('d_') == state.mapId.startsWith('rik'))
+      .where((q) => boardRegion != 'port' && q.id.startsWith('d_') == (boardRegion == 'rik'))
       .where((q) {
         final st = state.quests[q.id];
         return st == null || st.status == 'active' || q.repeatable;
@@ -1228,6 +1385,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   @override
   void openForge() {
     _pendingMode = Mode.forge;
+    tip('forge', 'Кузница: «Улучшить» поднимает атаку и защиту до +5, «Зачаровать» добавляет оружию стихию.');
   }
 
   bool hasMats(Map<String, int> mats) => mats.entries.every((e) => state.count(e.key) >= e.value);
@@ -1500,6 +1658,19 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
         s.homeMap = 'rik_inn';
         s.homePoint = 'beds';
+      case 6:
+        devSetChapter(5);
+        for (final f in ['ch5_done', 'caravan_guard', 'port_ok']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['ch5_end', 'desert_start', 'port_arrival']) {
+          s.setFlag('beat_$id');
+        }
+        s.languages['demon'] = math.max(s.lang('demon'), 45);
+        s.setFlag('visited_rikarisu');
+        s.setFlag('visited_wind_port');
+        s.homeMap = 'port_inn';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -1507,6 +1678,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       2 => 'Пол учит мечу во дворе — подойди к нему утром. Можно гулять по деревне.',
       4 => 'Поместье Бореас: возьми урок у Гислен на тренировочном дворе в саду.',
       5 => 'Рикарис: задания гильдии, потерявшийся ребёнок, руины супердов на севере пустоши.',
+      6 => 'Ветряной порт: узнай у капитана про корабль, достань печать таможни.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

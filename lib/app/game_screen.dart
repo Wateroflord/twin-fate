@@ -16,6 +16,7 @@ import 'fishing_view.dart';
 import 'forge_view.dart';
 import 'hud.dart';
 import 'menu_view.dart';
+import 'minimap.dart';
 import 'shop_view.dart';
 import 'theme.dart';
 
@@ -112,6 +113,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 6),
                       ObjectiveHud(ctrl: ctrl),
+                      if (ctrl.settings.minimap && !ctrl.mapDef.indoor) ...[
+                        const SizedBox(height: 6),
+                        MiniMap(ctrl: ctrl),
+                      ],
                     ],
                   ),
                 ),

@@ -37,7 +37,10 @@ class GameState {
     Map<String, int>? upgrades,
     Map<String, int>? bestiary,
     Map<String, String>? enchants,
+    Set<String>? pets,
+    this.pet,
   })  : upgrades = upgrades ?? {},
+        pets = pets ?? {},
         bestiary = bestiary ?? {},
         enchants = enchants ?? {},
         characters = characters ?? {},
@@ -103,6 +106,10 @@ class GameState {
 
   /// Зачарования кузнеца: id оружия → стихия.
   final Map<String, String> enchants;
+
+  /// Прирученные питомцы и тот, что сейчас ходит следом.
+  final Set<String> pets;
+  String? pet;
 
   CharacterSheet get hero => characters['hero']!;
   int get age => day ~/ daysPerYear;
@@ -174,6 +181,8 @@ class GameState {
         'upgrades': upgrades,
         'bestiary': bestiary,
         'enchants': enchants,
+        'pets': pets.toList(),
+        'pet': pet,
       };
 
   static Map<String, int> _ints(dynamic m) =>
@@ -216,6 +225,8 @@ class GameState {
       upgrades: ((j['upgrades'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
       bestiary: ((j['bestiary'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
       enchants: ((j['enchants'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, v as String)),
+      pets: ((j['pets'] as List?) ?? const []).cast<String>().toSet(),
+      pet: j['pet'] as String?,
     );
     if (!s.characters.containsKey('hero')) {
       s.characters['hero'] = CharacterSheet(id: 'hero', name: s.heroName);

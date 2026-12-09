@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../content/achievements.dart';
+import '../content/pets.dart';
 import '../content/story.dart';
 import '../core/character.dart';
 import '../core/enemies.dart';
@@ -33,6 +35,7 @@ class MenuView extends StatefulWidget {
 class _MenuViewState extends State<MenuView> {
   String _member = 'hero';
   bool _saving = true;
+  String _bag = 'all';
 
   GameController get ctrl => widget.ctrl;
 
@@ -43,6 +46,9 @@ class _MenuViewState extends State<MenuView> {
     ('perks', 'Таланты', Icons.star),
     ('items', 'Предметы', Icons.backpack),
     ('quests', 'Журнал', Icons.menu_book),
+    ('map', 'Карта мира', Icons.map),
+    ('ach', 'Достижения', Icons.emoji_events),
+    ('pet', 'Питомец', Icons.cruelty_free),
     ('langs', 'Языки', Icons.translate),
     ('races', 'Расы', Icons.groups),
     ('beasts', 'Бестиарий', Icons.pets),
@@ -161,6 +167,9 @@ class _MenuViewState extends State<MenuView> {
         'perks' => _perksTab(),
         'beasts' => _beastsTab(),
         'quests' => _questsTab(),
+        'map' => _mapTab(),
+        'ach' => _achTab(),
+        'pet' => _petTab(),
         'langs' => _langsTab(),
         'races' => _racesTab(),
         'rel' => _relTab(),
@@ -347,12 +356,34 @@ class _MenuViewState extends State<MenuView> {
 
   Widget _itemsTab() {
     final s = ctrl.state;
-    final entries = s.items.entries.where((e) => e.value > 0).toList()
+    bool fits(ItemDef d) => switch (_bag) {
+          'use' => d.kind == ItemKind.consumable,
+          'gear' => d.equippable,
+          'mat' => d.kind == ItemKind.material,
+          'key' => d.kind == ItemKind.key || d.kind == ItemKind.book,
+          _ => true,
+        };
+    final entries = s.items.entries.where((e) => e.value > 0 && itemById[e.key] != null && fits(itemById[e.key]!)).toList()
       ..sort((a, b) => (itemById[a.key]?.kind.index ?? 9).compareTo(itemById[b.key]?.kind.index ?? 9));
-    if (entries.isEmpty) return const Text('Сумка пуста.', style: TextStyle(color: Pal.dim));
+    const filters = [('all', 'Все'), ('use', 'Еда и зелья'), ('gear', 'Снаряжение'), ('mat', 'Материалы'), ('key', 'Особое')];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final f in filters)
+              ChoiceChip(
+                label: Text(f.$2, style: const TextStyle(fontSize: 12.5)),
+                selected: _bag == f.$1,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => setState(() => _bag = f.$1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (entries.isEmpty) const Text('Здесь пусто.', style: TextStyle(color: Pal.dim)),
         for (final e in entries)
           if (itemById[e.key] != null)
             Container(
@@ -562,6 +593,14 @@ class _MenuViewState extends State<MenuView> {
             Text('Ранг ${guildRanks[s.guildRank]} · очков: ${s.guildPoints}'
                 '${s.guildRank < guildRanks.length - 1 ? ' (до ${guildRanks[s.guildRank + 1]}: ${guildRankPoints[s.guildRank + 1] - s.guildPoints})' : ''}'),
           ]),
+        for (final r in const ['roa', 'rik', 'port'])
+          if (ctrl.dailyTaken(r) && !ctrl.dailyDone(r))
+            _section('Заказ дня', [
+              Text('${ctrl.dailyTask(r).title} — ${ctrl.dailyProgress(r).clamp(0, ctrl.dailyTask(r).count)}/${ctrl.dailyTask(r).count}',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text('Сдать до утра у доски: ${const {'roa': 'гильдия Роа', 'rik': 'гильдия Рикариса', 'port': 'таверна Ветряного порта'}[r]}',
+                  style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
+            ]),
         _section('Задания', [
           if (active.isEmpty) const Text('Нет активных заданий.', style: TextStyle(color: Pal.dim)),
           for (final e in active)
@@ -591,9 +630,157 @@ class _MenuViewState extends State<MenuView> {
         children: [
           Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold)),
           Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
-          Text(q.guild ? 'Сдать: в гильдии Роа' : 'Сдать: ${q.giver}', style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
+          Text(q.guild ? 'Сдать: в гильдии ${q.id.startsWith('d_') ? 'Рикариса' : 'Роа'}' : 'Сдать: ${q.giver}', style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
         ],
       ),
+    );
+  }
+
+  // ------------------------------------------------------------------ карта мира
+
+  Widget _mapTab() {
+    final s = ctrl.state;
+    final spots = ctrl.travelSpots;
+    final demon = s.chapter >= 5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _section(demon ? 'Демонический континент' : 'Королевство Асура', [
+          Text(
+            demon
+                ? 'Рикарис — город демонов в скалах. К востоку пустыня, за ней Ветряной порт и пролив к Миликису.'
+                : 'Буэна — родная деревня. Через лес и дорогу — город Роа, столица области Фиттоа.',
+            style: const TextStyle(fontSize: 12.5, color: Pal.dim),
+          ),
+          const SizedBox(height: 4),
+          Text('Сейчас: ${_placeName(s.mapId)}', style: const TextStyle(fontSize: 12.5)),
+        ]),
+        _section('Поездка на повозке', [
+          Text('Стоит ${formatMoney(GameController.travelCost)} и занимает пару часов. Можно уехать только в города, где ты уже был.',
+              style: const TextStyle(fontSize: 12, color: Pal.dim)),
+          const SizedBox(height: 6),
+          if (spots.isEmpty) const Text('Ты ещё не побывал ни в одном городе.', style: TextStyle(color: Pal.dim)),
+          for (final t in spots)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.location_city, color: Pal.gold, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t.name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                  if (ctrl.travelBlocker(t.map) != null)
+                    Text(ctrl.travelBlocker(t.map)!, style: const TextStyle(color: Pal.dim, fontSize: 12))
+                  else
+                    GoldButton('Ехать', dense: true, icon: Icons.directions, onTap: () => ctrl.travel(t.map, t.point)),
+                ],
+              ),
+            ),
+        ]),
+      ],
+    );
+  }
+
+  static String _placeName(String map) => const {
+        'buena': 'Буэна',
+        'greyrat_house': 'дом Грейратов',
+        'buena_store': 'лавка Буэны',
+        'buena_elder': 'дом старосты',
+        'forest': 'лес у Буэны',
+        'road': 'дорога в Роа',
+        'roa': 'Роа',
+        'guild': 'гильдия Роа',
+        'roa_inn': 'таверна Роа',
+        'manor': 'поместье Бореас',
+        'mine': 'старая шахта',
+        'wasteland': 'пустоши',
+        'rikarisu': 'Рикарис',
+        'rik_guild': 'гильдия Рикариса',
+        'rik_inn': 'таверна Рикариса',
+        'ruins': 'древние руины',
+        'desert': 'пустыня',
+        'wind_port': 'Ветряной порт',
+        'port_inn': 'таверна порта',
+        'customs': 'таможня',
+        'warehouse': 'склад контрабандистов',
+        'ship': 'корабль',
+      }[map] ??
+      map;
+
+  // ------------------------------------------------------------------ достижения
+
+  Widget _achTab() {
+    final s = ctrl.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Открыто: ${ctrl.achievementsDone} из ${achievements.length}', style: const TextStyle(color: Pal.dim)),
+        const SizedBox(height: 6),
+        for (final a in achievements)
+          Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: panelBox(color: s.flag('ach_${a.id}') ? const Color(0xFF243A2A) : Pal.panel2, radius: 6),
+            child: Row(
+              children: [
+                Icon(s.flag('ach_${a.id}') ? Icons.emoji_events : Icons.lock_outline,
+                    color: s.flag('ach_${a.id}') ? Pal.gold : Pal.dim, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(a.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                    ],
+                  ),
+                ),
+                if (a.money > 0) Text(formatMoney(a.money), style: const TextStyle(fontSize: 12, color: Pal.goldDim)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------ питомец
+
+  Widget _petTab() {
+    final s = ctrl.state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Питомец ходит следом и помогает. С собой можно брать одного.', style: TextStyle(color: Pal.dim)),
+        const SizedBox(height: 6),
+        for (final p in pets)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(8),
+            decoration: panelBox(color: s.pet == p.id ? const Color(0xFF2A3458) : Pal.panel2, radius: 6),
+            child: Row(
+              children: [
+                if (s.pets.contains(p.id))
+                  SpriteView(sheets: widget.sheets, sprite: p.sprite, size: 48)
+                else
+                  const SizedBox(width: 48, height: 48, child: Icon(Icons.help_outline, color: Pal.dim, size: 32)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.pets.contains(p.id) ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(p.bonus, style: const TextStyle(fontSize: 12)),
+                      if (!s.pets.contains(p.id)) Text('Где найти: ${p.where}', style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+                    ],
+                  ),
+                ),
+                if (s.pets.contains(p.id))
+                  s.pet == p.id
+                      ? TextButton(onPressed: () => setState(() => ctrl.choosePet(null)), child: const Text('Оставить'))
+                      : GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.choosePet(p.id))),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

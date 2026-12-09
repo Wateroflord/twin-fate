@@ -1,0 +1,59 @@
+/// Достижения: открываются сами, когда выполнено условие, и дают награду деньгами.
+library;
+
+import '../core/game_state.dart';
+import '../core/items.dart';
+import '../core/languages.dart';
+
+class Achievement {
+  const Achievement(this.id, this.title, this.desc, this.done, {this.money = 0});
+  final String id;
+  final String title;
+  final String desc;
+  final bool Function(GameState s) done;
+
+  /// Награда в медных.
+  final int money;
+}
+
+bool _hasRarity(GameState s, Rarity r) {
+  bool rare(String? id) => id != null && itemById[id]?.rarity == r;
+  return s.items.entries.any((e) => e.value > 0 && rare(e.key)) ||
+      s.characters.values.any((c) => rare(c.weapon) || rare(c.armor) || rare(c.accessory));
+}
+
+final List<Achievement> achievements = [
+  Achievement('first_win', 'Первая победа', 'Победить любого врага.', (s) => s.bestiary.isNotEmpty, money: 20),
+  Achievement('hunter', 'Охотник', 'Узнать 10 видов врагов (бестиарий).', (s) => s.bestiary.length >= 10, money: 200),
+  Achievement('monsterologist', 'Знаток монстров', 'Узнать 25 видов врагов.', (s) => s.bestiary.length >= 25, money: 800),
+  Achievement('silent3', 'Без единого слова', 'Научиться трём заклинаниям без слов.', (s) => s.hero.silent.length >= 3,
+      money: 150),
+  Achievement('water_saint', 'Святой воды', 'Сдать экзамен Рокси на Святой ранг.', (s) => s.flag('water_saint'), money: 100),
+  Achievement('guild_d', 'Авантюрист ранга D', 'Набрать ранг D в гильдии.', (s) => s.guildRank >= 2, money: 150),
+  Achievement('guild_c', 'Авантюрист ранга C', 'Набрать ранг C в гильдии.', (s) => s.guildRank >= 3, money: 500),
+  Achievement('rich', 'Богач', 'Скопить 1 золотой.', (s) => s.money >= 10000, money: 500),
+  Achievement('fisher', 'Рыбак', 'Поймать 10 рыб.', (s) => s.flagValue('fish_caught') >= 10, money: 150),
+  Achievement('golden_fish', 'Золотая рыбка', 'Поймать золотую рыбку.', (s) => s.has('golden_fish') || s.flag('golden_caught'),
+      money: 300),
+  Achievement('cook', 'Повар', 'Приготовить 5 блюд.', (s) => s.flagValue('dishes_cooked') >= 5, money: 150),
+  Achievement('gambler', 'Счастливая рука', 'Выиграть в карты 5 серебра в сумме.', (s) => s.flagValue('cards_won') >= 500,
+      money: 200),
+  Achievement('smith', 'Подмастерье кузнеца', 'Улучшить предмет до +3.', (s) => s.upgrades.values.any((v) => v >= 3), money: 300),
+  Achievement('enchanter', 'Зачарователь', 'Зачаровать оружие стихией.', (s) => s.enchants.isNotEmpty, money: 150),
+  Achievement('legend', 'Легенда', 'Получить легендарный предмет.', (s) => _hasRarity(s, Rarity.legendary), money: 500),
+  Achievement('cyclops', 'Хозяин шахты', 'Победить циклопа в старой шахте.', (s) => s.defeated.containsKey('m_cyclops'),
+      money: 300),
+  Achievement('ball', 'Первый танец', 'Пройти главу 4: бал Эрис.', (s) => s.flag('ch4_done'), money: 200),
+  Achievement('dead_end', 'Мёртвый конец', 'Пройти главу 5.', (s) => s.flag('ch5_done'), money: 400),
+  Achievement('strait', 'Покоритель пролива', 'Победить кракена и пройти главу 6.', (s) => s.flag('ch6_done'), money: 600),
+  Achievement('polyglot', 'Полиглот', 'Свободно понимать три языка.',
+      (s) => s.languages.values.where((v) => v >= fluent).length >= 3, money: 300),
+  Achievement('talented', 'Талант', 'Взять 5 талантов героем.', (s) => s.hero.perks.where((p) => p != 'demon_eye').length >= 5,
+      money: 300),
+  Achievement('friend', 'Лучший друг', 'Завести питомца.', (s) => s.pets.isNotEmpty, money: 100),
+  Achievement('worker', 'Работяга', 'Выполнить 5 заказов дня.', (s) => s.flagValue('daily_done') >= 5, money: 300),
+  Achievement('traveler', 'Путешественник', 'Побывать в 15 местах.', (s) => s.flags.keys.where((k) => k.startsWith('visited_')).length >= 15,
+      money: 300),
+];
+
+final Map<String, Achievement> achievementById = {for (final a in achievements) a.id: a};

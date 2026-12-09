@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/content/achievements.dart';
+import 'package:twin_fate/content/daily.dart';
+import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/story.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/enemies.dart';
@@ -44,7 +47,10 @@ void main() {
         expect(m.points.containsKey(n.point), isTrue, reason: '${def.id}: NPC ${n.id} → точка ${n.point}');
         final p = m.point(n.point);
         expect(solid(m, p[0], p[1]), isFalse, reason: '${def.id}: NPC ${n.id} в стене');
-        expect(manifest.chars.containsKey(n.sprite), isTrue, reason: 'спрайт ${n.sprite}');
+        expect(
+            n.sprite.startsWith('mob:') ? manifest.mobs.containsKey(n.sprite.substring(4)) : manifest.chars.containsKey(n.sprite),
+            isTrue,
+            reason: 'спрайт ${n.sprite}');
         for (final t in n.talk) {
           expect(allScenes.containsKey(t.scene), isTrue, reason: '${n.id} → сцена ${t.scene}');
         }
@@ -230,5 +236,21 @@ void main() {
         expect(reach(w.at), isTrue, reason: '${def.id}: до перехода ${w.at} не дойти');
       }
     }
+  });
+
+  test('питомцы, заказы дня и достижения ссылаются на существующее', () {
+    for (final p in pets) {
+      expect(manifest.mobs.containsKey(p.sprite.substring(4)), isTrue, reason: 'питомец ${p.id}');
+    }
+    dailyPool.forEach((region, list) {
+      for (final t in list) {
+        expect(t.kill ? enemyById.containsKey(t.target) : itemById.containsKey(t.target), isTrue,
+            reason: 'заказ дня $region: ${t.target}');
+        if (t.kill) {
+          expect(encounterGroups.any((g) => g.enemies.contains(t.target)), isTrue, reason: 'с ${t.target} нигде не подраться');
+        }
+      }
+    });
+    expect(achievements.map((a) => a.id).toSet().length, achievements.length, reason: 'id достижений повторяются');
   });
 }

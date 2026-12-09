@@ -65,6 +65,25 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   title: const Text('Погода и частицы'),
                   subtitle: const Text('Дождь, снег, листья, светлячки', style: TextStyle(fontSize: 12)),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.minimap,
+                  onChanged: (v) => set(() => s.minimap = v),
+                  title: const Text('Мини-карта'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.tips,
+                  onChanged: (v) => set(() => s.tips = v),
+                  title: const Text('Подсказки новичку'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.fastBattle,
+                  onChanged: (v) => set(() => s.fastBattle = v),
+                  title: const Text('Быстрые бои'),
+                  subtitle: const Text('Ходы в бою проигрываются вдвое быстрее', style: TextStyle(fontSize: 12)),
+                ),
                 Text('Размер текста: ${(s.textScale * 100).round()}%'),
                 Slider(
                   value: s.textScale,

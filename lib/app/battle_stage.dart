@@ -200,7 +200,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     if (playing) {
       final e = _events[_i];
       if (_t == 0) _begin(e);
-      _t += dt;
+      _t += ctrl.settings.fastBattle ? dt * 2 : dt;
       final d = _duration(e);
       _during(e, (_t / d).clamp(0.0, 1.0));
       if (_t >= d) {

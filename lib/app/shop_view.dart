@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../content/story.dart';
 import '../core/dialogue.dart' show isQuestReady;
+import '../core/enemies.dart';
 import '../core/items.dart';
 import '../core/quests.dart';
 import '../services/game_controller.dart';
@@ -130,6 +131,49 @@ class GuildBoardView extends StatefulWidget {
 }
 
 class _GuildBoardViewState extends State<GuildBoardView> {
+  Widget _daily(GameController ctrl) {
+    final r = ctrl.boardRegion;
+    final t = ctrl.dailyTask(r);
+    final taken = ctrl.dailyTaken(r);
+    final done = ctrl.dailyDone(r);
+    final prog = ctrl.dailyProgress(r).clamp(0, t.count);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: panelBox(color: const Color(0xFF1E2A3A), radius: 4, border: Pal.gold),
+      child: Row(
+        children: [
+          const SizedBox(width: 30, child: Icon(Icons.wb_sunny, color: Pal.gold)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Заказ дня: ${t.title}${taken && !done ? ' — $prog/${t.count}' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  t.kill
+                      ? 'Победить: ${enemyById[t.target]?.name ?? t.target} ×${t.count}. Обновляется каждое утро.'
+                      : 'Принести: ${itemById[t.target]?.name ?? t.target} ×${t.count}. Обновляется каждое утро.',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFD8CDB0)),
+                ),
+                Text('Награда: ${formatMoney(t.money)}, ${t.points} очков гильдии',
+                    style: const TextStyle(fontSize: 11, color: Pal.gold)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (done)
+            const Text('выполнено ✓', style: TextStyle(color: Pal.dim, fontSize: 12))
+          else if (!taken)
+            GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.acceptDaily(r)))
+          else
+            GoldButton('Сдать', dense: true, onTap: prog >= t.count ? () => setState(() => ctrl.completeDaily(r)) : null),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
@@ -139,6 +183,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
       title: 'Доска заданий · ранг ${guildRanks[rank]} · очков ${s.guildPoints}',
       onClose: ctrl.closePanel,
       children: [
+        _daily(ctrl),
         for (final q in ctrl.boardQuests)
           Builder(builder: (context) {
             final st = s.quests[q.id];

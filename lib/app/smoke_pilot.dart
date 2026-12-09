@@ -202,6 +202,48 @@ class SmokePilot {
       ctrl.teleport('wasteland', 'arrival');
       await _wait(3);
 
+      // глава 6: пустыня, порт, заказ дня, карта мира, достижения, питомец, корабль и кракен
+      ctrl.devSetChapter(6);
+      ctrl.adoptPet('hyena');
+      ctrl.teleport('desert', 'caravan');
+      await _wait(1);
+      await _walk(const Offset(1, 0), 2);
+      await _wait(2);
+      ctrl.state.clock = 19 * 60;
+      ctrl.teleport('wind_port', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+      await _walk(const Offset(1, 0.2), 2.5);
+      await _wait(2);
+      ctrl.teleport('port_inn', 'entry');
+      await _wait(1);
+      ctrl.openGuildBoard();
+      ctrl.mode = Mode.board;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.openMenu('map');
+      for (final tab in ['map', 'ach', 'pet', 'items']) {
+        ctrl.menuTab = tab;
+        ctrl.refresh();
+        await _wait(2.5);
+      }
+      ctrl.closeMenu();
+      ctrl.state.setFlag('customs_bribed');
+      ctrl.state.clock = 12 * 60;
+      ctrl.teleport('ship', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+      await _walk(const Offset(1, 0), 1.5);
+      await _wait(2);
+      ctrl.godMode = true;
+      ctrl.startBattleDev('kraken');
+      await _wait(2);
+      await _fight(logWait: 1.0, maxSteps: 250);
+      ctrl.godMode = false;
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');

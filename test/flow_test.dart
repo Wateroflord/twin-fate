@@ -3,10 +3,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
+import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
+import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/character.dart';
+import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/magic.dart';
 import 'package:twin_fate/core/save_codec.dart';
@@ -503,5 +506,149 @@ void main() {
     c.cardsResult(50);
     c.cardsResult(-20);
     expect(c.state.money, money + 30);
+  });
+
+  test('глава 6: пустыня, порт, контрабандисты, Кисирика, корабль и кракен', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(5);
+    c.state.setFlag('ch5_done');
+    c.state.setFlag('beat_ch5_end');
+    c.teleport('rikarisu', 'entry');
+    final east = mapDefs['rikarisu']!.warps.firstWhere((w) => w.toMap == 'desert');
+    expect(c.onWarp(east), isTrue);
+    play(c, prefer: ['Идёт']);
+    expect(c.state.chapter, 6);
+    expect(c.state.flag('caravan_guard'), isTrue);
+
+    // гиенёнок у караванщика
+    c.state.money += 500;
+    c.interactNpc(npc('desert', 'caravan_master'));
+    play(c, prefer: ['зверёк', 'Купить']);
+    expect(c.state.pet, 'hyena');
+
+    final toPort = mapDefs['desert']!.warps.firstWhere((w) => w.toMap == 'wind_port');
+    expect(c.onWarp(toPort), isTrue);
+    play(c);
+    expect(c.state.flag('port_ok'), isTrue);
+    expect(c.state.homeMap, 'port_inn');
+
+    c.interactNpc(npc('wind_port', 'captain'));
+    play(c, prefer: ['супердия']);
+    expect(c.state.flag('smuggler_hint'), isTrue);
+    expect(hasPassage(c.state), isFalse);
+    final ship = mapDefs['wind_port']!.warps.firstWhere((w) => w.toMap == 'ship');
+    expect(c.onWarp(ship), isFalse, reason: 'без печати на корабль не пускают');
+    play(c);
+
+    c.interactNpc(npc('wind_port', 'slum_contact'));
+    play(c);
+    expect(c.state.flag('smuggler_lead'), isTrue);
+    c.teleport('warehouse', 'entry');
+    c.godMode = true;
+    c.interactNpc(npc('warehouse', 'smuggler_boss'));
+    play(c, prefer: ['Доказать силу']);
+    c.godMode = false;
+    expect(hasPassage(c.state), isTrue);
+
+    // Кисирика: глаз — герою
+    c.teleport('wind_port', 'entry');
+    c.state.addItem('sea_bread');
+    c.interactNpc(npc('wind_port', 'kishirika'));
+    play(c, prefer: ['Накормить', 'Мне']);
+    expect(c.state.hero.perks, contains('demon_eye'));
+    expect(c.state.flag('kishirika_done'), isTrue);
+
+    c.interactNpc(npc('wind_port', 'captain'));
+    play(c, prefer: ['готовы']);
+    expect(c.state.has('ship_ticket'), isTrue);
+    expect(c.onWarp(ship), isTrue);
+    play(c);
+    expect(c.state.mapId, 'ship');
+    expect(c.state.flag('voyage'), isTrue);
+
+    final kraken = mapDefs['ship']!.triggers.firstWhere((t) => t.scene == 'kraken_attack');
+    c.godMode = true;
+    c.onTrigger(kraken);
+    play(c);
+    c.godMode = false;
+    expect(c.state.flag('ch6_done'), isTrue);
+    expect(c.state.flag('ach_strait'), isTrue, reason: 'достижение за главу 6');
+
+    c.interactNpc(npc('ship', 'ship_captain'));
+    play(c, prefer: ['Вернуться']);
+    expect(c.state.mapId, 'wind_port');
+  });
+
+  test('достижения, заказ дня, поездки и питомцы', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.state.setFlag('guild_member');
+
+    // заказ дня в Роа
+    c.teleport('guild', 'entry');
+    expect(c.boardRegion, 'roa');
+    final t = c.dailyTask('roa');
+    c.acceptDaily('roa');
+    expect(c.dailyTaken('roa'), isTrue);
+    if (t.kill) {
+      c.state.setFlag('daily_roa_prog', t.count);
+    } else {
+      c.state.addItem(t.target, t.count);
+    }
+    final money = c.state.money;
+    c.completeDaily('roa');
+    expect(c.dailyDone('roa'), isTrue);
+    expect(c.state.money, greaterThanOrEqualTo(money + t.money));
+    c.completeDaily('roa');
+    expect(c.state.flagValue('daily_done'), 1, reason: 'второй раз за день не сдаётся');
+    expect(dailyFor('roa', c.state.day + 1), isNotNull);
+
+    // заказ дня на убийство считает победы
+    for (var d = 0; d < 6; d++) {
+      if (dailyFor('roa', c.state.day + d).kill) {
+        c.state.day += d;
+        break;
+      }
+    }
+    final kt = c.dailyTask('roa');
+    if (kt.kill) {
+      c.acceptDaily('roa');
+      final g = groupById.values.firstWhere((g) => g.enemies.contains(kt.target));
+      c.godMode = true;
+      c.startBattleDev(g.id);
+      fight(c);
+      c.godMode = false;
+      expect(c.dailyProgress('roa'), greaterThan(0));
+    }
+
+    // достижение за первую победу
+    expect(c.state.flag('ach_first_win'), isTrue);
+
+    // поездки: только в знакомые города
+    c.teleport('buena', 'greyrat_front');
+    c.teleport('roa', 'entry');
+    expect(c.travelSpots.map((t) => t.map), containsAll(['buena', 'roa']));
+    c.state.money = 100;
+    c.travel('buena', 'greyrat_front');
+    expect(c.state.mapId, 'buena');
+    expect(c.state.money, 100 - GameController.travelCost);
+
+    // пёс: +1 к сбору
+    c.interactNpc(npc('buena', 'pet_dog'));
+    play(c, prefer: ['Позвать']);
+    expect(c.state.pet, 'dog');
+    expect(c.state.flag('ach_friend'), isTrue);
+    final herb = mapDefs.values.expand((m) => m.objects).firstWhere((o) => o.kind == ObjKind.herb);
+    final before = c.state.count(herb.loot.keys.first);
+    c.interactObject(herb);
+    expect(c.state.count(herb.loot.keys.first), before + herb.loot.values.first + 1);
+
+    // в порту нет заданий гильдии Роа, только заказ дня
+    c.devSetChapter(6);
+    c.teleport('port_inn', 'entry');
+    expect(c.boardRegion, 'port');
+    expect(c.boardQuests, isEmpty);
   });
 }

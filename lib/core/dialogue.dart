@@ -46,6 +46,7 @@ abstract class EffectHost {
   void openForge();
   void openCooking();
   void openCards();
+  void adoptPet(String id);
 }
 
 class Line {

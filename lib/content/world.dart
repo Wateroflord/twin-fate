@@ -91,6 +91,8 @@ final Map<String, MapDef> mapDefs = {
       name: 'Деревня Буэна',
       battleBg: 'field',
       npcs: [
+        NpcDef(id: 'pet_dog', name: 'Лохматый пёс', sprite: 'mob:dog', point: 'pet_dog', wander: 2,
+            when: (s) => !s.pets.contains('dog'), talk: [const Talk('pet_dog')]),
         NpcDef(
           id: 'paul_yard',
           name: 'Пол',
@@ -258,6 +260,8 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'townsman1', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3, talk: [const Talk('townsman')]),
         NpcDef(id: 'townsman2', name: 'Горожанка', sprite: 'villager_f', point: 'townsman2', wander: 3, talk: [const Talk('townsman')]),
         NpcDef(id: 'bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('bard')]),
+        NpcDef(id: 'pet_cat', name: 'Рыжая кошка', sprite: 'mob:cat', point: 'pet_cat',
+            when: (s) => !s.pets.contains('cat'), talk: [const Talk('pet_cat')]),
         NpcDef(id: 'smith', name: 'Кузнец Грет', sprite: 'smith', point: 'smith', facing: 'left', talk: [const Talk('smith')]),
         NpcDef(
           id: 'ghislaine',
@@ -644,6 +648,7 @@ final Map<String, MapDef> mapDefs = {
         ObjDef(id: 'port_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
         ObjDef(id: 'port_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
         ObjDef(id: 'refugee_wall', point: 'guest', kind: ObjKind.sign, talk: [const Talk('port_guest')]),
+        ObjDef(id: 'port_board', point: 'board', kind: ObjKind.board),
       ],
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'wind_port', toPoint: 'inn_front'),

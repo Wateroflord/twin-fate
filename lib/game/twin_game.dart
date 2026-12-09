@@ -828,11 +828,23 @@ class TwinGame extends FlameGame {
       final sprite = s.characters[followers[i]]?.sprite ?? 'rudeus';
       draws.add((pos.dy - 0.1, () => _drawChar(c, sprite, pos.dx, pos.dy, idx >= 0 ? dir : s.facing, step)));
     }
+    final pet = s.pet;
+    if (pet != null) {
+      final idx = _trail.length - 1 - (followers.length + 1) * 8 - 2;
+      final pos = idx >= 0 ? _trail[idx] : Offset(s.x - (followers.length + 1) * 3 - 4, s.y + 1);
+      final next = idx + 1 < _trail.length && idx >= 0 ? _trail[idx + 1] : pos;
+      final dir = idx >= 0 ? _faceTowards(pos.dx, pos.dy, next.dx, next.dy) : s.facing;
+      draws.add((pos.dy - 0.2, () => _drawMob(c, 'mob:$pet', pos.dx, pos.dy, dir, _moving)));
+    }
     for (final n in _npcs) {
       if (!cull.contains(Offset(n.x, n.y))) continue;
       final st = n.moving ? (_anim * 6).floor() % 4 : 0;
       draws.add((n.y, () {
-        _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st);
+        if (n.def.sprite.startsWith('mob:')) {
+          _drawMob(c, n.def.sprite, n.x, n.y, n.facing, n.moving);
+        } else {
+          _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st);
+        }
         if (ctrl.npcMarked(n.def)) _drawMark(c, n.x, n.y - 20);
       }));
     }
