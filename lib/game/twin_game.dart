@@ -910,7 +910,7 @@ class TwinGame extends FlameGame {
         p.color = Color.fromRGBO(230, 246, 255, a);
         final ox = 3 + (x * 5 + y * 3) % 8 + k * 3;
         final oy = 4 + (x * 7 + y) % 9;
-        c.drawRect(Rect.fromLTWH(x * tileSize + ox, y * tileSize + oy, h == 0 ? 4 : 3, 1), p);
+        c.drawRect(Rect.fromLTWH(x * tileSize + ox, (y * tileSize + oy).toDouble(), h == 0 ? 4.0 : 3.0, 1), p);
       }
     }
   }

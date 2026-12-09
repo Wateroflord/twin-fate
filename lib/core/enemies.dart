@@ -341,7 +341,7 @@ const List<EnemyDef> enemies = [
       pattern: [EnemyMove('Подкоп', MoveKind.guard), EnemyMove('Выпрыгивает!', MoveKind.stunHit, mult: 1.4)],
       drops: {'ore_copper': 1}, weak: {MagicElement.water, MagicElement.wind}, desc: 'Твёрдый, как камень. Бьёт снизу.'),
   EnemyDef(
-      id: 'desert_bandit', name: 'Пустынный разбойник', sprite: 'char:demon_m', hp: 75, atk: 15, def: 7, mres: 5, agi: 12,
+      id: 'desert_bandit', name: 'Пустынный разбойник', sprite: 'char:demon_m', hp: 75, atk: 18, def: 7, mres: 5, agi: 12,
       xp: 52, money: 60,
       pattern: [
         EnemyMove('Ятаган', MoveKind.hit, mult: 1.2),
@@ -399,7 +399,7 @@ const List<EnemyDef> enemies = [
       desc: 'Хозяин пролива между Демоническим континентом и Миллисом. Огонь и ветер — его слабость.'),
   // --- глава 7: Великий лес, Дольдиа, Миллишион
   EnemyDef(
-      id: 'forest_bear', name: 'Лесной медведь', sprite: 'mob:bear', hp: 125, atk: 19, def: 9, mres: 4, agi: 8, xp: 72,
+      id: 'forest_bear', name: 'Лесной медведь', sprite: 'mob:bear', hp: 125, atk: 21, def: 9, mres: 4, agi: 8, xp: 72,
       money: 24,
       pattern: [
         EnemyMove('Лапа', MoveKind.hit, mult: 1.3),
@@ -408,7 +408,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'bear_pelt': 1}, weak: {MagicElement.fire}, desc: 'Хозяин Великого леса. Не любит, когда шумят.'),
   EnemyDef(
-      id: 'web_spider', name: 'Жёлтый паук', sprite: 'mob:spider2', hp: 72, atk: 15, def: 6, mres: 6, agi: 16, xp: 50,
+      id: 'web_spider', name: 'Жёлтый паук', sprite: 'mob:spider2', hp: 72, atk: 17, def: 6, mres: 6, agi: 16, xp: 50,
       money: 16,
       pattern: [
         EnemyMove('Укус', MoveKind.poisonHit),
@@ -417,7 +417,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'spider_silk': 1}, weak: {MagicElement.fire}, desc: 'Плетёт сети между деревьями. Яд жжёт до вечера.'),
   EnemyDef(
-      id: 'thief_racoon', name: 'Енот-воришка', sprite: 'mob:racoon', hp: 62, atk: 13, def: 5, mres: 5, agi: 21, xp: 42,
+      id: 'thief_racoon', name: 'Енот-воришка', sprite: 'mob:racoon', hp: 62, atk: 15, def: 5, mres: 5, agi: 21, xp: 42,
       money: 70,
       pattern: [
         EnemyMove('Цап!', MoveKind.hit),
@@ -435,7 +435,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'fish': 1}, weak: {MagicElement.earth}, resist: {MagicElement.water}, desc: 'Речной дух. Земля его сушит.'),
   EnemyDef(
-      id: 'frog_king', name: 'Король болотных жаб', sprite: 'boss:boss_frog2', hp: 760, atk: 22, def: 12, mres: 10, agi: 9,
+      id: 'frog_king', name: 'Король болотных жаб', sprite: 'boss:boss_frog2', hp: 760, atk: 21, def: 12, mres: 10, agi: 9,
       intel: 12, xp: 1100, money: 1000,
       pattern: [
         EnemyMove('Язык-хлыст', MoveKind.hit, mult: 1.5),
@@ -479,7 +479,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'mana_water': 1}, desc: 'Наёмный маг. За деньги усыпит хоть Святого Зверя.'),
   EnemyDef(
-      id: 'slaver_boss', name: 'Главарь Гальвин', sprite: 'char:slaver_boss', hp: 440, atk: 24, def: 13, mres: 10,
+      id: 'slaver_boss', name: 'Главарь Гальвин', sprite: 'char:slaver_boss', hp: 400, atk: 24, def: 13, mres: 10,
       agi: 16, xp: 950, money: 1500,
       pattern: [
         EnemyMove('Двойной удар', MoveKind.hit, mult: 1.6),
