@@ -75,7 +75,7 @@ const Map<String, String> speakerSprites = {
   'Сара': 'sara',
   'Сюзанна': 'suzanne',
   'Тимоти': 'timothy',
-  'Стражник': 'north_guard',
+  'Северный стражник': 'north_guard',
   'Матрос': 'sailor',
   'Моряк на пристани': 'sailor',
   'Похититель': 'kidnapper',
