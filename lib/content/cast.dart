@@ -165,6 +165,50 @@ CharacterSheet makeRuijerd() => CharacterSheet(
       armor: 'leather',
     );
 
+/// Сара из «Ответной стрелы»: лучница, быстрая и меткая.
+CharacterSheet makeSara() => CharacterSheet(
+      id: 'sara',
+      name: 'Сара',
+      sprite: 'sara',
+      level: 12,
+      stats: {
+        Stat.str: 8,
+        Stat.agi: 12,
+        Stat.vit: 7,
+        Stat.intel: 3,
+        Stat.ctrl: 4,
+        Stat.cha: 4,
+      },
+      swordXp: {SwordSchool.northGod: 300},
+      weapon: 'arrow_bow',
+      armor: 'leather',
+    );
+
+/// Сюзанна, командир «Ответной стрелы»: мечница и щит отряда.
+CharacterSheet makeSuzanne() => CharacterSheet(
+      id: 'suzanne',
+      name: 'Сюзанна',
+      sprite: 'suzanne',
+      level: 13,
+      stats: {
+        Stat.str: 10,
+        Stat.agi: 8,
+        Stat.vit: 11,
+        Stat.intel: 3,
+        Stat.ctrl: 4,
+        Stat.cha: 6,
+      },
+      swordXp: {SwordSchool.waterGod: 420},
+      weapon: 'arrow_sword',
+      armor: 'leather',
+    );
+
+/// Какие характеристики спутник прокачивает сам, когда догоняет героя по уровню.
+const Map<String, List<Stat>> companionGrowth = {
+  'sara': [Stat.agi, Stat.str],
+  'suzanne': [Stat.vit, Stat.str],
+};
+
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.
 class PastLife {
   const PastLife(this.id, this.title, this.desc, this.bonus);

@@ -228,6 +228,10 @@ const List<ItemDef> items = [
       desc: 'Подарок Руйерда. Говорят, она хранила его воинов четыреста лет.'),
   ItemDef(id: 'demon_staff', name: 'Посох рогатого мага', kind: ItemKind.weapon, atk: 4, magic: 18, mp: 10, price: 2400,
       icon: '🪄', sprite: 'staff', rarity: Rarity.epic, desc: 'Посох из рога и кристалла. Сильнее серебряного.'),
+  ItemDef(id: 'arrow_bow', name: 'Лук «Ответной стрелы»', kind: ItemKind.key, atk: 20, price: 0, icon: '🏹', sprite: 'rod',
+      desc: 'Лук Сары. Тетива звенит, как струна.'),
+  ItemDef(id: 'arrow_sword', name: 'Меч командира', kind: ItemKind.key, atk: 22, price: 0, icon: '⚔', sprite: 'iron_sword',
+      desc: 'Меч Сюзанны. Простой, надёжный, весь в зазубринах.'),
   ItemDef(id: 'ruijerd_spear', name: 'Трезубец супердов', kind: ItemKind.key, atk: 22, price: 0, icon: '🔱', sprite: 'lance',
       rarity: Rarity.legendary, desc: 'Копьё Руйерда. Он не расстаётся с ним четыреста лет.'),
   // Готовка

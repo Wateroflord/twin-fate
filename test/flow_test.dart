@@ -96,6 +96,21 @@ List<String> play(GameController c, {List<String> prefer = const []}) {
   return seen;
 }
 
+/// Распределить очки характеристик, как сделал бы игрок: герой — сила и выносливость,
+/// Рудеус — интеллект и контроль, остальные — сила и ловкость.
+void spendPoints(GameController c) {
+  for (final m in c.state.partySheets) {
+    final plan = switch (m.id) {
+      'hero' => const [Stat.str, Stat.vit, Stat.str, Stat.agi],
+      'rudeus' => const [Stat.intel, Stat.ctrl, Stat.intel, Stat.vit],
+      _ => const [Stat.str, Stat.agi, Stat.vit],
+    };
+    for (var i = 0; m.statPoints > 0; i++) {
+      c.allocate(m.id, plan[i % plan.length]);
+    }
+  }
+}
+
 NpcDef npc(String map, String id) => mapDefs[map]!.npcs.firstWhere((n) => n.id == id);
 
 void main() {
@@ -773,6 +788,7 @@ void main() {
         while (c.state.hero.level < GameController.expectedLevel(ch)) {
           c.devLevelUp();
         }
+        spendPoints(c);
         for (final it in gear[ch]!) {
           c.state.addItem(it);
           c.equip('hero', it);
@@ -805,12 +821,18 @@ void main() {
         while (c.state.hero.level < GameController.expectedLevel(ch)) {
           c.devLevelUp();
         }
+        spendPoints(c);
         for (final it in gear[ch]!) {
           c.state.addItem(it);
           c.equip('hero', it);
         }
         for (final m in c.state.partySheets) {
           m.restore();
+        }
+        if (g == 'ice_spirit') {
+          // у ледяного духа рядом «Ответная стрела»
+          c.joinParty('sara');
+          c.joinParty('suzanne');
         }
         c.startBattleDev(g);
         final b = c.battle!;
@@ -942,6 +964,7 @@ void main() {
     while (c.state.hero.level < GameController.expectedLevel(9)) {
       c.devLevelUp();
     }
+    spendPoints(c);
     c.state.setFlag('ch8_done');
     c.state.setFlag('path_shirone');
     c.state.party.remove('ruijerd');

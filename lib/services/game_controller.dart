@@ -1600,6 +1600,21 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'sylphie') state.characters['sylphie'] = makeSylphie();
       if (id == 'eris') state.characters['eris'] = makeEris();
       if (id == 'ruijerd') state.characters['ruijerd'] = makeRuijerd();
+      if (id == 'sara') state.characters['sara'] = makeSara();
+      if (id == 'suzanne') state.characters['suzanne'] = makeSuzanne();
+      // новые спутники догоняют героя по уровню и сами распределяют очки
+      final c = state.characters[id];
+      final growth = companionGrowth[id];
+      if (c != null && growth != null) {
+        while (c.level < state.hero.level - 1) {
+          gainXp(c, CharacterSheet.xpForLevel(c.level) - c.xp);
+        }
+        for (var i = 0; c.statPoints > 0; i++) {
+          c.statPoints--;
+          final st = growth[i % growth.length];
+          c.stats[st] = c.stat(st) + 1;
+        }
+      }
     }
     if (!state.party.contains(id) && state.characters.containsKey(id)) {
       if (state.party.length >= 4) {
