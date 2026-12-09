@@ -128,7 +128,6 @@ class TwinGame extends FlameGame {
   @override
   Color backgroundColor() => const Color(0xFF0B0A10);
 
-  @override
   final Map<String, ui.Image> _emotes = {};
   static const _emoteNames = ['happy', 'dots', 'question', 'love', 'sleep', 'shout', 'shock', 'sad', 'angry'];
 
