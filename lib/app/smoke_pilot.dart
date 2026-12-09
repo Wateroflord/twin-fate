@@ -324,13 +324,22 @@ class SmokePilot {
       // глава 9: метель на северной дороге, бой со снежными волками, Розенберг ночью,
       // «Ответная стрела», доска розыска, алхимия, снежки и санки, ледяная пещера, письмо из Раноа
       ctrl.devSetChapter(9);
-      ctrl.state.day = 1;
+      for (var i = 0; i < 6; i++) {
+        ctrl.devLevelUp();
+      }
+      for (final m in List.of(ctrl.state.party)) {
+        ctrl.autoAllocate(m);
+      }
+      // день с метелью на северной дороге (погода зависит от дня)
+      while ((ctrl.state.day * 7 + 'north_road'.length) % 3 == 0) {
+        ctrl.state.day++;
+      }
       ctrl.state.clock = 13 * 60;
       ctrl.teleport('north_road', 'entry');
       await _wait(1);
       await _playDialogues(pace: 0.4);
-      await _walk(const Offset(0, -1), 2.5);
-      await _wait(2);
+      await _walk(const Offset(0, -1), 3);
+      await _wait(4);
       ctrl.godMode = true;
       ctrl.startBattleDev('snow_wolves');
       await _wait(2.5);
@@ -338,7 +347,10 @@ class SmokePilot {
       ctrl.godMode = false;
       await _wait(1);
       await _playDialogues(pace: 0.4);
-      ctrl.state.day = 3;
+      // ясная ночь в Розенберге — северное сияние
+      while ((ctrl.state.day * 7 + 'rosenberg'.length) % 3 != 0) {
+        ctrl.state.day++;
+      }
       ctrl.state.clock = 22 * 60;
       ctrl.teleport('rosenberg', 'entry');
       await _wait(1);
@@ -376,10 +388,19 @@ class SmokePilot {
       await _playDialogues(pace: 0.4);
       await _walk(const Offset(0, -1), 2);
       await _wait(2);
+      ctrl.joinParty('sara');
+      ctrl.joinParty('suzanne');
       ctrl.godMode = true;
+      // если бой затянется — добить духа, чтобы автопилот шёл дальше
+      final hurry = Timer(const Duration(seconds: 45), () {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
       ctrl.playScene('ice_boss');
       await _wait(1);
       await _playDialogues(pace: 0.5);
+      hurry.cancel();
       ctrl.godMode = false;
       await _wait(1);
       ctrl.teleport('rosen_inn', 'entry');

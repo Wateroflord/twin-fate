@@ -1213,7 +1213,7 @@ final Map<String, MapDef> mapDefs = {
     MapDef(
       id: 'ice_cave',
       name: 'Ледяная пещера',
-      battleBg: 'cave',
+      battleBg: 'ice',
       objects: [
         ObjDef(id: 'chest_ice', point: 'chest_ice', kind: ObjKind.chest, loot: {'crystal_shard': 3, 'mana_tea': 2}, money: 1200,
             when: hasFlag('ice_spirit_done')),

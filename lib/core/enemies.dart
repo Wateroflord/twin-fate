@@ -847,12 +847,12 @@ const List<EncounterGroup> encounterGroups = [
   // глава 9
   EncounterGroup('snow_wolves', ['snow_wolf_e', 'snow_wolf_e'], bg: 'snow'),
   EncounterGroup('snow_wolves_den', ['snow_wolf_e', 'wolf_alpha', 'snow_wolf_e'], bg: 'snow', canFlee: false, boss: true),
-  EncounterGroup('wisps', ['ice_wisp', 'ice_wisp'], bg: 'cave'),
+  EncounterGroup('wisps', ['ice_wisp', 'ice_wisp'], bg: 'ice'),
   EncounterGroup('frost_slimes', ['frost_slime', 'ice_wisp'], bg: 'snow'),
   EncounterGroup('snow_owls', ['snow_owl_e', 'snow_owl_e'], bg: 'snow'),
   EncounterGroup('frost_bears', ['frost_bear'], bg: 'snow'),
   EncounterGroup('snow_bandits', ['snow_bandit', 'snow_bandit'], bg: 'snow'),
-  EncounterGroup('ice_spirit', ['ice_spirit'], bg: 'cave', canFlee: false, boss: true),
+  EncounterGroup('ice_spirit', ['ice_spirit'], bg: 'ice', canFlee: false, boss: true),
   // арена (проигрыш ничего не отнимает)
   EncounterGroup('arena_e', ['wolf', 'wolf', 'pack_leader'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('arena_d', ['bandit', 'bandit', 'bandit_mage'], bg: 'yard', canFlee: false, nonLethal: true),

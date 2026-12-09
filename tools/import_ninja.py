@@ -199,12 +199,31 @@ MOBS = {
     "racoon": ("Monster/Racoon", "monster"),
     "kappa_red": ("Monster/KappaRed", "monster"),
     "holy_beast": ("Animal/Dog2", "animal"),
-    "snow_wolf": ("Animal/Dog", "animal"),
+    "snow_wolf": ("Animal/DogBlack", "animal"),  # перекрашивается в белый (FROST)
     "ice_wisp": ("Monster/Spirit2", "monster"),
     "frost_slime": ("Monster/Slime3", "monster"),
     "snow_owl": ("Monster/Owl2", "monster"),
     "frost_bear": ("Monster/Panda", "monster"),
 }
+
+
+# эти мобы перекрашиваются в морозно-белый
+FROST = {"snow_wolf"}
+
+
+def frost(im):
+    """Перекрасить спрайт в бело-голубой, сохранив светотень."""
+    im = im.convert("RGBA")
+    px = im.load()
+    lo, hi = (52, 64, 92), (238, 244, 252)
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            t = min(1.0, ((r * 299 + g * 587 + b * 114) / 1000 / 255) * 2.4)
+            px[x, y] = tuple(int(lo[i] + (hi[i] - lo[i]) * t) for i in range(3)) + (a,)
+    return im
 
 
 def mob_sheet(folder):
@@ -827,6 +846,9 @@ def main():
     mrows, mobs, mob_face = [], {}, {}
     for name, (folder, kind) in MOBS.items():
         row, face = mob_row(folder, kind)
+        if name in FROST:
+            row = frost(row)
+            face = frost(face) if face is not None else None
         mobs[name] = len(mrows)
         mrows.append(row)
         if face is not None:
