@@ -1045,7 +1045,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16][chapter.clamp(0, 8)];
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18][chapter.clamp(0, 9)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {

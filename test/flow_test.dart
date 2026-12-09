@@ -748,18 +748,23 @@ void main() {
     expect(c.state.flag('ach_family'), isTrue);
   });
 
-  test('баланс: отряд нужного уровня побеждает обычных врагов глав 5–7', () async {
+  test('баланс: отряд нужного уровня побеждает обычных врагов глав 5–9', () async {
     const byChapter = {
       5: ['skulls', 'ruin_ghosts', 'larvae'],
       6: ['monitors', 'moles', 'desert_bandits'],
       7: ['bears', 'spiders2', 'racoons', 'kappas', 'forest_mix', 'slavers', 'slavers2'],
+      8: ['drakes', 'raptors', 'owls', 'jaw_mix'],
+      9: ['snow_wolves', 'wisps', 'frost_slimes', 'snow_owls', 'frost_bears', 'snow_bandits'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
       6: ['katana', 'scale_armor'],
       7: ['katana', 'bear_coat'],
+      8: ['katana', 'bear_coat'],
+      9: ['katana', 'fur_cloak'],
     };
     final report = <String>[];
+    final problems = <String>[];
     for (final ch in byChapter.keys) {
       for (final g in byChapter[ch]!) {
         c.newGame('Тест', skipPrologue: true);
@@ -781,11 +786,17 @@ void main() {
         final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
         final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
         report.add('гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
-        expect(b.outcome, BattleOutcome.won, reason: 'глава $ch, группа $g слишком сильная');
+        if (b.outcome != BattleOutcome.won) problems.add('глава $ch, группа $g слишком сильная');
       }
     }
     // боссы: должны быть испытанием — не меньше трёх раундов
-    const bosses = {5: ['fire_spirit', 'ruin_guardian'], 6: ['sand_giant', 'kraken'], 7: ['frog_king', 'slaver_boss']};
+    const bosses = {
+      5: ['fire_spirit', 'ruin_guardian'],
+      6: ['sand_giant', 'kraken'],
+      7: ['frog_king', 'slaver_boss'],
+      8: ['jaw_tengu'],
+      9: ['ice_spirit'],
+    };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
         c.newGame('Тест', skipPrologue: true);
@@ -807,11 +818,12 @@ void main() {
         final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
         final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
         report.add('БОСС гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
-        expect(b.round, greaterThanOrEqualTo(3), reason: 'босс $g падает слишком быстро');
+        if (b.round < 3) problems.add('босс $g падает слишком быстро');
       }
     }
     // ignore: avoid_print
     print(report.join('\n'));
+    expect(problems, isEmpty);
   });
 
   test('глава 8: Красная Челюсть, Орстед, прощание с Руйердом, Фиттоа, уход Эрис', () async {
@@ -927,6 +939,9 @@ void main() {
     c.newGame('Тест', skipPrologue: true);
     play(c);
     c.devSetChapter(8);
+    while (c.state.hero.level < GameController.expectedLevel(9)) {
+      c.devLevelUp();
+    }
     c.state.setFlag('ch8_done');
     c.state.setFlag('path_shirone');
     c.state.party.remove('ruijerd');
