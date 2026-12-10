@@ -190,7 +190,7 @@ String storyHint(GameState s) {
   if (s.chapter == 9 && s.flag('ch9_done')) return 'Дорога в Раноа — западный выезд из Розенберга (глава 10).';
   if (s.chapter == 10 && !s.flag('enrolled')) return 'Джинас — в главном корпусе университета, в кабинете справа.';
   if (s.chapter == 10 && !s.flag('fitz_met')) return 'Общежитие — восточный корпус кампуса.';
-  if (s.chapter == 10 && s.flag('ch10_done')) return ranoaYearHint(s);
+  if (s.chapter == 10 && s.flag('ch10_done')) return ranoaYearHint(s) ?? '';
   if (s.chapter == 11 && !s.flag('ch11_done')) {
     if (s.mapId == 'uni_library' || s.mapId.startsWith('uni') || s.mapId == 'sharia' || s.mapId == 'dorm') {
       if (!s.flag('paul_joined')) return 'Круг Нанахоси в библиотеке университета ведёт в Бегарит.';

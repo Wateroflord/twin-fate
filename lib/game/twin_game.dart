@@ -653,6 +653,7 @@ class TwinGame extends FlameGame {
       final mty = (me.dy / tileSize).floor();
       for (final o in _objs) {
         if (!ctrl.objectAvailable(o.def)) continue;
+        if (o.def.kind == ObjKind.plate || o.def.kind == ObjKind.trap || o.def.kind == ObjKind.barrier) continue;
         if ((o.tx == ftx && o.ty == fty) || (o.tx == mtx && o.ty == mty)) {
           obj = o;
           break;
@@ -675,6 +676,7 @@ class TwinGame extends FlameGame {
         ObjKind.well => 'Колодец',
         ObjKind.dummy => 'Манекен',
         ObjKind.generic => 'Осмотреть',
+        ObjKind.plate || ObjKind.trap || ObjKind.barrier => null,
       };
     }
     if (ctrl.actionHint.value != hint) ctrl.actionHint.value = hint;
