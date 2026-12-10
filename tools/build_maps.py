@@ -1055,7 +1055,7 @@ def family_home():
         "dinner_table": (15, 6), "dinner_spot": (16, 8),
         "game_table": (3, 9), "game_spot": (4, 10),
         "basement": (24, 9), "basement_out": (23, 9),
-        "family_shelf": (21, 6), "aisha_hall": (8, 5),
+        "family_shelf": (21, 6), "aisha_hall": (8, 5), "guest": (19, 8),
     })
     return save(g)
 
