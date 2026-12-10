@@ -960,7 +960,7 @@ const List<EnemyDef> enemies = [
       desc: 'Мечница королевского ранга. Бьёт ножнами — и всё равно очень больно.'),
   // глава 13: Бог Драконов
   EnemyDef(
-      id: 'orsted13', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 50, def: 99, mres: 99, agi: 99, intel: 22,
+      id: 'orsted13', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 56, def: 99, mres: 99, agi: 99, intel: 22,
       xp: 5200, money: 0,
       pattern: [
         EnemyMove('Захват Бога Драконов', MoveKind.stunHit, mult: 1.35),
@@ -972,7 +972,7 @@ const List<EnemyDef> enemies = [
       ],
       desc: 'Бог Драконов. Победить нельзя — можно только выстоять. Его «Нарушение магии» гасит любые усиления.'),
   EnemyDef(
-      id: 'apostle_merc', name: 'Наёмник апостола', sprite: 'char:kidnapper', hp: 460, atk: 37, def: 17, mres: 14, agi: 24,
+      id: 'apostle_merc', name: 'Наёмник апостола', sprite: 'char:kidnapper', hp: 400, atk: 34, def: 17, mres: 14, agi: 24,
       xp: 420, money: 120, pattern: [
         EnemyMove('Короткий клинок', MoveKind.hit, mult: 1.3),
         EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.0),
@@ -984,7 +984,7 @@ const List<EnemyDef> enemies = [
       intel: 36, xp: 900, money: 400, pattern: [
         EnemyMove('Огненный шар', MoveKind.spell, mult: 1.6, element: MagicElement.fire),
         EnemyMove('«Бог со мной!»', MoveKind.howl),
-        EnemyMove('Целебный свет', MoveKind.heal, mult: 0.08),
+        EnemyMove('Целебный свет', MoveKind.heal, mult: 0.06),
         EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.5, element: MagicElement.wind),
       ],
       drops: {'apostle_note': 1},
