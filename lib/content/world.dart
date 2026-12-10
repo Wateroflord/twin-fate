@@ -1337,7 +1337,7 @@ final Map<String, MapDef> mapDefs = {
       fog: true,
       npcs: [
         NpcDef(id: 'zenith_lab', name: 'Зенит', sprite: 'mother', point: 'zenith', when: hasFlag('hydra_done'),
-            talk: [const Talk('zenith_talk')]),
+            talk: [const Talk('zenith_lab_talk')]),
       ],
       triggers: [
         TriggerDef(area: 'hydra_area', scene: 'hydra_fight', when: noFlag('hydra_done'), once: false),

@@ -93,6 +93,11 @@ void main() {
         expect(hasArea(m, w.at), isTrue, reason: '${def.id}: переход ${w.at}');
         if (w.blockedScene != null) expect(allScenes.containsKey(w.blockedScene), isTrue, reason: w.blockedScene);
         if (w.toMap.isEmpty) continue;
+        if (w.toMap.startsWith('@')) {
+          // круги лабиринта: у круга должна быть клетка выхода рядом
+          if (w.toMap == '@pad') expect(m.points.containsKey('${w.at}_out'), isTrue, reason: '${def.id}: ${w.at}_out');
+          continue;
+        }
         expect(maps.containsKey(w.toMap), isTrue, reason: 'карта ${w.toMap}');
         final target = maps[w.toMap]!;
         expect(target.points.containsKey(w.toPoint), isTrue, reason: '${w.toMap}: точка ${w.toPoint}');
@@ -208,8 +213,21 @@ void main() {
       final start = m.point(starts[def.id] ?? 'entry');
       final seen = <int>{start[1] * m.w + start[0]};
       final queue = [start];
+      // круги телепортации внутри этажа: наступил — оказался у другого круга
+      final jumps = <int, List<List<int>>>{};
+      final pads = [for (final w in def.warps) if (w.toMap == '@pad') w.at];
+      for (final w in def.warps) {
+        final at = m.points[w.at];
+        if (at == null) continue;
+        final key = at[1] * m.w + at[0];
+        if (w.toMap == def.id) jumps[key] = [m.point(w.toPoint)];
+        if (w.toMap == '@pad') jumps[key] = [for (final p in pads) if (p != w.at) m.point('${p}_out')];
+      }
       while (queue.isNotEmpty) {
         final p = queue.removeLast();
+        for (final j in jumps[p[1] * m.w + p[0]] ?? const <List<int>>[]) {
+          if (seen.add(j[1] * m.w + j[0])) queue.add(j);
+        }
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = p[0] + d.$1, y = p[1] + d.$2;
           if (x < 0 || y < 0 || x >= m.w || y >= m.h || solid(m, x, y)) continue;

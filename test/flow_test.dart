@@ -771,6 +771,7 @@ void main() {
       7: ['bears', 'spiders2', 'racoons', 'kappas', 'forest_mix', 'slavers', 'slavers2'],
       8: ['drakes', 'raptors', 'owls', 'jaw_mix'],
       9: ['snow_wolves', 'wisps', 'frost_slimes', 'snow_owls', 'frost_bears', 'snow_bandits'],
+      11: ['scorpions3', 'sand_worm', 'mummies', 'raiders', 'lab_armors', 'lab_wraiths', 'lab_mix', 'lab_mimic', 'manatite_slimes'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
@@ -779,6 +780,7 @@ void main() {
       8: ['katana', 'bear_coat'],
       9: ['katana', 'fur_cloak'],
       10: ['katana', 'fur_cloak'],
+      11: ['katana', 'fur_cloak'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -814,7 +816,8 @@ void main() {
       7: ['frog_king', 'slaver_boss'],
       8: ['jaw_tengu'],
       9: ['ice_spirit'],
-      10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast'],
+      10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast', 'assassins'],
+      11: ['lab_guardian', 'manatite_hydra'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -841,6 +844,15 @@ void main() {
           // в Раноа с братьями Фитц, а после фигурки — Заноба
           c.joinParty('fitz');
           if (g != 'linia_pursena' && g != 'cliff_duel') c.joinParty('zanoba');
+        }
+        if (ch == 11) {
+          c.joinParty('fitz');
+          c.joinParty('zanoba');
+          if (g == 'manatite_hydra') {
+            c.joinParty('paul');
+            c.joinParty('roxy');
+            c.setActiveParty(['hero', 'rudeus', 'paul', 'roxy']);
+          }
         }
         c.startBattleDev(g);
         final b = c.battle!;
@@ -1177,6 +1189,143 @@ void main() {
     expect(c.state.reserve, containsAll(['fitz', 'sara']));
     final saved = GameState.fromJson(c.state.toJson());
     expect(saved.reserve, containsAll(['fitz', 'sara']));
+  });
+
+  test('год в Раноа и глава 11: письмо Пола, Лапан, лабиринт, Рокси, сферы, страж, глубины, гидра, Пол спасён', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(10);
+    while (c.state.hero.level < GameController.expectedLevel(11)) {
+      c.devLevelUp();
+    }
+    spendPoints(c);
+    for (final f in ['ch10_done', 'enrolled', 'ariel_met', 'cliff_beaten', 'linia_beaten', 'nanahoshi_met', 'nanahoshi_exp',
+        'fitz_revealed', 'zanoba_joined']) {
+      c.state.setFlag(f);
+    }
+    c.joinParty('fitz');
+    c.joinParty('zanoba');
+    c.godMode = true;
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'ariel'));
+    play(c, prefer: ['Мы будем там']);
+    expect(c.state.flag('assassins_done'), isTrue);
+    expect(c.state.has('ariel_ring'), isTrue);
+    c.interactNpc(npc('sharia', 'cliff'));
+    play(c, prefer: ['Держать барьер']);
+    expect(c.mode, Mode.lesson);
+    c.finishLesson(8);
+    play(c);
+    expect(c.state.flag('cliff_barrier'), isTrue);
+    c.interactNpc(npc('sharia', 'linia'));
+    play(c, prefer: ['Отработаете']);
+    expect(c.state.flag('linia_debt_done'), isTrue);
+    c.godMode = false;
+
+    final age0 = c.state.age;
+    c.teleport('dorm', 'entry');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 11);
+    expect(c.state.age, age0 + 1);
+
+    c.teleport('uni_library', 'entry');
+    c.interactObject(mapDefs['uni_library']!.objects.firstWhere((o) => o.id == 'summon_circle'));
+    play(c, prefer: ['Встать в круг']);
+    expect(c.state.mapId, 'rapan');
+    c.checkBeats();
+    play(c);
+    c.teleport('rapan_tavern', 'entry');
+    c.interactNpc(npc('rapan_tavern', 'paul_rapan'));
+    play(c, prefer: ['Расскажи']);
+    expect(c.state.flag('paul_joined'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], containsAll(['paul', 'talhand']));
+    expect(c.state.party.length, 4);
+    c.teleport('rapan', 'entry');
+    c.interactNpc(npc('rapan', 'old_explorer'));
+    play(c, prefer: ['Как её победить']);
+    expect(c.state.flag('hydra_lore'), isTrue);
+    c.state.addItem('manatite_shard', 3);
+    c.interactObject(mapDefs['rapan']!.objects.firstWhere((o) => o.id == 'talhand_forge'));
+    play(c, prefer: ['Молот']);
+    expect(c.state.has('manatite_breaker'), isTrue);
+
+    c.teleport('begaritt_dunes', 'entry');
+    expect(c.onWarp(mapDefs['begaritt_dunes']!.warps.firstWhere((w) => w.toMap == 'lab_f1')), isTrue);
+    play(c);
+    expect(c.state.mapId, 'lab_f1');
+    final seal = mapDefs['lab_f1']!.objects.firstWhere((o) => o.kind == ObjKind.barrier);
+    expect(seal.when!(c.state), isTrue, reason: 'печать закрыта');
+    for (final o in mapDefs['lab_f1']!.objects.where((o) => o.kind == ObjKind.plate)) {
+      c.stepOnObject(o);
+    }
+    expect(seal.when!(c.state), isFalse, reason: 'все плиты опущены — печать открыта');
+    c.onTrigger(mapDefs['lab_f1']!.triggers.first);
+    play(c);
+    expect(c.state.flag('roxy_found'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], contains('roxy'));
+    c.trapHit();
+    expect(c.state.partySheets.every((m) => m.hp >= 1), isTrue);
+
+    expect(c.onWarp(mapDefs['lab_f1']!.warps.firstWhere((w) => w.at == 'down')), isTrue);
+    c.orbPress('blue');
+    expect(c.state.flagValue('orb_seq'), 0);
+    for (final o in GameController.orbOrder) {
+      c.orbPress(o);
+    }
+    expect(c.state.flag('lab_orbs_done'), isTrue);
+    final down = mapDefs['lab_f2']!.warps.firstWhere((w) => w.at == 'down');
+    expect(c.onWarp(down), isFalse, reason: 'сначала страж');
+    play(c);
+    c.godMode = true;
+    c.onTrigger(mapDefs['lab_f2']!.triggers.first);
+    play(c);
+    expect(c.state.flag('guardian_done'), isTrue);
+    c.godMode = false;
+
+    expect(c.onWarp(down), isTrue);
+    expect(GameController.deepFloors, contains(c.state.mapId));
+    expect(c.state.flagValue('lab_depth'), 1);
+    final deep1 = c.state.mapId;
+    final pad = mapDefs[deep1]!.warps.firstWhere((w) => w.toMap == '@pad');
+    expect(c.onWarp(pad), isTrue);
+    expect(c.state.mapId, deep1);
+    expect(c.onWarp(mapDefs[deep1]!.warps.firstWhere((w) => w.at == 'down')), isTrue);
+    expect(c.state.mapId, isNot(deep1), reason: 'следующий зал — другой');
+    expect(c.onWarp(mapDefs[c.state.mapId]!.warps.firstWhere((w) => w.at == 'down')), isTrue);
+    expect(c.state.mapId, 'lab_hydra');
+    c.state.reveal('lab_hydra', 18, 24, 36, 28, 5);
+    expect(c.state.explored('lab_hydra', 18, 24, 36), isTrue);
+    expect(c.state.explored('lab_hydra', 2, 2, 36), isFalse);
+    expect(GameState.fromJson(c.state.toJson()).explored('lab_hydra', 18, 24, 36), isTrue);
+
+    c.godMode = true;
+    c.onTrigger(mapDefs['lab_hydra']!.triggers.first);
+    play(c, prefer: ['молотом']);
+    c.godMode = false;
+    expect(c.state.flag('hydra_done'), isTrue);
+    expect(c.state.flag('paul_saved'), isTrue);
+    expect(c.state.flag('ch11_done'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], contains('paul'));
+    expect(c.state.flag('ach_father'), isTrue);
+  });
+
+  test('гидра без подготовки — Пол погибает, как в каноне', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(11);
+    for (final id in ['paul', 'roxy', 'talhand']) {
+      c.joinParty(id);
+    }
+    c.teleport('lab_hydra', 'entry');
+    c.godMode = true;
+    c.onTrigger(mapDefs['lab_hydra']!.triggers.first);
+    final seen = play(c);
+    c.godMode = false;
+    expect(seen.join(), isNot(contains('молотом')));
+    expect(c.state.flag('paul_died'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], isNot(contains('paul')));
+    expect(c.state.flag('ch11_done'), isTrue);
   });
 
   test('мини-игра урока зависит от предмета', () {
