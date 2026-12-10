@@ -69,6 +69,9 @@ abstract class EffectHost {
 
   /// Кто идёт в бой (из тех, кто с отрядом); остальные — в резерв.
   void setActiveParty(List<String> ids);
+
+  /// Кат-сцена: персонаж ([who] — id NPC или 'hero') идёт к точке карты, пока идёт диалог.
+  void cineWalk(String who, String point);
 }
 
 class Line {
@@ -175,6 +178,7 @@ Effect then(String sceneId) => (h) => h.playScene(sceneId);
 Effect toast(String text) => (h) => h.toast(text);
 Effect chapter(int c) => (h) => h.state.chapter = c;
 Effect home(String map, String point) => (h) => h.setHome(map, point);
+Effect walk(String who, String point) => (h) => h.cineWalk(who, point);
 Effect custom(void Function(EffectHost h) f) => f;
 
 // ---- условия

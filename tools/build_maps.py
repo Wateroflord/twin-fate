@@ -941,7 +941,7 @@ def dorm():
         "entry": (11, 9), "exit_l": (11, 10), "exit_r": (12, 10),
         "beds": (1, 2), "chest_dorm": (1, 4), "rudeus_spot": (3, 3), "stove": (1, 6), "hero_wake": (2, 3),
         "zanoba": (10, 2), "julie": (11, 4), "figure_shelf": (9, 1), "workbench": (10, 3),
-        "fitz_room": (19, 3), "fitz_desk": (20, 2), "common_student": (16, 8), "dorm_chest": (21, 8),
+        "fitz_room": (19, 3), "fitz_desk": (20, 2), "common_student": (16, 8), "dorm_chest": (21, 8), "zanoba_meet": (9, 4),
     }))
 
 
@@ -1022,7 +1022,7 @@ def rapan_tavern():
     ]
     return save(interior("rapan_tavern", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
                                                 "beds": (11, 4), "stove": (1, 5), "paul": (3, 5), "talhand": (6, 5),
-                                                "rudeus_spot": (14, 4)}))
+                                                "rudeus_spot": (14, 4), "paul_meet": (7, 6)}))
 
 
 def begaritt_dunes():
@@ -1102,6 +1102,7 @@ def lab_f1():
     g.point("seal_l", 21, 8)
     g.point("seal_r", 22, 8)
     g.point("roxy", 22, 5)
+    g.point("roxy_meet", 22, 7)
     g.point("from_f2", 24, 5)
     g.area("roxy_area", 18, 6, 8, 2)
     g.point("down", 25, 4)
@@ -1203,6 +1204,7 @@ def lab_hydra():
     g.point("entry", 18, 24)
     g.point("exit_back", 18, 26)
     g.point("hydra", 18, 9)
+    g.point("hydra_front", 18, 15)
     return save(g)
 
 

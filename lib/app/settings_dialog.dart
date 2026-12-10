@@ -84,6 +84,20 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   title: const Text('Быстрые бои'),
                   subtitle: const Text('Ходы в бою проигрываются вдвое быстрее', style: TextStyle(fontSize: 12)),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.typewriter,
+                  onChanged: (v) => set(() => s.typewriter = v),
+                  title: const Text('Текст по буквам'),
+                  subtitle: const Text('Реплики печатаются; нажатие — показать сразу', style: TextStyle(fontSize: 12)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.voices,
+                  onChanged: (v) => set(() => s.voices = v),
+                  title: const Text('Голоса персонажей'),
+                  subtitle: const Text('У каждого свой «голосок», пока он говорит', style: TextStyle(fontSize: 12)),
+                ),
                 Text('Размер текста: ${(s.textScale * 100).round()}%'),
                 Slider(
                   value: s.textScale,

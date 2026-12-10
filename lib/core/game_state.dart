@@ -161,6 +161,11 @@ class GameState {
   int get age => day ~/ daysPerYear;
   int get monthOfYear => (day % daysPerYear) ~/ 30 + 1;
 
+  /// Время года: 0 — весна, 1 — лето, 2 — осень, 3 — зима.
+  int get season => switch (monthOfYear) { 3 || 4 || 5 => 0, 6 || 7 || 8 => 1, 9 || 10 || 11 => 2, _ => 3 };
+  String get seasonIcon => const ['🌸', '☀️', '🍂', '❄️'][season];
+  String get seasonName => const ['весна', 'лето', 'осень', 'зима'][season];
+
   bool flag(String f) => (flags[f] ?? 0) != 0;
   int flagValue(String f) => flags[f] ?? 0;
   void setFlag(String f, [int v = 1]) => flags[f] = v;

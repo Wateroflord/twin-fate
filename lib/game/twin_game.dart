@@ -73,7 +73,7 @@ class _Obj {
   final int tx, ty;
 }
 
-enum _Weather { clear, rain, leaves, snow, dust }
+enum _Weather { clear, rain, leaves, snow, dust, petals, storm, fog }
 
 class _Particle {
   _Particle(this.kind, this.x, this.y, this.vx, this.vy, this.life) : max = life;
@@ -162,6 +162,7 @@ class TwinGame extends FlameGame {
 
   Future<void> _reloadMap() async {
     if (!ctrl.inGame) return;
+    ctrl.cineWalks.clear();
     _loading = true;
     try {
       await _doReload();
@@ -304,8 +305,13 @@ class TwinGame extends FlameGame {
     final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
     final month = s.monthOfYear;
     if ((month == 12 || month <= 2) && h % 3 != 0) return _Weather.snow;
+    if (const {'rapan', 'begaritt_dunes', 'desert'}.contains(id)) return h % 3 == 0 ? _Weather.dust : _Weather.clear;
+    if (s.clock < 9 * 60 && h % 7 == 1) return _Weather.fog;
+    if (s.season == 1 && h % 9 == 2) return _Weather.storm;
+    if (s.season == 2 && h % 4 == 0) return _Weather.rain;
     if (h % 5 == 0) return _Weather.rain;
     if (id == 'forest' || (month >= 9 && month <= 11 && h % 2 == 0)) return _Weather.leaves;
+    if (s.season == 0 && h % 2 == 0) return _Weather.petals;
     return _Weather.clear;
   }
 
@@ -409,6 +415,7 @@ class TwinGame extends FlameGame {
     _banner = math.max(0, _banner - dt);
     final exploring = ctrl.mode == Mode.explore;
     _movePlayer(exploring ? dt : 0);
+    _cineHero(dt);
     _updateNpcs(dt);
     _updateMobs(dt, exploring);
     _updateCritters(dt);
@@ -532,8 +539,8 @@ class TwinGame extends FlameGame {
     final id = _data.id;
     String? loop;
     var vol = 0.45;
-    if (_weather == _Weather.rain && !_indoor) {
-      loop = 'rain';
+    if ((_weather == _Weather.rain || _weather == _Weather.storm) && !_indoor) {
+      loop = _weather == _Weather.storm ? 'storm' : 'rain';
       vol = 0.5;
     } else if (const {'wind_port', 'zant', 'ship'}.contains(id)) {
       loop = 'waves';
@@ -563,7 +570,7 @@ class TwinGame extends FlameGame {
       ctrl.sound.sfx(_rnd.nextBool() ? 'voice' : 'voice3', volume: 0.12, rate: 0.7 + _rnd.nextDouble() * 0.6);
       return;
     }
-    if (_indoor || _dark || _weather == _Weather.rain || !day) return;
+    if (_indoor || _dark || _weather == _Weather.rain || _weather == _Weather.storm || !day) return;
     if (const {'buena', 'forest', 'road', 'great_forest', 'doldia', 'roa', 'millishion', 'zant'}.contains(id)) {
       ctrl.sound.sfx(_rnd.nextInt(4) == 0 ? 'wings' : 'bird', volume: 0.16, rate: 0.9 + _rnd.nextDouble() * 0.3);
     } else if (const {'wind_port', 'ship'}.contains(id)) {
@@ -740,9 +747,55 @@ class TwinGame extends FlameGame {
     }
   }
 
+  /// Шаг к цели кат-сцены. Возвращает новую позицию и направление; null — дошёл.
+  (double, double, String)? _cineStep(double x, double y, String point, double dt) {
+    final pt = _data.points[point];
+    if (pt == null) return null;
+    final tx = pt[0] * tileSize + tileSize / 2, ty = pt[1] * tileSize + tileSize - 3.0;
+    final d = Offset(tx - x, ty - y);
+    if (d.distance < 1.2) return null;
+    final step = math.min(d.distance, 42 * dt);
+    final v = d / d.distance * step;
+    final facing = v.dx.abs() > v.dy.abs() ? (v.dx > 0 ? 'right' : 'left') : (v.dy > 0 ? 'down' : 'up');
+    return (x + v.dx, y + v.dy, facing);
+  }
+
+  void _cineHero(double dt) {
+    final p = ctrl.cineWalks['hero'];
+    if (p == null) return;
+    final s = ctrl.state;
+    final r = _cineStep(s.x, s.y, p, dt);
+    if (r == null) {
+      ctrl.cineWalks.remove('hero');
+      _moving = false;
+      return;
+    }
+    s.x = r.$1;
+    s.y = r.$2;
+    s.facing = r.$3;
+    _moving = true;
+  }
+
   void _updateNpcs(double dt) {
     final s = ctrl.state;
     for (final n in _npcs) {
+      final cine = ctrl.cineWalks[n.def.id];
+      if (cine != null) {
+        final r = _cineStep(n.x, n.y, cine, dt);
+        if (r == null) {
+          ctrl.cineWalks.remove(n.def.id);
+          n.moving = false;
+          // дошёл — смотрит на героя
+          final d = Offset(s.x - n.x, s.y - n.y);
+          n.facing = d.dx.abs() > d.dy.abs() ? (d.dx > 0 ? 'right' : 'left') : (d.dy > 0 ? 'down' : 'up');
+        } else {
+          n.x = r.$1;
+          n.y = r.$2;
+          n.facing = r.$3;
+          n.moving = true;
+        }
+        continue;
+      }
       final near = (Offset(n.x, n.y) - Offset(s.x, s.y)).distance < 26;
       _updateNpcLife(n, dt, near);
       if (near || n.def.wander == 0 || ctrl.mode != Mode.explore) {
@@ -887,6 +940,9 @@ class TwinGame extends FlameGame {
       _Weather.leaves => 2.5,
       _Weather.dust => 5.0,
       _Weather.clear => 0.0,
+      _Weather.petals => 3.0,
+      _Weather.storm => 140.0,
+      _Weather.fog => 1.2,
     };
     var n = rate * dt;
     while (n > 0) {
@@ -904,6 +960,13 @@ class TwinGame extends FlameGame {
             _particles.add(_Particle(1, x, y, 8, 16 + _rnd.nextDouble() * 8, 9));
           case _Weather.dust:
             _particles.add(_Particle(3, x, y, (_rnd.nextDouble() - 0.5) * 4, -2 - _rnd.nextDouble() * 3, 4));
+          case _Weather.petals:
+            _particles.add(_Particle(7, x, y, 10, 12 + _rnd.nextDouble() * 8, 10));
+          case _Weather.storm:
+            _particles.add(_Particle(0, x, y, -90, 340, 0.4 + _rnd.nextDouble() * 0.4));
+          case _Weather.fog:
+            _particles.add(_Particle(8, v.left - 40, v.top + _rnd.nextDouble() * v.height, 8 + _rnd.nextDouble() * 6, 0,
+                16 + _rnd.nextDouble() * 8));
           case _Weather.clear:
             break;
         }
@@ -911,12 +974,24 @@ class TwinGame extends FlameGame {
       n -= 1;
     }
     // светлячки — тёплыми ночами на природе
-    if (!_indoor && !_dark && ctrl.settings.weather && ctrl.isNight && _weather != _Weather.rain && _weather != _Weather.snow) {
+    if (!_indoor && !_dark && ctrl.settings.weather && ctrl.isNight && _weather == _Weather.clear) {
       final fire = _particles.where((p) => p.kind == 4).length;
       if (fire < 14 && _rnd.nextDouble() < dt * 3) {
         _particles.add(_Particle(4, v.left + _rnd.nextDouble() * v.width, v.top + _rnd.nextDouble() * v.height,
             (_rnd.nextDouble() - 0.5) * 8, (_rnd.nextDouble() - 0.5) * 8, 5 + _rnd.nextDouble() * 4));
       }
+    }
+    // гроза: вспышка молнии и гром с задержкой
+    if (_weather == _Weather.storm && !_indoor) {
+      _flashT = math.max(0, _flashT - dt * 2.5);
+      _thunderIn -= dt;
+      if (_thunderIn <= 0) {
+        _thunderIn = 7 + _rnd.nextDouble() * 9;
+        _flashT = 1;
+        Future.delayed(Duration(milliseconds: 300 + _rnd.nextInt(900)), () => ctrl.sound.sfx('thunder', volume: 0.6));
+      }
+    } else {
+      _flashT = 0;
     }
     final splashes = <_Particle>[];
     for (final p in _particles) {
@@ -929,6 +1004,12 @@ class TwinGame extends FlameGame {
         case 2:
           p.x += (p.vx + math.sin(p.phase * 1.7) * 6) * dt;
           p.y += p.vy * dt;
+        case 7:
+          p.x += (p.vx + math.sin(p.phase * 2.6) * 18) * dt;
+          p.y += (p.vy + math.cos(p.phase * 1.9) * 6) * dt;
+        case 8:
+          p.x += p.vx * dt;
+          p.y += math.sin(p.phase * 0.7) * 3 * dt;
         case 4:
           p.vx += (_rnd.nextDouble() - 0.5) * 30 * dt;
           p.vy += (_rnd.nextDouble() - 0.5) * 30 * dt;
@@ -965,7 +1046,7 @@ class TwinGame extends FlameGame {
     }
     final dusk = (t >= 17 && t < 21) ? (1 - (t - 19).abs() / 2).clamp(0.0, 1.0) : 0.0;
     var a = night * 0.62;
-    if (_weather == _Weather.rain) a = math.max(a, 0.22);
+    if (_weather == _Weather.rain || _weather == _Weather.storm) a = math.max(a, 0.22);
     if (_indoor) a *= 0.45;
     final color = Color.lerp(const Color(0xFF0A1238), const Color(0xFF4A2040), dusk)!;
     return (a, color);
@@ -1105,6 +1186,7 @@ class TwinGame extends FlameGame {
     }
 
     _drawParticles(c, view);
+    _drawSeason(c, view);
     _drawLighting(c, view);
     _drawAurora(c, view);
     _drawBanner(c, view);
@@ -1267,8 +1349,35 @@ class TwinGame extends FlameGame {
                 ..style = PaintingStyle.stroke
                 ..strokeWidth = 0.6
                 ..color = Color.fromRGBO(200, 220, 255, 0.6 * k));
+        case 7:
+          final r = Rect.fromCenter(center: Offset(p.x, p.y), width: 2.4, height: 1.6);
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(p.phase * 3);
+          c.translate(-p.x, -p.y);
+          c.drawOval(r, Paint()..color = Color.fromRGBO(255, 190, 215, 0.9 * math.min(1, k * 4)));
+          c.restore();
+        case 8:
+          c.drawCircle(Offset(p.x, p.y), 34, Paint()..color = Color.fromRGBO(220, 225, 235, 0.07 * math.sin(k * math.pi)));
       }
     }
+  }
+
+  double _flashT = 0;
+  double _thunderIn = 4;
+
+  /// Оттенок времени года поверх мира (снаружи) и вспышка молнии.
+  void _drawSeason(Canvas c, Rect view) {
+    if (_indoor || _dark || !ctrl.settings.weather) return;
+    final tint = switch (ctrl.state.season) {
+      0 => const Color(0x0CFF9AC8),
+      1 => const Color(0x0AFFD070),
+      2 => const Color(0x16FF8A30),
+      _ => _weather == _Weather.snow ? const Color(0x22E8F0FF) : const Color(0x10A0C8FF),
+    };
+    if (!_north && !const {'rapan', 'begaritt_dunes', 'desert'}.contains(_data.id)) c.drawRect(view, Paint()..color = tint);
+    if (_weather == _Weather.storm) c.drawRect(view, Paint()..color = const Color(0x22101830));
+    if (_flashT > 0) c.drawRect(view, Paint()..color = Color.fromRGBO(235, 240, 255, 0.45 * _flashT));
   }
 
   void _drawBanner(Canvas c, Rect view) {

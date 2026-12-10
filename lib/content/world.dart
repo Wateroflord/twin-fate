@@ -1261,6 +1261,10 @@ final Map<String, MapDef> mapDefs = {
         const SpawnDef(id: 'f1_mob1', point: 'mob1', group: 'lab_armors', sprite: 'char:demon_guard', wander: 2),
         const SpawnDef(id: 'f1_mob2', point: 'mob2', group: 'lab_wraiths', sprite: 'mob:ghost', wander: 2),
       ],
+      npcs: [
+        NpcDef(id: 'roxy_lab', name: 'Рокси', sprite: 'tutor', point: 'roxy', when: noFlag('roxy_found'), facing: 'down',
+            talk: [const Talk('roxy_rescue')]),
+      ],
       triggers: [
         TriggerDef(area: 'roxy_area', scene: 'roxy_rescue', when: noFlag('roxy_found')),
       ],

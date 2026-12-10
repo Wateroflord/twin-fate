@@ -95,6 +95,12 @@ class _StageModel extends ChangeNotifier {
 
   /// Уклонение: кто отпрыгнул и насколько (0..1..0).
   final Map<String, double> dodge = {};
+
+  /// Летящие заклинания: откуда, куда, стихия, доля пути 0..1.
+  final List<(Offset, Offset, String, double)> bolts = [];
+
+  /// Эффекты школ магии у цели: где, стихия, сколько прошло.
+  final List<(Offset, String, double)> blooms = [];
   String? lungeActor;
   String? lungeTarget;
   double lunge = 0; // 0..1..0
@@ -253,6 +259,11 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       _m.swings[i] = (sw.$1, sw.$2, sw.$3 + dt);
     }
     _m.swings.removeWhere((sw) => sw.$3 > 0.28);
+    for (var i = 0; i < _m.blooms.length; i++) {
+      final b = _m.blooms[i];
+      _m.blooms[i] = (b.$1, b.$2, b.$3 + dt);
+    }
+    _m.blooms.removeWhere((b) => b.$3 > 0.7);
     for (final k in _m.dodge.keys.toList()) {
       _m.dodge[k] = _m.dodge[k]! + dt;
       if (_m.dodge[k]! > 0.4) _m.dodge.remove(k);
@@ -327,10 +338,41 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     }
   }
 
+  static const _spellAnims = {'fire', 'water', 'pillar', 'ice', 'rock', 'spike', 'wind', 'thunder', 'explosion', 'spark'};
+
+  /// Школа магии по анимации заклинания.
+  static String _school(String anim) => switch (anim) {
+        'fire' || 'explosion' => 'fire',
+        'water' || 'pillar' => 'water',
+        'ice' => 'ice',
+        'rock' || 'spike' => 'earth',
+        'wind' => 'wind',
+        _ => 'thunder',
+      };
+
   void _during(BattleFx e, double k) {
+    final spell = e.anim != null && _spellAnims.contains(e.anim) && e.actor != null && e.target != null;
     switch (e.kind) {
       case FxKind.hit:
       case FxKind.miss:
+        if (spell) {
+          // заклинание летит от мага к цели, удар — когда долетело
+          final from = _center(e.actor!), to = _center(e.target!);
+          _m.bolts.removeWhere((b) => b.$4 >= 1);
+          if (!_hitDone) {
+            _m.bolts
+              ..clear()
+              ..add((from, to, _school(e.anim!), (k / 0.5).clamp(0.0, 1.0)));
+          }
+          if (k >= 0.5 && !_hitDone) {
+            _hitDone = true;
+            _m.bolts.clear();
+            _m.blooms.add((to, _school(e.anim!), 0));
+            _impact(e);
+            if (e.kind == FxKind.miss) _m.dodge[e.target!] = 0;
+          }
+          return;
+        }
         // рывок вперёд за первые 35% и назад к концу
         _m.lunge = k < 0.35 ? k / 0.35 : math.max(0, 1 - (k - 0.35) / 0.45);
         if (k >= 0.3 && !_hitDone) {
@@ -420,6 +462,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
           if (!instant) {
             final c = _center(t);
             _m.anims.add(_Anim('heal', c.dx, c.dy, _fxScale(t), fps: 12));
+            _m.blooms.add((c, 'heal', 0));
             if (e.amount > 0) _m.floats.add(_Float('+${e.amount}', const Color(0xFF8AF07A), c.dx, c.dy - 18, size: 17));
             if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFF8AC8FF), c.dx, c.dy - 36, size: 12));
           }
@@ -582,6 +625,12 @@ class _StagePainter extends CustomPainter {
           ..strokeWidth = 5 * (1 - k) + 1
           ..color = Color.fromRGBO(255, 250, 230, 0.9 * (1 - k)),
       );
+    }
+    for (final b in m.bolts) {
+      _bolt(c, b.$1, b.$2, b.$3, b.$4);
+    }
+    for (final b in m.blooms) {
+      _bloom(c, b.$1, b.$2, b.$3);
     }
     for (final p in m.sparks) {
       final a = (1 - p.t / 0.55).clamp(0.0, 1.0);
@@ -827,6 +876,131 @@ class _StagePainter extends CustomPainter {
     c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(2)), Paint()..color = Color.fromRGBO(10, 12, 24, 0.8 * alpha));
     final fill = Rect.fromLTWH(r.left + 1, r.top + 1, (r.width - 2) * f.clamp(0.0, 1.0), r.height - 2);
     c.drawRRect(RRect.fromRectAndRadius(fill, const Radius.circular(1.5)), Paint()..color = color.withValues(alpha: alpha));
+  }
+
+  static Color _schoolColor(String school) => switch (school) {
+        'fire' => const Color(0xFFFF8A30),
+        'water' => const Color(0xFF5AA8FF),
+        'ice' => const Color(0xFFC8F0FF),
+        'earth' => const Color(0xFFB08A5A),
+        'wind' => const Color(0xFF8AF0A0),
+        'heal' => const Color(0xFF8AF07A),
+        _ => const Color(0xFFFFF080),
+      };
+
+  /// Летящее заклинание: у каждой школы — свой снаряд.
+  void _bolt(Canvas c, Offset from, Offset to, String school, double t) {
+    final col = _schoolColor(school);
+    // земля летит дугой, остальное — прямо
+    final arc = school == 'earth' ? 60.0 : 14.0;
+    Offset at(double k) => Offset.lerp(from, to, k)! + Offset(0, -math.sin(k * math.pi) * arc);
+    final p = at(t);
+    switch (school) {
+      case 'fire':
+        for (var i = 5; i >= 0; i--) {
+          final q = at((t - i * 0.04).clamp(0.0, 1.0));
+          c.drawCircle(q, 9.0 - i, Paint()..color = col.withValues(alpha: 0.18 + (5 - i) * 0.1));
+        }
+        c.drawCircle(p, 6, Paint()..color = const Color(0xFFFFF0B0));
+      case 'water':
+        for (var i = 4; i >= 0; i--) {
+          c.drawCircle(at((t - i * 0.035).clamp(0.0, 1.0)), 5.0 - i * 0.6, Paint()..color = col.withValues(alpha: 0.25 + (4 - i) * 0.15));
+        }
+      case 'ice':
+        final path = Path()
+          ..moveTo(p.dx + 10, p.dy)
+          ..lineTo(p.dx, p.dy - 5)
+          ..lineTo(p.dx - 10, p.dy)
+          ..lineTo(p.dx, p.dy + 5)
+          ..close();
+        c.drawPath(path, Paint()..color = col);
+        c.drawPath(path, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = Colors.white);
+      case 'earth':
+        c.save();
+        c.translate(p.dx, p.dy);
+        c.rotate(t * 9);
+        c.drawRect(const Rect.fromLTWH(-6, -6, 12, 12), Paint()..color = col);
+        c.drawRect(const Rect.fromLTWH(-6, -6, 12, 4), Paint()..color = const Color(0xFFD8B888));
+        c.restore();
+      case 'wind':
+        for (var i = 0; i < 3; i++) {
+          final q = at((t - i * 0.06).clamp(0.0, 1.0));
+          c.drawArc(Rect.fromCircle(center: q, radius: 10.0 - i * 2), t * 14 + i, 2.4, false,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2.5 - i * 0.6
+                ..color = col.withValues(alpha: 0.9 - i * 0.25));
+        }
+      default:
+        c.drawCircle(p, 5, Paint()..color = col);
+    }
+  }
+
+  /// Удар заклинания у цели: огонь — кольцо жара, вода — всплеск, ветер — вихрь, земля — обломки сверху, лёд — иней.
+  void _bloom(Canvas c, Offset at, String school, double t) {
+    final k = (t / 0.7).clamp(0.0, 1.0);
+    final a = 1 - k;
+    final col = _schoolColor(school);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3 * a + 0.5
+      ..color = col.withValues(alpha: 0.85 * a);
+    switch (school) {
+      case 'fire':
+        c.drawCircle(at, 10 + k * 46, ring);
+        c.drawCircle(at, 6 + k * 24, Paint()..color = col.withValues(alpha: 0.25 * a));
+      case 'water':
+        c.drawOval(Rect.fromCenter(center: at + const Offset(0, 22), width: 20 + k * 80, height: 6 + k * 18), ring);
+        for (var i = 0; i < 6; i++) {
+          final x = at.dx - 20 + i * 8;
+          final y = at.dy - math.sin(k * math.pi) * (24 + i % 3 * 8) + 10;
+          c.drawCircle(Offset(x, y), 2.2, Paint()..color = col.withValues(alpha: a));
+        }
+      case 'ice':
+        for (var i = 0; i < 8; i++) {
+          final ang = i * math.pi / 4;
+          final r = 8 + k * 30;
+          c.drawLine(at, at + Offset(math.cos(ang) * r, math.sin(ang) * r),
+              Paint()
+                ..strokeWidth = 2 * a + 0.5
+                ..color = col.withValues(alpha: a));
+        }
+      case 'wind':
+        for (var i = 0; i < 3; i++) {
+          c.drawArc(Rect.fromCircle(center: at, radius: 14 + i * 9 + k * 10), k * 10 + i * 2.1, 2.2, false, ring);
+        }
+      case 'earth':
+        for (var i = 0; i < 5; i++) {
+          final x = at.dx - 24 + i * 12;
+          final y = at.dy - 60 + math.min(1.0, k * 1.6 + i * 0.05) * 60;
+          c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 7, height: 7), Paint()..color = col.withValues(alpha: a));
+        }
+        c.drawOval(Rect.fromCenter(center: at + const Offset(0, 20), width: 30 + k * 40, height: 8 + k * 6),
+            Paint()..color = const Color(0xFFD8C8A0).withValues(alpha: 0.4 * a));
+      case 'heal':
+        for (var i = 0; i < 6; i++) {
+          final x = at.dx - 20 + i * 8;
+          final y = at.dy + 20 - k * (40 + (i % 3) * 10);
+          final p = Paint()..color = col.withValues(alpha: a);
+          c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 6, height: 2), p);
+          c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 2, height: 6), p);
+        }
+        c.drawRect(Rect.fromCenter(center: at, width: 26, height: 70),
+            Paint()..color = col.withValues(alpha: 0.12 * a));
+      default:
+        // молния — зигзаг сверху
+        final path = Path()..moveTo(at.dx, at.dy - 90);
+        for (var i = 1; i <= 6; i++) {
+          path.lineTo(at.dx + (i.isOdd ? 8 : -8), at.dy - 90 + i * 15);
+        }
+        c.drawPath(path, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * a + 1
+          ..color = col.withValues(alpha: a));
+    }
   }
 
   void _text(Canvas c, String text, Offset at, double size, Color color,

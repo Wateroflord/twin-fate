@@ -838,6 +838,16 @@ class GameController extends ChangeNotifier implements EffectHost {
     return false;
   }
 
+  // ------------------------------------------------------------------ кат-сцены с движением
+
+  /// Кто куда идёт в сцене: id NPC или 'hero' → точка карты. Мир двигает их, пока идёт диалог.
+  final Map<String, String> cineWalks = {};
+
+  @override
+  void cineWalk(String who, String point) {
+    if (mapData.hasPoint(point)) cineWalks[who] = point;
+  }
+
   // ------------------------------------------------------------------ лабиринт
 
   /// Случайные глубины лабиринта: какие карты-варианты бывают.
@@ -1122,11 +1132,14 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Короткий «голос» при новой реплике: у каждого персонажа свой тембр и высота.
-  void _voice() {
+  void _voice() => voiceBlip(first: true);
+
+  /// «Пиликанье» речи, пока печатается реплика. [first] — первый звук реплики, чуть громче.
+  void voiceBlip({bool first = false}) {
     final node = _node;
     if (node == null || _line >= node.lines.length) return;
     final who = node.lines[_line].who;
-    if (who == null) return;
+    if (who == null || !settings.voices) return;
     const voices = {
       'Рудеус': ('voice2', 1.1),
       '{name}': ('voice2', 1.0),
@@ -1139,16 +1152,35 @@ class GameController extends ChangeNotifier implements EffectHost {
       'Кисирика': ('voice6', 1.35),
       'Норн': ('voice5', 1.45),
       'Гис': ('voice4', 0.85),
+      'Сара': ('voice5', 1.2),
+      'Сюзанна': ('voice3', 1.0),
+      'Фитц': ('voice5', 1.25),
+      'Сильфи (Фитц)': ('voice5', 1.3),
+      'Заноба': ('voice4', 0.75),
+      'Джули': ('voice6', 1.5),
+      'Ариэль': ('voice3', 1.2),
+      'Люк': ('voice2', 0.95),
+      'Клифф': ('voice2', 1.25),
+      'Линия': ('voice6', 1.3),
+      'Пурсена': ('voice6', 1.05),
+      'Нанахоси': ('voice3', 1.1),
+      'Джинас': ('voice4', 0.9),
+      'Талханд': ('voice4', 0.65),
+      'Орстед': ('voice4', 0.6),
     };
+    final vol = first ? 0.32 : 0.16;
+    final jitter = first ? 1.0 : 0.94 + _blipRnd.nextDouble() * 0.12;
     final v = voices[who];
     if (v != null) {
-      sound.sfx(v.$1, volume: 0.35, rate: v.$2);
+      sound.sfx(v.$1, volume: vol, rate: v.$2 * jitter);
       return;
     }
     final h = who.codeUnits.fold<int>(7, (a, c) => (a * 31 + c) & 0xffff);
     const pool = ['voice', 'voice2', 'voice3', 'voice4', 'voice5', 'voice6'];
-    sound.sfx(pool[h % pool.length], volume: 0.3, rate: 0.85 + (h % 7) * 0.07);
+    sound.sfx(pool[h % pool.length], volume: vol * 0.9, rate: (0.85 + (h % 7) * 0.07) * jitter);
   }
+
+  final math.Random _blipRnd = math.Random();
 
   void _afterLines() {
     final node = _node!;

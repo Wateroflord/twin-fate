@@ -42,6 +42,8 @@ class Settings {
     this.minimap = true,
     this.tips = true,
     this.fastBattle = false,
+    this.voices = true,
+    this.typewriter = true,
   });
   bool devMenu;
   double joystickScale;
@@ -56,6 +58,12 @@ class Settings {
   /// Ускоренный показ хода в бою.
   bool fastBattle;
 
+  /// «Голоса» персонажей — звук, пока печатается реплика.
+  bool voices;
+
+  /// Реплики печатаются по буквам (выкл. — сразу целиком).
+  bool typewriter;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -67,6 +75,8 @@ class Settings {
         'minimap': minimap,
         'tips': tips,
         'fastBattle': fastBattle,
+        'voices': voices,
+        'typewriter': typewriter,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -80,6 +90,8 @@ class Settings {
         minimap: j['minimap'] as bool? ?? true,
         tips: j['tips'] as bool? ?? true,
         fastBattle: j['fastBattle'] as bool? ?? false,
+        voices: j['voices'] as bool? ?? true,
+        typewriter: j['typewriter'] as bool? ?? true,
       );
 }
 

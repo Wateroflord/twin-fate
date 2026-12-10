@@ -1,7 +1,10 @@
 /// Окно диалога: портрет, имя, реплика, выборы.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../services/game_controller.dart';
 import 'theme.dart';
@@ -17,20 +20,78 @@ List<Color> _bgColors(String bg) => switch (bg) {
       _ => const [Color(0x00000000), Color(0x00000000)],
     };
 
-class DialogueBox extends StatelessWidget {
+class DialogueBox extends StatefulWidget {
   const DialogueBox({super.key, required this.ctrl, required this.sheets});
   final GameController ctrl;
   final SpriteSheets sheets;
 
   @override
+  State<DialogueBox> createState() => _DialogueBoxState();
+}
+
+/// Реплика печатается по буквам, а персонаж «говорит» — свой голосок каждые несколько букв.
+class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStateMixin {
+  GameController get ctrl => widget.ctrl;
+  SpriteSheets get sheets => widget.sheets;
+  late final Ticker _ticker = createTicker(_tick);
+  String _text = '';
+  double _shown = 0;
+  Duration _last = Duration.zero;
+  int _lastBlip = 0;
+
+  static const _speed = 48.0; // букв в секунду
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker.start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  bool get _typing => ctrl.settings.typewriter && _shown < _text.length;
+
+  void _tick(Duration now) {
+    final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    _last = now;
+    if (!_typing) return;
+    setState(() {
+      _shown = math.min(_text.length.toDouble(), _shown + dt * _speed);
+      final n = _shown.floor();
+      if (n - _lastBlip >= 3 && n < _text.length && _text[n - 1] != ' ') {
+        _lastBlip = n;
+        ctrl.voiceBlip();
+      }
+    });
+  }
+
+  void _tap() {
+    if (_typing) {
+      setState(() => _shown = _text.length.toDouble());
+      return;
+    }
+    ctrl.advance();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final d = ctrl.dialogue;
     if (d == null) return const SizedBox.shrink();
+    if (d.text != _text) {
+      _text = d.text;
+      _shown = d.choices.isNotEmpty ? _text.length.toDouble() : 0;
+      _lastBlip = 0;
+    }
+    final visible = ctrl.settings.typewriter ? _text.substring(0, _shown.floor().clamp(0, _text.length)) : _text;
     final fullBg = d.bg != 'map';
     final hasChoices = d.choices.isNotEmpty;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: hasChoices ? null : ctrl.advance,
+      onTap: hasChoices ? null : _tap,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -95,7 +156,7 @@ class DialogueBox extends StatelessWidget {
                           Text(d.speaker!, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
                         if (d.speaker != null) const SizedBox(height: 3),
                         Text(
-                          d.text,
+                          visible,
                           style: TextStyle(
                             fontSize: 15,
                             height: 1.35,
