@@ -109,7 +109,7 @@ final List<Scene> ch12Scenes = [
   ]),
 
   // ------------------------------------------------------------------ сёстры
-  Scene('norn_talk', [
+  Scene('norn_home_talk', [
     n('n0', [say('Норн', '…Привет. Мне тут нормально. Почти.')], choices: [
       ch('«Почему вы с Айшей не разговариваете?»', to: 'q0', when: noFlag('sisters_ok'), hide: true),
       ch('«Как университет?»', to: 'uni', when: (s) => s.flag('sisters_ok') && !s.flag('norn_ok'), hide: true),

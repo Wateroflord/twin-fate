@@ -1181,7 +1181,7 @@ final Map<String, MapDef> mapDefs = {
       indoor: true,
       npcs: [
         NpcDef(id: 'norn_home', name: 'Норн', sprite: 'norn', point: 'norn', when: hasFlag('house_cleared'),
-            mark: (s) => !s.flag('sisters_ok') || !s.flag('norn_ok'), talk: [const Talk('norn_talk')]),
+            mark: (s) => !s.flag('sisters_ok') || !s.flag('norn_ok'), talk: [const Talk('norn_home_talk')]),
         NpcDef(id: 'aisha_home', name: 'Айша', sprite: 'aisha', point: 'aisha', when: hasFlag('house_cleared'),
             talk: [const Talk('aisha_talk')]),
         NpcDef(id: 'zenith_home', name: 'Зенит', sprite: 'mother', point: 'zenith', when: hasFlag('house_cleared'),
