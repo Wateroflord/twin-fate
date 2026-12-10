@@ -295,6 +295,8 @@ class TwinGame extends FlameGame {
   _Weather _pickWeather() {
     final id = _data.id;
     if (!ctrl.settings.weather) return _Weather.clear;
+    final forced = ctrl.forceWeather;
+    if (forced != null) return _Weather.values.firstWhere((w) => w.name == forced, orElse: () => _Weather.clear);
     if (_north) return (ctrl.state.day * 7 + id.length) % 3 == 0 ? _Weather.clear : _Weather.snow;
     if (id == 'mine' || id == 'ruins' || id == 'wasteland') return _Weather.dust;
     if (id == 'rikarisu' || id == 'slaver_den') return _Weather.clear;

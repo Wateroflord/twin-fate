@@ -482,6 +482,85 @@ class SmokePilot {
       await _wait(2.5);
       ctrl.closeMenu();
 
+      // глава 11: резерв, новые уроки, Лапан, лабиринт (круги, плиты, шипы, туман), гидра; погода
+      ctrl.devSetChapter(11);
+      for (final id in ['paul', 'roxy', 'talhand']) {
+        ctrl.joinParty(id);
+      }
+      for (var i = 0; i < 3; i++) {
+        ctrl.devLevelUp();
+      }
+      for (final m in [...ctrl.state.party, ...ctrl.state.reserve]) {
+        ctrl.autoAllocate(m);
+      }
+      ctrl.openMenu('team');
+      await _wait(2.5);
+      ctrl.closeMenu();
+      for (final (kind, subj, wait) in const [('needle', 'fire', 3.5), ('catch', 'wind', 4.0), ('rhythm', 'heal', 3.5)]) {
+        ctrl.openLesson(kind, subj);
+        ctrl.mode = Mode.lesson;
+        ctrl.refresh();
+        await _wait(wait);
+        ctrl.finishLesson(7);
+        await _wait(0.8);
+      }
+      ctrl.forceWeather = 'storm';
+      ctrl.state.clock = 16 * 60;
+      ctrl.teleport('sharia', 'entry');
+      await _wait(1);
+      await _walk(const Offset(0, -1), 2);
+      await _wait(3);
+      ctrl.forceWeather = null;
+      ctrl.state.clock = 12 * 60;
+      ctrl.teleport('rapan', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+      await _walk(const Offset(-1, 0), 2.5);
+      await _wait(2);
+      ctrl.teleport('rapan_tavern', 'entry');
+      await _wait(1);
+      ctrl.playScene('paul_reunion');
+      await _wait(1);
+      await _playDialogues(pace: 0.9);
+      ctrl.forceWeather = 'fog';
+      ctrl.state.clock = 7 * 60;
+      ctrl.teleport('begaritt_dunes', 'entry');
+      await _wait(1);
+      await _walk(const Offset(1, 0), 2.5);
+      await _wait(2);
+      ctrl.forceWeather = null;
+      ctrl.teleport('lab_f1', 'entry');
+      await _wait(1);
+      await _playDialogues(pace: 0.4);
+      await _walk(const Offset(0, -1), 2);
+      await _wait(2);
+      ctrl.teleport('lab_f1', 'pad_c1_out');
+      await _wait(1);
+      await _walk(const Offset(-1, 0), 1.5);
+      await _wait(2.5);
+      ctrl.teleport('lab_f2', 'from_f1');
+      await _wait(1);
+      await _walk(const Offset(0, -1), 3);
+      await _wait(2.5);
+      ctrl.teleport(GameController.deepFloors.first, 'entry');
+      await _wait(2.5);
+      ctrl.state.setFlag('hydra_lore');
+      ctrl.state.addItem('manatite_breaker');
+      ctrl.teleport('lab_hydra', 'entry');
+      await _wait(1.5);
+      ctrl.godMode = true;
+      final hurry2 = Timer(const Duration(seconds: 40), () {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
+      ctrl.playScene('hydra_fight');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      hurry2.cancel();
+      ctrl.godMode = false;
+      await _wait(2);
+
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');

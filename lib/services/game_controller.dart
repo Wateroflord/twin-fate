@@ -840,6 +840,9 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   // ------------------------------------------------------------------ кат-сцены с движением
 
+  /// Для проверок: принудительная погода ('storm', 'petals', 'fog'…), null — как обычно.
+  String? forceWeather;
+
   /// Кто куда идёт в сцене: id NPC или 'hero' → точка карты. Мир двигает их, пока идёт диалог.
   final Map<String, String> cineWalks = {};
 

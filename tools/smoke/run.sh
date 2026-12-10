@@ -7,7 +7,7 @@ mkdir -p out
 adb install -r "$APK" > out/install.txt 2>&1 || { cat out/install.txt; exit 1; }
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-for i in $(seq -w 1 230); do
+for i in $(seq -w 1 290); do
   sleep 4
   adb exec-out screencap -p > "out/shot_$i.png"
   if adb logcat -d -s flutter:I | grep -q "SMOKE DONE\|SMOKE FAIL"; then
