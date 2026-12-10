@@ -1566,7 +1566,35 @@ class GameController extends ChangeNotifier implements EffectHost {
     return math.max(1, (base * (1 - discount)).round());
   }
 
-  int sellPrice(String itemId) => (itemById[itemId]?.price ?? 0) ~/ 2;
+  int sellPrice(String itemId) => ((itemById[itemId]?.price ?? 0) ~/ 2 * demand(itemId)).round();
+
+  /// Спрос: что в каком городе ценят. Множитель к цене продажи (и ±10% от дня к дню).
+  static const Map<String, Map<String, double>> _demand = {
+    'sharia': {'figure': 1.6, 'figure_fine': 1.6, 'figure_rough': 1.4, 'crystal_shard': 1.3, 'ghost_dust': 1.3, 'manatite_shard': 1.5},
+    'rapan': {'manatite_shard': 1.4, 'frost_crystal': 1.6, 'wolf_pelt': 1.5, 'fur_cloak': 1.3, 'figure_fine': 1.2},
+    'rosenberg': {'venom_sac': 1.4, 'desert_cloak': 1.3, 'figure': 1.3, 'herb': 1.3},
+    'roa': {'wolf_pelt': 1.2, 'herb': 1.2},
+    'millishion': {'ghost_dust': 1.5, 'holy_water': 1.3},
+  };
+
+  /// Регион лавки (по карте, где стоит торговец).
+  String get _marketRegion {
+    final m = state.mapId;
+    if (m == 'sharia' || m.startsWith('uni') || m == 'dorm') return 'sharia';
+    if (m.startsWith('rapan')) return 'rapan';
+    if (m.startsWith('rosen')) return 'rosenberg';
+    if (m.startsWith('roa')) return 'roa';
+    if (m.startsWith('millis')) return 'millishion';
+    return m;
+  }
+
+  /// Множитель спроса на предмет сейчас (1.0 — обычная цена).
+  double demand(String itemId) {
+    final base = _demand[_marketRegion]?[itemId];
+    if (base == null) return 1.0;
+    final swing = ((state.day * 7 + itemId.length * 13) % 21 - 10) / 100;
+    return base + swing;
+  }
 
   void buy(String itemId) {
     final p = priceOf(itemId);

@@ -6,13 +6,19 @@ import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/magic.dart';
+import '../core/sword.dart';
 
 class _Talk {
-  const _Talk(this.topic, this.minChapter, this.lines, {this.fx = const []});
+  const _Talk(this.topic, this.minChapter, this.lines, {this.fx = const [], this.cond});
   final String topic;
   final int minChapter;
   final List<Line> lines;
   final List<Effect> fx;
+
+  /// Доп. условие (например, «после раскрытия тайны»).
+  final Cond? cond;
+
+  bool ok(GameState s) => s.chapter >= minChapter && (cond == null || cond!(s));
 }
 
 const Map<String, String> _names = {
@@ -24,6 +30,9 @@ const Map<String, String> _names = {
   'suzanne': 'Сюзанна',
   'fitz': 'Фитц',
   'zanoba': 'Заноба',
+  'paul': 'Пол',
+  'roxy': 'Рокси',
+  'talhand': 'Талханд',
 };
 
 final Map<String, List<_Talk>> _talks = {
@@ -167,6 +176,39 @@ final Map<String, List<_Talk>> _talks = {
       me('Звучит так, будто у тебя было другое имя.'),
       say('Фитц', '…Спокойной ночи.'),
     ], fx: [magic(MagicElement.heal, 8)]),
+    _Talk('Выходной с Сильфи', 10, [
+      say('Сильфи (Фитц)', 'Ариэль дала мне выходной. Целый день! Я не знаю, что с ним делать. Покажете город?'),
+      nar('Вы втроём бродите по рынку Шарии. Сильфи покупает леденец — такой же, как продавали в Буэне — и смеётся, что вкус совсем другой.'),
+      say('Сильфи (Фитц)', 'Знаете, чего мне не хватало все эти годы? Не дома даже. Вот этого — просто идти рядом и болтать о ерунде.'),
+      me('Тогда будем болтать о ерунде почаще.'),
+    ], fx: [magic(MagicElement.wind, 6)], cond: hasFlag('fitz_revealed')),
+  ],
+  'paul': [
+    _Talk('«Прости меня»', 11, [
+      say('Пол', 'Я был плохим отцом в Миллисе. Пил, кричал. Искал Зенит и потерял себя.'),
+      me('Ты нашёл. И её, и себя. Мы здесь.'),
+      say('Пол', '…Ты говоришь, как мама. Она бы гордилась.'),
+    ], fx: [stat(Stat.cha, 1)]),
+    _Talk('Урок меча', 11, [
+      say('Пол', 'Держи кисть свободнее. Меч — продолжение руки, а не палка в ней. Вот. Ещё раз.'),
+      say('Пол', 'Неплохо. Через пару лет станешь лучше меня. Только не говори Гислен, что я так сказал.'),
+    ], fx: [sword(SwordSchool.swordGod, 30)]),
+  ],
+  'roxy': [
+    _Talk('О пяти днях в ловушке', 11, [
+      say('Рокси', 'Пять дней в той комнате я считала, сколько воды осталось. И вспоминала уроки в Буэне. Почему-то только их.'),
+      say('Рокси', 'Вы были моими лучшими учениками. Не самыми послушными. Но лучшими.'),
+    ], fx: [magic(MagicElement.water, 10)]),
+    _Talk('«Чему ещё научить?»', 11, [
+      say('Рокси', 'Рудеус уже сильнее меня. Это странно и приятно. Но у меня есть то, чего у него нет: опыт глупых ошибок.'),
+      say('Рокси', 'Главное правило мага: никогда не трать всю ману. Последний глоток — на то, чтобы уйти.'),
+    ], fx: [stat(Stat.ctrl, 1)]),
+  ],
+  'talhand': [
+    _Talk('О гномьей ковке', 11, [
+      say('Талханд', 'Металл слушает. Если бьёшь со злостью — ломается. Если с терпением — становится мечом.'),
+      say('Талханд', 'С людьми так же. Но людей я ковать не умею. Только пить с ними.'),
+    ], fx: [stat(Stat.str, 1)]),
   ],
   'zanoba': [
     _Talk('О фигурках', 10, [
@@ -184,7 +226,7 @@ List<String> _ready(GameState s) => [
       for (final e in _talks.entries)
         if (s.party.contains(e.key) &&
             s.flagValue('talk_${e.key}') < e.value.length &&
-            s.chapter >= e.value[s.flagValue('talk_${e.key}')].minChapter)
+            e.value[s.flagValue('talk_${e.key}')].ok(s))
           e.key,
     ];
 
@@ -201,7 +243,7 @@ Scene buildPartyTalk() {
       choices.add(ch('${_names[id]}: ${t.topic}',
           to: node,
           hide: true,
-          when: (s) => s.party.contains(id) && s.flagValue('talk_$id') == i && s.chapter >= t.minChapter));
+          when: (s) => s.party.contains(id) && s.flagValue('talk_$id') == i && t.ok(s)));
       nodes.add(n(node, t.lines, fx: [
         flag('talk_$id', i + 1),
         aff(id, 5),

@@ -59,7 +59,7 @@ class _ShopViewState extends State<ShopView> {
             ItemRow(
               sheets: widget.sheets,
               item: itemById[e.key]!,
-              right: '${formatMoney(ctrl.sellPrice(e.key))} · ×${e.value}',
+              right: '${formatMoney(ctrl.sellPrice(e.key))}${ctrl.demand(e.key) > 1.05 ? ' ▲спрос' : ''} · ×${e.value}',
               action: 'Продать',
               enabled: true,
               onTap: () => setState(() => ctrl.sell(e.key)),
@@ -67,7 +67,8 @@ class _ShopViewState extends State<ShopView> {
         if (_selling && sellable.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
         const Padding(
           padding: EdgeInsets.only(top: 6),
-          child: Text('Харизма снижает цены (до 20%), талант «Торг» — ещё на 10%.', style: TextStyle(color: Pal.dim, fontSize: 11)),
+          child: Text('Харизма снижает цены (до 20%), талант «Торг» — ещё на 10%. ▲спрос — здесь этот товар ценят дороже.',
+              style: TextStyle(color: Pal.dim, fontSize: 11)),
         ),
       ],
     );
