@@ -1200,7 +1200,7 @@ void main() {
     }
     spendPoints(c);
     for (final f in ['ch10_done', 'enrolled', 'ariel_met', 'cliff_beaten', 'linia_beaten', 'nanahoshi_met', 'nanahoshi_exp',
-        'fitz_revealed', 'zanoba_joined']) {
+        'fitz_revealed', 'zanoba_joined', 'fitz_met', 'beat_fitz_meet', 'beat_fitz_reveal']) {
       c.state.setFlag(f);
     }
     c.joinParty('fitz');
