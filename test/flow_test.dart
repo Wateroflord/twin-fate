@@ -1,5 +1,7 @@
 // Прохождение сюжета целиком через GameController: пролог → Рокси → экзамен → меч → Сильфи →
 // Лилия → сёстры → Роа → гильдия → сейв/загрузка. Ловит «застревания» в сюжете.
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
@@ -13,6 +15,7 @@ import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/character.dart';
+import 'package:twin_fate/core/checkers.dart';
 import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/game_state.dart';
 import 'package:twin_fate/core/items.dart';
@@ -1326,6 +1329,146 @@ void main() {
     expect(c.state.flag('paul_died'), isTrue);
     expect([...c.state.party, ...c.state.reserve], isNot(contains('paul')));
     expect(c.state.flag('ch11_done'), isTrue);
+  });
+
+  test('глава 12: возвращение, дом с привидениями, сёстры, Зенит, Пол, огород, ужины, спарринг, шашки и гость из будущего',
+      () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(11);
+    while (c.state.hero.level < GameController.expectedLevel(12)) {
+      c.devLevelUp();
+    }
+    for (final id in ['paul', 'roxy', 'talhand']) {
+      c.joinParty(id);
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    for (final f in ['ch11_done', 'hydra_done', 'paul_saved']) {
+      c.state.setFlag(f);
+    }
+    c.teleport('uni_library', 'entry');
+    expect(c.onWarp(mapDefs['uni_library']!.warps.first), isTrue);
+    play(c);
+    expect(c.state.chapter, 12);
+
+    final door = mapDefs['sharia']!.warps.firstWhere((w) => w.toMap == 'family_home');
+    expect(c.onWarp(door), isFalse, reason: 'сначала купить дом');
+    play(c);
+    c.state.money = 5000;
+    c.interactNpc(npc('sharia', 'sharia_realtor'));
+    play(c, prefer: ['Купить']);
+    expect(c.state.flag('ghost_house_bought'), isTrue);
+    expect(c.onWarp(door), isTrue);
+    c.teleport('family_basement', 'entry');
+    c.godMode = true;
+    c.onTrigger(mapDefs['family_basement']!.triggers.first);
+    play(c);
+    c.godMode = false;
+    expect(c.state.flag('house_cleared'), isTrue);
+    expect(c.state.homeMap, 'family_home');
+
+    c.teleport('family_home', 'entry');
+    c.interactNpc(npc('family_home', 'norn_home'));
+    play(c, prefer: ['не разговариваете', 'не обязана']);
+    expect(c.state.flag('sisters_ok'), isTrue);
+    c.interactNpc(npc('family_home', 'norn_home'));
+    play(c, prefer: ['университет', 'позанимаемся']);
+    expect(c.mode, Mode.lesson);
+    c.finishLesson(7);
+    play(c);
+    expect(c.state.flag('norn_ok'), isTrue);
+    c.interactNpc(npc('family_home', 'zenith_home'));
+    play(c, prefer: ['колыбельную']);
+    expect(c.state.flag('zenith_care'), isTrue);
+    c.teleport('family_yard', 'entry');
+    c.interactNpc(npc('family_yard', 'paul_yard'));
+    play(c, prefer: ['Как ты']);
+    expect(c.state.flag('paul_home_done'), isTrue);
+
+    // огород
+    c.state.addItem('seed_carrot');
+    final plot = mapDefs['family_yard']!.objects.firstWhere((o) => o.id == 'plot_0');
+    c.interactObject(plot);
+    play(c, prefer: ['Морковь']);
+    expect(c.state.flagValue('plot0_seed'), 2);
+    c.state.day += 2;
+    c.interactObject(plot);
+    play(c, prefer: ['Собрать']);
+    expect(c.state.count('carrot'), greaterThanOrEqualTo(3));
+
+    // ужины и дела по дому
+    c.teleport('family_home', 'entry');
+    c.state.clock = 18 * 60;
+    c.state.addItem('pumpkin_pie', 3);
+    final table = mapDefs['family_home']!.objects.firstWhere((o) => o.id == 'family_table');
+    for (var d = 0; d < 2; d++) {
+      c.interactObject(table);
+      play(c, prefer: ['Подать']);
+      c.state.day++;
+    }
+    c.interactNpc(npc('family_home', 'aisha_home'));
+    play(c, prefer: ['Помочь по дому', 'воды']);
+    expect(c.state.flagValue('family_mood'), greaterThanOrEqualTo(40));
+
+    // спарринг и шашки
+    c.openFamilyGame('spar', 'paul');
+    c.applyPending();
+    expect(c.mode, Mode.spar);
+    c.finishSpar(10);
+    expect(c.state.flagValue('best_spar'), 10);
+    c.state.money = 5000;
+    c.interactNpc(npc('family_home', 'aisha_home'));
+    play(c, prefer: ['Обустроить', 'Игровой']);
+    expect(c.state.flag('fh_game_table'), isTrue);
+    c.openFamilyGame('checkers', 'aisha');
+    c.applyPending();
+    expect(c.mode, Mode.checkers);
+    expect(c.checkersLevel, 2);
+    c.finishCheckers(true);
+    expect(c.state.flag('ach_checkers_aisha'), isTrue);
+
+    sleepAtHome();
+    play(c);
+    expect(c.state.flag('ch12_done'), isTrue);
+    expect(c.state.has('future_diary'), isTrue);
+  });
+
+  test('шашки: обязательное взятие, цепочка, дамка и соперник', () {
+    final g = Checkers();
+    expect(g.count(1), 12);
+    expect(g.count(-1), 12);
+    expect(g.moves(1).length, 7);
+    // белая шашка бьёт две чёрные цепочкой
+    final b = List.filled(64, 0);
+    b[5 * 8 + 0] = 1; // (0,5)
+    b[4 * 8 + 1] = -1; // (1,4)
+    b[2 * 8 + 3] = -1; // (3,2)
+    b[7 * 8 + 7] = -1;
+    final g2 = Checkers.from(b);
+    final caps = g2.moves(1);
+    expect(caps.length, 1);
+    expect(caps.first.taken.length, 2);
+    g2.apply(caps.first);
+    expect(g2.count(-1), 1);
+    // дамка на последней линии
+    final b3 = List.filled(64, 0);
+    b3[1 * 8 + 2] = 1;
+    b3[7 * 8 + 7] = -1;
+    final g3 = Checkers.from(b3);
+    expect(g3.apply(g3.moves(1).firstWhere((m) => m.path.last ~/ 8 == 0)), isTrue);
+    // все уровни соперника находят ход
+    for (var lvl = 0; lvl < 3; lvl++) {
+      expect(Checkers().aiMove(lvl, math.Random(lvl)), isNotNull);
+    }
+    // сильный соперник берёт шашку, если может
+    final b4 = List.filled(64, 0);
+    b4[2 * 8 + 1] = -1;
+    b4[3 * 8 + 2] = 1;
+    b4[7 * 8 + 0] = 1;
+    final g4 = Checkers.from(b4);
+    expect(g4.aiMove(2, math.Random(1))!.taken, isNotEmpty);
   });
 
   test('мини-игра урока зависит от предмета', () {

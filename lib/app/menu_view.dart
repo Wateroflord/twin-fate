@@ -786,6 +786,9 @@ class _MenuViewState extends State<MenuView> {
         'lab_deep_b': 'глубины лабиринта',
         'lab_deep_c': 'глубины лабиринта',
         'lab_hydra': 'дно лабиринта',
+        'family_home': 'дом Грейратов',
+        'family_basement': 'подвал дома',
+        'family_yard': 'двор Грейратов',
         'house_roa': 'твой дом в Роа',
         'house_millis': 'твой дом в Миллишионе',
       }[map] ??
@@ -1018,6 +1021,8 @@ class _MenuViewState extends State<MenuView> {
       ('cliff', 'Клифф', '«гений» из Миллиса'),
       ('roxy', 'Рокси', 'учительница Рудеуса'),
       ('talhand', 'Талханд', 'гном из отряда Пола'),
+      ('aisha', 'Айша', 'сестра, хозяйка дома'),
+      ('lilia', 'Лилия', 'мама Айши'),
     ];
     final s = ctrl.state;
     final mood = ctrl.rudeusMood;

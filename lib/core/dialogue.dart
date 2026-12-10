@@ -72,6 +72,12 @@ abstract class EffectHost {
 
   /// Кат-сцена: персонаж ([who] — id NPC или 'hero') идёт к точке карты, пока идёт диалог.
   void cineWalk(String who, String point);
+
+  /// Семейная мини-игра: [kind] — 'checkers' или 'spar', [partner] — с кем.
+  void openFamilyGame(String kind, String partner);
+
+  /// Дела семейного дома: 'chores', 'dinner', 'plant', 'harvest', 'sleep', 'plot_look', 'mood_report'.
+  void familyAction(String action, [String arg = '', int n = 0]);
 }
 
 class Line {

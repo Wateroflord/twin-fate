@@ -14,6 +14,7 @@ import 'scenes_ch9.dart';
 import 'scenes_ch10.dart';
 import 'scenes_ranoa_year.dart';
 import 'scenes_ch11.dart';
+import 'scenes_ch12.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -113,6 +114,8 @@ final List<Beat> beats = [
   Beat('fitz_reveal', 'fitz_reveal', (s) => s.chapter == 10 && revealReady(s) && s.mapId == 'dorm', onWake: true),
   Beat('rapan_arrival', 'rapan_arrival', (s) => s.chapter == 11 && s.mapId == 'rapan'),
   Beat('lab_enter', 'lab_enter', (s) => s.chapter == 11 && s.mapId == 'lab_f1'),
+  Beat('ch12_start', 'ch12_start', (s) => s.chapter == 11 && s.flag('ch11_done') && s.mapId == 'sharia'),
+  Beat('ch12_end', 'ch12_end', (s) => s.chapter == 12 && ch12Ready(s) && s.mapId == 'family_home', onWake: true),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -191,6 +194,21 @@ String storyHint(GameState s) {
   if (s.chapter == 10 && !s.flag('enrolled')) return 'Джинас — в главном корпусе университета, в кабинете справа.';
   if (s.chapter == 10 && !s.flag('fitz_met')) return 'Общежитие — восточный корпус кампуса.';
   if (s.chapter == 10 && s.flag('ch10_done')) return ranoaYearHint(s) ?? '';
+  if (s.chapter == 11 && s.flag('ch11_done')) return 'Домой, в Шарию: круг в руинах Лапана ведёт в библиотеку университета.';
+  if (s.chapter == 12 && !s.flag('ch12_done')) {
+    if (!s.flag('ghost_house_bought')) return 'Риелтор Шарии — у домов на юго-востоке города. Дом стоит 1000.';
+    if (!s.flag('house_cleared')) return 'Новый дом: спустись в подвал (лестница справа в зале).';
+    final parts = <String>[
+      if (!s.flag('sisters_ok')) 'помири Норн и Айшу',
+      if (!s.flag('norn_ok')) 'спроси Норн про университет',
+      if (!s.flag('zenith_care')) 'побудь с Зенит',
+      if (s.flag('paul_saved') && !s.flag('paul_home_done')) 'поговори с Полом во дворе',
+      if (s.flag('paul_died') && !s.flag('paul_farewell')) 'попрощайся с Полом у камня во дворе',
+      if (familyMood(s) < 40) 'уют дома ${familyMood(s)}/40 (ужины после 17:00, дела с Айшей, игры)',
+    ];
+    if (parts.isEmpty) return 'Дом готов. Выспись — вечером вся семья за одним столом.';
+    return 'Дом: ${parts.join('; ')}.';
+  }
   if (s.chapter == 11 && !s.flag('ch11_done')) {
     if (s.mapId == 'uni_library' || s.mapId.startsWith('uni') || s.mapId == 'sharia' || s.mapId == 'dorm') {
       if (!s.flag('paul_joined')) return 'Круг Нанахоси в библиотеке университета ведёт в Бегарит.';
@@ -271,6 +289,7 @@ const Map<String, ShopDef> shops = {
     'scorpion_blade', 'desert_cloak', 'sage_staff', 'scholar_robe',
   ]),
   'sharia_market': ShopDef('sharia_market', 'Лавка Шарии', [
+    'seed_herb', 'seed_carrot', 'seed_pumpkin', 'fish', 'nut',
     'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
     'crystal_shard',
   ]),
@@ -307,6 +326,7 @@ final List<Scene> sceneList = [
   ...ch10Scenes,
   ...ranoaYearScenes,
   ...ch11Scenes,
+  ...ch12Scenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

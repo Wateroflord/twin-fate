@@ -13,6 +13,8 @@ import 'cards_view.dart';
 import 'alchemy_view.dart';
 import 'contest_view.dart';
 import 'lesson_view.dart';
+import 'spar_view.dart';
+import 'checkers_view.dart';
 import 'cooking_view.dart';
 import 'dialogue_box.dart';
 import 'fishing_view.dart';
@@ -80,6 +82,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         ctrl.closeContest();
       case Mode.lesson:
         ctrl.closeLesson();
+      case Mode.spar:
+      case Mode.checkers:
+        ctrl.closeFamilyGame();
       case Mode.explore:
         ctrl.openMenu();
       default:
@@ -163,6 +168,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.contest) Appear(child: ContestView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.alchemy) Appear(child: AlchemyView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.lesson) Appear(child: LessonView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.spar) Appear(child: SparView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.checkers) Appear(child: CheckersView(ctrl: ctrl)),
             if (mode == Mode.board) Appear(child: GuildBoardView(ctrl: ctrl, sheets: widget.sheets)),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха

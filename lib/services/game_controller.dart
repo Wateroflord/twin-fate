@@ -14,6 +14,7 @@ import '../content/collections.dart';
 import '../content/cast.dart';
 import '../content/pets.dart';
 import '../content/daily.dart';
+import '../content/scenes_ch12.dart' show seeds, dinnerDishes;
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
@@ -40,7 +41,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy, lesson }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy, lesson, spar, checkers }
 
 enum BattlePhase { choosing, log, result }
 
@@ -174,6 +175,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     'lab_deep_b': 'crypt',
     'lab_deep_c': 'crypt',
     'lab_hydra': 'lair',
+    'family_home': 'home',
+    'family_yard': 'village',
+    'family_basement': 'cave',
     'uni_hall': 'academy',
     'uni_library': 'study',
     'dorm': 'dorm',
@@ -401,6 +405,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         'carve' => 'Лепка фигурки',
         'research' => 'Исследование круга',
         'barrier' => 'Барьер Клиффа',
+        'norn_study' => 'Занятие с Норн',
         _ => s,
       };
 
@@ -458,6 +463,13 @@ class GameController extends ChangeNotifier implements EffectHost {
       return;
     }
     switch (subj) {
+      case 'norn_study':
+        if (score >= 5) {
+          notifyListeners();
+          playScene('norn_study_done');
+          return;
+        }
+        toast('Норн сбилась: $score из 10. «Давай ещё раз…»');
       case 'barrier':
         if (score >= 6) {
           notifyListeners();
@@ -836,6 +848,169 @@ class GameController extends ChangeNotifier implements EffectHost {
       toast(w.blocked);
     }
     return false;
+  }
+
+  // ------------------------------------------------------------------ семейный дом: огород, ужины, спарринг, шашки
+
+  void _familyMood(int d) {
+    final v = (state.flagValue('family_mood') + d).clamp(0, 100);
+    state.setFlag('family_mood', v);
+  }
+
+  @override
+  void familyAction(String action, [String arg = '', int n = 0]) {
+    final s = state;
+    switch (action) {
+      case 'chores':
+        s.setFlag('chores_day', s.day + 1);
+        _familyMood(5);
+        affinity('aisha', 2);
+        toast('Дела по дому сделаны. Уют дома: ${s.flagValue('family_mood')}');
+      case 'mood_report':
+        final m = s.flagValue('family_mood');
+        toast('Уют дома: $m из 100. ${m >= 50 ? 'Все спят спокойно — утром +20% опыта.' : 'Ужины, дела по дому и игры с семьёй его поднимают.'}');
+      case 'plot_look':
+        final i = int.parse(arg);
+        final seed = s.flagValue('plot${i}_seed');
+        if (seed == 0) {
+          toast('Грядка пустая. Можно посадить семена.');
+        } else {
+          final (name, days, _, _) = seeds.values.elementAt(seed - 1);
+          final left = days - (s.day - s.flagValue('plot${i}_day'));
+          toast(left <= 0 ? '$name созрела!' : '$name: созреет через $left дн.');
+        }
+      case 'plant':
+        final i = int.parse(arg);
+        final key = seeds.keys.elementAt(n - 1);
+        if (!s.has(key)) return;
+        s.addItem(key, -1);
+        s.setFlag('plot${i}_seed', n);
+        s.setFlag('plot${i}_day', s.day);
+        sound.sfx('step_grass', volume: 0.7);
+        toast('Посажено: ${seeds[key]!.$1}');
+        worldVersion++;
+      case 'harvest':
+        final i = int.parse(arg);
+        final seed = s.flagValue('plot${i}_seed');
+        if (seed == 0) return;
+        final (_, _, crop, count) = seeds.values.elementAt(seed - 1);
+        s.addItem(crop, count);
+        s.setFlag('plot${i}_seed', 0);
+        s.setFlag('harvests', s.flagValue('harvests') + 1);
+        _familyMood(2);
+        sound.sfx('bonus', volume: 0.7);
+        toast('Урожай: ${itemById[crop]?.name ?? crop} ×$count');
+        worldVersion++;
+      case 'dinner':
+        if (!s.has(arg)) return;
+        s.addItem(arg, -1);
+        s.setFlag('dinner_day', s.day + 1);
+        s.setFlag('dinners', s.flagValue('dinners') + 1);
+        final gain = (dinnerDishes[arg] ?? 8) + (s.flag('fh_kitchen') ? 5 : 0);
+        _familyMood(gain);
+        for (final who in const ['zenith', 'lilia', 'norn', 'aisha']) {
+          affinity(who, 2);
+        }
+        changeMood(2);
+        sound.sfx('heal', volume: 0.6);
+        toast('Семейный ужин: ${itemById[arg]?.name ?? arg}. Уют +$gain (${s.flagValue('family_mood')})');
+      case 'sleep':
+        if (s.flag('fh_library')) {
+          final h = s.hero;
+          final best = MagicElement.values.where(h.knows).fold<MagicElement?>(
+              null, (a, e) => a == null || (h.magicXp[e] ?? 0) > (h.magicXp[a] ?? 0) ? e : a);
+          if (best != null) addMagicXp('hero', best, 15);
+        }
+        final cozy = s.flagValue('family_mood') >= 50;
+        sleep();
+        if (cozy) {
+          s.setFlag('rested_day', s.day);
+          toast('Семейный уют: весь день +20% опыта.');
+        }
+        _familyMood(-3);
+    }
+    notifyListeners();
+  }
+
+  // спарринг
+  String sparId = 'dummy';
+  String get sparName => const {
+        'dummy': 'манекены',
+        'norn': 'Норн',
+        'talhand': 'Талханд',
+        'zanoba': 'Заноба',
+        'paul': 'Пол',
+      }[sparId] ??
+      sparId;
+
+  /// Сколько секунд соперник замахивается: чем меньше, тем сложнее.
+  double get sparWindup => const {'dummy': 1.15, 'norn': 1.35, 'zanoba': 1.0, 'talhand': 0.9, 'paul': 0.7}[sparId] ?? 1.0;
+
+  // шашки
+  String checkersId = 'aisha';
+  String get checkersName => const {
+        'norn': 'Норн',
+        'aisha': 'Айша',
+        'lilia': 'Лилия',
+        'zenith': 'Зенит',
+        'roxy': 'Рокси',
+        'zanoba': 'Заноба',
+      }[checkersId] ??
+      checkersId;
+  int get checkersLevel => const {'norn': 0, 'zenith': 0, 'lilia': 1, 'zanoba': 1, 'aisha': 2, 'roxy': 2}[checkersId] ?? 1;
+
+  @override
+  void openFamilyGame(String kind, String partner) {
+    if (kind == 'spar') {
+      sparId = partner;
+      _pendingMode = Mode.spar;
+    } else {
+      checkersId = partner;
+      _pendingMode = Mode.checkers;
+    }
+  }
+
+  void finishSpar(int score) {
+    mode = Mode.explore;
+    final school = switch (sparId) {
+      'paul' => SwordSchool.swordGod,
+      'talhand' || 'zanoba' => SwordSchool.northGod,
+      _ => SwordSchool.waterGod,
+    };
+    addSwordXp('hero', school, score * 8 + 4);
+    if (sparId == 'norn') {
+      affinity('norn', 3);
+      _familyMood(3);
+    } else if (sparId == 'paul') {
+      affinity('paul', 2);
+      _familyMood(2);
+    }
+    if (score > state.flagValue('best_spar')) state.setFlag('best_spar', score);
+    sound.sfx(score >= 7 ? 'victory' : 'bonus', volume: 0.6);
+    toast('Спарринг (${sparName}): $score из 10. Опыт меча +${score * 8 + 4}');
+    notifyListeners();
+  }
+
+  void finishCheckers(bool won) {
+    mode = Mode.explore;
+    if (won) {
+      state.setFlag('chk_win_$checkersId');
+      state.setFlag('checkers_wins', state.flagValue('checkers_wins') + 1);
+      affinity(checkersId, 3);
+      _familyMood(3);
+      toast(checkersId == 'zenith'
+          ? 'Победа! Зенит долго смотрит на доску… и аккуратно расставляет шашки для новой партии.'
+          : 'Победа над соперником: $checkersName!');
+    } else {
+      _familyMood(1);
+      toast(checkersId == 'aisha' ? 'Айша: «Хи-хи. Ещё партию, братик?»' : '$checkersName выигрывает. Ничего — ещё партию!');
+    }
+    notifyListeners();
+  }
+
+  void closeFamilyGame() {
+    mode = Mode.explore;
+    notifyListeners();
   }
 
   // ------------------------------------------------------------------ кат-сцены с движением
@@ -1341,7 +1516,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23][chapter.clamp(0, 11)];
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25][chapter.clamp(0, 12)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -2436,6 +2611,20 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.day = math.max(s.day, 16 * daysPerYear + 40);
         s.homeMap = 'dorm';
         s.homePoint = 'beds';
+      case 12:
+        devSetChapter(11);
+        for (final f in ['paul_joined', 'hydra_lore', 'roxy_found', 'lab_orbs_done', 'guardian_done', 'hydra_done', 'zenith_found',
+            'ch11_done', 'paul_saved']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['rapan_arrival', 'lab_enter', 'ch12_start']) {
+          s.setFlag('beat_$id');
+        }
+        for (final id in const ['paul', 'roxy', 'talhand']) {
+          joinParty(id);
+        }
+        s.setFlag('family_mood', 20);
+        s.day = math.max(s.day, 16 * daysPerYear + 120);
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -2449,6 +2638,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       9 => 'Север: дорога к Розенбергу. Поддерживай Рудеуса.',
       10 => 'Раноа: найди Джинаса в главном корпусе университета (север Шарии).',
       11 => 'Бегарит: Пол ждёт в таверне Лапана.',
+      12 => 'Шария: найди дом для семьи — риелтор у домов на юго-востоке.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

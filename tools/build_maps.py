@@ -42,7 +42,7 @@ SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
-                 "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern",
+                 "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
@@ -873,6 +873,10 @@ def sharia():
                                       (16, 36, "house_orange2"), (6, 36, "house_beige"), (50, 35, "house_red")]):
         d = g.house(x, y, kind)
         g.point(f"house{i}_door", *d)
+        if i == 2:
+            # дом с привидениями — будущий семейный дом (глава 12)
+            g.point("ghost_front", d[0], d[1] + 1)
+            g.point("realtor", d[0] + 2, d[1] + 2)
     g.rect(22, 26, 14, 7, "_")
     for x in range(23, 35, 3):
         g.set(x, 27, "M")
@@ -966,6 +970,82 @@ def uni_library():
 
 
 # ------------------------------------------------------------------ Бегарит и Лабиринт Телепортации
+
+# ------------------------------------------------------------------ глава 12: семейный дом в Шарии
+
+def family_home():
+    rows = [
+        "##########################",
+        "#b-b-k#b-b-k#b--b-#kkk-F-#",
+        "#-----#-----#-----#------#",
+        "#c----#-----#--x--#--xx--#",
+        "###-#####-#####-#######-##",
+        "#------------------------#",
+        "#--mmmmmm-----xxxx----k--#",
+        "#--mmmmmm-----hhhh-------#",
+        "#------------------------#",
+        "#--x--------------------E#",
+        "#--h---------------------#",
+        "###########EE########EE###",
+    ]
+    g = interior("family_home", rows, {
+        "entry": (11, 10), "exit_l": (11, 11), "exit_r": (12, 11),
+        "back_l": (21, 11), "back_r": (22, 11), "from_yard": (21, 10),
+        "beds": (1, 2), "hero_wake": (2, 2), "rudeus_spot": (3, 2), "chest_home": (1, 3),
+        "norn": (8, 2), "aisha": (10, 2), "zenith": (14, 2), "lilia": (16, 2),
+        "stove": (23, 1), "kitchen": (21, 2),
+        "dinner_table": (15, 6), "dinner_spot": (16, 8),
+        "game_table": (3, 9), "game_spot": (4, 10),
+        "basement": (24, 9), "basement_out": (23, 9),
+        "family_shelf": (21, 6), "aisha_hall": (8, 5),
+    })
+    return save(g)
+
+
+def family_basement():
+    rows = [
+        "################",
+        "#kk----c-----kk#",
+        "#--------------#",
+        "#-x--------x---#",
+        "#--------------#",
+        "#--------------#",
+        "##############E#",
+    ]
+    return save(interior("family_basement", rows, {
+        "entry": (14, 5), "exit": (14, 6), "doll_boss": (7, 2), "chest_doll": (7, 1),
+    }, {"dolls_area": (3, 2, 10, 2)}))
+
+
+def family_yard():
+    g = Grid("family_yard", 28, 18, ".")
+    g.frame(0, 0, 28, 18, "f")
+    g.rect(10, 0, 8, 2, "S")
+    g.set(13, 1, "_")
+    g.point("door", 13, 1)
+    g.point("entry", 13, 3)
+    g.path([(13, 2), (13, 9), (5, 9), (22, 9)], ":", 1)
+    # огород: две грядки по три лунки
+    g.rect(3, 4, 7, 3, ":")
+    for i, (x, y) in enumerate([(4, 5), (6, 5), (8, 5), (4, 12), (6, 12), (8, 12)]):
+        g.point(f"plot_{i}", x, y)
+    g.rect(3, 11, 7, 3, ":")
+    g.thing("scarecrow", 10, 5)
+    # тренировочная площадка
+    g.rect(17, 11, 8, 5, ":")
+    g.set(19, 12, "d")
+    g.set(23, 12, "d")
+    g.point("spar_spot", 21, 14)
+    g.point("paul_yard", 21, 13)
+    # тихий уголок под деревом
+    g.thing("bigtree", 20, 3, 2, 2)
+    g.thing("grave", 23, 5)
+    g.point("grave", 23, 6)
+    g.thing("bench", 18, 6, 2, 1)
+    g.scatter('"', 0.06, 2401, on=(".",))
+    g.scatter("w", 0.02, 2402, on=(".",))
+    return save(g)
+
 
 def rapan():
     """Лапан — город у оазиса в пустыне Бегарит."""
@@ -2451,7 +2531,7 @@ def preview(data):
 
 
 def main():
-    maps = [rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

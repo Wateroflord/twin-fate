@@ -705,6 +705,22 @@ const List<EnemyDef> enemies = [
       ],
       phase2Text: 'Люк перестаёт улыбаться. Теперь — всерьёз.',
       desc: 'Рыцарь принцессы Ариэль. Красивый, наглый и очень хорошо фехтует.'),
+  // Дом с привидениями
+  EnemyDef(
+      id: 'living_doll', name: 'Кукла-голем', sprite: 'char:hitogami', hp: 360, atk: 34, def: 18, mres: 18, agi: 20, xp: 320,
+      money: 60, pattern: [
+        EnemyMove('Фарфоровый кулак', MoveKind.hit, mult: 1.3),
+        EnemyMove('Скрип суставов', MoveKind.stunHit, mult: 0.8),
+      ],
+      desc: 'Фарфоровая кукла в человеческий рост. Охраняет подвал. Кого — уже не помнит.'),
+  EnemyDef(
+      id: 'doll_queen', name: 'Хозяйка кукол', sprite: 'char:hitogami', hp: 900, atk: 38, def: 20, mres: 22, agi: 22, intel: 24,
+      xp: 1200, money: 400, pattern: [
+        EnemyMove('Нити', MoveKind.stunHit, mult: 1.0),
+        EnemyMove('Танец кукол', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Подклеить трещины', MoveKind.heal, mult: 0.06),
+      ],
+      desc: 'Главная кукла мага-кукольника. Движется, как живая. Почти.'),
   // Бегарит и Лабиринт Телепортации
   EnemyDef(
       id: 'sand_scorpion', name: 'Пустынный скорпион', sprite: 'mob:spider2', hp: 300, atk: 33, def: 18, mres: 12, agi: 20,
@@ -1044,6 +1060,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('duel_r3', ['duel_ace'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
   EncounterGroup('duel_final', ['duel_luke'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
   EncounterGroup('assassins', ['assassin_e', 'assassin_e', 'assassin_e'], bg: 'academy', canFlee: false),
+  EncounterGroup('house_dolls', ['living_doll', 'doll_queen', 'living_doll'], bg: 'academy', canFlee: false, boss: true),
   EncounterGroup('scorpions', ['sand_scorpion', 'sand_scorpion'], bg: 'desert'),
   EncounterGroup('scorpions3', ['sand_scorpion', 'sand_scorpion', 'sand_scorpion'], bg: 'desert'),
   EncounterGroup('sand_worm', ['sand_worm'], bg: 'desert'),

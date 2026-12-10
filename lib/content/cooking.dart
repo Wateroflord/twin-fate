@@ -9,6 +9,8 @@ class Dish {
 
 const List<Dish> dishes = [
   Dish('fish_stew', {'fish': 1, 'herb': 1}),
+  Dish('veggie_stew', {'carrot': 2, 'herb': 1}),
+  Dish('pumpkin_pie', {'pumpkin': 1, 'bread': 1, 'honey': 1}),
   Dish('honey_bread', {'bread': 1, 'honey': 1}),
   Dish('mana_tea', {'herb': 2, 'nut': 1}),
   Dish('meat_skewer', {'demon_meat': 1, 'nut': 1}),

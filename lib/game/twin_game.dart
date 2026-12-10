@@ -450,8 +450,34 @@ class TwinGame extends FlameGame {
     }
   }
 
+  /// Огород: на грядке видно, что растёт и насколько подросло.
+  void _drawCrops(Canvas c) {
+    if (_data.id != 'family_yard') return;
+    final s = ctrl.state;
+    for (final o in _objs) {
+      if (!o.def.id.startsWith('plot_')) continue;
+      final i = int.tryParse(o.def.id.substring(5)) ?? 0;
+      final seed = s.flagValue('plot${i}_seed');
+      if (seed == 0) continue;
+      const icons = ['herb', 'gourd', 'gourd'];
+      const days = [1, 2, 3];
+      final k = ((s.day - s.flagValue('plot${i}_day') + 0.3) / days[seed - 1]).clamp(0.3, 1.0);
+      final src = atlas.iconSrc(icons[seed - 1]);
+      if (src == null) continue;
+      final w = src.width * k, h = src.height * k;
+      c.drawImageRect(atlas.icons, src,
+          Rect.fromLTWH(o.tx * tileSize + (tileSize - w) / 2, o.ty * tileSize + tileSize - h - 1, w, h), atlas.px);
+      if (k >= 1) {
+        final a = 0.5 + 0.5 * math.sin(_anim * 4 + i);
+        c.drawRect(Rect.fromLTWH(o.tx * tileSize + tileSize - 3.0, o.ty * tileSize + 1.0, 2, 2),
+            Paint()..color = Color.fromRGBO(255, 240, 150, a));
+      }
+    }
+  }
+
   /// Плиты, шипы и круги телепортации — плоские, рисуются прямо на полу.
   void _drawLabFloor(Canvas c, Rect view) {
+    _drawCrops(c);
     for (final p in _plates) {
       _drawObjAt(c, ctrl.state.flag('plate_${p.def.id}') ? 'plate_down' : 'plate', p.tx, p.ty);
     }

@@ -67,6 +67,9 @@ class WorldAssets {
     'lab_deep_b',
     'lab_deep_c',
     'lab_hydra',
+    'family_home',
+    'family_basement',
+    'family_yard',
   ];
 
   static Future<WorldAssets> load() async {

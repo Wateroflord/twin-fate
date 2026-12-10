@@ -1174,6 +1174,77 @@ final Map<String, MapDef> mapDefs = {
       ],
     ),
 
+    // ------------------------------------------------------------------ семейный дом в Шарии (глава 12)
+    MapDef(
+      id: 'family_home',
+      name: 'Дом Грейратов',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'norn_home', name: 'Норн', sprite: 'norn', point: 'norn', when: hasFlag('house_cleared'),
+            mark: (s) => !s.flag('sisters_ok') || !s.flag('norn_ok'), talk: [const Talk('norn_talk')]),
+        NpcDef(id: 'aisha_home', name: 'Айша', sprite: 'aisha', point: 'aisha', when: hasFlag('house_cleared'),
+            talk: [const Talk('aisha_talk')]),
+        NpcDef(id: 'zenith_home', name: 'Зенит', sprite: 'mother', point: 'zenith', when: hasFlag('house_cleared'),
+            mark: noFlag('zenith_care'), talk: [const Talk('zenith_home')]),
+        NpcDef(id: 'lilia_home', name: 'Лилия', sprite: 'maid', point: 'lilia', when: hasFlag('house_cleared'),
+            talk: [const Talk('lilia_home')]),
+      ],
+      objects: [
+        ObjDef(id: 'family_beds', point: 'beds', kind: ObjKind.bed,
+            talk: [Talk('family_bed', hasFlag('house_cleared')), const Talk('locked')]),
+        ObjDef(id: 'family_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        ObjDef(id: 'family_table', point: 'dinner_table', kind: ObjKind.generic,
+            talk: [Talk('family_dinner', hasFlag('house_cleared')), const Talk('locked')]),
+        ObjDef(id: 'family_games', point: 'game_table', kind: ObjKind.generic,
+            talk: [Talk('game_table', hasFlag('fh_game_table')), const Talk('game_table_empty')]),
+        ObjDef(id: 'family_chest', point: 'chest_home', kind: ObjKind.generic, talk: [const Talk('house_storage')]),
+        ObjDef(id: 'family_stairs', point: 'basement', kind: ObjKind.generic, talk: [const Talk('basement_stairs')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'sharia', toPoint: 'ghost_front'),
+        const WarpDef(at: 'exit_r', toMap: 'sharia', toPoint: 'ghost_front'),
+        const WarpDef(at: 'back_l', toMap: 'family_yard', toPoint: 'entry'),
+        const WarpDef(at: 'back_r', toMap: 'family_yard', toPoint: 'entry'),
+      ],
+    ),
+
+    MapDef(
+      id: 'family_basement',
+      name: 'Подвал',
+      indoor: true,
+      battleBg: 'academy',
+      objects: [
+        const ObjDef(id: 'chest_doll', point: 'chest_doll', kind: ObjKind.chest, loot: {'crystal_shard': 3, 'mana_brew': 2},
+            money: 800),
+      ],
+      triggers: [
+        TriggerDef(area: 'dolls_area', scene: 'basement_dolls', when: noFlag('house_cleared'), once: false),
+      ],
+      warps: [
+        const WarpDef(at: 'exit', toMap: 'family_home', toPoint: 'basement_out'),
+      ],
+    ),
+
+    MapDef(
+      id: 'family_yard',
+      name: 'Двор Грейратов',
+      npcs: [
+        NpcDef(id: 'paul_yard', name: 'Пол', sprite: 'father', point: 'paul_yard', when: hasFlag('paul_saved'),
+            mark: (s) => s.chapter >= 12 && !s.flag('paul_home_done'), talk: [const Talk('paul_home')]),
+      ],
+      objects: [
+        for (var i = 0; i < 6; i++)
+          ObjDef(id: 'plot_$i', point: 'plot_$i', kind: ObjKind.generic,
+              when: i < 3 ? null : hasFlag('fh_greenhouse'), talk: [Talk('plot_$i')]),
+        ObjDef(id: 'spar_spot', point: 'spar_spot', kind: ObjKind.generic, talk: [const Talk('spar_yard')]),
+        ObjDef(id: 'paul_grave', point: 'grave', kind: ObjKind.generic, when: hasFlag('paul_died'),
+            talk: [const Talk('paul_grave')]),
+      ],
+      warps: [
+        const WarpDef(at: 'door', toMap: 'family_home', toPoint: 'from_yard'),
+      ],
+    ),
+
     // ------------------------------------------------------------------ Бегарит
     MapDef(
       id: 'rapan',
@@ -1401,6 +1472,8 @@ final Map<String, MapDef> mapDefs = {
             ]),
         NpcDef(id: 'duel_master', name: 'Распорядитель', sprite: 'gladiator', point: 'duel_master', when: chapterAtLeast(10),
             talk: [const Talk('duel_club')]),
+        NpcDef(id: 'sharia_realtor', name: 'Риелтор', sprite: 'merchant', point: 'realtor', when: chapterAtLeast(12),
+            mark: noFlag('ghost_house_bought'), talk: [const Talk('sharia_realtor')]),
       ],
       objects: [
         ObjDef(id: 'club_board', point: 'club_board', kind: ObjKind.sign, when: chapterAtLeast(10), talk: [const Talk('club_board')]),
@@ -1416,7 +1489,11 @@ final Map<String, MapDef> mapDefs = {
         WarpDef(at: 'library_door', toMap: 'uni_library', toPoint: 'entry', when: chapterAtLeast(10), blocked: 'Библиотека закрыта.'),
         WarpDef(at: 'guild_door', toMap: '', toPoint: '', when: _never, blocked: 'Гильдия на ремонте — доска заданий у входа.'),
         for (var i = 0; i < 6; i++)
-          WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+          if (i == 2)
+            WarpDef(at: 'house2_door', toMap: 'family_home', toPoint: 'entry', when: hasFlag('ghost_house_bought'),
+                blockedScene: 'ghost_house_sign')
+          else
+            WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
       ],
     ),
 
