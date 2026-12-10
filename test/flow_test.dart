@@ -14,6 +14,7 @@ import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/character.dart';
 import 'package:twin_fate/core/enemies.dart';
+import 'package:twin_fate/core/game_state.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/magic.dart';
 import 'package:twin_fate/core/save_codec.dart';
@@ -1148,6 +1149,42 @@ void main() {
     expect(c.state.flag('fitz_revealed'), isTrue);
     expect(c.state.flag('ch10_done'), isTrue);
     expect(c.state.flag('ach_old_friend'), isTrue);
+  });
+
+  test('резерв отряда: пятый спутник ждёт в резерве, замена в меню, опыт резерву', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(10);
+    for (final id in ['fitz', 'zanoba', 'sara']) {
+      c.joinParty(id);
+    }
+    expect(c.state.party.length, 4);
+    expect(c.state.reserve, ['sara']);
+    c.swapMember('zanoba');
+    expect(c.state.reserve, containsAll(['sara', 'zanoba']));
+    c.swapMember('sara');
+    expect(c.state.party, contains('sara'));
+    c.swapMember('zanoba');
+    expect(c.state.reserve, contains('zanoba'), reason: 'в бою уже четверо');
+    final xp0 = c.state.characters['zanoba']!.xp;
+    c.godMode = true;
+    c.startBattleDev('wolves2');
+    fight(c);
+    c.godMode = false;
+    expect(c.state.characters['zanoba']!.xp, greaterThan(xp0));
+    c.setActiveParty(['hero', 'rudeus', 'zanoba']);
+    expect(c.state.party, ['hero', 'rudeus', 'zanoba']);
+    expect(c.state.reserve, containsAll(['fitz', 'sara']));
+    final saved = GameState.fromJson(c.state.toJson());
+    expect(saved.reserve, containsAll(['fitz', 'sara']));
+  });
+
+  test('мини-игра урока зависит от предмета', () {
+    expect(GameController.lessonKindFor('fire'), 'needle');
+    expect(GameController.lessonKindFor('wind'), 'catch');
+    expect(GameController.lessonKindFor('heal'), 'rhythm');
+    expect(GameController.lessonKindFor('lang'), 'runes');
+    expect(GameController.lessonKindFor('water'), 'mana');
   });
 
   test('авто-распределение очков по роли', () async {

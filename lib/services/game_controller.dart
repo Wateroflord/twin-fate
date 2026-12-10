@@ -397,8 +397,18 @@ class GameController extends ChangeNotifier implements EffectHost {
   List<String> get mySubjects => [for (final s in subjects) if (state.flag('subj_$s')) s];
   bool get lessonDoneToday => state.flagValue('lesson_day') == state.day + 1;
 
+  /// Мини-игра предмета: огонь — стрелка, ветер — сферы, исцеление — ритм, языки — руны, остальное — мана.
+  static String lessonKindFor(String subject) => switch (subject) {
+        'fire' => 'needle',
+        'wind' => 'catch',
+        'heal' => 'rhythm',
+        'lang' || 'research' => 'runes',
+        _ => 'mana',
+      };
+
   @override
   void openLesson(String kind, String subject, {bool exam = false}) {
+    if (kind == 'auto') kind = lessonKindFor(subject);
     lessonKind = kind;
     lessonSubject = subject;
     lessonExam = exam;
@@ -1328,6 +1338,11 @@ class GameController extends ChangeNotifier implements EffectHost {
       for (final sh in state.partySheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }
+      // резерв учится, глядя со стороны: 70% опыта, без строк в отчёте
+      for (final id in state.reserve) {
+        final sh = state.characters[id];
+        if (sh != null) gainXp(sh, (xpAmount * 0.7).round());
+      }
       final cash = state.pet == 'cat' ? (b.moneyReward * (1.25 + (petLv - 1) * 0.05)).round() : b.moneyReward;
       if (cash > 0) {
         state.money += cash;
@@ -1765,21 +1780,61 @@ class GameController extends ChangeNotifier implements EffectHost {
       }
     }
     if (!state.party.contains(id) && state.characters.containsKey(id)) {
+      state.reserve.remove(id);
+      state.characters[id]!.restore();
       if (state.party.length >= 4) {
-        toast('В отряде уже четверо.');
+        if (!state.reserve.contains(id)) state.reserve.add(id);
+        toast('${state.characters[id]!.name} в резерве (в бою — четверо, заменить можно в меню «Отряд»)');
+      } else {
+        state.party.add(id);
+        toast('${state.characters[id]!.name} в отряде');
+      }
+    }
+    worldVersion++;
+  }
+
+  /// Поменять местами бойца и спутника из резерва (или просто вывести в резерв / вернуть в бой).
+  void swapMember(String id) {
+    if (id == 'hero') return;
+    if (state.party.contains(id)) {
+      if (state.party.length <= 1) return;
+      state.party.remove(id);
+      state.reserve.add(id);
+      toast('${state.characters[id]?.name ?? id} — в резерве');
+    } else if (state.reserve.contains(id)) {
+      if (state.party.length >= 4) {
+        toast('В бою уже четверо — сначала выведи кого-нибудь в резерв.');
         return;
       }
+      state.reserve.remove(id);
       state.party.add(id);
-      state.characters[id]!.restore();
-      toast('${state.characters[id]!.name} в отряде');
+      toast('${state.characters[id]?.name ?? id} — в бою');
     }
+    sound.sfx('menu', volume: 0.6);
+    worldVersion++;
+    notifyListeners();
+  }
+
+  /// Поставить в бой ровно этих (остальные — в резерв). Для сюжетных боёв.
+  void setActiveParty(List<String> ids) {
+    final all = [...state.party, ...state.reserve];
+    for (final id in ids) {
+      if (!all.contains(id) && state.characters.containsKey(id)) all.add(id);
+    }
+    state.party
+      ..clear()
+      ..addAll([for (final id in ids) if (all.contains(id)) id].take(4));
+    state.reserve
+      ..clear()
+      ..addAll([for (final id in all) if (!state.party.contains(id)) id]);
     worldVersion++;
   }
 
   @override
   void leaveParty(String id) {
     if (id == 'hero') return;
-    if (state.party.remove(id)) toast('${state.characters[id]?.name ?? id} уходит из отряда');
+    final was = state.party.remove(id) | state.reserve.remove(id);
+    if (was) toast('${state.characters[id]?.name ?? id} уходит из отряда');
     worldVersion++;
   }
 

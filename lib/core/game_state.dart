@@ -39,8 +39,10 @@ class GameState {
     Map<String, String>? enchants,
     Set<String>? pets,
     Map<String, int>? storage,
+    List<String>? reserve,
     this.pet,
   })  : upgrades = upgrades ?? {},
+        reserve = reserve ?? [],
         pets = pets ?? {},
         storage = storage ?? {},
         bestiary = bestiary ?? {},
@@ -76,6 +78,9 @@ class GameState {
 
   /// Кто в отряде (порядок — порядок в бою).
   final List<String> party;
+
+  /// Спутники, которые путешествуют с отрядом, но не в бою (в бою — до четырёх).
+  final List<String> reserve;
   final Map<String, int> items;
 
   /// Медные монеты.
@@ -171,6 +176,7 @@ class GameState {
         'facing': facing,
         'characters': {for (final e in characters.entries) e.key: e.value.toJson()},
         'party': party,
+        'reserve': reserve,
         'items': items,
         'money': money,
         'flags': flags,
@@ -216,6 +222,7 @@ class GameState {
       facing: j['facing'] as String? ?? 'down',
       characters: chars,
       party: ((j['party'] as List?) ?? const ['hero']).cast<String>().toList(),
+      reserve: ((j['reserve'] as List?) ?? const []).cast<String>().toList(),
       items: _ints(j['items']),
       money: (j['money'] as num?)?.toInt() ?? 0,
       flags: _ints(j['flags']),

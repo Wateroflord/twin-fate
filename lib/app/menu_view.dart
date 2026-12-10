@@ -42,6 +42,7 @@ class _MenuViewState extends State<MenuView> {
 
   static const _tabs = [
     ('hero', 'Персонаж', Icons.person),
+    ('team', 'Отряд', Icons.groups_2),
     ('magic', 'Магия', Icons.auto_fix_high),
     ('sword', 'Меч', Icons.content_cut),
     ('perks', 'Таланты', Icons.star),
@@ -163,6 +164,7 @@ class _MenuViewState extends State<MenuView> {
 
   Widget _content(String tab) => switch (tab) {
         'hero' => _heroTab(),
+        'team' => _teamTab(),
         'magic' => _magicTab(),
         'sword' => _swordTab(),
         'items' => _itemsTab(),
@@ -180,6 +182,40 @@ class _MenuViewState extends State<MenuView> {
         'dev' => DevPanel(ctrl: ctrl),
         _ => const SizedBox.shrink(),
       };
+
+  /// Состав: кто в бою (до четырёх), кто в резерве.
+  Widget _teamTab() {
+    final s = ctrl.state;
+    Widget row(String id, bool active) {
+      final c = s.characters[id];
+      if (c == null) return const SizedBox.shrink();
+      return Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: panelBox(color: const Color(0xFF161C2E), radius: 6),
+        child: Row(children: [
+          SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(c.sprite), size: 34),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('${c.name} · ур. ${c.level}  ❤ ${c.hp}/${c.maxHp}', style: const TextStyle(fontSize: 14)),
+          ),
+          if (id != 'hero')
+            GoldButton(active ? 'В резерв' : 'В бой', dense: true,
+                icon: active ? Icons.south : Icons.north, onTap: () => setState(() => ctrl.swapMember(id))),
+        ]),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _section('В бою (${s.party.length} из 4)', [for (final id in s.party) row(id, true)]),
+      _section('Резерв', [
+        if (s.reserve.isEmpty)
+          const Text('Пока никого. Когда в отряде больше четырёх спутников, лишние ждут здесь и получают опыт вместе со всеми.',
+              style: TextStyle(color: Pal.dim, fontSize: 13)),
+        for (final id in s.reserve) row(id, false),
+      ]),
+    ]);
+  }
 
   Widget _section(String title, List<Widget> children) => Container(
         margin: const EdgeInsets.only(bottom: 10),

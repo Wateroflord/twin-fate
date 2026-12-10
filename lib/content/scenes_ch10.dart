@@ -124,7 +124,7 @@ final List<Scene> ch10Scenes = [
     n('j0', [say('Джинас', 'Чем могу помочь, Грейраты?')], choices: [
       for (final e in MagicElement.values)
         ch('Экзамен: ${e.title}', when: (s) => _canExam(s, e), hide: true,
-            fx: [custom((h) => h.openLesson('mana', e.name, exam: true))]),
+            fx: [custom((h) => h.openLesson('auto', e.name, exam: true))]),
       ch('Как сдают экзамен?', to: 'how'),
       ch('Сменить предметы', to: 'change'),
       ch('Пока'),
@@ -161,12 +161,13 @@ final List<Scene> ch10Scenes = [
     n('l0', [say('Учитель Раноа', 'Доброе утро! Садитесь. Сегодня — практика.')], choices: [
       for (final s in _subjects)
         ch('Урок: ${_subjectNames[s]}', when: (st) => st.flag('subj_$s') && !_lessonToday(st), hide: true,
-            fx: [custom((h) => h.openLesson(s == 'lang' ? 'runes' : 'mana', s))]),
+            fx: [custom((h) => h.openLesson('auto', s))]),
       ch('Как проходят уроки?', to: 'how'),
       ch('Пока'),
     ]),
     n('how', [
-      say('Учитель Раноа', 'Магия — это контроль. Держи ману в нужной зоне, пока она пляшет. Языки — это память: повтори руны.'),
+      say('Учитель Раноа', 'У каждой стихии свой урок. Огонь — поймай ровное пламя. Вода и земля — удержи ману. Ветер — лови сферы.'),
+      say('Учитель Раноа', 'Исцеление — держи такт, как сердце. Языки — это память: повтори руны.'),
       say('Учитель Раноа', 'Один урок в день. Чем лучше результат — тем больше опыта.'),
     ]),
   ]),
