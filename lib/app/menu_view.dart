@@ -777,6 +777,15 @@ class _MenuViewState extends State<MenuView> {
         'uni_hall': 'главный корпус университета',
         'dorm': 'общежитие университета',
         'uni_library': 'библиотека университета',
+        'rapan': 'Лапан',
+        'rapan_tavern': 'таверна Лапана',
+        'begaritt_dunes': 'дюны Бегарита',
+        'lab_f1': 'Лабиринт Телепортации',
+        'lab_f2': 'Лабиринт Телепортации',
+        'lab_deep_a': 'глубины лабиринта',
+        'lab_deep_b': 'глубины лабиринта',
+        'lab_deep_c': 'глубины лабиринта',
+        'lab_hydra': 'дно лабиринта',
         'house_roa': 'твой дом в Роа',
         'house_millis': 'твой дом в Миллишионе',
       }[map] ??
@@ -1007,6 +1016,8 @@ class _MenuViewState extends State<MenuView> {
       ('linia', 'Линия', 'принцесса Дольдиа'),
       ('pursena', 'Пурсена', 'принцесса Дольдиа'),
       ('cliff', 'Клифф', '«гений» из Миллиса'),
+      ('roxy', 'Рокси', 'учительница Рудеуса'),
+      ('talhand', 'Талханд', 'гном из отряда Пола'),
     ];
     final s = ctrl.state;
     final mood = ctrl.rudeusMood;

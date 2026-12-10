@@ -46,6 +46,7 @@ const Map<String, List<DailyTask>> dailyPool = {
 String regionOf(String mapId) {
   if (mapId.startsWith('rik')) return 'rik';
   if (mapId.startsWith('rosen') || mapId == 'north_road' || mapId == 'sharia') return 'north';
+  if (mapId.startsWith('rapan') || mapId == 'begaritt_dunes' || mapId.startsWith('lab_')) return 'port';
   if (const {'wind_port', 'port_inn', 'customs', 'desert'}.contains(mapId)) return 'port';
   return 'roa';
 }

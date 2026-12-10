@@ -83,6 +83,8 @@ const Map<String, String> speakerSprites = {
   'Линия': 'linia',
   'Пурсена': 'pursena',
   'Джинас': 'priest',
+  'Талханд': 'talhand',
+  'Старый искатель': 'sauros',
   'Учитель Раноа': 'clerk',
   'Библиотекарь': 'tutor',
   'Сюзанна': 'suzanne',
@@ -255,12 +257,73 @@ CharacterSheet makeZanoba() => CharacterSheet(
       armor: 'leather',
     );
 
+/// Пол Грейрат — отец близнецов, мечник трёх стилей.
+CharacterSheet makePaul() => CharacterSheet(
+      id: 'paul',
+      name: 'Пол',
+      sprite: 'father',
+      level: 20,
+      stats: {
+        Stat.str: 14,
+        Stat.agi: 14,
+        Stat.vit: 12,
+        Stat.intel: 3,
+        Stat.ctrl: 3,
+        Stat.cha: 7,
+      },
+      swordXp: {SwordSchool.swordGod: 1400, SwordSchool.waterGod: 900, SwordSchool.northGod: 900},
+      weapon: 'paul_sword',
+      armor: 'leather',
+    );
+
+/// Рокси Мигурдия — учительница Рудеуса, маг воды.
+CharacterSheet makeRoxy() => CharacterSheet(
+      id: 'roxy',
+      name: 'Рокси',
+      sprite: 'tutor',
+      level: 20,
+      stats: {
+        Stat.str: 3,
+        Stat.agi: 9,
+        Stat.vit: 7,
+        Stat.intel: 14,
+        Stat.ctrl: 13,
+        Stat.cha: 8,
+      },
+      magicXp: {MagicElement.water: 2600, MagicElement.fire: 600, MagicElement.wind: 500, MagicElement.heal: 500},
+      manaBonus: 30,
+      weapon: 'roxy_staff',
+      armor: 'robe',
+    );
+
+/// Талханд — гном-воин из старого отряда Пола: топор и магия земли.
+CharacterSheet makeTalhand() => CharacterSheet(
+      id: 'talhand',
+      name: 'Талханд',
+      sprite: 'talhand',
+      level: 20,
+      stats: {
+        Stat.str: 13,
+        Stat.agi: 5,
+        Stat.vit: 16,
+        Stat.intel: 6,
+        Stat.ctrl: 5,
+        Stat.cha: 4,
+      },
+      magicXp: {MagicElement.earth: 900},
+      weapon: 'talhand_axe',
+      armor: 'scale_armor',
+    );
+
 /// Какие характеристики спутник прокачивает сам, когда догоняет героя по уровню.
 const Map<String, List<Stat>> companionGrowth = {
   'sara': [Stat.agi, Stat.str],
   'suzanne': [Stat.vit, Stat.str],
   'fitz': [Stat.intel, Stat.ctrl, Stat.agi],
   'zanoba': [Stat.str, Stat.vit],
+  'paul': [Stat.str, Stat.agi],
+  'roxy': [Stat.intel, Stat.ctrl],
+  'talhand': [Stat.vit, Stat.str],
 };
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

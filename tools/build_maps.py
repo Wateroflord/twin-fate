@@ -42,10 +42,10 @@ SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
-                 "rosen_guild", "uni_hall", "dorm", "uni_library",
+                 "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
-DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw"}
+DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
 # вода без травяных краёв (порт, корабль)
 SEA_MAPS = {"wind_port", "ship", "zant"}
 # тёмная лесная трава и тёмные тропы
@@ -965,6 +965,247 @@ def uni_library():
     }))
 
 
+# ------------------------------------------------------------------ Бегарит и Лабиринт Телепортации
+
+def rapan():
+    """Лапан — город у оазиса в пустыне Бегарит."""
+    g = Grid("rapan", 50, 36, "+")
+    g.frame(0, 0, 50, 36, "S", gaps=gaps_rect(49, 17, 1, 2))
+    g.blob(25, 15, 5, ".", 1701, on=("+",))
+    g.blob(25, 15, 3, "~", 1702)
+    g.smooth("~", ".")
+    for p in ((20, 11), (30, 11), (19, 18), (31, 19), (24, 21)):
+        g.set(*p, "T")
+    g.point("oasis", 25, 20)
+    g.path([(49, 17), (36, 17), (36, 26), (8, 26), (8, 17), (14, 17)], "=", 2)
+    g.path([(36, 17), (36, 6), (14, 6)], "=", 2)
+    d = g.house(8, 8, "inn")
+    g.point("tavern_door", *d)
+    g.point("tavern_front", d[0], d[1] + 1)
+    for i, (x, y, kind) in enumerate([(40, 4, "house_beige"), (40, 27, "house_orange"), (14, 27, "house_beige"),
+                                      (2, 27, "house_orange2"), (24, 27, "house_beige")]):
+        d = g.house(x, y, kind)
+        g.point(f"house{i}_door", *d)
+    g.rect(18, 2, 12, 3, "_")
+    for x in range(19, 29, 3):
+        g.set(x, 2, "M")
+    g.point("market", 20, 4)
+    g.point("weapon_shop", 26, 4)
+    # руины древнего круга (обратно в Шарию)
+    g.rect(2, 2, 6, 5, "_")
+    g.thing("statue", 2, 2)
+    g.point("circle", 5, 4)
+    g.point("from_circle", 5, 5)
+    g.point("explorer", 33, 22)
+    g.point("townsman1", 16, 20)
+    g.point("townswoman1", 32, 13)
+    g.point("kid1", 22, 24)
+    g.point("talhand_forge", 45, 10)
+    g.prefab("forge", 44, 11, 3, 4, "X")
+    g.point("entry", 46, 17)
+    g.point("exit_east", 49, 17)
+    g.area("exit_east_zone", 49, 17, 1, 2)
+    g.scatter("o", 0.02, 1703, on=("+",), open_only=True)
+    return save(g)
+
+
+def rapan_tavern():
+    rows = [
+        "##################",
+        "#kk#nnnn#-------F#",
+        "#----------b-b-b-#",
+        "#-xx--xx---b-b-b-#",
+        "#-hh--hh---------#",
+        "#F-----------xx--#",
+        "#------------hh--#",
+        "########EE########",
+    ]
+    return save(interior("rapan_tavern", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
+                                                "beds": (11, 4), "stove": (1, 5), "paul": (3, 5), "talhand": (6, 5),
+                                                "rudeus_spot": (14, 4)}))
+
+
+def begaritt_dunes():
+    g = Grid("begaritt_dunes", 60, 30, "+")
+    g.tree_border(2, "o", gaps_rect(0, 14, 2, 2))
+    g.path([(0, 14), (18, 15), (32, 12), (46, 14), (52, 14)], ";", 2)
+    g.blob(14, 6, 3, ".", 1801, on=("+",))
+    g.blob(14, 6, 1, "~", 1802)
+    g.set(12, 4, "T")
+    g.set(16, 8, "T")
+    g.scatter("o", 0.04, 1803, on=("+",), open_only=True)
+    g.scatter("*", 0.006, 1804, on=("+",), open_only=True)
+    # вход в лабиринт: каменная арка в скале
+    g.rect(50, 8, 8, 12, "V")
+    g.rect(51, 12, 5, 5, "_")
+    g.set(53, 11, "_")
+    g.rect(48, 14, 4, 2, ";")
+    g.thing("statue", 50, 9)
+    g.thing("statue", 56, 9)
+    g.point("lab_gate", 53, 11)
+    g.point("lab_gate_out", 53, 13)
+    g.point("scorpions1", 22, 20)
+    g.point("scorpions2", 38, 8)
+    g.point("worm1", 30, 22)
+    g.point("mummy1", 44, 20)
+    g.point("raiders", 26, 8)
+    g.set(8, 24, "c")
+    g.point("chest_dune", 8, 24)
+    g.point("bounty", 40, 24)
+    g.point("entry", 2, 14)
+    g.point("exit_west", 0, 14)
+    g.area("exit_west_zone", 0, 14, 1, 2)
+    return save(g)
+
+
+def _lab(id_, w, h):
+    return Grid(id_, w, h, "V")
+
+
+def _room(g, x, y, w, h):
+    g.rect(x, y, w, h, "_")
+
+
+def _pad(g, name, x, y, out_dx=0, out_dy=1):
+    """Круг телепортации и клетка, куда выходишь, прибыв к нему."""
+    g.point(name, x, y)
+    g.point(name + "_out", x + out_dx, y + out_dy)
+
+
+def lab_f1():
+    g = _lab("lab_f1", 44, 30)
+    _room(g, 17, 21, 10, 7)      # A — вход
+    _room(g, 3, 3, 11, 9)        # B — две плиты
+    _room(g, 30, 3, 11, 9)       # C — третья плита и шипы
+    _room(g, 17, 3, 10, 12)      # D — печать и камера Рокси
+    g.rect(28, 7, 2, 2, "_")     # щель-коридор C—D закрыт стеной (только круги)
+    g.rect(28, 7, 2, 2, "V")
+    g.point("entry", 21, 26)
+    g.point("exit_up", 21, 27)
+    _pad(g, "pad_a1", 19, 22)
+    _pad(g, "pad_a2", 25, 22)
+    _pad(g, "pad_b1", 4, 10, 1, 0)
+    _pad(g, "pad_b2", 12, 4, 0, 1)
+    _pad(g, "pad_c1", 39, 10, -1, 0)
+    _pad(g, "pad_d1", 21, 14, 0, -1)
+    for i, (x, y) in enumerate([(6, 6), (10, 8)]):
+        g.point(f"f1_p_{i}", x, y)
+    g.point("f1_p_2", 35, 5)
+    for i, (x, y) in enumerate([(32, 7), (33, 7), (34, 7), (36, 9), (37, 9)]):
+        g.point(f"f1_spike{i}", x, y)
+    # печать: ряд на y=8 в комнате D, проход — две клетки посередине
+    g.hline(17, 26, 8, "V")
+    g.set(21, 8, "_")
+    g.set(22, 8, "_")
+    g.prefab("door_sealed", 21, 8, 1, 1, "_")
+    g.prefab("door_sealed", 22, 8, 1, 1, "_")
+    g.point("seal_l", 21, 8)
+    g.point("seal_r", 22, 8)
+    g.point("roxy", 22, 5)
+    g.point("from_f2", 24, 5)
+    g.area("roxy_area", 18, 6, 8, 2)
+    g.point("down", 25, 4)
+    g.set(39, 4, "c")
+    g.point("chest_f1", 39, 4)
+    g.set(4, 4, "c")
+    g.point("chest_f1b", 4, 4)
+    g.point("mob1", 8, 9)
+    g.point("mob2", 34, 9)
+    return save(g)
+
+
+def lab_f2():
+    g = _lab("lab_f2", 44, 30)
+    _room(g, 17, 22, 10, 6)      # вход
+    g.rect(21, 15, 2, 7, "_")    # коридор с шипами
+    _room(g, 12, 5, 20, 10)      # зал сфер
+    g.rect(32, 9, 3, 2, "_")     # проход к стражу (печать)
+    _room(g, 35, 4, 7, 12)       # страж и лестница
+    _room(g, 2, 20, 9, 7)        # боковая комната (через круг)
+    g.point("entry", 21, 26)
+    g.point("from_f1", 21, 25)
+    g.point("up", 18, 26)
+    g.point("down_out", 39, 6)
+    for i, y in enumerate(range(16, 21)):
+        g.point(f"f2_spike{i}", 21 + (i % 2), y)
+    for color, x in (("red", 14), ("blue", 19), ("white", 24), ("green", 29)):
+        g.thing("orb_" + color, x, 5)
+        g.point("orb_" + color, x, 5)
+    g.set(22, 13, "y")
+    g.point("riddle", 22, 13)
+    g.prefab("door_sealed", 33, 9, 1, 1, "_")
+    g.prefab("door_sealed", 33, 10, 1, 1, "_")
+    g.point("seal_a", 33, 9)
+    g.point("seal_b", 33, 10)
+    g.area("guardian_area", 35, 8, 2, 4)
+    g.point("down", 39, 5)
+    _pad(g, "pad_e1", 25, 23)
+    _pad(g, "pad_s1", 9, 21, -1, 0)
+    g.set(3, 21, "c")
+    g.point("chest_f2", 3, 21)
+    g.set(40, 14, "c")
+    g.point("chest_f2b", 40, 14)
+    g.point("mob1", 16, 11)
+    g.point("mob2", 28, 11)
+    return save(g)
+
+
+def lab_deep(id_, seed):
+    """Случайные глубины: четыре комнаты, круги переставляются при каждом спуске."""
+    import random
+    rnd = random.Random(seed)
+    g = _lab(id_, 40, 30)
+    spots = [(3, 3), (22, 3), (3, 17), (22, 17)]
+    rnd.shuffle(spots)
+    rooms = []
+    for (x, y) in spots:
+        w, h = rnd.randint(9, 14), rnd.randint(7, 10)
+        _room(g, x, y, w, h)
+        rooms.append((x, y, w, h))
+    # немного «рваных» стен
+    g.scatter("V", 0.04, seed + 1, on=("_",), open_only=True)
+    names = ["a", "b", "c", "d"]
+    for i, (x, y, w, h) in enumerate(rooms):
+        cx, cy = x + w // 2, y + h // 2
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                g.set(cx + dx, cy + dy, "_")
+        _pad(g, "pad_" + names[i], cx, cy - 1, 0, 1)
+        g.point(f"mob{i}", x + 2, y + h - 2)
+        g.set(x + w - 2, y + 1, "_")
+        if i != 0:
+            g.set(x + w - 2, y + 1, "c")
+            g.point(f"chest_{i}", x + w - 2, y + 1)
+    x, y, w, h = rooms[0]
+    g.point("entry", x + w // 2, y + h // 2 + 1)
+    g.set(x + 1, y + h - 1, "_")
+    g.point("up", x + 1, y + h - 1)
+    x, y, w, h = rooms[rnd.randint(1, 3)]
+    g.set(x + 1, y + 1, "_")
+    g.point("down", x + 1, y + 1)
+    for i in range(3):
+        x, y, w, h = rooms[rnd.randint(0, 3)]
+        g.point(f"spike{i}", x + 2 + i, y + 2)
+    return save(g)
+
+
+def lab_hydra():
+    g = _lab("lab_hydra", 36, 28)
+    g.blob(18, 13, 10, "_", 1901, on=("V",))
+    g.rect(16, 20, 4, 7, "_")
+    g.smooth("_", "_")
+    for p in ((14, 3), (22, 3), (12, 6), (24, 6)):
+        g.thing("manatite", *p)
+    g.thing("crystal", 17, 3)
+    g.thing("crystal2", 19, 3)
+    g.point("zenith", 18, 4)
+    g.area("hydra_area", 14, 12, 8, 3)
+    g.point("entry", 18, 24)
+    g.point("exit_back", 18, 26)
+    g.point("hydra", 18, 9)
+    return save(g)
+
+
 def rosen_inn():
     rows = [
         "################",
@@ -1034,9 +1275,9 @@ def base_cat(mid):
         return "stone"
     if mid in INTERIOR_MAPS:
         return "plank"
-    if mid in ("mine", "wasteland", "ruins"):
+    if mid in ("mine", "wasteland", "ruins") or mid.startswith("lab_"):
         return "cave"
-    if mid == "desert":
+    if mid in ("desert", "rapan", "begaritt_dunes"):
         return "stone"
     if mid == "wind_port":
         return "cobble"
@@ -2208,7 +2449,9 @@ def preview(data):
 
 
 def main():
-    maps = [sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
+    maps = [rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+            lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
+            sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),

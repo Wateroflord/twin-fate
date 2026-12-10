@@ -12,6 +12,8 @@ import 'scenes_ch7.dart';
 import 'scenes_ch8.dart';
 import 'scenes_ch9.dart';
 import 'scenes_ch10.dart';
+import 'scenes_ranoa_year.dart';
+import 'scenes_ch11.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -109,6 +111,11 @@ final List<Beat> beats = [
   Beat('ch10_start', 'ch10_start', (s) => s.chapter == 9 && s.flag('ch9_done') && s.mapId == 'sharia'),
   Beat('fitz_meet', 'fitz_meet', (s) => s.chapter == 10 && s.flag('enrolled') && s.mapId == 'dorm'),
   Beat('fitz_reveal', 'fitz_reveal', (s) => s.chapter == 10 && revealReady(s) && s.mapId == 'dorm', onWake: true),
+  Beat('rapan_arrival', 'rapan_arrival', (s) => s.chapter == 11 && s.mapId == 'rapan'),
+  Beat('lab_enter', 'lab_enter', (s) => s.chapter == 11 && s.mapId == 'lab_f1'),
+  Beat('paul_letter', 'paul_letter',
+      (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
+      onWake: true),
 ];
 
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
@@ -183,6 +190,18 @@ String storyHint(GameState s) {
   if (s.chapter == 9 && s.flag('ch9_done')) return 'Дорога в Раноа — западный выезд из Розенберга (глава 10).';
   if (s.chapter == 10 && !s.flag('enrolled')) return 'Джинас — в главном корпусе университета, в кабинете справа.';
   if (s.chapter == 10 && !s.flag('fitz_met')) return 'Общежитие — восточный корпус кампуса.';
+  if (s.chapter == 10 && s.flag('ch10_done')) return ranoaYearHint(s);
+  if (s.chapter == 11 && !s.flag('ch11_done')) {
+    if (s.mapId == 'uni_library' || s.mapId.startsWith('uni') || s.mapId == 'sharia' || s.mapId == 'dorm') {
+      if (!s.flag('paul_joined')) return 'Круг Нанахоси в библиотеке университета ведёт в Бегарит.';
+    }
+    if (!s.flag('paul_joined')) return 'Пол — в таверне Лапана (запад города).';
+    if (!s.flag('roxy_found')) return 'Лабиринт (восток дюн), этаж 1: опусти все три плиты — печать откроется. Рокси за ней.';
+    if (!s.flag('lab_orbs_done')) return 'Этаж 2: прочитай табличку и зажги сферы по порядку.';
+    if (!s.flag('guardian_done')) return 'Этаж 2: страж у лестницы вниз.';
+    final prep = hydraPrepared(s) ? '' : ' Подготовка: искатель у оазиса Лапана и молот Талханда (3 осколка манатита).';
+    return 'Глубины: ищи лестницу через круги. После двух залов — логово гидры.$prep';
+  }
   if (s.chapter == 10 && !s.flag('ch10_done')) {
     final parts = <String>[];
     final l = s.flagValue('lessons');
@@ -245,6 +264,12 @@ const Map<String, ShopDef> shops = {
   'rosen_market': ShopDef('rosen_market', 'Северная лавка', [
     'hot_soup', 'potion', 'mana_water', 'antidote', 'holy_water', 'rod', 'swift_boots', 'bear_pelt',
   ]),
+  'rapan_market': ShopDef('rapan_market', 'Лавка Лапана', [
+    'potion', 'hi_potion', 'elixir', 'mana_brew', 'antidote', 'panacea', 'bread', 'meat', 'honey',
+  ]),
+  'rapan_weapons': ShopDef('rapan_weapons', 'Оружейная Лапана', [
+    'scorpion_blade', 'desert_cloak', 'sage_staff', 'scholar_robe',
+  ]),
   'sharia_market': ShopDef('sharia_market', 'Лавка Шарии', [
     'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
     'crystal_shard',
@@ -280,6 +305,8 @@ final List<Scene> sceneList = [
   ...ch8Scenes,
   ...ch9Scenes,
   ...ch10Scenes,
+  ...ranoaYearScenes,
+  ...ch11Scenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

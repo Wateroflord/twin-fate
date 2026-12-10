@@ -63,6 +63,12 @@ abstract class EffectHost {
 
   /// Практика экзамена сдана — подтвердить ранг.
   void certifyExam();
+
+  /// Сфера головоломки лабиринта.
+  void orbPress(String color);
+
+  /// Кто идёт в бой (из тех, кто с отрядом); остальные — в резерв.
+  void setActiveParty(List<String> ids);
 }
 
 class Line {

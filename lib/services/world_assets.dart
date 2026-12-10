@@ -58,6 +58,15 @@ class WorldAssets {
     'uni_hall',
     'dorm',
     'uni_library',
+    'rapan',
+    'rapan_tavern',
+    'begaritt_dunes',
+    'lab_f1',
+    'lab_f2',
+    'lab_deep_a',
+    'lab_deep_b',
+    'lab_deep_c',
+    'lab_hydra',
   ];
 
   static Future<WorldAssets> load() async {

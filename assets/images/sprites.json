@@ -77,7 +77,8 @@
   "zanoba": 73,
   "julie": 74,
   "linia": 75,
-  "pursena": 76
+  "pursena": 76,
+  "talhand": 77
  },
  "mobs": {
   "wolf": 0,
@@ -213,6 +214,12 @@
    "w": 62,
    "h": 52,
    "n": 5
+  },
+  "boss_hydra": {
+   "y": 777,
+   "w": 76,
+   "h": 79,
+   "n": 4
   }
  },
  "faces": {
@@ -292,70 +299,72 @@
   "zanoba": 73,
   "julie": 74,
   "linia": 75,
-  "pursena": 76
+  "pursena": 76,
+  "talhand": 77
  },
  "mobFaces": {
-  "wolf": 77,
-  "pack_leader": 78,
-  "rabbit": 79,
-  "boar": 80,
-  "slime": 81,
-  "slime_red": 82,
-  "treant": 83,
-  "bat": 84,
-  "spider": 85,
-  "snake": 86,
-  "kappa": 87,
-  "ghost": 88,
-  "lizard": 89,
-  "mushroom": 90,
-  "eye": 91,
-  "cyclops": 92,
-  "skull": 93,
-  "chicken": 94,
-  "cow": 95,
-  "cat": 96,
-  "dog": 97,
-  "horse": 98,
-  "pig": 99,
-  "donkey": 100,
-  "frog": 101,
-  "lizard2": 102,
-  "reptile": 103,
-  "trex": 104,
-  "flam": 105,
-  "larva": 106,
-  "skull_blue": 107,
-  "ghost2": 108,
-  "owl": 109,
-  "mole2": 110,
-  "dragonling": 111,
-  "octopus": 112,
-  "hyena": 113,
-  "bear": 114,
-  "spider2": 115,
-  "racoon": 116,
-  "kappa_red": 117,
-  "holy_beast": 118,
-  "snow_wolf": 119,
-  "ice_wisp": 120,
-  "frost_slime": 121,
-  "snow_owl": 122,
-  "frost_bear": 123,
-  "boss_slime": 124,
-  "boss_cyclops": 125,
-  "boss_racoon": 126,
-  "boss_frog": 127,
-  "boss_spirit": 128,
-  "boss_flam": 129,
-  "boss_bamboo": 130,
-  "boss_samurai": 131,
-  "boss_tengu": 132,
-  "boss_squid": 133,
-  "boss_cyclops2": 134,
-  "boss_frog2": 135,
-  "boss_bamboo2": 136,
-  "boss_slime2": 137
+  "wolf": 78,
+  "pack_leader": 79,
+  "rabbit": 80,
+  "boar": 81,
+  "slime": 82,
+  "slime_red": 83,
+  "treant": 84,
+  "bat": 85,
+  "spider": 86,
+  "snake": 87,
+  "kappa": 88,
+  "ghost": 89,
+  "lizard": 90,
+  "mushroom": 91,
+  "eye": 92,
+  "cyclops": 93,
+  "skull": 94,
+  "chicken": 95,
+  "cow": 96,
+  "cat": 97,
+  "dog": 98,
+  "horse": 99,
+  "pig": 100,
+  "donkey": 101,
+  "frog": 102,
+  "lizard2": 103,
+  "reptile": 104,
+  "trex": 105,
+  "flam": 106,
+  "larva": 107,
+  "skull_blue": 108,
+  "ghost2": 109,
+  "owl": 110,
+  "mole2": 111,
+  "dragonling": 112,
+  "octopus": 113,
+  "hyena": 114,
+  "bear": 115,
+  "spider2": 116,
+  "racoon": 117,
+  "kappa_red": 118,
+  "holy_beast": 119,
+  "snow_wolf": 120,
+  "ice_wisp": 121,
+  "frost_slime": 122,
+  "snow_owl": 123,
+  "frost_bear": 124,
+  "boss_slime": 125,
+  "boss_cyclops": 126,
+  "boss_racoon": 127,
+  "boss_frog": 128,
+  "boss_spirit": 129,
+  "boss_flam": 130,
+  "boss_bamboo": 131,
+  "boss_samurai": 132,
+  "boss_tengu": 133,
+  "boss_squid": 134,
+  "boss_cyclops2": 135,
+  "boss_frog2": 136,
+  "boss_bamboo2": 137,
+  "boss_slime2": 138,
+  "boss_hydra": 139
  },
  "fx": {
   "fire": {
@@ -897,362 +906,422 @@
    16,
    16
   ],
-  "crystal2": [
+  "plate": [
    67,
    57,
    16,
    16
   ],
-  "ore": [
+  "plate_down": [
    84,
    57,
    16,
    16
   ],
-  "house_orange": [
+  "spikes": [
    101,
+   57,
+   16,
+   16
+  ],
+  "spikes_off": [
+   118,
+   57,
+   16,
+   16
+  ],
+  "door_sealed": [
+   135,
+   57,
+   16,
+   16
+  ],
+  "orb_green": [
+   152,
+   57,
+   16,
+   16
+  ],
+  "orb_blue": [
+   169,
+   57,
+   16,
+   16
+  ],
+  "orb_white": [
+   186,
+   57,
+   16,
+   16
+  ],
+  "orb_red": [
+   203,
+   57,
+   16,
+   16
+  ],
+  "manatite": [
+   220,
+   57,
+   16,
+   16
+  ],
+  "crystal2": [
+   237,
+   57,
+   16,
+   16
+  ],
+  "ore": [
+   254,
+   57,
+   16,
+   16
+  ],
+  "house_orange": [
+   271,
    57,
    64,
    48
   ],
   "house_beige": [
-   166,
+   336,
    57,
    64,
    48
   ],
   "house_orange2": [
-   231,
+   401,
    57,
    64,
    48
   ],
   "house_red": [
-   296,
-   57,
+   0,
+   106,
    64,
    48
   ],
   "shop": [
-   361,
-   57,
+   65,
+   106,
    48,
    48
   ],
   "house_dark": [
-   410,
-   57,
+   114,
+   106,
    64,
    48
   ],
   "house_round": [
-   0,
+   179,
    106,
    48,
    48
   ],
   "house_wood": [
-   49,
+   228,
    106,
    48,
    48
   ],
   "hall": [
-   98,
+   277,
    106,
    64,
    112
   ],
   "inn": [
-   163,
+   342,
    106,
    64,
    64
   ],
   "forge": [
-   228,
+   407,
    106,
    48,
    64
   ],
   "barrel_big": [
-   277,
+   456,
    106,
    16,
    16
   ],
   "statue": [
-   294,
+   473,
    106,
    32,
    48
   ],
   "banner_red": [
-   327,
-   106,
+   0,
+   219,
    16,
    32
   ],
   "crate": [
-   344,
-   106,
-   16,
-   16
-  ],
-  "barrel": [
-   361,
-   106,
-   16,
-   16
-  ],
-  "pot": [
-   378,
-   106,
-   16,
-   16
-  ],
-  "bucket": [
-   395,
-   106,
-   16,
-   16
-  ],
-  "cabinet": [
-   412,
-   106,
-   16,
-   16
-  ],
-  "small_table": [
-   429,
-   106,
-   16,
-   16
-  ],
-  "desk": [
-   446,
-   106,
-   16,
-   16
-  ],
-  "stool": [
-   463,
-   106,
-   16,
-   16
-  ],
-  "oven": [
-   480,
-   106,
-   16,
-   16
-  ],
-  "lamp_post": [
-   0,
-   219,
-   16,
-   16
-  ],
-  "scarecrow": [
    17,
    219,
    16,
    16
   ],
-  "sack": [
+  "barrel": [
    34,
    219,
    16,
    16
   ],
-  "basket": [
+  "pot": [
    51,
    219,
    16,
    16
   ],
-  "chest": [
+  "bucket": [
    68,
    219,
    16,
    16
   ],
-  "cauldron": [
+  "cabinet": [
    85,
    219,
    16,
    16
   ],
-  "bench": [
+  "small_table": [
    102,
+   219,
+   16,
+   16
+  ],
+  "desk": [
+   119,
+   219,
+   16,
+   16
+  ],
+  "stool": [
+   136,
+   219,
+   16,
+   16
+  ],
+  "oven": [
+   153,
+   219,
+   16,
+   16
+  ],
+  "lamp_post": [
+   170,
+   219,
+   16,
+   16
+  ],
+  "scarecrow": [
+   187,
+   219,
+   16,
+   16
+  ],
+  "sack": [
+   204,
+   219,
+   16,
+   16
+  ],
+  "basket": [
+   221,
+   219,
+   16,
+   16
+  ],
+  "chest": [
+   238,
+   219,
+   16,
+   16
+  ],
+  "cauldron": [
+   255,
+   219,
+   16,
+   16
+  ],
+  "bench": [
+   272,
    219,
    48,
    16
   ],
   "sign": [
-   151,
+   321,
    219,
    16,
    16
   ],
   "grave": [
-   168,
+   338,
    219,
    16,
    16
   ],
   "well": [
-   185,
+   355,
    219,
    16,
    32
   ],
   "books": [
-   202,
+   372,
    219,
    16,
    16
   ],
   "cart": [
-   219,
+   389,
    219,
    32,
    32
   ],
   "hay": [
-   252,
+   422,
    219,
    32,
    16
   ],
   "plant": [
-   285,
+   455,
    219,
    16,
    32
   ],
   "drawer": [
-   302,
+   472,
    219,
    16,
    16
   ],
   "shelf": [
-   319,
+   489,
    219,
    16,
    32
   ],
   "shelf_empty": [
-   336,
-   219,
+   0,
+   252,
    16,
    32
   ],
   "dresser": [
-   353,
-   219,
+   17,
+   252,
    32,
    16
   ],
   "bigshelf": [
-   386,
-   219,
+   50,
+   252,
    32,
    32
   ],
   "chair": [
-   419,
-   219,
+   83,
+   252,
    16,
    16
   ],
   "board": [
-   436,
-   219,
+   100,
+   252,
    16,
    16
   ],
   "curtain": [
-   453,
-   219,
+   117,
+   252,
    16,
    16
   ],
   "longtable": [
-   0,
+   134,
    252,
    48,
    16
   ],
   "picture": [
-   49,
+   183,
    252,
    16,
    16
   ],
   "counter": [
-   66,
+   200,
    252,
    48,
    16
   ],
   "bed_red": [
-   115,
+   249,
    252,
    16,
    32
   ],
   "bed_blue": [
-   132,
+   266,
    252,
    16,
    32
   ],
   "bed_green": [
-   149,
+   283,
    252,
    16,
    32
   ],
   "bed_double": [
-   166,
+   300,
    252,
    32,
    48
   ],
   "rug_big": [
-   199,
+   333,
    252,
    48,
    32
   ],
   "fence_h": [
-   248,
+   382,
    252,
    16,
    16
   ],
   "fence_v": [
-   265,
+   399,
    252,
    16,
    16
   ],
   "fence_p": [
-   282,
+   416,
    252,
    16,
    16
   ],
   "fountain": [
-   299,
+   433,
    252,
    32,
    32
   ],
   "stall": [
-   332,
+   466,
    252,
    16,
    24

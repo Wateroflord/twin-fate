@@ -176,7 +176,18 @@ class NpcDef {
 }
 
 /// herb и ore — собираемое (возвращается через respawnDays), fishing — место для рыбалки.
-enum ObjKind { chest, shelf, sign, bed, board, well, dummy, herb, ore, fishing, generic }
+enum ObjKind {
+  chest, shelf, sign, bed, board, well, dummy, herb, ore, fishing, generic,
+
+  /// Нажимная плита: наступил — опустилась (флаг plate_<id>).
+  plate,
+
+  /// Шипы: то выдвигаются, то прячутся; ранят, если наступить на выдвинутые.
+  trap,
+
+  /// Запечатанная дверь/преграда: твёрдая, пока [ObjDef.when] истинно.
+  barrier,
+}
 
 class ObjDef {
   const ObjDef({
@@ -268,10 +279,14 @@ class MapDef {
     this.triggers = const [],
     this.battleBg = 'field',
     this.indoor = false,
+    this.fog = false,
   });
 
   final String id;
   final String name;
+
+  /// Туман: мини-карта показывает только исследованное (лабиринты).
+  final bool fog;
   final List<NpcDef> npcs;
   final List<ObjDef> objects;
   final List<WarpDef> warps;

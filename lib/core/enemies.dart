@@ -705,6 +705,106 @@ const List<EnemyDef> enemies = [
       ],
       phase2Text: 'Люк перестаёт улыбаться. Теперь — всерьёз.',
       desc: 'Рыцарь принцессы Ариэль. Красивый, наглый и очень хорошо фехтует.'),
+  // Бегарит и Лабиринт Телепортации
+  EnemyDef(
+      id: 'sand_scorpion', name: 'Пустынный скорпион', sprite: 'mob:spider2', hp: 300, atk: 33, def: 18, mres: 12, agi: 20,
+      xp: 260, money: 40, pattern: [
+        EnemyMove('Жало', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Клешни', MoveKind.hit, mult: 1.3),
+      ],
+      drops: {'ghost_dust': 1}, desc: 'Панцирь крепче кольчуги. Жало — хуже сплетни.'),
+  EnemyDef(
+      id: 'sand_worm', name: 'Песчаный червь', sprite: 'mob:larva', hp: 520, atk: 37, def: 14, mres: 10, agi: 8, xp: 380,
+      money: 60, pattern: [
+        EnemyMove('Из-под песка', MoveKind.hit, mult: 1.5),
+        EnemyMove('Песчаный вихрь', MoveKind.hitAll, mult: 0.9),
+      ],
+      desc: 'Слышит шаги за сотню шагов. Ест всё, что шагает.'),
+  EnemyDef(
+      id: 'mummy_e', name: 'Мумия', sprite: 'char:skeleton', hp: 360, atk: 31, def: 15, mres: 16, agi: 10, xp: 300, money: 50,
+      weak: {MagicElement.fire}, pattern: [
+        EnemyMove('Бинты', MoveKind.stunHit, mult: 0.9),
+        EnemyMove('Проклятое касание', MoveKind.hit, mult: 1.3),
+      ],
+      drops: {'ghost_dust': 1}, desc: 'Охраняла гробницу. Гробница давно пуста, а привычка осталась.'),
+  EnemyDef(
+      id: 'desert_raider', name: 'Пустынный налётчик', sprite: 'char:smuggler', hp: 330, atk: 34, def: 16, mres: 12, agi: 24,
+      xp: 280, money: 140, pattern: [
+        EnemyMove('Ятаган', MoveKind.hit, mult: 1.4),
+        EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.8),
+      ],
+      desc: 'Грабят караваны и охотников за сокровищами. Особенно — неудачливых.'),
+  EnemyDef(
+      id: 'lab_armor', name: 'Живые доспехи', sprite: 'char:demon_guard', hp: 430, atk: 35, def: 26, mres: 10, agi: 10, xp: 360,
+      money: 70, pattern: [
+        EnemyMove('Удар латной перчаткой', MoveKind.hit, mult: 1.4),
+        EnemyMove('Сомкнуть щиты', MoveKind.guard),
+      ],
+      drops: {'ore_iron': 1}, desc: 'Внутри никого. Совсем никого. Но они всё равно идут.'),
+  EnemyDef(
+      id: 'lab_wraith', name: 'Призрак лабиринта', sprite: 'mob:ghost', hp: 290, atk: 18, def: 10, mres: 26, agi: 28, intel: 30,
+      xp: 340, money: 50, pattern: [
+        EnemyMove('Холод пустоты', MoveKind.spell, mult: 1.4, element: MagicElement.wind),
+        EnemyMove('Вой', MoveKind.stunHit, mult: 0.7),
+      ],
+      drops: {'ghost_dust': 1}, desc: 'Тот, кто не нашёл выход. Теперь ищет вас.'),
+  EnemyDef(
+      id: 'lab_mimic', name: 'Мимик', sprite: 'mob:eye', hp: 460, atk: 39, def: 18, mres: 18, agi: 14, xp: 420, money: 260,
+      pattern: [
+        EnemyMove('Зубастая крышка', MoveKind.hit, mult: 1.6),
+        EnemyMove('Притвориться сундуком', MoveKind.guard),
+      ],
+      drops: {'manatite_shard': 1}, desc: 'Самый честный сундук лабиринта: сразу показывает, что внутри — зубы.'),
+  EnemyDef(
+      id: 'manatite_slime', name: 'Манатитовый слизень', sprite: 'mob:slime_red', hp: 340, atk: 30, def: 14, mres: 44, agi: 12,
+      xp: 330, money: 60, pattern: [
+        EnemyMove('Липкий удар', MoveKind.hit, mult: 1.3),
+        EnemyMove('Впитать', MoveKind.heal, mult: 0.08),
+      ],
+      drops: {'manatite_shard': 1}, desc: 'Магия в него — как вода в песок. Бить надо мечом.'),
+  EnemyDef(
+      id: 'lab_guardian', name: 'Каменный страж', sprite: 'boss:boss_bamboo2', hp: 1300, atk: 38, def: 24, mres: 20, agi: 10,
+      xp: 1600, money: 500, pattern: [
+        EnemyMove('Каменный кулак', MoveKind.hit, mult: 1.5),
+        EnemyMove('Землетрясение', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Окаменеть', MoveKind.guard),
+      ],
+      phase2: [
+        EnemyMove('Обвал', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Каменный кулак', MoveKind.hit, mult: 1.7),
+      ],
+      phase2Text: 'Страж трескается — из трещин сыплется песок, он бьёт яростнее!',
+      drops: {'manatite_shard': 2}, desc: 'Хранит лестницу вниз уже тысячу лет. Ему не скучно.'),
+  EnemyDef(
+      id: 'manatite_hydra', name: 'Гидра из манатита', sprite: 'boss:boss_hydra', hp: 2400, atk: 40, def: 22, mres: 60, agi: 16,
+      intel: 20, xp: 4200, money: 2000,
+      pattern: [
+        EnemyMove('Укус', MoveKind.hit, mult: 1.5),
+        EnemyMove('Девять голов', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Головы отрастают', MoveKind.heal, mult: 0.05),
+      ],
+      phase2: [
+        EnemyMove('Ярость голов', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Укус', MoveKind.hit, mult: 1.7),
+        EnemyMove('Головы отрастают', MoveKind.heal, mult: 0.06),
+      ],
+      phase2Text: 'Отрубленные головы отрастают с хрустом кристалла. Магия стекает по чешуе!',
+      drops: {'manatite_shard': 4}, desc: 'Охраняет дно Лабиринта Телепортации. Чешуя из манатита пьёт любую магию.'),
+  EnemyDef(
+      id: 'assassin_e', name: 'Убийца в маске', sprite: 'char:kidnapper', hp: 320, atk: 30, def: 12, mres: 12, agi: 30, xp: 380,
+      money: 120, pattern: [
+        EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.1),
+        EnemyMove('Удар из тени', MoveKind.hit, mult: 1.5),
+        EnemyMove('Дымовая шашка', MoveKind.guard),
+      ],
+      desc: 'Наёмник из Асуры. Работает молча и за деньги.'),
+  EnemyDef(
+      id: 'thief_e', name: 'Карманник', sprite: 'char:smuggler', hp: 240, atk: 22, def: 10, mres: 8, agi: 32, xp: 160, money: 80,
+      pattern: [
+        EnemyMove('Подножка', MoveKind.stunHit, mult: 0.8),
+        EnemyMove('Нож', MoveKind.hit, mult: 1.2),
+      ],
+      desc: 'Шустрый. Очень шустрый. Но против Пурсены нюх не спрячешь.'),
   EnemyDef(
       id: 'exam_golem', name: 'Голем экзаменаторов', sprite: 'boss:boss_bamboo', hp: 640, atk: 25, def: 18, mres: 14, agi: 8,
       xp: 400, money: 0, pattern: [
@@ -943,6 +1043,20 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('duel_r2', ['student_sword', 'student_mage', 'student_sword'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('duel_r3', ['duel_ace'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
   EncounterGroup('duel_final', ['duel_luke'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('assassins', ['assassin_e', 'assassin_e', 'assassin_e'], bg: 'academy', canFlee: false),
+  EncounterGroup('scorpions', ['sand_scorpion', 'sand_scorpion'], bg: 'desert'),
+  EncounterGroup('scorpions3', ['sand_scorpion', 'sand_scorpion', 'sand_scorpion'], bg: 'desert'),
+  EncounterGroup('sand_worm', ['sand_worm'], bg: 'desert'),
+  EncounterGroup('mummies', ['mummy_e', 'mummy_e'], bg: 'desert'),
+  EncounterGroup('raiders', ['desert_raider', 'desert_raider', 'desert_raider'], bg: 'desert'),
+  EncounterGroup('lab_armors', ['lab_armor', 'lab_armor'], bg: 'cave'),
+  EncounterGroup('lab_wraiths', ['lab_wraith', 'lab_wraith'], bg: 'cave'),
+  EncounterGroup('lab_mix', ['lab_armor', 'lab_wraith', 'manatite_slime'], bg: 'cave'),
+  EncounterGroup('lab_mimic', ['lab_mimic'], bg: 'cave'),
+  EncounterGroup('manatite_slimes', ['manatite_slime', 'manatite_slime'], bg: 'cave'),
+  EncounterGroup('lab_guardian', ['lab_guardian'], bg: 'cave', canFlee: false, boss: true),
+  EncounterGroup('manatite_hydra', ['manatite_hydra'], bg: 'ice', canFlee: false, boss: true),
+  EncounterGroup('pickpockets', ['thief_e', 'thief_e'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('exam_golem', ['exam_golem'], bg: 'academy', canFlee: false, nonLethal: true, boss: true),
   EncounterGroup('summon_beast', ['summon_beast'], bg: 'academy', canFlee: false, boss: true),
   // арена (проигрыш ничего не отнимает)

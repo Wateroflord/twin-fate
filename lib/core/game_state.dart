@@ -40,9 +40,11 @@ class GameState {
     Set<String>? pets,
     Map<String, int>? storage,
     List<String>? reserve,
+    Map<String, List<int>>? fog,
     this.pet,
   })  : upgrades = upgrades ?? {},
         reserve = reserve ?? [],
+        fog = fog ?? {},
         pets = pets ?? {},
         storage = storage ?? {},
         bestiary = bestiary ?? {},
@@ -81,6 +83,40 @@ class GameState {
 
   /// Спутники, которые путешествуют с отрядом, но не в бою (в бою — до четырёх).
   final List<String> reserve;
+
+  /// Исследованные клетки карт с туманом: битовая маска по 2×2 клетки, по 30 бит в числе.
+  final Map<String, List<int>> fog;
+
+  bool explored(String map, int tx, int ty, int w) {
+    final m = fog[map];
+    if (m == null) return false;
+    final i = (ty ~/ 2) * ((w + 1) ~/ 2) + tx ~/ 2;
+    final word = i ~/ 30;
+    return word < m.length && (m[word] >> (i % 30)) & 1 == 1;
+  }
+
+  /// Открыть клетки вокруг (радиус в клетках). Возвращает true, если что-то открылось.
+  bool reveal(String map, int tx, int ty, int w, int h, int r) {
+    final m = fog.putIfAbsent(map, () => []);
+    final cw = (w + 1) ~/ 2;
+    var changed = false;
+    for (var y = (ty - r) ~/ 2; y <= (ty + r) ~/ 2; y++) {
+      for (var x = (tx - r) ~/ 2; x <= (tx + r) ~/ 2; x++) {
+        if (x < 0 || y < 0 || x >= cw || y * 2 >= h) continue;
+        final i = y * cw + x;
+        final word = i ~/ 30;
+        while (m.length <= word) {
+          m.add(0);
+        }
+        final bit = 1 << (i % 30);
+        if (m[word] & bit == 0) {
+          m[word] |= bit;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
   final Map<String, int> items;
 
   /// Медные монеты.
@@ -177,6 +213,7 @@ class GameState {
         'characters': {for (final e in characters.entries) e.key: e.value.toJson()},
         'party': party,
         'reserve': reserve,
+        'fog': fog,
         'items': items,
         'money': money,
         'flags': flags,
@@ -223,6 +260,10 @@ class GameState {
       characters: chars,
       party: ((j['party'] as List?) ?? const ['hero']).cast<String>().toList(),
       reserve: ((j['reserve'] as List?) ?? const []).cast<String>().toList(),
+      fog: {
+        for (final e in ((j['fog'] as Map?) ?? const {}).entries)
+          e.key as String: (e.value as List).map((v) => (v as num).toInt()).toList(),
+      },
       items: _ints(j['items']),
       money: (j['money'] as num?)?.toInt() ?? 0,
       flags: _ints(j['flags']),

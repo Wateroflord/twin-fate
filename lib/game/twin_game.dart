@@ -110,6 +110,12 @@ class TwinGame extends FlameGame {
   final List<Offset> _trail = [];
   final Set<String> _hiddenTiles = {};
   final Set<String> _openChests = {};
+
+  // лабиринт: запечатанные двери, плиты, шипы
+  final Set<String> _barriers = {};
+  final List<_Obj> _plates = [];
+  final List<_Obj> _traps = [];
+  double _trapCd = 0;
   final List<_Light> _staticLights = [];
   final List<_Particle> _particles = [];
   final math.Random _rnd = math.Random(7);
@@ -280,7 +286,7 @@ class TwinGame extends FlameGame {
   }
 
   /// Подземелья: темно, свет только от фонаря героя и кристаллов.
-  bool get _dark => const {'mine', 'ruins', 'slaver_den', 'ice_cave'}.contains(_data.id);
+  bool get _dark => const {'mine', 'ruins', 'slaver_den', 'ice_cave'}.contains(_data.id) || _data.id.startsWith('lab_');
 
   /// Снежный север: метель или ясные морозные ночи с северным сиянием.
   bool get _north => const {'north_road', 'rosenberg'}.contains(_data.id);
@@ -347,6 +353,20 @@ class TwinGame extends FlameGame {
       if (o.def.when != null && !o.def.when!(ctrl.state)) _hiddenTiles.add('${o.tx},${o.ty}');
       if (o.def.kind == ObjKind.chest && ctrl.chestOpened(o.def)) _openChests.add('${o.tx},${o.ty}');
     }
+    _barriers.clear();
+    _plates.clear();
+    _traps.clear();
+    for (final o in _objs) {
+      switch (o.def.kind) {
+        case ObjKind.barrier:
+          if (o.def.when == null || o.def.when!(ctrl.state)) _barriers.add('${o.tx},${o.ty}');
+        case ObjKind.plate:
+          _plates.add(o);
+        case ObjKind.trap:
+          _traps.add(o);
+        default:
+      }
+    }
     _loadedWorld = ctrl.worldVersion;
   }
 
@@ -394,12 +414,71 @@ class TwinGame extends FlameGame {
     _updateCritters(dt);
     if (exploring) {
       _checkTile();
+      _checkTraps(dt);
       _interaction();
     } else {
       ctrl.actionRequested = false;
     }
     _updateCamera();
     _updateParticles(dt);
+  }
+
+  /// Шипы выдвигаются по очереди: у каждой клетки свой сдвиг по времени.
+  bool _spikesUp(_Obj o) => ((_anim + o.tx * 0.37 + o.ty * 0.61) % 2.4) < 1.1;
+
+  void _checkTraps(double dt) {
+    _trapCd -= dt;
+    if (_traps.isEmpty || _trapCd > 0) return;
+    final s = ctrl.state;
+    final tx = (s.x / tileSize).floor();
+    final ty = ((s.y - 3) / tileSize).floor();
+    for (final t in _traps) {
+      if (t.tx == tx && t.ty == ty && _spikesUp(t)) {
+        ctrl.trapHit();
+        _trapCd = 1.0;
+        return;
+      }
+    }
+  }
+
+  /// Плиты, шипы и круги телепортации — плоские, рисуются прямо на полу.
+  void _drawLabFloor(Canvas c, Rect view) {
+    for (final p in _plates) {
+      _drawObjAt(c, ctrl.state.flag('plate_${p.def.id}') ? 'plate_down' : 'plate', p.tx, p.ty);
+    }
+    for (final t in _traps) {
+      _drawObjAt(c, _spikesUp(t) ? 'spikes' : 'spikes_off', t.tx, t.ty);
+    }
+    if (!_data.id.startsWith('lab_')) return;
+    for (final w in ctrl.mapDef.warps) {
+      final pt = _data.points[w.at];
+      if (pt == null) continue;
+      final cx = pt[0] * tileSize + tileSize / 2, cy = pt[1] * tileSize + tileSize / 2;
+      if (!view.inflate(20).contains(Offset(cx, cy))) continue;
+      final deep = w.toMap != '@pad';
+      final col = deep ? const Color(0xFFFFB84A) : const Color(0xFF7AD0FF);
+      final pulse = 0.55 + 0.25 * math.sin(_anim * 3 + pt[0].toDouble());
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = col.withValues(alpha: pulse);
+      c.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: 15, height: 9), ring);
+      c.drawOval(Rect.fromCenter(center: Offset(cx, cy), width: 9, height: 5), ring..strokeWidth = 0.8);
+      final dot = Paint()..color = col.withValues(alpha: 0.9);
+      for (var i = 0; i < 5; i++) {
+        final a = _anim * (deep ? 1.6 : 2.2) + i * math.pi * 2 / 5;
+        c.drawRect(Rect.fromLTWH((cx + math.cos(a) * 7).roundToDouble(), (cy + math.sin(a) * 4).roundToDouble(), 1, 1), dot);
+      }
+      c.drawOval(Rect.fromCenter(center: Offset(cx, cy - 2), width: 10, height: 6),
+          Paint()..color = col.withValues(alpha: 0.12 * pulse));
+    }
+  }
+
+  void _drawObjAt(Canvas c, String name, int tx, int ty) {
+    final src = atlas.objectSrc(name);
+    if (src == null) return;
+    c.drawImageRect(atlas.objects, src,
+        Rect.fromLTWH(tx * tileSize + (tileSize - src.width) / 2, ty * tileSize + tileSize - src.height, src.width, src.height), atlas.px);
   }
 
   void _movePlayer(double dt) {
@@ -495,6 +574,7 @@ class TwinGame extends FlameGame {
   bool _solid(double x, double y) {
     final tx = (x / tileSize).floor();
     final ty = (y / tileSize).floor();
+    if (_barriers.isNotEmpty && _barriers.contains('$tx,$ty')) return true;
     return ctrl.assets.solidAt(_data, tx, ty);
   }
 
@@ -537,6 +617,10 @@ class TwinGame extends FlameGame {
     }
     _lastTx = tx;
     _lastTy = ty;
+    if (ctrl.mapDef.fog) ctrl.state.reveal(_data.id, tx, ty, _data.w, _data.h, 5);
+    for (final p in _plates) {
+      if (p.tx == tx && p.ty == ty) ctrl.stepOnObject(p.def);
+    }
     final trig = _triggerTiles[key];
     if (trig != null) ctrl.onTrigger(trig);
   }
@@ -948,6 +1032,8 @@ class TwinGame extends FlameGame {
         atlas.draw(c, 'icon:herb', Rect.fromLTWH(x - 8, y - 15 + bob, 16, 16));
       }
     }
+
+    _drawLabFloor(c, view);
 
     // всё, что стоит, — по глубине
     final draws = <(double, void Function())>[];

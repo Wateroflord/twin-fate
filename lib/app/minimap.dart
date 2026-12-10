@@ -109,7 +109,7 @@ class _MiniMapState extends State<MiniMap> {
     const maxW = 110.0, maxH = 80.0;
     final cell = (maxW / d.w < maxH / d.h ? maxW / d.w : maxH / d.h).clamp(1.0, 4.0);
     final size = Size(d.w * cell, d.h * cell);
-    final desert = const {'desert', 'wasteland', 'ruins', 'rikarisu', 'wind_port'}.contains(d.id);
+    final desert = const {'desert', 'wasteland', 'ruins', 'rikarisu', 'wind_port', 'rapan', 'begaritt_dunes'}.contains(d.id);
     final marks = <Offset>[];
     for (final n in ctrl.mapDef.npcs) {
       if (!d.hasPoint(n.point)) continue;
@@ -131,33 +131,66 @@ class _MiniMapState extends State<MiniMap> {
       }
     }
     final s = ctrl.state;
+    final fog = ctrl.mapDef.fog ? (d.w, d.h, (int x, int y) => s.explored(d.id, x, y, d.w)) : null;
+    if (fog != null) {
+      bool seen(Offset o) => s.explored(d.id, o.dx.floor(), o.dy.floor(), d.w);
+      marks.removeWhere((m) => !seen(m));
+      exits.removeWhere((e) => !seen(e));
+    }
+    _MiniPainter painter(double cell) => _MiniPainter(
+          pic: _picture(d, desert),
+          cell: cell,
+          hero: Offset(s.x / tileSize, (s.y - 4) / tileSize),
+          marks: marks,
+          exits: exits,
+          fog: fog,
+        );
     return GestureDetector(
-      onTap: () => ctrl.openMenu('map'),
+      onTap: () {
+        if (!ctrl.mapDef.fog) {
+          ctrl.openMenu('map');
+          return;
+        }
+        // в лабиринте — крупная карта этажа (что уже исследовано)
+        final big = (MediaQuery.of(context).size.height * 0.75 / d.h).clamp(2.0, 9.0);
+        showDialog<void>(
+          context: context,
+          builder: (_) => Dialog(
+            backgroundColor: const Color(0xEE0E1220),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(ctrl.mapDef.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                CustomPaint(size: Size(d.w * big, d.h * big), painter: painter(big)),
+                const SizedBox(height: 4),
+                const Text('Карта рисуется по мере исследования. Голубые точки — круги и выходы.',
+                    style: TextStyle(color: Pal.dim, fontSize: 12)),
+              ]),
+            ),
+          ),
+        );
+      },
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: panelBox(color: const Color(0xCC141A2E), radius: 4, border: const Color(0x66D8B25A)),
-        child: CustomPaint(
-          size: size,
-          painter: _MiniPainter(
-            pic: _picture(d, desert),
-            cell: cell,
-            hero: Offset(s.x / tileSize, (s.y - 4) / tileSize),
-            marks: marks,
-            exits: exits,
-          ),
-        ),
+        child: CustomPaint(size: size, painter: painter(cell)),
       ),
     );
   }
 }
 
 class _MiniPainter extends CustomPainter {
-  _MiniPainter({required this.pic, required this.cell, required this.hero, required this.marks, required this.exits});
+  _MiniPainter(
+      {required this.pic, required this.cell, required this.hero, required this.marks, required this.exits, this.fog});
   final ui.Picture pic;
   final double cell;
   final Offset hero;
   final List<Offset> marks;
   final List<Offset> exits;
+
+  /// Туман: (ширина, высота, открыта ли клетка).
+  final (int, int, bool Function(int, int))? fog;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -165,6 +198,15 @@ class _MiniPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     canvas.scale(cell);
     canvas.drawPicture(pic);
+    if (fog != null) {
+      final (w, h, open) = fog!;
+      final dark = Paint()..color = const Color(0xFF0A0C14);
+      for (var y = 0; y < h; y += 2) {
+        for (var x = 0; x < w; x += 2) {
+          if (!open(x, y)) canvas.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 2, 2), dark);
+        }
+      }
+    }
     canvas.restore();
     final exitPaint = Paint()..color = const Color(0xFF7FD0FF);
     for (final e in exits) {

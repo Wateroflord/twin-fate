@@ -6,6 +6,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/world.dart';
 import 'bounties.dart';
+import 'scenes_ranoa_year.dart' show ranoaYearOpen;
 import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
@@ -1173,6 +1174,179 @@ final Map<String, MapDef> mapDefs = {
       ],
     ),
 
+    // ------------------------------------------------------------------ Бегарит
+    MapDef(
+      id: 'rapan',
+      name: 'Лапан',
+      battleBg: 'desert',
+      npcs: [
+        NpcDef(id: 'rapan_townsman', name: 'Горожанин', sprite: 'demon_m', point: 'townsman1', wander: 3,
+            talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), const Talk('rapan_townsman')]),
+        NpcDef(id: 'rapan_townswoman', name: 'Горожанка', sprite: 'demon_f', point: 'townswoman1', wander: 3,
+            talk: [Talk('night_c', nightVariant(2)), const Talk('rapan_townswoman')]),
+        NpcDef(id: 'rapan_kid', name: 'Мальчишка', sprite: 'demon_kid', point: 'kid1', wander: 4, talk: [const Talk('rapan_kid')]),
+        NpcDef(id: 'old_explorer', name: 'Старый искатель', sprite: 'sauros', point: 'explorer',
+            mark: (s) => s.flag('paul_joined') && !s.flag('hydra_lore'), talk: [const Talk('old_explorer')]),
+        NpcDef(id: 'rapan_market', name: 'Торговец', sprite: 'demon_merchant', point: 'market', talk: [const Talk('rapan_market')]),
+        NpcDef(id: 'rapan_weapons', name: 'Оружейник', sprite: 'smith', point: 'weapon_shop', talk: [const Talk('rapan_weapons')]),
+      ],
+      objects: [
+        ObjDef(id: 'rapan_circle', point: 'circle', kind: ObjKind.generic, talk: [const Talk('teleport_sharia')]),
+        ObjDef(id: 'talhand_forge', point: 'talhand_forge', kind: ObjKind.generic,
+            talk: [Talk('talhand_forge', hasFlag('paul_joined')), const Talk('locked')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_east_zone', toMap: 'begaritt_dunes', toPoint: 'entry'),
+        const WarpDef(at: 'tavern_door', toMap: 'rapan_tavern', toPoint: 'entry'),
+        for (var i = 0; i < 5; i++) WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'rapan_tavern',
+      name: 'Таверна «Последний глоток»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'rapan_keeper', name: 'Трактирщик', sprite: 'innkeeper', point: 'keeper', talk: [const Talk('rapan_keeper')]),
+        NpcDef(id: 'paul_rapan', name: 'Пол', sprite: 'father', point: 'paul', when: noFlag('paul_joined'), mark: noFlag('paul_joined'),
+            talk: [const Talk('paul_reunion')]),
+        NpcDef(id: 'talhand_rapan', name: 'Талханд', sprite: 'talhand', point: 'talhand', when: noFlag('paul_joined'),
+            talk: [const Talk('paul_reunion')]),
+      ],
+      objects: [
+        ObjDef(id: 'rapan_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'rapan_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'rapan', toPoint: 'tavern_front'),
+        const WarpDef(at: 'exit_r', toMap: 'rapan', toPoint: 'tavern_front'),
+      ],
+    ),
+
+    MapDef(
+      id: 'begaritt_dunes',
+      name: 'Дюны Бегарита',
+      battleBg: 'desert',
+      objects: [
+        const ObjDef(id: 'chest_dune', point: 'chest_dune', kind: ObjKind.chest, loot: {'hi_potion': 2, 'antidote': 2}, money: 300),
+      ],
+      spawns: [
+        const SpawnDef(id: 'dune_scorp1', point: 'scorpions1', group: 'scorpions', sprite: 'mob:spider2'),
+        const SpawnDef(id: 'dune_scorp2', point: 'scorpions2', group: 'scorpions3', sprite: 'mob:spider2'),
+        const SpawnDef(id: 'dune_worm', point: 'worm1', group: 'sand_worm', sprite: 'mob:larva'),
+        const SpawnDef(id: 'dune_mummy', point: 'mummy1', group: 'mummies', sprite: 'char:skeleton'),
+        const SpawnDef(id: 'dune_raiders', point: 'raiders', group: 'raiders', sprite: 'char:smuggler'),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'rapan', toPoint: 'entry'),
+        WarpDef(at: 'lab_gate', toMap: 'lab_f1', toPoint: 'entry', when: hasFlag('paul_joined'), blockedScene: 'lab_gate_blocked'),
+      ],
+    ),
+
+    MapDef(
+      id: 'lab_f1',
+      name: 'Лабиринт Телепортации · этаж 1',
+      battleBg: 'cave',
+      fog: true,
+      objects: [
+        for (var i = 0; i < 3; i++) ObjDef(id: 'f1_p_$i', point: 'f1_p_$i', kind: ObjKind.plate),
+        for (var i = 0; i < 5; i++) ObjDef(id: 'f1_spike$i', point: 'f1_spike$i', kind: ObjKind.trap),
+        for (final p in const ['seal_l', 'seal_r'])
+          ObjDef(id: 'f1_$p', point: p, kind: ObjKind.barrier,
+              when: (s) => !(s.flag('plate_f1_p_0') && s.flag('plate_f1_p_1') && s.flag('plate_f1_p_2'))),
+        const ObjDef(id: 'chest_f1', point: 'chest_f1', kind: ObjKind.chest, loot: {'manatite_shard': 2, 'hi_potion': 1}),
+        const ObjDef(id: 'chest_f1b', point: 'chest_f1b', kind: ObjKind.chest, loot: {'mana_brew': 2}, money: 250),
+      ],
+      spawns: [
+        const SpawnDef(id: 'f1_mob1', point: 'mob1', group: 'lab_armors', sprite: 'char:demon_guard', wander: 2),
+        const SpawnDef(id: 'f1_mob2', point: 'mob2', group: 'lab_wraiths', sprite: 'mob:ghost', wander: 2),
+      ],
+      triggers: [
+        TriggerDef(area: 'roxy_area', scene: 'roxy_rescue', when: noFlag('roxy_found')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_up', toMap: 'begaritt_dunes', toPoint: 'lab_gate_out'),
+        const WarpDef(at: 'pad_a1', toMap: 'lab_f1', toPoint: 'pad_b1_out'),
+        const WarpDef(at: 'pad_b1', toMap: 'lab_f1', toPoint: 'pad_a1_out'),
+        const WarpDef(at: 'pad_a2', toMap: 'lab_f1', toPoint: 'pad_c1_out'),
+        const WarpDef(at: 'pad_c1', toMap: 'lab_f1', toPoint: 'pad_a2_out'),
+        const WarpDef(at: 'pad_b2', toMap: 'lab_f1', toPoint: 'pad_d1_out'),
+        const WarpDef(at: 'pad_d1', toMap: 'lab_f1', toPoint: 'pad_b2_out'),
+        const WarpDef(at: 'down', toMap: 'lab_f2', toPoint: 'from_f1'),
+      ],
+    ),
+
+    MapDef(
+      id: 'lab_f2',
+      name: 'Лабиринт Телепортации · этаж 2',
+      battleBg: 'cave',
+      fog: true,
+      objects: [
+        for (var i = 0; i < 5; i++) ObjDef(id: 'f2_spike$i', point: 'f2_spike$i', kind: ObjKind.trap),
+        for (final c in const ['red', 'blue', 'white', 'green'])
+          ObjDef(id: 'orb_$c', point: 'orb_$c', kind: ObjKind.generic, talk: [Talk('orb_$c')]),
+        ObjDef(id: 'lab_riddle', point: 'riddle', kind: ObjKind.sign, talk: [const Talk('lab_riddle')]),
+        for (final p in const ['seal_a', 'seal_b'])
+          ObjDef(id: 'f2_$p', point: p, kind: ObjKind.barrier, when: noFlag('lab_orbs_done')),
+        const ObjDef(id: 'chest_f2', point: 'chest_f2', kind: ObjKind.chest, loot: {'manatite_shard': 1, 'mana_brew': 2}),
+        const ObjDef(id: 'chest_f2b', point: 'chest_f2b', kind: ObjKind.chest, loot: {'manatite_shard': 1}, money: 400),
+      ],
+      spawns: [
+        const SpawnDef(id: 'f2_mob1', point: 'mob1', group: 'manatite_slimes', sprite: 'mob:slime_red', wander: 2),
+        const SpawnDef(id: 'f2_mob2', point: 'mob2', group: 'lab_mix', sprite: 'char:demon_guard', wander: 2),
+      ],
+      triggers: [
+        TriggerDef(area: 'guardian_area', scene: 'lab_guardian_fight', when: noFlag('guardian_done'), once: false),
+      ],
+      warps: [
+        const WarpDef(at: 'up', toMap: 'lab_f1', toPoint: 'from_f2'),
+        const WarpDef(at: 'pad_e1', toMap: 'lab_f2', toPoint: 'pad_s1_out'),
+        const WarpDef(at: 'pad_s1', toMap: 'lab_f2', toPoint: 'pad_e1_out'),
+        WarpDef(at: 'down', toMap: '@deep', toPoint: '', when: hasFlag('guardian_done'), blockedScene: 'lab_stairs_blocked'),
+      ],
+    ),
+
+    for (final (id, n) in const [('lab_deep_a', 'А'), ('lab_deep_b', 'Б'), ('lab_deep_c', 'В')])
+      MapDef(
+        id: id,
+        name: 'Глубины лабиринта · зал $n',
+        battleBg: 'cave',
+        fog: true,
+        objects: [
+          for (var i = 0; i < 3; i++) ObjDef(id: '${id}_spike$i', point: 'spike$i', kind: ObjKind.trap),
+          for (var i = 1; i <= 3; i++)
+            ObjDef(id: '${id}_chest$i', point: 'chest_$i', kind: ObjKind.chest,
+                loot: i == 2 ? const {'manatite_shard': 1, 'elixir': 1} : const {'manatite_shard': 1}, money: 150 * i),
+        ],
+        spawns: [
+          for (var i = 0; i < 4; i++)
+            SpawnDef(id: '${id}_mob$i', point: 'mob$i', group: const ['lab_mix', 'lab_mimic', 'manatite_slimes', 'lab_wraiths'][i],
+                sprite: const ['char:demon_guard', 'mob:eye', 'mob:slime_red', 'mob:ghost'][i], wander: 2, respawnDays: 1),
+        ],
+        warps: [
+          for (final p in const ['pad_a', 'pad_b', 'pad_c', 'pad_d']) WarpDef(at: p, toMap: '@pad', toPoint: ''),
+          const WarpDef(at: 'down', toMap: '@deep', toPoint: ''),
+          const WarpDef(at: 'up', toMap: 'lab_f2', toPoint: 'down_out'),
+        ],
+      ),
+
+    MapDef(
+      id: 'lab_hydra',
+      name: 'Дно лабиринта',
+      battleBg: 'ice',
+      fog: true,
+      npcs: [
+        NpcDef(id: 'zenith_lab', name: 'Зенит', sprite: 'mother', point: 'zenith', when: hasFlag('hydra_done'),
+            talk: [const Talk('zenith_talk')]),
+      ],
+      triggers: [
+        TriggerDef(area: 'hydra_area', scene: 'hydra_fight', when: noFlag('hydra_done'), once: false),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_back', toMap: 'begaritt_dunes', toPoint: 'lab_gate_out'),
+      ],
+    ),
+
     // ------------------------------------------------------------------ Раноа
     MapDef(
       id: 'sharia',
@@ -1193,16 +1367,34 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'uni_student1', name: 'Студентка', sprite: 'villager_f', point: 'student1', wander: 2, talk: [const Talk('classmate_a')]),
         NpcDef(id: 'uni_student2', name: 'Студент', sprite: 'adv_m', point: 'student2', wander: 2, talk: [const Talk('classmate_b')]),
         NpcDef(id: 'linia', name: 'Линия', sprite: 'linia', point: 'linia_spot', when: chapterAtLeast(10),
-            mark: (s) => s.flag('enrolled') && !s.flag('linia_beaten'),
-            talk: [Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')), const Talk('linia_talk')]),
+            mark: (s) => (s.flag('enrolled') && !s.flag('linia_beaten')) || (ranoaYearOpen(s) && !s.flag('linia_debt_done')),
+            talk: [
+              Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')),
+              Talk('linia_debt', (s) => ranoaYearOpen(s) && !s.flag('linia_debt_done')),
+              const Talk('linia_talk'),
+            ]),
         NpcDef(id: 'pursena', name: 'Пурсена', sprite: 'pursena', point: 'pursena_spot', when: chapterAtLeast(10),
-            talk: [Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')), const Talk('pursena_talk')]),
+            talk: [
+              Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')),
+              Talk('linia_debt', (s) => ranoaYearOpen(s) && !s.flag('linia_debt_done')),
+              const Talk('pursena_talk'),
+            ]),
         NpcDef(id: 'ariel', name: 'Ариэль', sprite: 'ariel', point: 'ariel_spot', when: hasFlag('enrolled'),
-            mark: noFlag('ariel_met'), talk: [Talk('ariel_meet', noFlag('ariel_met')), const Talk('ariel_talk')]),
+            mark: (s) => !s.flag('ariel_met') || (ranoaYearOpen(s) && !s.flag('assassins_done')),
+            talk: [
+              Talk('ariel_meet', noFlag('ariel_met')),
+              Talk('ariel_request', (s) => ranoaYearOpen(s) && !s.flag('assassins_done')),
+              const Talk('ariel_talk'),
+            ]),
         NpcDef(id: 'luke', name: 'Люк', sprite: 'luke', point: 'luke_spot', when: hasFlag('enrolled'),
             talk: [Talk('ariel_meet', noFlag('ariel_met')), const Talk('luke_talk')]),
         NpcDef(id: 'cliff', name: 'Клифф', sprite: 'cliff', point: 'cliff_spot', when: hasFlag('enrolled'),
-            mark: noFlag('cliff_beaten'), talk: [Talk('cliff_meet', noFlag('cliff_beaten')), const Talk('cliff_talk')]),
+            mark: (s) => !s.flag('cliff_beaten') || (ranoaYearOpen(s) && !s.flag('cliff_barrier')),
+            talk: [
+              Talk('cliff_meet', noFlag('cliff_beaten')),
+              Talk('cliff_barrier', (s) => ranoaYearOpen(s) && !s.flag('cliff_barrier')),
+              const Talk('cliff_talk'),
+            ]),
         NpcDef(id: 'duel_master', name: 'Распорядитель', sprite: 'gladiator', point: 'duel_master', when: chapterAtLeast(10),
             talk: [const Talk('duel_club')]),
       ],
@@ -1257,7 +1449,9 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'zanoba', name: 'Заноба', sprite: 'zanoba', point: 'zanoba', when: noFlag('zanoba_joined'),
             mark: (s) => !s.flag('zanoba_met') || s.has('figure') || s.has('figure_fine'),
             talk: [Talk('zanoba_meet', noFlag('zanoba_met')), const Talk('zanoba_talk')]),
-        NpcDef(id: 'julie', name: 'Джули', sprite: 'julie', point: 'julie', talk: [const Talk('julie_talk')]),
+        NpcDef(id: 'julie', name: 'Джули', sprite: 'julie', point: 'julie',
+            mark: (s) => ranoaYearOpen(s) && !s.flag('contest_done') && s.has('figure_fine'),
+            talk: [Talk('figure_contest', (s) => ranoaYearOpen(s) && !s.flag('contest_done')), const Talk('julie_talk')]),
         NpcDef(id: 'dorm_student', name: 'Студент', sprite: 'adv_m', point: 'common_student', wander: 2, talk: [const Talk('dorm_student')]),
       ],
       objects: [
@@ -1283,11 +1477,17 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'nanahoshi_lib', name: 'Нанахоси', sprite: 'nanahoshi', point: 'nanahoshi', when: chapterAtLeast(10),
             mark: (s) => !s.flag('nanahoshi_met') ||
                 (!s.flag('nanahoshi_exp') && s.has('frost_crystal') && s.has('crystal_shard', 3) && s.has('ghost_dust', 2)),
-            talk: [Talk('nanahoshi_meet', noFlag('nanahoshi_met')), const Talk('nanahoshi_lab')]),
+            talk: [
+              Talk('nanahoshi_meet', noFlag('nanahoshi_met')),
+              Talk('nanahoshi_exp2', (s) => ranoaYearOpen(s) && s.flag('nanahoshi_exp') && !s.flag('nanahoshi_exp2')),
+              const Talk('nanahoshi_lab'),
+            ]),
         NpcDef(id: 'lib_reader', name: 'Студент', sprite: 'kid_quiet', point: 'reader', talk: [const Talk('classmate_a')]),
       ],
       objects: [
         ObjDef(id: 'lab_desk', point: 'lab_desk', kind: ObjKind.generic, talk: [const Talk('lab_desk')]),
+        ObjDef(id: 'summon_circle', point: 'summon_circle', kind: ObjKind.generic,
+            talk: [Talk('teleport_begaritt', chapterAtLeast(11)), const Talk('summon_circle')]),
       ],
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'sharia', toPoint: 'library_front'),

@@ -165,6 +165,15 @@ class GameController extends ChangeNotifier implements EffectHost {
     'rosen_guild': 'home',
     'ice_cave': 'ice',
     'sharia': 'academy',
+    'rapan': 'bazaar',
+    'rapan_tavern': 'tavern',
+    'begaritt_dunes': 'desert',
+    'lab_f1': 'dungeon',
+    'lab_f2': 'dungeon',
+    'lab_deep_a': 'crypt',
+    'lab_deep_b': 'crypt',
+    'lab_deep_c': 'crypt',
+    'lab_hydra': 'lair',
     'uni_hall': 'academy',
     'uni_library': 'study',
     'dorm': 'dorm',
@@ -391,6 +400,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         'lang' => 'Язык Бога Битвы',
         'carve' => 'Лепка фигурки',
         'research' => 'Исследование круга',
+        'barrier' => 'Барьер Клиффа',
         _ => s,
       };
 
@@ -448,6 +458,13 @@ class GameController extends ChangeNotifier implements EffectHost {
       return;
     }
     switch (subj) {
+      case 'barrier':
+        if (score >= 6) {
+          notifyListeners();
+          playScene('cliff_barrier_done');
+          return;
+        }
+        toast('Барьер дрогнул: $score из 10 (нужно 6). Клифф: «Ещё раз. Гении не сдаются.»');
       case 'carve':
         s.setFlag('carve_day', s.day + 1);
         final fig = score >= 8 ? 'figure_fine' : score >= 5 ? 'figure' : 'figure_rough';
@@ -556,7 +573,13 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Города, куда можно уехать с карты мира: на текущем континенте и уже посещённые.
   List<({String id, String name, String map, String point})> get travelSpots {
-    final all = state.chapter >= 10
+    final all = state.chapter >= 11
+        ? const [
+            (id: 'rapan', name: 'Лапан (Бегарит)', map: 'rapan', point: 'entry'),
+            (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
+            (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
+          ]
+        : state.chapter >= 10
         ? const [
             (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
             (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
@@ -800,6 +823,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final ok = w.when == null || w.when!(state);
     if (ok) {
       if (w.toMap.isEmpty) return true;
+      if (w.toMap == '@pad' || w.toMap == '@deep' || w.toMap == '@hydra') return _labWarp(w);
       sound.sfx('door', volume: 0.5);
       teleport(w.toMap, w.toPoint);
       autosave();
@@ -812,6 +836,105 @@ class GameController extends ChangeNotifier implements EffectHost {
       toast(w.blocked);
     }
     return false;
+  }
+
+  // ------------------------------------------------------------------ лабиринт
+
+  /// Случайные глубины лабиринта: какие карты-варианты бывают.
+  static const deepFloors = ['lab_deep_a', 'lab_deep_b', 'lab_deep_c'];
+
+  /// Сколько случайных этажей до логова гидры.
+  static const deepToHydra = 2;
+
+  bool _labWarp(WarpDef w) {
+    final s = state;
+    sound.sfx('magic', volume: 0.6);
+    if (w.toMap == '@pad') {
+      // круг переносит к другому кругу этого этажа; пары перемешиваются при каждом спуске
+      final pads = [for (final x in mapDef.warps) if (x.toMap == '@pad') x.at]..sort();
+      final i = pads.indexOf(w.at);
+      if (i < 0 || pads.length < 2) return false;
+      final seed = s.flagValue('lab_seed') + s.mapId.hashCode;
+      final order = List.of(pads)..shuffle(math.Random(seed));
+      final pos = order.indexOf(w.at);
+      final dest = order[(pos + 1) % order.length];
+      teleport(s.mapId, '${dest}_out');
+      return true;
+    }
+    if (w.toMap == '@hydra' || (w.toMap == '@deep' && s.flagValue('lab_depth') >= deepToHydra && !s.flag('hydra_done'))) {
+      teleport('lab_hydra', 'entry');
+      autosave();
+      checkBeats();
+      return true;
+    }
+    final depth = s.flagValue('lab_depth') + 1;
+    s.setFlag('lab_depth', depth);
+    s.setFlag('lab_seed', math.Random().nextInt(1 << 30));
+    final last = s.flagValue('lab_last');
+    final options = [for (var i = 0; i < deepFloors.length; i++) if (i + 1 != last) i];
+    final pick = options[math.Random(s.flagValue('lab_seed')).nextInt(options.length)];
+    s.setFlag('lab_last', pick + 1);
+    teleport(deepFloors[pick], 'entry');
+    toast('Глубина лабиринта: $depth');
+    autosave();
+    return true;
+  }
+
+  /// Шагнул на клетку с предметом лабиринта.
+  void stepOnObject(ObjDef o) {
+    if (o.kind == ObjKind.plate && !state.flag('plate_${o.id}')) {
+      state.setFlag('plate_${o.id}');
+      sound.sfx('accept', volume: 0.7);
+      final group = o.id.split('_').take(2).join('_');
+      final all = [for (final x in mapDef.objects) if (x.kind == ObjKind.plate && x.id.startsWith(group)) x];
+      final down = all.where((x) => state.flag('plate_${x.id}')).length;
+      toast(down == all.length ? 'Все плиты опущены — где-то со скрежетом открылась дверь!' : 'Плита опустилась ($down из ${all.length})');
+      if (down == all.length) sound.sfx('secret');
+      worldVersion++;
+      notifyListeners();
+    }
+  }
+
+  /// Шипы ранят весь отряд (но не убивают).
+  void trapHit() {
+    var total = 0;
+    for (final m in state.partySheets) {
+      final d = math.max(1, (m.maxHp * 0.07).round());
+      final dealt = math.min(d, m.hp - 1);
+      if (dealt > 0) {
+        m.hp -= dealt;
+        total += dealt;
+      }
+    }
+    sound.sfx('hit', volume: 0.7);
+    if (total > 0) toast('Шипы! Отряд теряет $total ОЗ.');
+    notifyListeners();
+  }
+
+  /// Нажата сфера головоломки: [color] — 'red', 'blue'… Порядок задаёт [orbOrder].
+  static const orbOrder = ['red', 'blue', 'white', 'green'];
+
+  @override
+  void orbPress(String color) {
+    if (state.flag('lab_orbs_done')) return;
+    final i = state.flagValue('orb_seq');
+    if (orbOrder[i] == color) {
+      state.setFlag('orb_seq', i + 1);
+      sound.sfx('magic', volume: 0.6);
+      if (i + 1 == orbOrder.length) {
+        state.setFlag('lab_orbs_done');
+        sound.sfx('secret');
+        toast('Сферы горят все разом. Печать на двери треснула!');
+        worldVersion++;
+      } else {
+        toast('Сфера вспыхнула (${i + 1} из ${orbOrder.length})');
+      }
+    } else {
+      state.setFlag('orb_seq', 0);
+      sound.sfx('cancel');
+      toast('Сферы гаснут. Не тот порядок.');
+    }
+    notifyListeners();
   }
 
   void onTrigger(TriggerDef t) {
@@ -1180,7 +1303,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20][chapter.clamp(0, 10)];
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23][chapter.clamp(0, 11)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -1765,6 +1888,9 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'suzanne') state.characters['suzanne'] = makeSuzanne();
       if (id == 'fitz') state.characters['fitz'] = makeFitz();
       if (id == 'zanoba') state.characters['zanoba'] = makeZanoba();
+      if (id == 'paul') state.characters['paul'] = makePaul();
+      if (id == 'roxy') state.characters['roxy'] = makeRoxy();
+      if (id == 'talhand') state.characters['talhand'] = makeTalhand();
       // новые спутники догоняют героя по уровню и сами распределяют очки
       final c = state.characters[id];
       final growth = companionGrowth[id];
@@ -1815,12 +1941,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
-  /// Поставить в бой ровно этих (остальные — в резерв). Для сюжетных боёв.
+  /// Поставить в бой ровно этих (из тех, кто с отрядом; остальные — в резерв). Для сюжетных боёв.
+  @override
   void setActiveParty(List<String> ids) {
     final all = [...state.party, ...state.reserve];
-    for (final id in ids) {
-      if (!all.contains(id) && state.characters.containsKey(id)) all.add(id);
-    }
     state.party
       ..clear()
       ..addAll([for (final id in ids) if (all.contains(id)) id].take(4));
@@ -2231,6 +2355,21 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('rudeus_mood', 45);
         s.day = math.max(s.day, 15 * daysPerYear + 40);
         s.setFlag('visited_sharia');
+      case 11:
+        devSetChapter(10);
+        for (final f in ['enrolled', 'fitz_met', 'ariel_met', 'linia_beaten', 'cliff_beaten', 'zanoba_met', 'zanoba_joined',
+            'nanahoshi_met', 'nanahoshi_exp', 'fitz_revealed', 'ch10_done', 'assassins_done', 'cliff_barrier', 'contest_done']) {
+          s.setFlag(f);
+        }
+        s.setFlag('lessons', 5);
+        for (final id in const ['fitz_meet', 'fitz_reveal', 'paul_letter']) {
+          s.setFlag('beat_$id');
+        }
+        joinParty('fitz');
+        joinParty('zanoba');
+        s.day = math.max(s.day, 16 * daysPerYear + 40);
+        s.homeMap = 'dorm';
+        s.homePoint = 'beds';
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -2243,6 +2382,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       8 => 'Красная Челюсть: иди по ущелью на север, к границе Асуры.',
       9 => 'Север: дорога к Розенбергу. Поддерживай Рудеуса.',
       10 => 'Раноа: найди Джинаса в главном корпусе университета (север Шарии).',
+      11 => 'Бегарит: Пол ждёт в таверне Лапана.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

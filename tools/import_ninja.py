@@ -136,7 +136,26 @@ CHARS = {
     "julie": "Child",
     "linia": "MaskGoldRacoon",
     "pursena": "MaskRacoon",
+    "talhand": "Caveman2",
 }
+
+
+def hue_shift(im, degrees):
+    """Повернуть оттенок цветных пикселей (серые не трогаем)."""
+    import colorsys
+    im = im.convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if s < 0.12:
+                continue
+            r2, g2, b2 = colorsys.hls_to_rgb((h + degrees / 360) % 1, l, s)
+            px[x, y] = (int(r2 * 255), int(g2 * 255), int(b2 * 255), a)
+    return im
 
 
 def recolor(im, mapping):
@@ -323,6 +342,8 @@ BOSSES = {
     "boss_bamboo2": ("GiantBamboo2", "Idle.png", 6),
     "boss_spirit": ("GiantSpirit", "Idle.png", 5),
     "boss_slime2": ("GiantSlime2", "Idle.png", 5),
+    # гидра из манатита — перекрашенный зелёный кальмар (сдвиг оттенка)
+    "boss_hydra": ("SquidGreen", "Idle.png", 4, 150),
 }
 
 # ------------------------------------------------------------------ эффекты: (путь, ширина кадра, кадров)
@@ -537,6 +558,17 @@ OBJECTS = {
     "stump": ("Backgrounds/Tilesets/TilesetNature.png", 4, 8, 1, 1),
     "big_stump": ("Backgrounds/Tilesets/TilesetNature.png", 0, 8, 2, 2),
     "crystal": ("Backgrounds/Tilesets/TilesetNature.png", 1, 14, 1, 1),
+    # Лабиринт Телепортации: плиты, шипы, печати, сферы
+    "plate": ("Backgrounds/Tilesets/TilesetDungeon.png", 0, 1, 1, 1),
+    "plate_down": ("Backgrounds/Tilesets/TilesetDungeon.png", 1, 1, 1, 1),
+    "spikes": ("Backgrounds/Tilesets/TilesetDungeon.png", 4, 1, 1, 1),
+    "spikes_off": ("Backgrounds/Tilesets/TilesetDungeon.png", 5, 1, 1, 1),
+    "door_sealed": ("Backgrounds/Tilesets/TilesetDungeon.png", 0, 0, 1, 1),
+    "orb_green": ("Backgrounds/Tilesets/TilesetDungeon.png", 3, 2, 1, 1),
+    "orb_blue": ("Backgrounds/Tilesets/TilesetDungeon.png", 4, 2, 1, 1),
+    "orb_white": ("Backgrounds/Tilesets/TilesetDungeon.png", 5, 2, 1, 1),
+    "orb_red": ("Backgrounds/Tilesets/TilesetDungeon.png", 6, 2, 1, 1),
+    "manatite": ("Backgrounds/Tilesets/TilesetDungeon.png", 7, 3, 1, 1),
     "crystal2": ("Backgrounds/Tilesets/TilesetNature.png", 2, 14, 1, 1),
     "ore": ("Backgrounds/Tilesets/TilesetNature.png", 5, 14, 1, 1),
     # дома (ширина × высота, дверь — в описании build_maps)
@@ -633,6 +665,11 @@ MUSIC = {
     "study": "22 - Dream.ogg",
     "dorm": "25 - End Theme 2.ogg",
     "revelation": "3 - Revelation.ogg",
+    # сборка 10: Бегарит и лабиринт
+    "bazaar": "1 - Adventure Begin.ogg",
+    "desert": "30 - Ruins.ogg",
+    "crypt": "40 - Crypt.ogg",
+    "lair": "10 - Dark Castle.ogg",
 }
 
 SFX = {
@@ -914,8 +951,11 @@ def main():
     # боссы
     boss_meta, boss_rows = {}, []
     y = 0
-    for name, (folder, fname, n) in BOSSES.items():
+    for name, spec in BOSSES.items():
+        folder, fname, n = spec[:3]
         im = load("Actor", "Boss", folder, fname)
+        if len(spec) > 3:
+            im = hue_shift(im, spec[3])
         fw = im.width // n
         boss_meta[name] = {"y": y, "w": fw, "h": im.height, "n": n}
         boss_rows.append(im)
@@ -923,6 +963,8 @@ def main():
         if face:
             mob_face[name] = len(faces)
             fc = load("Actor", "Boss", folder, face[0])
+            if len(spec) > 3:
+                fc = hue_shift(fc, spec[3])
             faces.append(fc.resize((38, 38), Image.NEAREST) if fc.size != (38, 38) else fc)
         y += im.height
     bs = new(max(r.width for r in boss_rows), y)
