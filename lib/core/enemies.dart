@@ -960,7 +960,7 @@ const List<EnemyDef> enemies = [
       desc: 'Мечница королевского ранга. Бьёт ножнами — и всё равно очень больно.'),
   // глава 13: Бог Драконов
   EnemyDef(
-      id: 'orsted13', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 56, def: 99, mres: 99, agi: 99, intel: 22,
+      id: 'orsted13', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 64, def: 99, mres: 99, agi: 99, intel: 22,
       xp: 5200, money: 0,
       pattern: [
         EnemyMove('Захват Бога Драконов', MoveKind.stunHit, mult: 1.35),
