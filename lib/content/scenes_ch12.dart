@@ -176,7 +176,7 @@ final List<Scene> ch12Scenes = [
 
   // ------------------------------------------------------------------ Зенит и Лилия
   Scene('zenith_home', [
-    n('z0', [nar('Зенит сидит у окна и смотрит на снег. Когда вы подходите, она поворачивается и улыбается — вежливо, как незнакомцам.')],
+    n('z0', [nar('Зенит сидит у окна и смотрит на улицу. Когда вы подходите, она поворачивается и улыбается — вежливо, как незнакомцам.')],
         choices: [
       ch('Спеть колыбельную из Буэны', to: 'song', when: noFlag('zenith_care'), hide: true),
       ch('Показать меч Пола', to: 'sword', when: noFlag('zenith_care'), hide: true),
@@ -259,7 +259,7 @@ final List<Scene> ch12Scenes = [
     ]),
   ]),
   Scene('spar_yard', [
-    n('s0', [nar('Тренировочная площадка. Утоптанный снег, два манекена.')], choices: [
+    n('s0', [nar('Тренировочная площадка во дворе. Утоптанная земля, деревянные мечи у стены.')], choices: [
       ch('Спарринг с манекенами', when: hasFlag('fh_dummies'), hide: true, fx: [custom((h) => h.openFamilyGame('spar', 'dummy'))]),
       ch('(Манекены можно заказать у Айши)', when: noFlag('fh_dummies'), hide: true),
       ch('Спарринг с Талхандом', when: (s) => s.party.contains('talhand') || s.reserve.contains('talhand'), hide: true,

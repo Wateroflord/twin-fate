@@ -28,6 +28,7 @@ jobs:
           cache: true
       - name: Build debug APK with autopilot
         run: |
+          set -o pipefail
           mkdir -p out
           flutter create --project-name twin_fate --org com.winter --platforms android . > /dev/null
           rm -f test/widget_test.dart
