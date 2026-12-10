@@ -39,7 +39,8 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
   Duration _last = Duration.zero;
   int _lastBlip = 0;
 
-  static const _speed = 48.0; // букв в секунду
+  /// Букв в секунду — по настройке скорости.
+  double get _speed => const [28.0, 48.0, 95.0][ctrl.settings.textSpeed.clamp(0, 2)];
 
   @override
   void initState() {

@@ -44,6 +44,7 @@ class Settings {
     this.fastBattle = false,
     this.voices = true,
     this.typewriter = true,
+    this.textSpeed = 1,
   });
   bool devMenu;
   double joystickScale;
@@ -64,6 +65,9 @@ class Settings {
   /// Реплики печатаются по буквам (выкл. — сразу целиком).
   bool typewriter;
 
+  /// Скорость печати: 0 — медленно, 1 — обычно, 2 — быстро.
+  int textSpeed;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -77,6 +81,7 @@ class Settings {
         'fastBattle': fastBattle,
         'voices': voices,
         'typewriter': typewriter,
+        'textSpeed': textSpeed,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -92,6 +97,7 @@ class Settings {
         fastBattle: j['fastBattle'] as bool? ?? false,
         voices: j['voices'] as bool? ?? true,
         typewriter: j['typewriter'] as bool? ?? true,
+        textSpeed: (j['textSpeed'] as num?)?.toInt() ?? 1,
       );
 }
 

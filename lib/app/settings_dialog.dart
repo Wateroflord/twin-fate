@@ -91,6 +91,19 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   title: const Text('Текст по буквам'),
                   subtitle: const Text('Реплики печатаются; нажатие — показать сразу', style: TextStyle(fontSize: 12)),
                 ),
+                if (s.typewriter)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 0, label: Text('Медленно')),
+                        ButtonSegment(value: 1, label: Text('Обычно')),
+                        ButtonSegment(value: 2, label: Text('Быстро')),
+                      ],
+                      selected: {s.textSpeed},
+                      onSelectionChanged: (v) => set(() => s.textSpeed = v.first),
+                    ),
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: s.voices,
