@@ -142,8 +142,9 @@ class CharacterSheet {
   List<Spell> get knownSpells =>
       spells.where((s) => knows(s.element) && s.rank <= magicRank(s.element)).toList();
 
-  List<Technique> get knownTechniques =>
-      techniques.where((t) => swordXp.containsKey(t.school) && t.rank <= swordRank(t.school)).toList();
+  List<Technique> get knownTechniques => techniques
+      .where((t) => t.perk != null ? hasPerk(t.perk!) : swordXp.containsKey(t.school) && t.rank <= swordRank(t.school))
+      .toList();
 
   bool canSilent(Spell s) => allSilent || silent.contains(s.id);
 

@@ -32,7 +32,8 @@ enum Status {
   guarded('Под защитой'),
   counter('Стойка Воды'),
   defending('Защита'),
-  poisoned('Отравлен');
+  poisoned('Отравлен'),
+  armored('В доспехе');
 
   const Status(this.title);
   final String title;

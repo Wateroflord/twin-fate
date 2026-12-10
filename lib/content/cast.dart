@@ -96,6 +96,7 @@ const Map<String, String> speakerSprites = {
   'Моряк на пристани': 'sailor',
   'Похититель': 'kidnapper',
   'Главарь': 'mage_enemy',
+  'Торговец амулетами': 'mage_enemy',
 };
 
 CharacterSheet makeHero(String name) => CharacterSheet(
@@ -326,6 +327,9 @@ const Map<String, List<Stat>> companionGrowth = {
   'paul': [Stat.str, Stat.agi],
   'roxy': [Stat.intel, Stat.ctrl],
   'talhand': [Stat.vit, Stat.str],
+  'eris': [Stat.str, Stat.agi, Stat.vit],
+  'ruijerd': [Stat.agi, Stat.str, Stat.vit],
+  'sylphie': [Stat.intel, Stat.ctrl, Stat.agi],
 };
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

@@ -12,6 +12,8 @@ import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
 import 'scenes_ch6.dart' show hasPassage;
 import 'scenes_side.dart' show nightVariant;
+import 'scenes_ch13.dart' show orstedTasksDone;
+import 'scenes_home.dart' show guests, guestToday;
 
 Cond _ch(int c) => (s) => s.chapter == c;
 Cond _chMin(int c) => (s) => s.chapter >= c;
@@ -1188,6 +1190,10 @@ final Map<String, MapDef> mapDefs = {
             mark: noFlag('zenith_care'), talk: [const Talk('zenith_home')]),
         NpcDef(id: 'lilia_home', name: 'Лилия', sprite: 'maid', point: 'lilia', when: hasFlag('house_cleared'),
             talk: [const Talk('lilia_home')]),
+        // гости: кто зашёл сегодня (по дню)
+        for (final g in guests)
+          NpcDef(id: 'guest_${g.id}', name: g.name, sprite: g.sprite, point: 'guest', when: (s) => guestToday(s) == g.id,
+              mark: (s) => s.flagValue('gv_${g.id}_day') != s.day + 1, talk: [Talk('guest_${g.id}')]),
       ],
       objects: [
         ObjDef(id: 'family_beds', point: 'beds', kind: ObjKind.bed,
@@ -1213,9 +1219,17 @@ final Map<String, MapDef> mapDefs = {
       name: 'Подвал',
       indoor: true,
       battleBg: 'academy',
+      npcs: [
+        NpcDef(id: 'zanoba_ws', name: 'Заноба', sprite: 'zanoba', point: 'zanoba_ws', when: hasFlag('ch13_started'),
+            mark: noFlag('armor_done'), talk: [const Talk('workshop')]),
+        NpcDef(id: 'cliff_ws', name: 'Клифф', sprite: 'cliff', point: 'cliff_ws', when: hasFlag('ch13_started'),
+            talk: [const Talk('workshop')]),
+      ],
       objects: [
         const ObjDef(id: 'chest_doll', point: 'chest_doll', kind: ObjKind.chest, loot: {'crystal_shard': 3, 'mana_brew': 2},
             money: 800),
+        ObjDef(id: 'armor_bench', point: 'workbench', kind: ObjKind.generic, when: hasFlag('ch13_started'),
+            talk: [const Talk('workshop')]),
       ],
       triggers: [
         TriggerDef(area: 'dolls_area', scene: 'basement_dolls', when: noFlag('house_cleared'), once: false),
@@ -1242,6 +1256,56 @@ final Map<String, MapDef> mapDefs = {
       ],
       warps: [
         const WarpDef(at: 'door', toMap: 'family_home', toPoint: 'from_yard'),
+      ],
+    ),
+
+    // ------------------------------------------------------------------ глава 13: лес Орстеда
+    MapDef(
+      id: 'sharia_woods',
+      name: 'Лес за Шарией',
+      battleBg: 'forest',
+      npcs: [
+        NpcDef(id: 'orsted_clearing', name: 'Орстед', sprite: 'orsted', point: 'orsted_spot',
+            when: (s) => s.flag('armor_done') && !s.flag('orsted13_done'), talk: [const Talk('orsted13_fight')]),
+      ],
+      triggers: [
+        TriggerDef(area: 'clearing_area', scene: 'orsted13_fight',
+            when: (s) => s.chapter >= 13 && s.flag('armor_done') && !s.flag('orsted13_done'), once: false),
+        TriggerDef(area: 'clearing_area', scene: 'clearing_wait',
+            when: (s) => s.chapter >= 13 && !s.flag('armor_done') && !s.flag('orsted13_done'), once: false),
+        TriggerDef(area: 'clearing_area', scene: 'golem_test',
+            when: (s) => s.flag('o_task2') && !s.flag('o_task2_won'), once: false),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'sharia', toPoint: 'from_woods'),
+        WarpDef(at: 'office_door', toMap: 'orsted_office', toPoint: 'entry', when: hasFlag('orsted13_done'),
+            blockedScene: 'orsted_office_locked'),
+      ],
+    ),
+    MapDef(
+      id: 'orsted_office',
+      name: 'Домик Орстеда',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'orsted_mentor', name: 'Орстед', sprite: 'orsted', point: 'orsted',
+            mark: (s) =>
+                !s.flag('o_task1') ||
+                (s.flag('o_task1_won') && !s.flag('o_task1_done')) ||
+                (s.flag('o_task1_done') && !s.flag('o_task2')) ||
+                (s.flag('o_task2_won') && !s.flag('o_task2_done')) ||
+                (s.flag('o_task2_done') && !s.flag('o_task3')) ||
+                (orstedTasksDone(s) && !s.flag('ch13_done')),
+            talk: [
+              Talk('ch13_end', (s) => orstedTasksDone(s) && !s.flag('ch13_done')),
+              const Talk('orsted_mentor'),
+            ]),
+      ],
+      objects: [
+        ObjDef(id: 'orsted_desk', point: 'desk', kind: ObjKind.generic, talk: [const Talk('orsted_desk')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'sharia_woods', toPoint: 'office_front'),
+        const WarpDef(at: 'exit_r', toMap: 'sharia_woods', toPoint: 'office_front'),
       ],
     ),
 
@@ -1433,7 +1497,12 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'sharia_townswoman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 3,
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townswoman')]),
         NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage', talk: [const Talk('sharia_old_mage')]),
-        NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market', talk: [const Talk('sharia_market')]),
+        NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market',
+            mark: (s) => questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth'),
+            talk: [
+              Talk('lilia_cloth_pick', (s) => questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth')),
+              const Talk('sharia_market'),
+            ]),
         NpcDef(id: 'sharia_magic', name: 'Торговец', sprite: 'merchant', point: 'magic_shop', talk: [const Talk('sharia_magic_shop')]),
         NpcDef(id: 'sharia_alchemist', name: 'Алхимичка', sprite: 'old_woman', point: 'alchemist',
             mark: noFlag('alchemy_learned'), talk: [const Talk('rosen_alchemist')]),
@@ -1455,8 +1524,12 @@ final Map<String, MapDef> mapDefs = {
               const Talk('pursena_talk'),
             ]),
         NpcDef(id: 'ariel', name: 'Ариэль', sprite: 'ariel', point: 'ariel_spot', when: hasFlag('enrolled'),
-            mark: (s) => !s.flag('ariel_met') || (ranoaYearOpen(s) && !s.flag('assassins_done')),
+            mark: (s) =>
+                !s.flag('ariel_met') ||
+                (ranoaYearOpen(s) && !s.flag('assassins_done')) ||
+                (s.flag('o_task3') && !s.flag('o_task3_done')),
             talk: [
+              Talk('ariel13', (s) => s.flag('o_task3') && !s.flag('o_task3_done')),
               Talk('ariel_meet', noFlag('ariel_met')),
               Talk('ariel_request', (s) => ranoaYearOpen(s) && !s.flag('assassins_done')),
               const Talk('ariel_talk'),
@@ -1474,6 +1547,8 @@ final Map<String, MapDef> mapDefs = {
             talk: [const Talk('duel_club')]),
         NpcDef(id: 'sharia_realtor', name: 'Риелтор', sprite: 'merchant', point: 'realtor', when: chapterAtLeast(12),
             mark: noFlag('ghost_house_bought'), talk: [const Talk('sharia_realtor')]),
+        NpcDef(id: 'apostle_trader', name: 'Торговец амулетами', sprite: 'mage_enemy', point: 'apostle_spot',
+            when: (s) => s.flag('o_task1') && !s.flag('o_task1_won'), mark: always(), talk: [const Talk('apostle_trader')]),
       ],
       objects: [
         ObjDef(id: 'club_board', point: 'club_board', kind: ObjKind.sign, when: chapterAtLeast(10), talk: [const Talk('club_board')]),
@@ -1483,6 +1558,8 @@ final Map<String, MapDef> mapDefs = {
       ],
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'rosenberg', toPoint: 'from_west'),
+        WarpDef(at: 'exit_east_zone', toMap: 'sharia_woods', toPoint: 'entry', when: chapterAtLeast(13),
+            blocked: 'Восточные ворота закрыты. Стражник: «В лес? Студентам там делать нечего».'),
         WarpDef(at: 'hall_door', toMap: 'uni_hall', toPoint: 'entry', when: chapterAtLeast(10), blocked: 'Корпус закрыт.'),
         WarpDef(at: 'dorm_door', toMap: 'dorm', toPoint: 'entry', when: hasFlag('enrolled'),
             blocked: 'Общежитие — только для студентов. Сначала к Джинасу в главный корпус.'),
@@ -1554,11 +1631,17 @@ final Map<String, MapDef> mapDefs = {
       indoor: true,
       battleBg: 'academy',
       npcs: [
-        NpcDef(id: 'librarian', name: 'Библиотекарь', sprite: 'tutor', point: 'librarian', talk: [const Talk('librarian')]),
+        NpcDef(id: 'librarian', name: 'Библиотекарь', sprite: 'tutor', point: 'librarian',
+            mark: (s) => questActive('fam_norn_book')(s) && !s.flag('talked_norn_book'),
+            talk: [
+              Talk('norn_book_find', (s) => questActive('fam_norn_book')(s) && !s.flag('talked_norn_book')),
+              const Talk('librarian'),
+            ]),
         NpcDef(id: 'nanahoshi_lib', name: 'Нанахоси', sprite: 'nanahoshi', point: 'nanahoshi', when: chapterAtLeast(10),
             mark: (s) => !s.flag('nanahoshi_met') ||
                 (!s.flag('nanahoshi_exp') && s.has('frost_crystal') && s.has('crystal_shard', 3) && s.has('ghost_dust', 2)),
             talk: [
+              Talk('nanahoshi13', (s) => s.chapter == 13 && s.flag('armor_idea') && !s.flag('orsted13_done') && !s.flag('nana13')),
               Talk('nanahoshi_meet', noFlag('nanahoshi_met')),
               Talk('nanahoshi_exp2', (s) => ranoaYearOpen(s) && s.flag('nanahoshi_exp') && !s.flag('nanahoshi_exp2')),
               const Talk('nanahoshi_lab'),

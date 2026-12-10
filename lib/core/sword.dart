@@ -40,6 +40,12 @@ enum TechKind {
 
   /// Удар по всем врагам.
   sweep,
+
+  /// «Нарушение магии» (урок Орстеда): снимает с врага усиления и сбивает заклинание или лечение.
+  disturb,
+
+  /// «Захват Бога Драконов» (урок Орстеда): бросок — защита врага падает, обычный враг оглушён.
+  grab,
 }
 
 class Technique {
@@ -53,6 +59,8 @@ class Technique {
     this.mult = 1.0,
     this.hits = 1,
     this.cooldown = 0,
+    this.perk,
+    this.style,
   });
 
   final String id;
@@ -66,6 +74,14 @@ class Technique {
 
   /// Сколько раундов ждать до следующего применения.
   final int cooldown;
+
+  /// Особый приём: известен тому, у кого есть этот «талант» (его дают по сюжету), а не по рангу школы.
+  final String? perk;
+
+  /// Подпись стиля для особого приёма (по умолчанию — название школы).
+  final String? style;
+
+  String get styleTitle => style ?? school.title;
 }
 
 const List<Technique> techniques = [
@@ -102,6 +118,15 @@ const List<Technique> techniques = [
   Technique(
       id: 'wild_rush', name: 'Безумный натиск', school: SwordSchool.northGod, rank: 2, kind: TechKind.multi,
       mult: 0.7, hits: 3, cooldown: 2, desc: 'Три непредсказуемых удара.'),
+  // уроки Орстеда (глава 13): не зависят от школы меча
+  Technique(
+      id: 'o_disturb', name: 'Нарушение магии', school: SwordSchool.northGod, rank: 99, kind: TechKind.disturb,
+      mult: 0.6, cooldown: 2, perk: 'o_disturb', style: 'Урок Орстеда',
+      desc: 'Сбивает врагу заклинание или лечение и снимает с него усиления.'),
+  Technique(
+      id: 'o_grab', name: 'Захват Бога Драконов', school: SwordSchool.northGod, rank: 99, kind: TechKind.grab,
+      mult: 1.5, cooldown: 3, perk: 'o_grab', style: 'Урок Орстеда',
+      desc: 'Бросок: защита врага падает, обычного врага ещё и оглушает.'),
 ];
 
 final Map<String, Technique> techniqueById = {for (final t in techniques) t.id: t};

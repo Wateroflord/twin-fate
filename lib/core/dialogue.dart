@@ -78,10 +78,16 @@ abstract class EffectHost {
 
   /// Дела семейного дома: 'chores', 'dinner', 'plant', 'harvest', 'sleep', 'plot_look', 'mood_report'.
   void familyAction(String action, [String arg = '', int n = 0]);
+
+  /// Верстак магического доспеха (мини-игра сборки).
+  void openArmor();
 }
 
 class Line {
-  const Line(this.who, this.text, {this.lang, this.sprite});
+  const Line(this.who, this.text, {this.lang, this.sprite, this.emo});
+
+  /// Эмоция портрета: 'happy', 'angry', 'sad', 'shock', 'shout', 'love', 'dots', 'question' (null — по тексту).
+  final String? emo;
 
   /// null — рассказчик.
   final String? who;
@@ -148,9 +154,10 @@ class Scene {
 
 // ------------------------------------------------------------------ короткая запись для сценария
 
-Line say(String who, String text, {String? lang, String? sprite}) => Line(who, text, lang: lang, sprite: sprite);
+Line say(String who, String text, {String? lang, String? sprite, String? emo}) =>
+    Line(who, text, lang: lang, sprite: sprite, emo: emo);
 Line nar(String text) => Line(null, text);
-Line me(String text) => Line('{name}', text, sprite: 'hero');
+Line me(String text, {String? emo}) => Line('{name}', text, sprite: 'hero', emo: emo);
 
 Node n(String id, List<Line> lines,
         {String? next, List<Choice> choices = const [], List<Effect> fx = const [], BattleCall? battle, String? bg}) =>

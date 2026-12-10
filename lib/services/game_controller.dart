@@ -15,6 +15,7 @@ import '../content/cast.dart';
 import '../content/pets.dart';
 import '../content/daily.dart';
 import '../content/scenes_ch12.dart' show seeds, dinnerDishes;
+import '../content/scenes_home.dart' show homeEventFor;
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
@@ -41,7 +42,7 @@ import 'world_assets.dart';
 
 const int buildNumber = int.fromEnvironment('BUILD', defaultValue: 0);
 
-enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy, lesson, spar, checkers }
+enum Mode { title, explore, dialogue, battle, menu, shop, board, forge, fishing, cooking, cards, contest, alchemy, lesson, spar, checkers, armor }
 
 enum BattlePhase { choosing, log, result }
 
@@ -61,7 +62,11 @@ class DialogueView {
     required this.choices,
     required this.bg,
     required this.foreign,
+    this.emo,
   });
+
+  /// Эмоция портрета, заданная сценой (null — угадывается по тексту).
+  final String? emo;
   final String? speaker;
   final String text;
   final String? sprite;
@@ -175,7 +180,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     'lab_deep_b': 'crypt',
     'lab_deep_c': 'crypt',
     'lab_hydra': 'lair',
-    'family_home': 'home',
+    'family_home': 'family',
+    'sharia_woods': 'mystic',
+    'orsted_office': 'mentor',
     'family_yard': 'village',
     'family_basement': 'cave',
     'uni_hall': 'academy',
@@ -195,6 +202,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (b == null) return 'battle';
       if (battlePhase == BattlePhase.result) return b.outcome == BattleOutcome.lost ? 'sad' : null;
       if (b.group.id.startsWith('arena')) return 'arena';
+      if (b.group.music != null) return b.group.music;
       return b.group.boss ? 'boss' : 'battle';
     }
     if (musicOverride != null) return musicOverride;
@@ -940,11 +948,14 @@ class GameController extends ChangeNotifier implements EffectHost {
         'talhand': 'Талханд',
         'zanoba': 'Заноба',
         'paul': 'Пол',
+        'orsted': 'Орстед',
+        'eris': 'Эрис',
       }[sparId] ??
       sparId;
 
   /// Сколько секунд соперник замахивается: чем меньше, тем сложнее.
-  double get sparWindup => const {'dummy': 1.15, 'norn': 1.35, 'zanoba': 1.0, 'talhand': 0.9, 'paul': 0.7}[sparId] ?? 1.0;
+  double get sparWindup =>
+      const {'dummy': 1.15, 'norn': 1.35, 'zanoba': 1.0, 'talhand': 0.9, 'paul': 0.7, 'eris': 0.62, 'orsted': 0.5}[sparId] ?? 1.0;
 
   // шашки
   String checkersId = 'aisha';
@@ -973,7 +984,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void finishSpar(int score) {
     mode = Mode.explore;
     final school = switch (sparId) {
-      'paul' => SwordSchool.swordGod,
+      'paul' || 'eris' || 'orsted' => SwordSchool.swordGod,
       'talhand' || 'zanoba' => SwordSchool.northGod,
       _ => SwordSchool.waterGod,
     };
@@ -984,6 +995,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     } else if (sparId == 'paul') {
       affinity('paul', 2);
       _familyMood(2);
+    } else if (sparId == 'orsted' || sparId == 'eris') {
+      affinity(sparId, 2);
+      if (sparId == 'orsted' && score >= 6) state.setFlag('orsted_spar_good');
     }
     if (score > state.flagValue('best_spar')) state.setFlag('best_spar', score);
     sound.sfx(score >= 7 ? 'victory' : 'bonus', volume: 0.6);
@@ -1009,6 +1023,29 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void closeFamilyGame() {
+    mode = Mode.explore;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ магический доспех (глава 13)
+
+  @override
+  void openArmor() => _pendingMode = Mode.armor;
+
+  /// Доспех собран: [score] из 12 → качество 1..3 (сколько раундов держится в бою: 2 + качество).
+  void finishArmor(int score) {
+    mode = Mode.explore;
+    final q = score >= 10 ? 3 : score >= 6 ? 2 : 1;
+    final first = !state.flag('armor_done');
+    if (q > state.flagValue('armor_q')) state.setFlag('armor_q', q);
+    state.setFlag('armor_done');
+    if (score > state.flagValue('armor_best')) state.setFlag('armor_best', score);
+    toast('Магический доспех: ${'★' * state.flagValue('armor_q')}. В бою держится ${2 + state.flagValue('armor_q')} раунда.');
+    notifyListeners();
+    if (first) playScene('armor_built');
+  }
+
+  void closeArmor() {
     mode = Mode.explore;
     notifyListeners();
   }
@@ -1125,12 +1162,16 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  /// Сработает ли событие клетки сейчас (не было, если одноразовое, и условие выполнено).
+  bool triggerReady(TriggerDef t) {
+    if (t.once && state.flag('trig_${state.mapId}_${t.scene}')) return false;
+    return t.when == null || t.when!(state);
+  }
+
   void onTrigger(TriggerDef t) {
     if (_scene != null || mode != Mode.explore) return;
-    final key = 'trig_${state.mapId}_${t.scene}';
-    if (t.once && state.flag(key)) return;
-    if (t.when != null && !t.when!(state)) return;
-    if (t.once) state.setFlag(key);
+    if (!triggerReady(t)) return;
+    if (t.once) state.setFlag('trig_${state.mapId}_${t.scene}');
     playScene(t.scene);
   }
 
@@ -1265,6 +1306,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     for (final b in beats) b.scene,
     'orsted_meet', 'ruijerd_farewell', 'alphonse_news', 'paul_meet', 'ice_boss', 'forest_cage', 'kraken_attack',
     'den_boss', 'counter_arrow_meet', 'wolf_den_fight', 'ranoa_letter', 'kishirika_meet',
+    'orsted13_fight', 'ch13_end', 'armor_built',
   };
   Node? _node;
   int _line = 0;
@@ -1462,7 +1504,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
       }
       final sprite = l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null);
-      return DialogueView(speaker: who, text: text, sprite: sprite, choices: const [], bg: bg, foreign: foreign);
+      return DialogueView(speaker: who, text: text, sprite: sprite, choices: const [], bg: bg, foreign: foreign, emo: l.emo);
     }
     final last = node.lines.isEmpty ? null : node.lines.last;
     final choices = <ChoiceView>[];
@@ -1479,6 +1521,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       choices: choices,
       bg: bg,
       foreign: false,
+      emo: last?.emo,
     );
   }
 
@@ -1493,6 +1536,11 @@ class GameController extends ChangeNotifier implements EffectHost {
         playScene(b.scene);
         return;
       }
+    }
+    // утро в семейном доме: иногда что-то случается
+    if (wake) {
+      final ev = homeEventFor(state);
+      if (ev != null) playScene(ev);
     }
   }
 
@@ -1516,7 +1564,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25][chapter.clamp(0, 12)];
+  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27][chapter.clamp(0, 13)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -1554,6 +1602,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       moods: state.chapter >= 9 && state.party.contains('rudeus') ? {'rudeus': rudeusMood} : const {},
       petName: pet == null ? null : (petById[pet]?.name.split(' ').last ?? 'Питомец'),
       petPower: pet == null ? 0 : petBite(pet, petLv),
+      armorTurns: state.flag('armor_done') ? 2 + state.flagValue('armor_q').clamp(1, 3) : 0,
     );
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
@@ -2133,18 +2182,11 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'roxy') state.characters['roxy'] = makeRoxy();
       if (id == 'talhand') state.characters['talhand'] = makeTalhand();
       // новые спутники догоняют героя по уровню и сами распределяют очки
+      _catchUp(id, state.hero.level - 1);
+    } else if (!state.party.contains(id) && !state.reserve.contains(id)) {
+      // вернувшиеся после долгой разлуки тоже не остались на старом уровне
       final c = state.characters[id];
-      final growth = companionGrowth[id];
-      if (c != null && growth != null) {
-        while (c.level < state.hero.level - 1) {
-          gainXp(c, CharacterSheet.xpForLevel(c.level) - c.xp);
-        }
-        for (var i = 0; c.statPoints > 0; i++) {
-          c.statPoints--;
-          final st = growth[i % growth.length];
-          c.stats[st] = c.stat(st) + 1;
-        }
-      }
+      if (c != null && c.level < state.hero.level - 3) _catchUp(id, state.hero.level - 1);
     }
     if (!state.party.contains(id) && state.characters.containsKey(id)) {
       state.reserve.remove(id);
@@ -2158,6 +2200,20 @@ class GameController extends ChangeNotifier implements EffectHost {
       }
     }
     worldVersion++;
+  }
+
+  void _catchUp(String id, int toLevel) {
+    final c = state.characters[id];
+    final growth = companionGrowth[id];
+    if (c == null || growth == null) return;
+    while (c.level < toLevel) {
+      gainXp(c, CharacterSheet.xpForLevel(c.level) - c.xp);
+    }
+    for (var i = 0; c.statPoints > 0; i++) {
+      c.statPoints--;
+      final st = growth[i % growth.length];
+      c.stats[st] = c.stat(st) + 1;
+    }
   }
 
   /// Поменять местами бойца и спутника из резерва (или просто вывести в резерв / вернуть в бой).
@@ -2625,6 +2681,19 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
         s.setFlag('family_mood', 20);
         s.day = math.max(s.day, 16 * daysPerYear + 120);
+      case 13:
+        devSetChapter(12);
+        for (final f in ['ghost_house_bought', 'house_cleared', 'sisters_ok', 'norn_ok', 'zenith_care', 'paul_home_done', 'ch12_done',
+            'ch13_started']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['ch12_end', 'ch13_start']) {
+          s.setFlag('beat_$id');
+        }
+        s.setFlag('family_mood', 45);
+        s.addItem('manatite_shard', 3);
+        setHome('family_home', 'beds');
+        s.day = math.max(s.day, 16 * daysPerYear + 160);
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -2639,6 +2708,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       10 => 'Раноа: найди Джинаса в главном корпусе университета (север Шарии).',
       11 => 'Бегарит: Пол ждёт в таверне Лапана.',
       12 => 'Шария: найди дом для семьи — риелтор у домов на юго-востоке.',
+      13 => 'Глава 13: Заноба и Клифф ждут в подвале дома — там мастерская доспеха.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

@@ -15,6 +15,8 @@ import 'scenes_ch10.dart';
 import 'scenes_ranoa_year.dart';
 import 'scenes_ch11.dart';
 import 'scenes_ch12.dart';
+import 'scenes_ch13.dart';
+import 'scenes_home.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -116,6 +118,9 @@ final List<Beat> beats = [
   Beat('lab_enter', 'lab_enter', (s) => s.chapter == 11 && s.mapId == 'lab_f1'),
   Beat('ch12_start', 'ch12_start', (s) => s.chapter == 11 && s.flag('ch11_done') && s.mapId == 'sharia'),
   Beat('ch12_end', 'ch12_end', (s) => s.chapter == 12 && ch12Ready(s) && s.mapId == 'family_home', onWake: true),
+  Beat('ch13_start', 'ch13_start',
+      (s) => s.chapter == 12 && s.flag('ch12_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch12_end_day'),
+      onWake: true),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -194,6 +199,23 @@ String storyHint(GameState s) {
   if (s.chapter == 10 && !s.flag('enrolled')) return 'Джинас — в главном корпусе университета, в кабинете справа.';
   if (s.chapter == 10 && !s.flag('fitz_met')) return 'Общежитие — восточный корпус кампуса.';
   if (s.chapter == 10 && s.flag('ch10_done')) return ranoaYearHint(s) ?? '';
+  if (s.chapter == 13 && !s.flag('ch13_done')) {
+    if (!s.flag('armor_idea')) return 'Подвал дома: Заноба и Клифф ждут в мастерской.';
+    if (!s.flag('armor_done')) return 'Мастерская в подвале: собери доспех (3 осколка манатита или деньги на камни).';
+    if (!s.flag('orsted13_done')) {
+      return 'Поляна в лесу за восточными воротами Шарии. Бой не выиграть — нужно продержаться 6 раундов: защита, лечение, доспех.';
+    }
+    if (!s.flag('o_task1')) return 'Домик Орстеда в лесу за восточными воротами: возьми задание.';
+    if (!s.flag('o_task1_won')) return 'Торговец амулетами у рынка Шарии — подойди после 20:00.';
+    if (!s.flag('o_task1_done')) return 'Отнеси записку апостола Орстеду.';
+    if (!s.flag('o_task2')) return 'Орстед ждёт в домике: следующее задание.';
+    if (!s.flag('o_task2_won')) return 'Голем на поляне в лесу: разбей его в доспехе.';
+    if (!s.flag('o_task2_done')) return 'Доложи Орстеду о големе.';
+    if (!s.flag('o_task3')) return 'Орстед ждёт в домике: последнее задание.';
+    if (!s.flag('o_task3_done')) return 'Отнеси письмо Ариэль — она на кампусе университета.';
+    return 'Вернись к Орстеду в его домик.';
+  }
+  if (s.chapter == 12 && s.flag('ch12_done')) return 'Выспись дома — утром начнётся глава 13.';
   if (s.chapter == 11 && s.flag('ch11_done')) return 'Домой, в Шарию: круг в руинах Лапана ведёт в библиотеку университета.';
   if (s.chapter == 12 && !s.flag('ch12_done')) {
     if (!s.flag('ghost_house_bought')) return 'Риелтор Шарии — у домов на юго-востоке города. Дом стоит 1000.';
@@ -327,6 +349,10 @@ final List<Scene> sceneList = [
   ...ranoaYearScenes,
   ...ch11Scenes,
   ...ch12Scenes,
+  ...ch13Scenes,
+  ...guestScenes,
+  ...homeEventScenes,
+  ...errandScenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

@@ -673,6 +673,9 @@ MUSIC = {
     "desert": "30 - Ruins.ogg",
     "crypt": "40 - Crypt.ogg",
     "lair": "10 - Dark Castle.ogg",
+    # сборка 12: семейный дом и Орстед
+    "family": "8 - End Theme.ogg",
+    "mentor": "15 - Credit Theme.ogg",
 }
 
 SFX = {
@@ -725,6 +728,12 @@ SFX = {
     "voice5": "Sounds/Voice/Voice8.wav",
     "voice6": "Sounds/Voice/Voice10.wav",
     "close": "Sounds/Menu/Cancel2.wav",
+    # сборка 12: доспех, крит, сон, добивание
+    "clank": "Sounds/Hit & Impact/Hit7.wav",
+    "armor_on": "Sounds/Magic & Skill/Magic5.wav",
+    "crit": "Sounds/Hit & Impact/Impact5.wav",
+    "dream": "Sounds/Magic & Skill/Strange.wav",
+    "finisher": "Sounds/Elemental/Explosion6.wav",
 }
 
 UI = {

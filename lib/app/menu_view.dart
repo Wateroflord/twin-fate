@@ -380,7 +380,7 @@ class _MenuViewState extends State<MenuView> {
               Text(s.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
               if (c.swordXp.containsKey(s) && xpToNextRank(c.swordXp[s]!) > 0)
                 Text('До следующего ранга: ${xpToNextRank(c.swordXp[s]!)}', style: const TextStyle(fontSize: 12)),
-              for (final t in techniques.where((t) => t.school == s))
+              for (final t in techniques.where((t) => t.school == s && t.perk == null))
                 Opacity(
                   opacity: c.swordXp.containsKey(s) && t.rank <= c.swordRank(s) ? 1 : 0.45,
                   child: Padding(
@@ -390,6 +390,22 @@ class _MenuViewState extends State<MenuView> {
                 ),
             ],
           ),
+        if (techniques.any((t) => t.perk != null && c.hasPerk(t.perk!)))
+          _section('Уроки Орстеда', [
+            for (final t in techniques.where((t) => t.perk != null && c.hasPerk(t.perk!)))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('${t.name} — ${t.desc}', style: const TextStyle(fontSize: 13)),
+              ),
+          ]),
+        if (ctrl.state.flag('armor_done') && (c.id == 'hero' || c.id == 'rudeus'))
+          _section('Магический доспех', [
+            Text(
+              'В бою — кнопка «Доспех»: ${2 + ctrl.state.flagValue('armor_q')} раунда удары сильнее в 1,6 раза, урон по тебе — '
+              'почти вдвое меньше. Каждый раунд тянет 8 маны. Раз за бой.',
+              style: const TextStyle(fontSize: 13),
+            ),
+          ]),
         Text(
           c.aura > 0
               ? 'Боевая аура гасит ${(c.aura * 100).round()}% урона.'
@@ -1003,8 +1019,9 @@ class _MenuViewState extends State<MenuView> {
       ('rudeus', 'Рудеус', 'брат-близнец'),
       ('paul', 'Пол', 'отец'),
       ('zenith', 'Зенит', 'мама'),
-      ('lilia', 'Лилия', 'служанка'),
+      ('lilia', 'Лилия', 'служанка, мама Айши'),
       ('roxy', 'Рокси', 'учительница магии'),
+      ('norn', 'Норн', 'младшая сестра'),
       ('sylphie', 'Сильфи', 'подруга'),
       ('eris', 'Эрис', 'внучка Сауроса, напарница'),
       ('ghislaine', 'Гислен', 'учительница меча'),
@@ -1019,10 +1036,9 @@ class _MenuViewState extends State<MenuView> {
       ('linia', 'Линия', 'принцесса Дольдиа'),
       ('pursena', 'Пурсена', 'принцесса Дольдиа'),
       ('cliff', 'Клифф', '«гений» из Миллиса'),
-      ('roxy', 'Рокси', 'учительница Рудеуса'),
       ('talhand', 'Талханд', 'гном из отряда Пола'),
       ('aisha', 'Айша', 'сестра, хозяйка дома'),
-      ('lilia', 'Лилия', 'мама Айши'),
+      ('orsted', 'Орстед', 'Бог Драконов, наставник'),
     ];
     final s = ctrl.state;
     final mood = ctrl.rudeusMood;

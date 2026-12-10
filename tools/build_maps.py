@@ -42,14 +42,14 @@ SOLID = set(" ~TYtofXLOuydMCS#bkcxnqFpVr*^")
 ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
-                 "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement",
+                 "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement", "orsted_office",
                  "port_inn", "customs", "warehouse"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
 # вода без травяных краёв (порт, корабль)
 SEA_MAPS = {"wind_port", "ship", "zant"}
 # тёмная лесная трава и тёмные тропы
-FOREST_MAPS = {"forest", "great_forest"}
+FOREST_MAPS = {"forest", "great_forest", "sharia_woods"}
 # снежный север: снег вместо травы, тропы по снегу, лёд «I» (по нему можно ходить)
 SNOW_MAPS = {"rosenberg", "north_road"}
 
@@ -815,7 +815,7 @@ def rosenberg():
 def sharia():
     """Город магии Шария: на севере — Магический университет Раноа за стеной, на юге — город."""
     g = Grid("sharia", 58, 46, "=")
-    g.frame(0, 0, 58, 46, "S", gaps=gaps_rect(28, 45, 2, 1))
+    g.frame(0, 0, 58, 46, "S", gaps=gaps_rect(28, 45, 2, 1) | gaps_rect(57, 29, 1, 2))
     g.set(28, 45, "g")
     g.set(29, 45, "g")
     # стена университета с воротами
@@ -901,7 +901,65 @@ def sharia():
     g.point("entry", 28, 42)
     g.point("exit_south", 28, 45)
     g.area("exit_south_zone", 28, 45, 2, 1)
+    # глава 13: восточные ворота — в лес, к поляне и конторе Орстеда
+    g.point("from_woods", 55, 29)
+    g.point("apostle_spot", 35, 31)
+    g.area("exit_east_zone", 57, 29, 1, 2)
     return save(g)
+
+
+def sharia_woods():
+    """Лес к востоку от Шарии: тропа к поляне (бой с Орстедом) и домик-контора Орстеда."""
+    g = Grid("sharia_woods", 46, 34, "G")
+    g.scatter("Y", 0.12, 2501, on=("G",))
+    g.scatter("T", 0.05, 2502, on=("G",))
+    for i, (cx, cy, r) in enumerate([(8, 6, 4), (40, 6, 4), (8, 28, 4), (40, 28, 5)]):
+        g.blob(cx, cy, r, "Y", 2510 + i)
+    # поляна
+    g.blob(30, 17, 7, ".", 2520, on=("G", "Y", "T"))
+    for y in range(12, 23):
+        for x in range(24, 37):
+            if (x - 30) ** 2 + (y - 17) ** 2 <= 30 and g.get(x, y) in ("Y", "T", "t", "o", "G"):
+                g.set(x, y, ".")
+    g.scatter('"', 0.08, 2521, area=(24, 11, 13, 13), on=(".",))
+    g.thing("boulder", 34, 20)
+    g.point("clearing", 30, 17)
+    g.point("orsted_spot", 31, 14)
+    g.point("golem_spot", 30, 13)
+    g.area("clearing_area", 26, 13, 9, 9)
+    # тропа от ворот Шарии
+    g.path([(0, 17), (12, 17), (18, 15), (25, 16), (30, 17)], ":", 2)
+    # домик Орстеда в чаще
+    g.blob(15, 7, 4, ".", 2530, on=("G", "Y", "T"))
+    d = g.house(13, 4, "house_dark")
+    g.point("office_door", *d)
+    g.point("office_front", d[0], d[1] + 1)
+    g.path([(d[0], d[1] + 1), (d[0], 15)], ":", 1)
+    g.thing("bench", 17, 9, 2, 1)
+    g.scatter("t", 0.03, 2503, on=("G",))
+    g.scatter("o", 0.01, 2504, on=("G",))
+    g.tree_border(2, "Y", gaps_rect(0, 17, 2, 2))
+    for (x, y) in gaps_rect(0, 17, 3, 2):
+        g.set(x, y, ":")
+    g.point("entry", 3, 17)
+    g.area("exit_west_zone", 0, 17, 1, 2)
+    return save(g)
+
+
+def orsted_office():
+    rows = [
+        "##############",
+        "#kk--k--kkk-F#",
+        "#------------#",
+        "#--xxx-------#",
+        "#--hhh----p--#",
+        "#------------#",
+        "######EE######",
+    ]
+    return save(interior("orsted_office", rows, {
+        "entry": (6, 5), "exit_l": (6, 6), "exit_r": (7, 6),
+        "orsted": (4, 2), "desk": (4, 3), "map_board": (9, 1),
+    }))
 
 
 def uni_hall():
@@ -1014,6 +1072,7 @@ def family_basement():
     ]
     return save(interior("family_basement", rows, {
         "entry": (14, 5), "exit": (14, 6), "doll_boss": (7, 2), "chest_doll": (7, 1),
+        "zanoba_ws": (4, 4), "cliff_ws": (9, 4), "workbench": (11, 3),
     }, {"dolls_area": (3, 2, 10, 2)}))
 
 
@@ -2531,7 +2590,7 @@ def preview(data):
 
 
 def main():
-    maps = [family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [sharia_woods(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

@@ -206,6 +206,14 @@ class _BattleViewState extends State<BattleView> {
           Text('Ход: ${m.name}', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
           const SizedBox(width: 10),
           Text('❤ ${m.hp}/${m.maxHp}   ✦ ${m.mp}/${m.maxMp}', style: const TextStyle(fontSize: 12, color: Pal.dim)),
+          if (b.group.survive > 0) ...[
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text('Продержись: раунд ${b.round} из ${b.group.survive}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFFFFB070), fontWeight: FontWeight.bold)),
+            ),
+          ],
           const Spacer(),
           if (_menu != _Menu.main) GoldButton('Назад', dense: true, onTap: () => setState(() => _menu = _Menu.main)),
           if (_menu == _Menu.main && b.party.indexOf(m) > 0)
@@ -229,6 +237,9 @@ class _BattleViewState extends State<BattleView> {
               onTap: techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
           GoldButton('Предметы', dense: true, icon: Icons.backpack,
               onTap: b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
+          if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
+            GoldButton(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', dense: true,
+                icon: Icons.precision_manufacturing, onTap: b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
           GoldButton('Защита', dense: true, icon: Icons.shield, onTap: () => _send(const DefendCmd())),
           GoldButton('Бежать', dense: true, icon: Icons.directions_run,
               onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),
@@ -249,7 +260,7 @@ class _BattleViewState extends State<BattleView> {
         body = list([
           for (final t in sheet!.knownTechniques)
             GoldButton(
-              '${t.name}${(m.cooldowns[t.id] ?? 0) > 0 ? ' (${m.cooldowns[t.id]! - 1})' : ''}\n${t.school.title}',
+              '${t.name}${(m.cooldowns[t.id] ?? 0) > 0 ? ' (${m.cooldowns[t.id]! - 1})' : ''}\n${t.styleTitle}',
               dense: true,
               onTap: (m.cooldowns[t.id] ?? 0) > 0 ? null : () => _pick(_Pending.tech(t)),
             ),

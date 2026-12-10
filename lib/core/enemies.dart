@@ -27,6 +27,9 @@ enum MoveKind {
 
   /// Магия (по одной цели), стихия в element.
   spell,
+
+  /// «Нарушение магии»: снимает с отряда усиления (доспех, защиту, ярость) и бьёт магией всех.
+  dispel,
 }
 
 class EnemyMove {
@@ -955,6 +958,59 @@ const List<EnemyDef> enemies = [
         EnemyMove('Свет Бога Меча', MoveKind.stunHit, mult: 1.2),
       ],
       desc: 'Мечница королевского ранга. Бьёт ножнами — и всё равно очень больно.'),
+  // глава 13: Бог Драконов
+  EnemyDef(
+      id: 'orsted13', name: 'Орстед', sprite: 'char:orsted', hp: 99999, atk: 50, def: 99, mres: 99, agi: 99, intel: 22,
+      xp: 5200, money: 0,
+      pattern: [
+        EnemyMove('Захват Бога Драконов', MoveKind.stunHit, mult: 1.35),
+        EnemyMove('Волна маны', MoveKind.hitAll, mult: 1.05),
+        EnemyMove('Нарушение магии', MoveKind.dispel),
+        EnemyMove('Удар ладонью', MoveKind.hit, mult: 1.9),
+        EnemyMove('Смотрит и ждёт', MoveKind.guard),
+        EnemyMove('Ураган Бога Драконов', MoveKind.hitAll, mult: 1.3),
+      ],
+      desc: 'Бог Драконов. Победить нельзя — можно только выстоять. Его «Нарушение магии» гасит любые усиления.'),
+  EnemyDef(
+      id: 'apostle_merc', name: 'Наёмник апостола', sprite: 'char:kidnapper', hp: 460, atk: 37, def: 17, mres: 14, agi: 24,
+      xp: 420, money: 120, pattern: [
+        EnemyMove('Короткий клинок', MoveKind.hit, mult: 1.3),
+        EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.0),
+        EnemyMove('Прикрыть хозяина', MoveKind.guard),
+      ],
+      desc: 'Наёмник с пустыми глазами. Говорит, что ему «приснилось хорошее дело».'),
+  EnemyDef(
+      id: 'apostle_mage', name: 'Апостол Человека-Бога', sprite: 'char:mage_enemy', hp: 620, atk: 26, def: 13, mres: 28, agi: 22,
+      intel: 36, xp: 900, money: 400, pattern: [
+        EnemyMove('Огненный шар', MoveKind.spell, mult: 1.6, element: MagicElement.fire),
+        EnemyMove('«Бог со мной!»', MoveKind.howl),
+        EnemyMove('Целебный свет', MoveKind.heal, mult: 0.08),
+        EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.5, element: MagicElement.wind),
+      ],
+      drops: {'apostle_note': 1},
+      desc: 'Торговец, которому снится белое пространство. Он искренне верит, что спасает мир.'),
+  EnemyDef(
+      id: 'orsted_golem', name: 'Глиняный страж Орстеда', sprite: 'boss:boss_bamboo2', hp: 1900, atk: 46, def: 26, mres: 30,
+      agi: 12, xp: 2300, money: 0,
+      pattern: [
+        EnemyMove('Глиняный кулак', MoveKind.hit, mult: 1.6),
+        EnemyMove('Топот', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Затвердеть', MoveKind.guard),
+      ],
+      phase2: [
+        EnemyMove('Обвал', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Глиняный кулак', MoveKind.hit, mult: 1.9),
+      ],
+      phase2Text: 'Голем трескается — и бьёт ещё сильнее. Орстед: «Доспех держит? Хорошо».',
+      desc: 'Орстед слепил его из земли за минуту. Для проверки доспеха — в самый раз.'),
+  EnemyDef(
+      id: 'asura_assassin', name: 'Убийца из Асуры', sprite: 'char:kidnapper', hp: 420, atk: 38, def: 15, mres: 16, agi: 30,
+      xp: 460, money: 150, pattern: [
+        EnemyMove('Удар из тени', MoveKind.hit, mult: 1.5),
+        EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.1),
+        EnemyMove('Дымовая шашка', MoveKind.guard),
+      ],
+      desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
 ];
 
 final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
@@ -962,11 +1018,17 @@ final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
 /// Группа врагов для одного боя.
 class EncounterGroup {
   const EncounterGroup(this.id, this.enemies,
-      {this.bg = 'forest', this.canFlee = true, this.nonLethal = false, this.boss = false});
+      {this.bg = 'forest', this.canFlee = true, this.nonLethal = false, this.boss = false, this.survive = 0, this.music});
   final String id;
   final List<String> enemies;
   final String bg;
   final bool canFlee;
+
+  /// Бой на выживание: продержаться столько раундов — и это победа (0 — обычный бой).
+  final int survive;
+
+  /// Своя музыка боя (null — обычная или музыка босса).
+  final String? music;
 
   /// Бой с боссом — своя музыка.
   final bool boss;
@@ -1072,7 +1134,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('lab_mimic', ['lab_mimic'], bg: 'cave'),
   EncounterGroup('manatite_slimes', ['manatite_slime', 'manatite_slime'], bg: 'cave'),
   EncounterGroup('lab_guardian', ['lab_guardian'], bg: 'cave', canFlee: false, boss: true),
-  EncounterGroup('manatite_hydra', ['manatite_hydra'], bg: 'ice', canFlee: false, boss: true),
+  EncounterGroup('manatite_hydra', ['manatite_hydra'], bg: 'ice', canFlee: false, boss: true, music: 'lair'),
   EncounterGroup('pickpockets', ['thief_e', 'thief_e'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('exam_golem', ['exam_golem'], bg: 'academy', canFlee: false, nonLethal: true, boss: true),
   EncounterGroup('summon_beast', ['summon_beast'], bg: 'academy', canFlee: false, boss: true),
@@ -1092,7 +1154,12 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('owls', ['crag_owl', 'crag_owl'], bg: 'canyon'),
   EncounterGroup('jaw_mix', ['raptor', 'crag_owl'], bg: 'canyon'),
   EncounterGroup('jaw_tengu', ['jaw_tengu'], bg: 'canyon', canFlee: false, boss: true),
-  EncounterGroup('orsted', ['orsted'], bg: 'canyon', canFlee: false, nonLethal: true, boss: true),
+  EncounterGroup('orsted', ['orsted'], bg: 'canyon', canFlee: false, nonLethal: true, boss: true, music: 'dragon'),
+  // глава 13
+  EncounterGroup('orsted13', ['orsted13'], canFlee: false, boss: true, survive: 6, music: 'dragon'),
+  EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
+  EncounterGroup('orsted_golem', ['orsted_golem'], canFlee: false, boss: true, music: 'lair'),
+  EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

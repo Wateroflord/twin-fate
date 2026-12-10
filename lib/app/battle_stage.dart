@@ -32,7 +32,7 @@ String? _sfxFor(BattleFx e) => switch (e.kind) {
       FxKind.chant => 'spirit',
       FxKind.miss => 'whoosh',
       FxKind.heal => 'heal',
-      FxKind.status => 'buff',
+      FxKind.status => e.text == 'доспех!' ? 'armor_on' : (e.text == 'доспех погас' ? 'clank' : 'buff'),
       FxKind.guard => 'buff',
       FxKind.down => 'impact',
       FxKind.skip => 'bounce',
@@ -107,6 +107,11 @@ class _StageModel extends ChangeNotifier {
   String? glow; // кто колдует
   double glowT = 0;
   double screenShake = 0;
+
+  /// Белая вспышка всего экрана (сильный удар) и приближение камеры на добивании.
+  double screenFlash = 0;
+  double zoom = 0;
+  Offset zoomAt = Offset.zero;
   double fleeT = 0;
   double time = 0;
   void tick() => notifyListeners();
@@ -148,6 +153,10 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
   Map<String, Rect> _rects = const {};
   Size _size = Size.zero;
 
+  /// Стоп-кадр после сильного удара (секунды) и номер события-добивания в раунде (-1 — нет).
+  double _hitStop = 0;
+  int _finisher = -1;
+
   GameController get ctrl => widget.ctrl;
   bool get playing => _i < _events.length;
 
@@ -166,6 +175,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
   /// Пропустить анимацию раунда до конца.
   void skip() {
+    _hitStop = 0;
     while (_i < _events.length) {
       _apply(_events[_i], instant: true);
       _i++;
@@ -215,6 +225,16 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       _events = List.of(b.fx);
       _i = 0;
       _t = 0;
+      _finisher = -1;
+      if (b.outcome == BattleOutcome.won && !b.survived) {
+        for (var k = _events.length - 1; k >= 0; k--) {
+          final e = _events[k];
+          if (e.kind == FxKind.hit && e.hpAfter == 0 && (e.target?.startsWith('e:') ?? false)) {
+            _finisher = k;
+            break;
+          }
+        }
+      }
       _report();
     }
     if (ctrl.battlePhase == BattlePhase.choosing && !playing) _sync(b);
@@ -222,7 +242,12 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     if (playing) {
       final e = _events[_i];
       if (_t == 0) _begin(e);
-      _t += ctrl.settings.fastBattle ? dt * 2 : dt;
+      final slow = _i == _finisher ? 0.4 : 1.0;
+      if (_hitStop > 0) {
+        _hitStop -= dt;
+      } else {
+        _t += (ctrl.settings.fastBattle ? dt * 2 : dt) * slow;
+      }
       final d = _duration(e);
       _during(e, (_t / d).clamp(0.0, 1.0));
       if (_t >= d) {
@@ -278,6 +303,9 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     _m.sparks.removeWhere((p) => p.t > 0.55);
     _m.anims.removeWhere((a) => a.t * a.fps >= widget.atlas.fxFrames(a.name));
     _m.screenShake = math.max(0, _m.screenShake - dt * 3);
+    _m.screenFlash = math.max(0, _m.screenFlash - dt * 5);
+    final zoomTo = playing && _i == _finisher ? 1.0 : 0.0;
+    _m.zoom += (zoomTo - _m.zoom) * math.min(1, dt * (zoomTo > _m.zoom ? 6 : 3));
     if (_m.glow != null) _m.glowT += dt;
     _m.tick();
   }
@@ -331,6 +359,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
         _m.lungeActor = e.actor;
         _m.lungeTarget = e.target;
         _m.lunge = 0;
+        if (_i == _finisher && e.target != null) _m.zoomAt = _center(e.target!);
       case FxKind.flee:
         _m.fleeT = 0;
       default:
@@ -413,6 +442,13 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
         size: e.big ? 22 : 17));
     if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12));
     if (e.big && ctrl.settings.screenShake) _m.screenShake = 1;
+    final finisher = _i == _finisher;
+    if (e.big || finisher) {
+      _hitStop = finisher ? 0.16 : 0.07;
+      if (ctrl.settings.screenShake) _m.screenFlash = finisher ? 1 : 0.6;
+      ctrl.sound.sfx(finisher ? 'finisher' : 'crit', volume: 0.9);
+      if (finisher) _m.floats.add(_Float('ДОБИВАНИЕ!', const Color(0xFFFFD070), c.dx, c.dy - 58, size: 15));
+    }
   }
 
   /// Искры при попадании — цвет по стихии.
@@ -598,6 +634,14 @@ class _StagePainter extends CustomPainter {
     final shake = m.screenShake > 0 ? Offset(math.sin(m.time * 70) * 5 * m.screenShake, math.cos(m.time * 55) * 3 * m.screenShake) : Offset.zero;
     c.save();
     c.translate(shake.dx, shake.dy);
+    if (m.zoom > 0.001) {
+      // добивание: камера наезжает на цель
+      final z = 1 + 0.14 * Curves.easeInOut.transform(m.zoom.clamp(0.0, 1.0));
+      final f = Offset.lerp(Offset(size.width / 2, size.height / 2), m.zoomAt, 0.6)!;
+      c.translate(f.dx, f.dy);
+      c.scale(z);
+      c.translate(-f.dx, -f.dy);
+    }
     _background(c, size, s.ctrl.battleBg);
 
     final order = [...b.all]..sort((a, z) => (s._rects[a.key]?.bottom ?? 0).compareTo(s._rects[z.key]?.bottom ?? 0));
@@ -645,6 +689,16 @@ class _StagePainter extends CustomPainter {
       _text(c, f.text, Offset(f.x, y), f.size * pop, f.color.withValues(alpha: a), bold: true, center: true, outline: true);
     }
     c.restore();
+    if (m.screenFlash > 0) {
+      c.drawRect(Offset.zero & size, Paint()..color = Color.fromRGBO(255, 250, 235, 0.45 * m.screenFlash));
+    }
+    // полосы «кино» на добивании
+    if (m.zoom > 0.01) {
+      final bar = 22 * m.zoom.clamp(0.0, 1.0);
+      final p = Paint()..color = const Color(0xFF000000);
+      c.drawRect(Rect.fromLTWH(0, 0, size.width, bar), p);
+      c.drawRect(Rect.fromLTWH(0, size.height - bar, size.width, bar), p);
+    }
     _bossBanner(c, size, b);
   }
 
@@ -816,7 +870,20 @@ class _StagePainter extends CustomPainter {
     } else {
       frame = cb.isEnemy ? (lunging ? 18 : 8) : (lunging ? 17 : 4);
     }
-    if (deadT < 1) {
+    final armored = cb.has(Status.armored) && cb.alive;
+    if (armored) {
+      // магический доспех: стальной силуэт крупнее бойца и голубое ядро на груди
+      final big = Rect.fromCenter(center: r.center.translate(0, -r.height * 0.06), width: r.width * 1.2, height: r.height * 1.2);
+      final pulse = 0.5 + 0.5 * math.sin(m.time * 6);
+      c.drawCircle(big.center, big.width * 0.62,
+          Paint()..shader = ui.Gradient.radial(big.center, big.width * 0.62, [Color.fromRGBO(120, 200, 255, 0.28 + 0.12 * pulse), const Color(0x00000000)]));
+      paint.colorFilter = fl > 0.5
+          ? const ColorFilter.mode(Color(0xEEFFFFFF), BlendMode.srcATop)
+          : const ColorFilter.mode(Color(0x8A8A96AA), BlendMode.srcATop);
+      atlas.draw(c, cb.sprite, big, frame: frame, paint: paint);
+      c.drawCircle(big.center.translate(0, big.height * 0.05), 3.5,
+          Paint()..color = Color.fromRGBO(140, 220, 255, 0.7 + 0.3 * pulse));
+    } else if (deadT < 1) {
       final sink = deadT * r.height * 0.15;
       atlas.draw(c, cb.sprite, r.shift(Offset(0, sink)), frame: frame, paint: paint);
     }

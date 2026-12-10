@@ -11,6 +11,7 @@ import 'package:twin_fate/content/collections.dart';
 import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/pets.dart';
+import 'package:twin_fate/content/scenes_home.dart' show guestToday, homeEventFor;
 import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -71,12 +72,27 @@ void fight(GameController c) {
   }
 }
 
+/// Бой «от обороны»: доспех, если можно, иначе защита (для боёв на выживание).
+void defend(GameController c) {
+  for (var i = 0; i < 300 && c.mode == Mode.battle; i++) {
+    final b = c.battle!;
+    switch (c.battlePhase) {
+      case BattlePhase.choosing:
+        final m = c.currentMember!;
+        c.command(b.canArmor(m) ? const ArmorCmd() : const DefendCmd());
+      case BattlePhase.log:
+      case BattlePhase.result:
+        c.battleContinue();
+    }
+  }
+}
+
 /// Проигрывает диалоги, выбирая первый доступный вариант (или по подсказке prefer).
-List<String> play(GameController c, {List<String> prefer = const []}) {
+List<String> play(GameController c, {List<String> prefer = const [], bool defensive = false}) {
   final seen = <String>[];
   for (var i = 0; i < 500; i++) {
     if (c.mode == Mode.battle) {
-      fight(c);
+      defensive ? defend(c) : fight(c);
       continue;
     }
     if (c.mode != Mode.dialogue) break;
@@ -277,7 +293,7 @@ void main() {
   test('меню разработчика: главы и бои не ломают игру', () async {
     c.newGame('Тест', skipPrologue: true);
     play(c);
-    for (final ch in [2, 3, 4, 5, 6, 7, 8, 9, 10, 1]) {
+    for (final ch in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 1]) {
       c.devSetChapter(ch);
     }
     for (final id in WorldAssets.mapIds) {
@@ -775,6 +791,7 @@ void main() {
       8: ['drakes', 'raptors', 'owls', 'jaw_mix'],
       9: ['snow_wolves', 'wisps', 'frost_slimes', 'snow_owls', 'frost_bears', 'snow_bandits'],
       11: ['scorpions3', 'sand_worm', 'mummies', 'raiders', 'lab_armors', 'lab_wraiths', 'lab_mix', 'lab_mimic', 'manatite_slimes'],
+      13: ['asura_assassins'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
@@ -784,6 +801,7 @@ void main() {
       9: ['katana', 'fur_cloak'],
       10: ['katana', 'fur_cloak'],
       11: ['katana', 'fur_cloak'],
+      13: ['scorpion_blade', 'desert_cloak'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -821,6 +839,7 @@ void main() {
       9: ['ice_spirit'],
       10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast', 'assassins'],
       11: ['lab_guardian', 'manatite_hydra'],
+      13: ['apostle_den', 'orsted_golem'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -848,6 +867,14 @@ void main() {
           c.joinParty('fitz');
           if (g != 'linia_pursena' && g != 'cliff_duel') c.joinParty('zanoba');
         }
+        if (ch == 13) {
+          // в главе 13 с братьями Эрис и Рокси, у братьев — доспех
+          c.state.setFlag('armor_done');
+          c.state.setFlag('armor_q', 2);
+          c.joinParty('eris');
+          c.joinParty('roxy');
+          c.setActiveParty(['hero', 'rudeus', 'eris', 'roxy']);
+        }
         if (ch == 11) {
           c.joinParty('fitz');
           c.joinParty('zanoba');
@@ -865,6 +892,34 @@ void main() {
         report.add('БОСС гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
         if (b.round < 3) problems.add('босс $g падает слишком быстро');
       }
+    }
+    // Орстед: беспечный отряд может и не выстоять, но обороняющийся — обязан
+    for (final careful in [false, true]) {
+      c.newGame('Тест', skipPrologue: true);
+      play(c);
+      c.devSetChapter(13);
+      while (c.state.hero.level < GameController.expectedLevel(13)) {
+        c.devLevelUp();
+      }
+      spendPoints(c);
+      for (final it in gear[13]!) {
+        c.state.addItem(it);
+        c.equip('hero', it);
+      }
+      c.state.setFlag('armor_done');
+      c.state.setFlag('armor_q', 2);
+      for (final m in c.state.partySheets) {
+        m.restore();
+      }
+      c.startBattleDev('orsted13');
+      final b = c.battle!;
+      careful ? defend(c) : fight(c);
+      final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
+      final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
+      report.add('ОРСТЕД (${careful ? 'оборона' : 'атака'}): ${b.outcome.name}, раундов ${b.round - 1}, '
+          'здоровье отряда ${(100 * hp / max).round()}%');
+      if (careful && b.outcome != BattleOutcome.won) problems.add('Орстеда не выстоять даже в обороне');
+      if (careful && hp * 10 > max * 9) problems.add('Орстед слишком слабый: отряд почти не ранен');
     }
     // ignore: avoid_print
     print(report.join('\n'));
@@ -1433,6 +1488,263 @@ void main() {
     play(c);
     expect(c.state.flag('ch12_done'), isTrue);
     expect(c.state.has('future_diary'), isTrue);
+  });
+
+  test('доспех, «Нарушение магии» и бой на выживание', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.state.hero.level < GameController.expectedLevel(13)) {
+      c.devLevelUp();
+    }
+    spendPoints(c);
+    for (final it in ['scorpion_blade', 'desert_cloak']) {
+      c.state.addItem(it);
+      c.equip('hero', it);
+    }
+    // без доспеха кнопки нет
+    c.startBattleDev('orsted13');
+    expect(c.battle!.armorTurns, 0);
+    expect(c.battle!.canArmor(c.battle!.party.first), isFalse);
+    defend(c);
+    c.state.setFlag('armor_done');
+    c.state.setFlag('armor_q', 2);
+    for (final m in c.state.partySheets) {
+      m.restore();
+    }
+    c.startBattleDev('orsted13');
+    final b = c.battle!;
+    expect(b.armorTurns, 4);
+    final hero = b.party.first;
+    final mp = hero.mp;
+    expect(b.canArmor(hero), isTrue);
+    for (var i = 0; i < b.party.length; i++) {
+      c.command(i == 0 ? const ArmorCmd() : const DefendCmd());
+    }
+    expect(hero.has(Status.armored), isTrue);
+    expect(hero.mp, mp - Battle.armorDrain);
+    expect(b.canArmor(hero), isFalse, reason: 'доспех — раз за бой');
+    c.battleContinue();
+    defend(c);
+    expect(b.outcome, BattleOutcome.won);
+    expect(b.survived, isTrue);
+    expect(b.xpReward, greaterThan(0));
+    // «Нарушение магии» Орстеда (третий раунд) погасило доспех
+    expect(hero.has(Status.armored), isFalse);
+
+    // приём Орстеда сбивает заклинание
+    c.state.hero.perks.add('o_disturb');
+    expect(c.state.hero.knownTechniques.any((t) => t.id == 'o_disturb'), isTrue);
+    for (final m in c.state.partySheets) {
+      m.restore();
+    }
+    c.startBattleDev('apostle_den');
+    final b2 = c.battle!;
+    final mage = b2.enemies.firstWhere((e) => e.enemy!.id == 'apostle_mage');
+    for (var i = 0; i < b2.party.length; i++) {
+      c.command(i == 0 ? TechCmd('o_disturb', mage.key) : const DefendCmd());
+    }
+    expect(c.roundLog.any((l) => l.contains('сорвано')), isTrue, reason: c.roundLog.join('\n'));
+    c.battleContinue();
+    fight(c);
+  });
+
+  test('глава 13: дневник, сон, доспех, Орстед, Эрис, задания Орстеда и жизнь дома', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.state.hero.level < GameController.expectedLevel(13)) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    for (final it in ['scorpion_blade', 'desert_cloak']) {
+      c.state.addItem(it);
+      c.equip('hero', it);
+    }
+    expect(c.state.chapter, 13);
+    expect(c.state.homeMap, 'family_home');
+    c.teleport('family_home', 'entry');
+    c.playScene('ch13_start');
+    play(c, prefer: ['Хорошо. Я помогу', 'Промолчать']);
+    expect(c.state.flag('hg13_trust'), isTrue);
+    expect(c.state.has('hitogami_charm'), isTrue);
+    expect(c.state.flag('ch13_started'), isTrue);
+
+    // мастерская: манатита не хватает — Клифф докладывает камнями
+    c.teleport('family_basement', 'entry');
+    expect(c.npcVisible(npc('family_basement', 'zanoba_ws')), isTrue);
+    c.state.items.remove('manatite_shard');
+    c.state.addItem('manatite_shard');
+    c.state.money = 5000;
+    c.interactNpc(npc('family_basement', 'zanoba_ws'));
+    play(c, prefer: ['Расскажи', 'заменить']);
+    expect(c.mode, Mode.armor);
+    expect(c.state.count('manatite_shard'), 0);
+    expect(c.state.money, 5000 - 2 * 500);
+    c.finishArmor(12);
+    play(c);
+    expect(c.state.flagValue('armor_q'), 3);
+    expect(c.state.has('magic_armor'), isTrue);
+    expect(c.state.flag('ach_armor_master'), isTrue);
+
+    // Нанахоси советует говорить прямо
+    c.teleport('uni_library', 'entry');
+    c.interactNpc(npc('uni_library', 'nanahoshi_lib'));
+    play(c);
+    expect(c.state.flag('nana13'), isTrue);
+
+    // восточные ворота — в лес
+    final east = mapDefs['sharia']!.warps.firstWhere((w) => w.toMap == 'sharia_woods');
+    c.teleport('sharia', 'from_woods');
+    expect(c.onWarp(east), isTrue);
+    expect(c.state.mapId, 'sharia_woods');
+    final woods = mapDefs['sharia_woods']!;
+    final fightTrig = woods.triggers.firstWhere((t) => t.scene == 'orsted13_fight');
+    expect(c.triggerReady(woods.triggers.firstWhere((t) => t.scene == 'clearing_wait')), isFalse);
+    expect(c.triggerReady(fightTrig), isTrue);
+    final office = woods.warps.firstWhere((w) => w.toMap == 'orsted_office');
+    expect(c.onWarp(office), isFalse, reason: 'контора Орстеда пока заперта');
+    play(c);
+
+    // бой на выживание; честный ответ по совету Нанахоси; признание и разбитый амулет
+    for (final m in c.state.partySheets) {
+      m.restore();
+    }
+    c.onTrigger(fightTrig);
+    play(c, prefer: ['не верим', 'Признаться', 'Разбить'], defensive: true);
+    expect(c.state.flag('orsted13_honest'), isTrue);
+    expect(c.state.flag('orsted13_held'), isTrue);
+    expect(c.state.flag('orsted13_done'), isTrue);
+    expect(c.state.flag('charm_broken'), isTrue);
+    expect(c.state.has('hitogami_charm'), isFalse);
+    expect(c.state.count('orsted_bracelet'), 2);
+    expect(c.state.party.contains('eris') || c.state.reserve.contains('eris'), isTrue);
+    final eris = c.state.characters['eris']!;
+    expect(eris.level, greaterThanOrEqualTo(c.state.hero.level - 2), reason: 'Эрис вернулась сильной');
+    expect(eris.weapon, 'eris_blade');
+    expect(c.state.flag('ach_dragon_endure'), isTrue);
+
+    // задания Орстеда
+    c.teleport('sharia_woods', 'office_front');
+    expect(c.onWarp(office), isTrue);
+    final mentor = npc('orsted_office', 'orsted_mentor');
+    c.interactNpc(mentor);
+    play(c, prefer: ['Какое задание']);
+    expect(c.state.flag('o_task1'), isTrue);
+    final trader = npc('sharia', 'apostle_trader');
+    expect(c.npcVisible(trader), isTrue);
+    c.godMode = true;
+    c.state.clock = 12 * 60;
+    c.interactNpc(trader);
+    play(c, prefer: ['после заката']);
+    expect(c.state.flag('o_task1_won'), isFalse, reason: 'днём апостол осторожен');
+    c.state.clock = 21 * 60;
+    c.interactNpc(trader);
+    play(c, prefer: ['белое пространство']);
+    expect(c.state.flag('o_task1_won'), isTrue);
+    expect(c.npcVisible(trader), isFalse);
+    c.interactNpc(mentor);
+    play(c, prefer: ['Доложить']);
+    expect(c.state.flag('o_task1_done'), isTrue);
+    expect(c.state.hero.perks.contains('o_disturb'), isTrue);
+    expect(c.state.characters['rudeus']!.perks.contains('o_disturb'), isTrue);
+    c.interactNpc(mentor);
+    play(c, prefer: ['Какое задание']);
+    expect(c.state.flag('o_task2'), isTrue);
+    final golem = woods.triggers.firstWhere((t) => t.scene == 'golem_test');
+    expect(c.triggerReady(golem), isTrue);
+    expect(c.triggerReady(fightTrig), isFalse, reason: 'с Орстедом уже не дерёмся');
+    c.teleport('sharia_woods', 'entry');
+    c.onTrigger(golem);
+    play(c);
+    expect(c.state.flag('o_task2_won'), isTrue);
+    c.interactNpc(mentor);
+    play(c, prefer: ['Доложить']);
+    expect(c.state.hero.perks.contains('o_grab'), isTrue);
+    c.interactNpc(mentor);
+    play(c, prefer: ['Какое задание']);
+    expect(c.state.has('orsted_letter'), isTrue);
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'ariel'));
+    play(c);
+    expect(c.state.flag('o_task3_done'), isTrue);
+    expect(c.state.has('orsted_letter'), isFalse);
+    c.godMode = false;
+    c.interactNpc(mentor);
+    play(c);
+    expect(c.state.flag('ch13_done'), isTrue);
+    expect(c.state.flag('ach_unseen_move'), isTrue);
+
+    // спарринг с Орстедом
+    c.openFamilyGame('spar', 'orsted');
+    c.applyPending();
+    expect(c.mode, Mode.spar);
+    expect(c.sparWindup, lessThan(0.6));
+    c.finishSpar(6);
+    expect(c.state.flag('orsted_spar_good'), isTrue);
+
+    // гости: в какой-то из ближайших дней заходит Орстед
+    c.teleport('family_home', 'entry');
+    var found = false;
+    for (var d = 0; d < 30 && !found; d++) {
+      if (guestToday(c.state) == 'orsted') {
+        found = true;
+      } else {
+        c.state.day++;
+      }
+    }
+    expect(found, isTrue);
+    final guest = npc('family_home', 'guest_orsted');
+    expect(c.npcVisible(guest), isTrue);
+    expect(c.npcVisible(npc('family_home', 'guest_cliff')), isFalse, reason: 'гость в день — один');
+    c.interactNpc(guest);
+    play(c, prefer: ['Поговорить']);
+    expect(c.state.flagValue('gv_orsted'), 1);
+
+    // утренние события: за неделю что-нибудь да случится
+    final before = c.state.flagValue('home_events');
+    for (var d = 0; d < 7; d++) {
+      sleepAtHome();
+      play(c);
+    }
+    expect(c.state.flagValue('home_events'), greaterThan(before));
+    expect(homeEventFor(c.state) == null || c.state.mapId == 'family_home', isTrue);
+
+    // поручения семьи
+    c.interactNpc(npc('family_home', 'aisha_home'));
+    play(c, prefer: ['Чем тебе помочь']);
+    expect(c.state.quests['fam_aisha_fish']?.status, 'active');
+    c.state.addItem('fish', 3);
+    c.interactNpc(npc('family_home', 'aisha_home'));
+    play(c, prefer: ['Сдать поручение']);
+    expect(c.state.quests['fam_aisha_fish']?.status, 'done');
+    c.interactNpc(npc('family_home', 'norn_home'));
+    play(c, prefer: ['Чем тебе помочь']);
+    expect(c.state.quests['fam_norn_book']?.status, 'active');
+    c.teleport('uni_library', 'entry');
+    c.interactNpc(npc('uni_library', 'librarian'));
+    play(c);
+    expect(c.state.flag('talked_norn_book'), isTrue);
+
+    // Зенит: по шагу в день
+    c.teleport('family_home', 'entry');
+    final zen = npc('family_home', 'zenith_home');
+    for (var k = 0; k < 12; k++) {
+      c.interactNpc(zen);
+      play(c, prefer: ['Посидеть']);
+      c.state.day++;
+    }
+    expect(c.state.flag('zen_stage4'), isTrue);
+    expect(c.state.has('zenith_scarf'), isTrue);
+    expect(c.state.flag('ach_mother_smile'), isTrue);
+
+    // сейв сохраняет всё новое
+    await c.saveTo('slot1');
+    expect(await c.loadSlot('slot1'), isNull);
+    expect(c.state.flag('ch13_done'), isTrue);
+    expect(c.state.flagValue('armor_q'), 3);
   });
 
   test('шашки: обязательное взятие, цепочка, дамка и соперник', () {

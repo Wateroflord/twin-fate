@@ -413,6 +413,26 @@ const List<ItemDef> items = [
       desc: 'Разговорник звериного народа.'),
   ItemDef(id: 'book_races', name: 'Расы мира', kind: ItemKind.book, price: 80, icon: '📙', sprite: 'book',
       desc: 'Энциклопедия рас Центрального континента.'),
+  // Глава 13: Бог Драконов
+  ItemDef(id: 'hitogami_charm', name: 'Амулет из сна', kind: ItemKind.accessory, atk: 4, magic: 4, mres: 4, price: 0, icon: '🔮',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Ты проснулся, сжимая его в руке. Тёплый. Слишком тёплый.'),
+  ItemDef(id: 'orsted_bracelet', name: 'Браслет Бога Драконов', kind: ItemKind.accessory, hp: 30, def: 4, mres: 8, price: 0,
+      icon: '📿', sprite: 'ring', rarity: Rarity.legendary,
+      desc: 'Подарок Орстеда. Глушит его проклятие — рядом с ним больше не хочется бежать.'),
+  ItemDef(id: 'magic_armor', name: 'Магический доспех', kind: ItemKind.key, icon: '🤖', sprite: 'armor', rarity: Rarity.legendary,
+      desc: 'Версия первая. Камень, манатит и руны Клиффа. В бою — кнопка «Доспех» у героя и Рудеуса.'),
+  ItemDef(id: 'apostle_note', name: 'Записка апостола', kind: ItemKind.key, icon: '📜', sprite: 'scroll',
+      desc: '«Помочь близнецам убить Бога Драконов. Потом — нож в спину». Почерк дрожит, как у человека, который это записал во сне.'),
+  ItemDef(id: 'orsted_letter', name: 'Письмо Орстеда', kind: ItemKind.key, icon: '✉', sprite: 'scroll',
+      desc: 'Для Ариэль Анемой Асуры. Запечатано знаком дракона.'),
+  ItemDef(id: 'zenith_scarf', name: 'Шарф от Зенит', kind: ItemKind.accessory, hp: 25, def: 3, mres: 3, price: 0, icon: '🧣',
+      sprite: 'armor', rarity: Rarity.epic, desc: 'Зенит связала два одинаковых. Петли неровные. Самый тёплый шарф на свете.'),
+  ItemDef(id: 'eris_blade', name: 'Клинок Королевы Меча', kind: ItemKind.key, atk: 40, price: 0, icon: '⚔', sprite: 'katana',
+      rarity: Rarity.legendary, desc: 'Меч Эрис из Святилища Меча. Она не даёт его даже подержать.'),
+  ItemDef(id: 'sanctum_garb', name: 'Одежда Святилища Меча', kind: ItemKind.key, def: 18, hp: 40, price: 0, icon: '🥋',
+      sprite: 'armor', rarity: Rarity.epic, desc: 'Простая, без лишнего. Как и её хозяйка.'),
+  ItemDef(id: 'zanoba_figure_twins', name: 'Фигурка «Близнецы»', kind: ItemKind.key, icon: '🗿', sprite: 'gem_yellow',
+      rarity: Rarity.epic, desc: 'Заноба вырезал вас обоих. Нос у Рудеуса почему-то больше. Заноба клянётся, что так и есть.'),
 ];
 
 final Map<String, ItemDef> itemById = {for (final i in items) i.id: i};

@@ -106,7 +106,7 @@ class TwinGame extends FlameGame {
   final List<_Obj> _objs = [];
   final List<_Critter> _critters = [];
   final Map<String, WarpDef> _warpTiles = {};
-  final Map<String, TriggerDef> _triggerTiles = {};
+  final Map<String, List<TriggerDef>> _triggerTiles = {};
   final List<Offset> _trail = [];
   final Set<String> _hiddenTiles = {};
   final Set<String> _openChests = {};
@@ -243,8 +243,13 @@ class TwinGame extends FlameGame {
     for (final w in def.warps) {
       mark(_warpTiles, w.at, w);
     }
+    // на одной клетке может быть несколько событий (одна поляна — разные сцены по ходу сюжета)
     for (final t in def.triggers) {
-      mark(_triggerTiles, t.area, t);
+      final tiles = <String, TriggerDef>{};
+      mark(tiles, t.area, t);
+      for (final k in tiles.keys) {
+        (_triggerTiles[k] ??= []).add(t);
+      }
     }
   }
 
@@ -656,8 +661,12 @@ class TwinGame extends FlameGame {
     for (final p in _plates) {
       if (p.tx == tx && p.ty == ty) ctrl.stepOnObject(p.def);
     }
-    final trig = _triggerTiles[key];
-    if (trig != null) ctrl.onTrigger(trig);
+    for (final trig in _triggerTiles[key] ?? const <TriggerDef>[]) {
+      if (ctrl.triggerReady(trig)) {
+        ctrl.onTrigger(trig);
+        break;
+      }
+    }
   }
 
   Offset get _facingVec => switch (ctrl.state.facing) {
@@ -1133,6 +1142,7 @@ class TwinGame extends FlameGame {
     c.drawImage(_groundImage!, Offset.zero, atlas.px);
     _drawWaterShimmer(c, view);
     _drawShadows(c, view);
+    _drawWallShade(c, view);
 
     // предметы на земле (травы)
     for (final o in _objs) {
@@ -1213,12 +1223,82 @@ class TwinGame extends FlameGame {
       d.$2();
     }
 
+    _drawCloudShadows(c, view);
+    _drawSunShafts(c, view);
     _drawParticles(c, view);
     _drawSeason(c, view);
     _drawLighting(c, view);
     _drawAurora(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  /// В домах: мягкая тень у подножия стен — комнаты кажутся объёмнее.
+  void _drawWallShade(Canvas c, Rect view) {
+    if (!_indoor) return;
+    final x0 = math.max(0, (view.left / tileSize).floor()), x1 = math.min(_data.w - 1, (view.right / tileSize).ceil());
+    final y0 = math.max(1, (view.top / tileSize).floor()), y1 = math.min(_data.h - 1, (view.bottom / tileSize).ceil());
+    final p = Paint();
+    for (var y = y0; y <= y1; y++) {
+      final row = _data.rows[y], up = _data.rows[y - 1];
+      for (var x = x0; x <= x1; x++) {
+        if (row[x] == '#' || up[x] != '#') continue;
+        final top = y * tileSize.toDouble();
+        p.shader = ui.Gradient.linear(Offset(0, top), Offset(0, top + 7), const [Color(0x33000000), Color(0x00000000)]);
+        c.drawRect(Rect.fromLTWH(x * tileSize.toDouble(), top, tileSize.toDouble(), 7), p);
+      }
+    }
+  }
+
+  /// Днём по улицам медленно плывут тени облаков.
+  void _drawCloudShadows(Canvas c, Rect view) {
+    if (_indoor || _dark || !ctrl.settings.weather || ctrl.isNight) return;
+    if (_weather != _Weather.clear && _weather != _Weather.petals) return;
+    final mw = _data.w * tileSize + 360.0, mh = _data.h * tileSize.toDouble();
+    for (var i = 0; i < 5; i++) {
+      final x = (i * 317.0 + _anim * (6 + i)) % mw - 180;
+      final y = (i * 191.0 + _data.id.length * 37) % math.max(1.0, mh);
+      final r = 70.0 + (i * 23) % 50;
+      final at = Offset(x, y);
+      if (!view.inflate(r * 1.6).contains(at)) continue;
+      c.save();
+      c.translate(at.dx, at.dy);
+      c.scale(1.6, 1);
+      c.drawCircle(Offset.zero, r,
+          Paint()..shader = ui.Gradient.radial(Offset.zero, r, const [Color(0x1C0A1830), Color(0x000A1830)]));
+      c.restore();
+    }
+  }
+
+  /// Утром и на закате в лесах — косые тёплые лучи сквозь кроны.
+  void _drawSunShafts(Canvas c, Rect view) {
+    if (_indoor || _dark || !ctrl.settings.weather || _weather != _Weather.clear) return;
+    final t = ctrl.timeOfDay;
+    final morning = t >= 6 && t < 9.5, evening = t >= 16.5 && t < 19;
+    if (!morning && !evening) return;
+    final forest = _data.rows.take(6).join().contains('Y') || _data.id.contains('forest') || _data.id.contains('woods');
+    if (!forest) return;
+    final k = morning ? (1 - ((t - 7.5).abs() / 1.6)).clamp(0.0, 1.0) : (1 - ((t - 17.8).abs() / 1.3)).clamp(0.0, 1.0);
+    if (k <= 0) return;
+    final color = morning ? const Color(0xFFFFF2C0) : const Color(0xFFFFC27A);
+    final slope = morning ? 0.55 : -0.55;
+    for (var i = 0; i < 4; i++) {
+      final w = 18.0 + (i * 13) % 22;
+      final x = view.left + view.width * (0.15 + i * 0.24) + math.sin(_anim * 0.3 + i) * 6;
+      final a = (0.07 + 0.03 * math.sin(_anim * 0.8 + i * 1.7)) * k;
+      final path = Path()
+        ..moveTo(x, view.top)
+        ..lineTo(x + w, view.top)
+        ..lineTo(x + w + view.height * slope, view.bottom)
+        ..lineTo(x + view.height * slope, view.bottom)
+        ..close();
+      c.drawPath(
+          path,
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = ui.Gradient.linear(Offset(x, view.top), Offset(x + view.height * slope, view.bottom),
+                [color.withValues(alpha: a), color.withValues(alpha: 0)]));
+    }
   }
 
   /// Северное сияние — ясной ночью на севере.

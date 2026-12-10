@@ -206,6 +206,31 @@ const List<QuestDef> quests = [
       id: 'd_ruins', title: 'Страж руин', guild: true, minRank: 3,
       desc: 'В руинах деревни супердов к северу от пустоши бродит древний страж. Принеси кусок его доспеха.',
       type: QuestType.collect, target: 'guardian_steel', count: 1, money: 1100, xp: 450, guildPoints: 140),
+  // поручения семьи (дом в Шарии)
+  QuestDef(
+      id: 'fam_aisha_fish', title: 'Рыбный день', giver: 'Айша',
+      desc: 'Айша хочет устроить рыбный ужин. Принеси 3 речные рыбы (лавка Шарии или рыбалка).',
+      type: QuestType.collect, target: 'fish', count: 3, money: 60, xp: 40),
+  QuestDef(
+      id: 'fam_aisha_carrot', title: 'Морковный пирог', giver: 'Айша',
+      desc: 'Айша изобрела морковный пирог. Нужно 4 моркови — с вашего огорода.',
+      type: QuestType.collect, target: 'carrot', count: 4, money: 80, xp: 60, rewardItems: {'honey_bread': 2}),
+  QuestDef(
+      id: 'fam_norn_book', title: 'Потерянный учебник', giver: 'Норн',
+      desc: 'Норн забыла учебник рун где-то в университете. Спроси библиотекаря.',
+      type: QuestType.talk, target: 'norn_book', xp: 60),
+  QuestDef(
+      id: 'fam_norn_honey', title: 'Подарок подруге', giver: 'Норн',
+      desc: 'У подруги Норн день рождения. Нужно 2 банки мёда — Норн испечёт медовые пряники.',
+      type: QuestType.collect, target: 'honey', count: 2, money: 40, xp: 60),
+  QuestDef(
+      id: 'fam_lilia_herbs', title: 'Отвар для госпожи', giver: 'Лилия',
+      desc: 'Лилия варит Зенит успокаивающий отвар. Нужно 5 лечебных трав (огород или лавка).',
+      type: QuestType.collect, target: 'herb', count: 5, money: 60, xp: 50),
+  QuestDef(
+      id: 'fam_lilia_cloth', title: 'Голубая ткань', giver: 'Лилия',
+      desc: 'Лилия заказала ткань у торговки на рынке Шарии. Забери заказ.',
+      type: QuestType.talk, target: 'lilia_cloth', xp: 60),
 ];
 
 final Map<String, QuestDef> questById = {for (final q in quests) q.id: q};

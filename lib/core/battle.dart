@@ -158,6 +158,11 @@ class DefendCmd extends BattleCommand {
   const DefendCmd();
 }
 
+/// Магический доспех (глава 13): несколько раундов бьёшь сильнее и держишь удар, но доспех тянет ману.
+class ArmorCmd extends BattleCommand {
+  const ArmorCmd();
+}
+
 class FleeCmd extends BattleCommand {
   const FleeCmd();
 }
@@ -211,7 +216,8 @@ class Battle {
       Map<String, int> bonds = const {},
       Map<String, int> moods = const {},
       this.petName,
-      this.petPower = 0})
+      this.petPower = 0,
+      this.armorTurns = 0})
       : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
         enemies = _makeEnemies(group),
         _items = Map.of(items);
@@ -238,6 +244,22 @@ class Battle {
   /// Питомец, который помогает в бою (с 3-го уровня): имя и сила укуса.
   final String? petName;
   final int petPower;
+
+  /// Сколько раундов держится магический доспех (0 — доспеха нет).
+  final int armorTurns;
+
+  /// Бой на выживание выигран: отряд продержался.
+  bool survived = false;
+
+  /// Мана за раунд в доспехе.
+  static const armorDrain = 8;
+
+  /// Может ли боец надеть доспех прямо сейчас (герой или Рудеус, раз за бой).
+  bool canArmor(Combatant c) =>
+      armorTurns > 0 &&
+      (c.sheet?.id == 'hero' || c.sheet?.id == 'rudeus') &&
+      !c.cooldowns.containsKey('armor') &&
+      c.mp >= armorDrain;
   final List<Combatant> party;
   final List<Combatant> enemies;
   final Map<String, int> _items;
@@ -262,7 +284,7 @@ class Battle {
   List<String> get battleItems =>
       [for (final e in _items.entries) if (e.value > 0 && (itemById[e.key]?.usableInBattle ?? false)) e.key];
 
-  int get xpReward => enemies.where((e) => !e.alive).fold(0, (a, e) => a + e.enemy!.xp);
+  int get xpReward => enemies.where((e) => survived || !e.alive).fold(0, (a, e) => a + e.enemy!.xp);
   int get moneyReward => group.nonLethal ? 0 : enemies.where((e) => !e.alive).fold(0, (a, e) => a + e.enemy!.money);
   Map<String, int> get drops {
     final out = <String, int>{};
@@ -291,7 +313,7 @@ class Battle {
       final cmd = commands[p.key] ?? const DefendCmd();
       var prio = 0;
       if (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.first) prio = 1;
-      if (cmd is DefendCmd || (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.counter)) prio = 2;
+      if (cmd is DefendCmd || cmd is ArmorCmd || (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.counter)) prio = 2;
       order.add((actor: p, cmd: cmd, prio: prio));
     }
     for (final e in enemies.where((e) => e.alive)) {
@@ -342,7 +364,15 @@ class Battle {
 
     if (outcome == BattleOutcome.ongoing) _endOfRound(log);
     _checkOutcome();
-    if (outcome == BattleOutcome.won) {
+    if (outcome == BattleOutcome.ongoing && group.survive > 0 && round >= group.survive) {
+      outcome = BattleOutcome.won;
+      survived = true;
+      log.add('Отряд выстоял ${group.survive} раундов!');
+      _fx(log, FxKind.status, target: enemies.first.key, anim: 'aura', text: 'выстояли!', big: true);
+    }
+    if (outcome == BattleOutcome.won && survived) {
+      log.add('Испытание выдержано! Опыт: $xpReward.');
+    } else if (outcome == BattleOutcome.won) {
       log.add(group.nonLethal ? 'Победа!' : 'Победа! Опыт: $xpReward.');
     } else if (outcome == BattleOutcome.lost) {
       log.add(group.nonLethal ? 'Ты проиграл. Ничего, в другой раз.' : 'Отряд повержен…');
@@ -404,9 +434,22 @@ class Battle {
           log.add('${a.name} защищается.');
           _fx(log, FxKind.guard, actor: a.key, anim: 'shield');
         }
+      case ArmorCmd():
+        _armorOn(a, log);
       case FleeCmd():
         _flee(a, log);
     }
+  }
+
+  void _armorOn(Combatant a, List<String> log) {
+    if (!canArmor(a)) {
+      log.add('${a.name}: доспех не отвечает — не хватает маны.');
+      return;
+    }
+    a.cooldowns['armor'] = 999;
+    a.statuses[Status.armored] = armorTurns;
+    log.add('${a.name} надевает магический доспех! Камень и манатит смыкаются вокруг тела.');
+    _fx(log, FxKind.status, actor: a.key, target: a.key, anim: 'aura', text: 'доспех!', big: true);
   }
 
   void _flee(Combatant a, List<String> log) {
@@ -485,7 +528,7 @@ class Battle {
     }
     if (tech.cooldown > 0) a.cooldowns[tech.id] = tech.cooldown + 1;
     usage.add(UsageEvent(a.sheet?.id ?? a.key, techId: tech.id));
-    final rank = a.sheet?.swordRank(tech.school) ?? 0;
+    final rank = tech.perk != null ? 2 : (a.sheet?.swordRank(tech.school) ?? 0);
     final bonus = 1 + 0.1 * rank;
     switch (tech.kind) {
       case TechKind.counter:
@@ -536,6 +579,48 @@ class Battle {
             t.statuses[Status.blinded] = 2;
             log.add('${t.name} ничего не видит!');
             _fx(log, FxKind.status, target: t.key, text: 'ослеп', anim: 'smoke');
+          }
+        }
+      case TechKind.disturb:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'spark', text: tech.name);
+          _physical(a, t, tech.mult * bonus, log, verb: 'сбивает поток маны у');
+          if (t.alive) {
+            final removed = [Status.atkUp, Status.guarded, Status.defending, Status.counter].where(t.has).toList();
+            for (final st in removed) {
+              t.statuses.remove(st);
+            }
+            final next = t.nextMove;
+            final interrupt = next != null &&
+                (next.kind == MoveKind.spell || next.kind == MoveKind.heal || next.kind == MoveKind.howl || next.kind == MoveKind.dispel);
+            if (interrupt) {
+              t.patternIndex++;
+              t.statuses[Status.stunned] = 1;
+              log.add('«${next.name}» сорвано! ${t.name} сбит с толку.');
+              _fx(log, FxKind.status, target: t.key, text: 'сорвано!', anim: 'spark', big: true);
+            } else if (removed.isNotEmpty) {
+              log.add('С ${t.name} слетают усиления.');
+              _fx(log, FxKind.status, target: t.key, text: 'усиления сняты', anim: 'smoke');
+            }
+          }
+        }
+      case TechKind.grab:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          log.add('${a.name}: «${tech.name}»!');
+          _fx(log, FxKind.cast, actor: a.key, anim: 'boost', text: tech.name);
+          _physical(a, t, tech.mult * bonus, log, verb: 'бросает о землю');
+          if (t.alive) {
+            t.statuses[Status.defDown] = 2;
+            if (!group.boss) {
+              t.statuses[Status.stunned] = 1;
+              log.add('${t.name} оглушён и открылся!');
+            } else {
+              log.add('${t.name} открылся: защита падает.');
+            }
+            _fx(log, FxKind.status, target: t.key, text: group.boss ? 'защита ↓' : 'оглушён', anim: 'spark');
           }
         }
       case TechKind.strike:
@@ -652,6 +737,22 @@ class Battle {
           _fx(log, FxKind.cast, actor: e.key, anim: 'circle', text: move.name);
           _magical(e, target, move.element ?? MagicElement.fire, 10 * move.mult, log);
         }
+      case MoveKind.dispel:
+        {
+          log.add('${e.name}: «${move.name}»! Воздух дрожит — магия рассыпается.');
+          _fx(log, FxKind.cast, actor: e.key, anim: 'circle', text: move.name);
+          for (final p in alive) {
+            final had = [Status.armored, Status.guarded, Status.atkUp, Status.counter].where(p.has).toList();
+            for (final st in had) {
+              p.statuses.remove(st);
+            }
+            if (had.contains(Status.armored)) {
+              log.add('Доспех ${p.name} гаснет!');
+              _fx(log, FxKind.status, target: p.key, anim: 'smoke', text: 'доспех погас');
+            }
+            _magical(e, p, MagicElement.wind, 6 * move.mult, log);
+          }
+        }
     }
   }
 
@@ -667,6 +768,7 @@ class Battle {
     }
     var atk = a.baseAtk * mult;
     if (a.has(Status.atkUp)) atk *= 1.3;
+    if (a.has(Status.armored)) atk *= 1.6;
     var def = t.baseDef.toDouble();
     if (t.has(Status.defDown)) def *= 0.5;
     var dmg = math.max(1.0, atk - def);
@@ -690,6 +792,10 @@ class Battle {
     }
     if (t.has(Status.defending)) dmg *= 0.5;
     if (t.has(Status.guarded)) dmg *= 0.6;
+    if (t.has(Status.armored)) {
+      dmg *= 0.55;
+      notes.add('доспех');
+    }
     if (!t.isEnemy && t.aura > 0) {
       dmg *= (1 - t.aura);
       notes.add('аура');
@@ -766,6 +872,7 @@ class Battle {
     final mres = t.has(Status.defDown) ? t.baseMres ~/ 2 : t.baseMres;
     var dmg = math.max(1.0, base - mres);
     if (t.has(Status.guarded)) dmg *= 0.6;
+    if (t.has(Status.armored)) dmg *= 0.55;
     final d = dmg.round();
     _applyDamage(a, t, d);
     log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
@@ -910,6 +1017,14 @@ class Battle {
         }
       }
       if (c.alive && (c.sheet?.hasPerk('mana_flow') ?? false)) c.mp = math.min(c.maxMp, c.mp + 2);
+      if (c.alive && c.has(Status.armored)) {
+        c.mp = math.max(0, c.mp - armorDrain);
+        if (c.mp < armorDrain || c.statuses[Status.armored]! <= 1) {
+          c.statuses.remove(Status.armored);
+          log.add(c.mp < armorDrain ? '${c.name}: мана кончилась — доспех гаснет.' : '${c.name}: доспех гаснет и рассыпается в пыль.');
+          _fx(log, FxKind.status, target: c.key, anim: 'smoke', text: 'доспех погас');
+        }
+      }
       c.statuses.remove(Status.defending);
       c.statuses.remove(Status.counter);
       for (final s in c.statuses.keys.toList()) {

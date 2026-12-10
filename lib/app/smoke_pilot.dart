@@ -52,6 +52,10 @@ class SmokePilot {
           final m = ctrl.currentMember;
           if (m == null) break;
           final target = b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first);
+          if (b.canArmor(m)) {
+            ctrl.command(const ArmorCmd());
+            break;
+          }
           final spells = m.sheet?.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList() ?? const [];
           if (spells.isNotEmpty && round.isOdd) {
             final s = spells.first;
@@ -612,6 +616,90 @@ class SmokePilot {
       await _wait(1);
       await _playDialogues(pace: 0.7);
       await _wait(1);
+
+      // глава 13: дневник и сон, мастерская и доспех, Орстед, Эрис, задания; жизнь дома
+      _log('глава 13');
+      for (final f in ['sisters_ok', 'norn_ok', 'zenith_care', 'paul_farewell', 'ch12_done']) {
+        ctrl.state.setFlag(f);
+      }
+      ctrl.state.setFlag('beat_ch12_end');
+      ctrl.state.setFlag('beat_ch13_start');
+      ctrl.teleport('family_home', 'entry');
+      await _wait(1);
+      ctrl.playScene('ch13_start');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.state.addItem('manatite_shard', 3);
+      ctrl.teleport('family_basement', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('workshop');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.applyPending();
+      await _wait(3);
+      ctrl.finishArmor(11);
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.teleport('sharia_woods', 'entry');
+      await _wait(1);
+      await _walk(const Offset(1, 0), 3);
+      await _wait(1.5);
+      ctrl.godMode = true;
+      ctrl.playScene('orsted13_fight');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      ctrl.teleport('orsted_office', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('orsted_mentor');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.state.clock = 21 * 60;
+      ctrl.teleport('sharia', 'apostle_spot');
+      await _wait(1.5);
+      final hurry3 = Timer.periodic(const Duration(seconds: 12), (_) {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
+      ctrl.playScene('apostle_trader');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      for (var k = 0; k < 2; k++) {
+        ctrl.playScene('orsted_mentor');
+        await _wait(1);
+        await _playDialogues(pace: 0.4);
+      }
+      ctrl.playScene('golem_test');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      for (var k = 0; k < 2; k++) {
+        ctrl.playScene('orsted_mentor');
+        await _wait(1);
+        await _playDialogues(pace: 0.4);
+      }
+      ctrl.playScene('ariel13');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      hurry3.cancel();
+      ctrl.godMode = false;
+      ctrl.playScene('ch13_end');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      // дом: гость, утреннее событие, Зенит
+      ctrl.state.clock = 12 * 60;
+      ctrl.teleport('family_home', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('guest_orsted');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.playScene('hev_kitten');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      ctrl.state.setFlag('zen_visits', 1);
+      ctrl.playScene('zenith_home');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      _log('глава 13 ок: ${ctrl.state.flag('ch13_done')}');
 
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');

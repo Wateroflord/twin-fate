@@ -7,6 +7,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
 import 'scenes_ch9.dart' show mood;
+import 'scenes_home.dart' show errandChoices, zenithChoices, zenithNodes, zenithSat;
 
 /// Всё, что нужно для финала главы.
 bool ch12Ready(GameState s) =>
@@ -115,6 +116,7 @@ final List<Scene> ch12Scenes = [
       ch('«Как университет?»', to: 'uni', when: (s) => s.flag('sisters_ok') && !s.flag('norn_ok'), hide: true),
       ch('Сыграть в шашки', when: hasFlag('fh_game_table'), hide: true, fx: [custom((h) => h.openFamilyGame('checkers', 'norn'))]),
       ch('Потренироваться на мечах', fx: [custom((h) => h.openFamilyGame('spar', 'norn'))]),
+      ...errandChoices('norn'),
       ch('Пока'),
     ]),
     n('q0', [
@@ -153,6 +155,7 @@ final List<Scene> ch12Scenes = [
       ch('Обустроить дом', to: 'shop', when: hasFlag('house_cleared'), hide: true),
       ch('Сыграть в шашки', when: hasFlag('fh_game_table'), hide: true, fx: [custom((h) => h.openFamilyGame('checkers', 'aisha'))]),
       ch('Как там уют?', to: 'mood'),
+      ...errandChoices('aisha'),
       ch('Пока'),
     ]),
     n('chores', [say('Айша', 'Тогда выбирай!')], choices: [
@@ -180,8 +183,9 @@ final List<Scene> ch12Scenes = [
         choices: [
       ch('Спеть колыбельную из Буэны', to: 'song', when: noFlag('zenith_care'), hide: true),
       ch('Показать меч Пола', to: 'sword', when: noFlag('zenith_care'), hide: true),
-      ch('Посидеть рядом', to: 'sit'),
+      ...zenithChoices(),
       ch('Сыграть в шашки', when: hasFlag('fh_game_table'), hide: true, fx: [custom((h) => h.openFamilyGame('checkers', 'zenith'))]),
+      ch('Отойти'),
     ]),
     n('song', [
       nar('Вы с Рудеусом напеваете песенку, которую Зенит пела вам в детстве. Сбиваетесь, начинаете снова.'),
@@ -192,12 +196,16 @@ final List<Scene> ch12Scenes = [
       nar('Зенит долго смотрит на меч. Потом осторожно касается рукояти и хмурится, будто ищет слово.'),
       say('Лилия', 'Она ищет. Каждый день ищет. Это уже много.'),
     ], fx: [flag('zenith_care'), aff('zenith', 8), mood(4)]),
-    n('sit', [nar('Вы сидите рядом молча. Зенит протягивает вам половину яблока.')], fx: [aff('zenith', 2)]),
+    n('sit', [nar('Вы сидите рядом молча. Зенит протягивает вам половину яблока.')], fx: [zenithSat()]),
+    ...zenithNodes(),
   ]),
   Scene('lilia_home', [
     n('l0', [
       say('Лилия', 'Госпожа Зенит сегодня ела сама. И улыбнулась Айше. Мне этого достаточно, господин.'),
       say('Лилия', 'И ещё… спасибо, что взяли нас всех. Пол бы гордился.'),
+    ], choices: [
+      ...errandChoices('lilia'),
+      ch('Пока'),
     ]),
   ]),
 
@@ -215,7 +223,7 @@ final List<Scene> ch12Scenes = [
       say('Рудеус', 'Я всё ещё злюсь, что ты ушёл. И всё ещё благодарен. Это нормально — и то, и то сразу?'),
       nar('Ветер шевелит ветви. Где-то в доме смеётся Айша.'),
     ], next: 'end'),
-    n('quiet', [nar('Снег ложится на камень и не тает. Вы стоите, пока не замерзают пальцы.')], next: 'end'),
+    n('quiet', [nar('Тень дерева медленно ползёт по камню. Вы стоите, пока не начинает темнеть.')], next: 'end'),
     n('end', [say('Рудеус', 'Пойдём домой, брат. Он бы так сказал: «Хватит киснуть, ужин стынет».')],
         fx: [flag('paul_farewell'), mood(10), custom((h) => h.state.setFlag('family_mood', h.state.flagValue('family_mood') + 5))]),
   ]),
@@ -266,6 +274,8 @@ final List<Scene> ch12Scenes = [
           fx: [custom((h) => h.openFamilyGame('spar', 'talhand'))]),
       ch('Спарринг с Занобой', when: (s) => s.party.contains('zanoba') || s.reserve.contains('zanoba'), hide: true,
           fx: [custom((h) => h.openFamilyGame('spar', 'zanoba'))]),
+      ch('Спарринг с Эрис', when: (s) => s.flag('orsted13_done') && (s.party.contains('eris') || s.reserve.contains('eris')),
+          hide: true, fx: [custom((h) => h.openFamilyGame('spar', 'eris'))]),
       ch('Отойти'),
     ]),
   ]),
@@ -317,9 +327,10 @@ final List<Scene> ch12Scenes = [
     ], bg: 'night', fx: [
       item('future_diary'),
       flag('ch12_done'),
+      custom((h) => h.state.setFlag('ch12_end_day', h.state.day)),
       mood(-5),
       objective('Глава 12 пройдена! Свободная игра: дом, огород, ужины, спарринг, шашки, лабиринт и весь мир. '
-          'Глава 13 — в следующем обновлении.'),
+          'Утром — глава 13.'),
     ]),
   ]),
 ];
