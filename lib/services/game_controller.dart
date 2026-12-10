@@ -1058,6 +1058,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  /// Открыть отложенное окно сразу (для автопилота).
+  void applyPending() => _applyPendingMode();
+
   void _applyPendingMode() {
     if (_pendingMode != null) {
       mode = _pendingMode!;

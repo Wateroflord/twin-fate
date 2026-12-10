@@ -444,8 +444,7 @@ class SmokePilot {
       }
       await _wait(1.5);
       ctrl.openLesson('runes', 'lang');
-      ctrl.mode = Mode.lesson;
-      ctrl.refresh();
+      ctrl.applyPending();
       await _wait(4);
       ctrl.finishLesson(6);
       await _wait(1);
@@ -498,8 +497,7 @@ class SmokePilot {
       ctrl.closeMenu();
       for (final (kind, subj, wait) in const [('needle', 'fire', 3.5), ('catch', 'wind', 4.0), ('rhythm', 'heal', 3.5)]) {
         ctrl.openLesson(kind, subj);
-        ctrl.mode = Mode.lesson;
-        ctrl.refresh();
+        ctrl.applyPending();
         await _wait(wait);
         ctrl.finishLesson(7);
         await _wait(0.8);
