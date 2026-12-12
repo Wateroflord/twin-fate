@@ -1292,7 +1292,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (g == null) return;
     _battleSpawn = sp;
     sound.sfx('alert');
-    _startBattle(g);
+    final elite = isElite(sp);
+    _startBattle(g, elite: elite);
+    if (elite) toast('Элитный враг! Сильнее обычного — и добыча ценнее.');
   }
 
   // ------------------------------------------------------------------ диалоги
@@ -1576,8 +1578,40 @@ class GameController extends ChangeNotifier implements EffectHost {
     return 1.0;
   }
 
-  /// Уровень дружбы с отрядом для боя: 0, 1 (30+) или 2 (60+). Герою — по брату.
-  static int bondLevel(int aff) => aff >= 60 ? 2 : aff >= 30 ? 1 : 0;
+  /// Уровень дружбы с отрядом для боя: 0, 1 (30+), 2 (60+) или 3 (90+, «неразлучны»). Герою — по брату.
+  static int bondLevel(int aff) => aff >= 90 ? 3 : aff >= 60 ? 2 : aff >= 30 ? 1 : 0;
+
+  static const bondTitles = ['знакомые', 'друзья', 'близкие друзья', 'неразлучны'];
+
+  // ------------------------------------------------------------------ ряды отряда
+
+  /// Кто по умолчанию стоит сзади (маги и стрелки).
+  static const defaultBack = {'rudeus', 'roxy', 'fitz', 'sylphie', 'sara', 'nanahoshi'};
+
+  /// Стрелки бьют из заднего ряда без ослабления.
+  static const rangedIds = {'sara'};
+
+  bool isBack(String id) {
+    final v = state.flagValue('row_$id');
+    return v == 0 ? defaultBack.contains(id) : v == 2;
+  }
+
+  void setRow(String id, bool back) {
+    state.setFlag('row_$id', back ? 2 : 1);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ элитные монстры
+
+  /// Элитный ли сегодня этот монстр на карте (без случайности: зависит от дня, карты и монстра).
+  bool isElite(SpawnDef sp) {
+    if (state.chapter < 2 || (groupById[sp.group]?.boss ?? true) || sp.respawnDays < 0) return false;
+    var h = state.day * 31 + sp.id.length * 7;
+    for (final c in '${state.mapId}${sp.id}'.codeUnits) {
+      h = (h * 17 + c) & 0x7fffffff;
+    }
+    return h % 6 == 0;
+  }
 
   Map<String, int> get partyBonds => {
         for (final id in state.party)
@@ -1591,10 +1625,14 @@ class GameController extends ChangeNotifier implements EffectHost {
     _startBattle(g);
   }
 
-  void _startBattle(EncounterGroup g) {
+  void _startBattle(EncounterGroup g, {bool elite = false}) {
     final pet = state.pet;
     final petLv = pet == null ? 0 : petLevel(state.flags, pet);
     battle = Battle(
+      difficulty: settings.difficulty,
+      elite: elite,
+      backRow: {for (final id in state.party) if (isBack(id)) id},
+      rangedIds: rangedIds,
       group: g,
       partySheets: state.partySheets,
       items: state.items,
@@ -1620,7 +1658,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _nextMember() {
     final b = battle!;
     var i = memberIndex + 1;
-    while (i < b.party.length && !b.party[i].alive) {
+    while (i < b.party.length && (!b.party[i].alive || commands.containsKey(b.party[i].key))) {
       i++;
     }
     memberIndex = i;
@@ -1632,6 +1670,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     final m = currentMember;
     if (m == null) return;
     commands[m.key] = cmd;
+    if (cmd is ComboCmd) {
+      final p = battle!.partnerOf(m);
+      if (p != null) commands[p.key] = const PartnerCmd();
+    }
     if (cmd is FleeCmd) {
       _resolve();
     } else {
@@ -1644,13 +1686,22 @@ class GameController extends ChangeNotifier implements EffectHost {
   void commandBack() {
     final b = battle;
     if (b == null || battlePhase != BattlePhase.choosing) return;
+    // назад — к последнему, кто выбирал сам (ход «в комбо» отменяется вместе с комбо)
     var i = memberIndex - 1;
-    while (i >= 0 && !b.party[i].alive) {
+    while (i >= 0 && (!b.party[i].alive || commands[b.party[i].key] is PartnerCmd)) {
       i--;
     }
     if (i >= 0) {
       memberIndex = i;
-      commands.remove(b.party[i].key);
+      final cmd = commands.remove(b.party[i].key);
+      if (cmd is ComboCmd) {
+        final p = b.partnerOf(b.party[i]);
+        if (p != null) {
+          commands.remove(p.key);
+          final pi = b.party.indexOf(p);
+          if (pi >= 0 && pi < i) memberIndex = pi;
+        }
+      }
       notifyListeners();
     }
   }
@@ -1691,6 +1742,10 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _finishBattle() {
     final b = battle!;
     b.writeBack();
+    for (final p in b.party) {
+      final id = p.id;
+      if (id != null && p.back != isBack(id)) state.setFlag('row_$id', p.back ? 2 : 1);
+    }
     final lines = <String>[];
     // предметы, потраченные в бою
     b.usedItems.forEach((id, n) => state.addItem(id, -n));
@@ -1801,6 +1856,15 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (lethalLoss) _defeat();
     notifyListeners();
     checkBeats();
+    // путь героя: выбор на 10-м уровне, усиление на 20-м
+    if (_scene == null && !lethalLoss) {
+      final h = state.hero;
+      if (h.level >= 10 && h.heroClass == null && !state.flag('class_prompted')) {
+        playScene('class_choice');
+      } else if (h.level >= 20 && h.heroClass != null && !h.classTier2 && !state.flag('class2_prompted')) {
+        playScene('class_up');
+      }
+    }
     autosave();
   }
 

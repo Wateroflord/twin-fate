@@ -119,7 +119,7 @@ final List<Achievement> achievements = [
   Achievement('homecoming', 'Возвращение', 'Вернуться в Асуру и пройти главу 8.', (s) => s.flag('ch8_done'), money: 1000),
   Achievement('polyglot', 'Полиглот', 'Свободно понимать три языка.',
       (s) => s.languages.values.where((v) => v >= fluent).length >= 3, money: 300),
-  Achievement('talented', 'Талант', 'Взять 5 талантов героем.', (s) => s.hero.perks.where((p) => p != 'demon_eye' && !p.startsWith('o_')).length >= 5,
+  Achievement('talented', 'Талант', 'Взять 5 талантов героем.', (s) => s.hero.perks.where((p) => p != 'demon_eye' && !p.startsWith('o_') && !p.startsWith('class')).length >= 5,
       money: 300),
   Achievement('friend', 'Лучший друг', 'Завести питомца.', (s) => s.pets.isNotEmpty, money: 100),
   Achievement('worker', 'Работяга', 'Выполнить 5 заказов дня.', (s) => s.flagValue('daily_done') >= 5, money: 300),

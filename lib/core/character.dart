@@ -106,23 +106,60 @@ class CharacterSheet {
 
   int _eq(int Function(ItemDef) f) => [_w, _a, _x].whereType<ItemDef>().fold(0, (a, b) => a + f(b));
 
+  /// Надетые сеты: сет → сколько предметов (только если 2 и больше).
+  Map<GearSet, int> get activeSets {
+    final eq = [weapon, armor, accessory];
+    return {
+      for (final g in gearSets)
+        if (setPieces(g, eq) >= 2) g: setPieces(g, eq),
+    };
+  }
+
+  int _set(int Function(GearSet) f) => activeSets.keys.fold(0, (a, g) => a + f(g));
+
+  /// Полный сет (3 предмета) — его особое свойство работает в бою.
+  bool hasSet(String id) => activeSets.entries.any((e) => e.key.id == id && e.value >= 3);
+
+  /// Путь героя (с 10-го уровня): 'sword', 'mage', 'guard', 'rogue' или null.
+  String? get heroClass {
+    for (final c in const ['sword', 'mage', 'guard', 'rogue']) {
+      if (hasPerk('class_$c')) return c;
+    }
+    return null;
+  }
+
+  /// Путь усилен на 20-м уровне.
+  bool get classTier2 => heroClass != null && hasPerk('class2_$heroClass');
+
+  double _cls(String c, double t1, double t2) => heroClass != c ? 1.0 : (classTier2 ? t2 : t1);
+
   int get maxHp {
-    final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq((i) => i.hp);
-    return hasPerk('tough') ? (base * 1.15).round() : base;
+    final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq((i) => i.hp) + _set((g) => g.hp);
+    return ((hasPerk('tough') ? base * 1.15 : base) * _cls('guard', 1.1, 1.2)).round();
   }
 
   int get maxMp {
-    final base = 6 + stat(Stat.intel) * 2 + stat(Stat.ctrl) * 2 + manaBonus + level * 2 + _eq((i) => i.mp);
+    final base = 6 + stat(Stat.intel) * 2 + stat(Stat.ctrl) * 2 + manaBonus + level * 2 + _eq((i) => i.mp) + _set((g) => g.mp);
     return hasPerk('mana_well') ? (base * 1.15).round() : base;
   }
 
-  int get attack => 3 + stat(Stat.str) * 2 + _eq(effAtk) + (hasPerk('grip') ? 2 : 0);
-  int get defense => stat(Stat.vit) + _eq(effDef) + (hasPerk('stance') ? 2 : 0);
-  int get magicDefense => stat(Stat.ctrl) + stat(Stat.intel) ~/ 2 + _eq(effMres);
-  int get magicPower => stat(Stat.intel) * 2 + _eq(effMagic) + (hasPerk('focus') ? 3 : 0);
+  int get attack =>
+      ((3 + stat(Stat.str) * 2 + _eq(effAtk) + (hasPerk('grip') ? 2 : 0) + _set((g) => g.atk)) * _cls('sword', 1.12, 1.2)).round();
+  int get defense =>
+      ((stat(Stat.vit) + _eq(effDef) + (hasPerk('stance') ? 2 : 0) + _set((g) => g.def)) * _cls('guard', 1.2, 1.3)).round();
+  int get magicDefense => stat(Stat.ctrl) + stat(Stat.intel) ~/ 2 + _eq(effMres) + _set((g) => g.mres);
+  int get magicPower =>
+      ((stat(Stat.intel) * 2 + _eq(effMagic) + (hasPerk('focus') ? 3 : 0) + _set((g) => g.magic)) * _cls('mage', 1.12, 1.2)).round();
+
+  /// Ловкость в бою (Ловкач быстрее).
+  int get battleAgi => (stat(Stat.agi) * _cls('rogue', 1.25, 1.35)).round();
 
   /// Сколько маны стоит заклинание этому персонажу.
-  int costOf(Spell s) => hasPerk('thrift') ? (s.mp - 1).clamp(1, 999) : s.mp;
+  int costOf(Spell s) {
+    var cut = (hasPerk('thrift') ? 1 : 0) + (hasSet('set_scholar') ? 1 : 0);
+    if (heroClass == 'mage') cut += classTier2 ? 2 : 1;
+    return cut == 0 ? s.mp : (s.mp - cut).clamp(1, 999);
+  }
 
   int magicRank(MagicElement e) => magicXp.containsKey(e) ? rankFor(magicXp[e]!, certs[e.name] ?? 0) : -1;
   int swordRank(SwordSchool s) => swordXp.containsKey(s) ? rankFor(swordXp[s]!, certs[s.name] ?? 0) : -1;

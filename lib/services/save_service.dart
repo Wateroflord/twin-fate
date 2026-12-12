@@ -45,6 +45,7 @@ class Settings {
     this.voices = true,
     this.typewriter = true,
     this.textSpeed = 1,
+    this.difficulty = 1,
   });
   bool devMenu;
   double joystickScale;
@@ -68,6 +69,9 @@ class Settings {
   /// Скорость печати: 0 — медленно, 1 — обычно, 2 — быстро.
   int textSpeed;
 
+  /// Сложность боёв: 0 — лёгкая, 1 — обычная, 2 — сложная.
+  int difficulty;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -82,6 +86,7 @@ class Settings {
         'voices': voices,
         'typewriter': typewriter,
         'textSpeed': textSpeed,
+        'difficulty': difficulty,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -98,6 +103,7 @@ class Settings {
         voices: j['voices'] as bool? ?? true,
         typewriter: j['typewriter'] as bool? ?? true,
         textSpeed: (j['textSpeed'] as num?)?.toInt() ?? 1,
+        difficulty: ((j['difficulty'] as num?)?.toInt() ?? 1).clamp(0, 2),
       );
 }
 

@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../content/bounties.dart';
+import '../content/classes.dart';
 import '../content/story.dart';
 import '../core/dialogue.dart' show isQuestReady;
 import '../core/enemies.dart';
@@ -111,7 +112,7 @@ class ItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(item.rarity.color))),
-                Text(subtitle ?? item.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                Text(subtitle ?? _withTrait(item), style: const TextStyle(fontSize: 12, color: Pal.dim)),
               ],
             ),
           ),
@@ -226,6 +227,28 @@ class _GuildBoardViewState extends State<GuildBoardView> {
       title: 'Доска заданий · ранг ${guildRanks[rank]} · очков ${s.guildPoints}',
       onClose: ctrl.closePanel,
       children: [
+        if (s.hero.level >= 10)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: panelBox(color: const Color(0xFF241E3A), radius: 4),
+            child: Row(children: [
+              const SizedBox(width: 30, child: Icon(Icons.alt_route, color: Pal.gold)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.hero.heroClass == null
+                      ? 'Путь героя: не выбран. Выбор бесплатный.'
+                      : 'Путь героя: ${classTitle(s.hero.heroClass!, s.hero.classTier2)}. Сменить — ${formatMoney(classChangePrice(s))}.',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              GoldButton(s.hero.heroClass == null ? 'Выбрать' : 'Сменить', dense: true, onTap: () {
+                ctrl.closePanel();
+                ctrl.playScene(s.hero.heroClass == null ? 'class_choice' : 'class_change');
+              }),
+            ]),
+          ),
         _daily(ctrl),
         if (ctrl.openBounties.isNotEmpty) ...[
           const Padding(
@@ -331,4 +354,15 @@ class PanelFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Описание предмета со свойством оружия и сетом (если есть).
+String _withTrait(ItemDef d) {
+  final parts = [d.desc];
+  final t = traitOf(d.id);
+  if (t != null && !d.desc.contains(traitTitles[t]!.split(':').first)) parts.add(traitTitles[t]!);
+  for (final g in gearSets.where((g) => g.pieces.contains(d.id))) {
+    parts.add('сет «${g.name}»');
+  }
+  return parts.join(' · ');
 }

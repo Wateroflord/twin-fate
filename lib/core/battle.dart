@@ -11,6 +11,7 @@ import 'character.dart';
 import 'enemies.dart';
 import 'items.dart';
 import 'magic.dart';
+import 'signatures.dart';
 import 'sword.dart';
 
 class Combatant {
@@ -34,7 +35,8 @@ class Combatant {
     this.bond = 0,
   });
 
-  /// [bond] — дружба с отрядом: 1 — +2 к атаке и защите, 2 — ещё и «плечом к плечу» (раз за бой не падает).
+  /// [bond] — дружба с отрядом (0..3): 1 — +2 к атаке и защите, 2 — +3/+2 и «плечом к плечу» (раз за бой не падает),
+  /// 3 — «неразлучны»: +5/+4. Умения спутников тоже сильнее от дружбы.
   /// [mood] — настрой (0..100, только у Рудеуса в главе 9): ниже 30 — слабее, выше 70 — сильнее.
   factory Combatant.fromSheet(CharacterSheet s, {int bond = 0, int? mood}) => Combatant._(
         key: 'p:${s.id}',
@@ -45,32 +47,38 @@ class Combatant {
         maxHp: s.maxHp,
         mp: s.mp,
         maxMp: s.maxMp,
-        baseAtk: ((s.attack + (bond >= 1 ? 2 : 0) + (bond >= 2 ? 1 : 0)) * _moodMul(mood)).round(),
-        baseDef: s.defense + (bond >= 1 ? 2 : 0),
+        baseAtk: ((s.attack + const [0, 2, 3, 5][bond.clamp(0, 3)]) * _moodMul(mood)).round(),
+        baseDef: s.defense + const [0, 2, 2, 4][bond.clamp(0, 3)],
         baseMres: s.magicDefense,
-        baseAgi: s.stat(Stat.agi) + (s.hasPerk('demon_eye') ? 3 : 0),
+        baseAgi: s.battleAgi + (s.hasPerk('demon_eye') ? 3 : 0),
         magicPower: (s.magicPower * _moodMul(mood)).round(),
         sheet: s,
         aura: s.aura,
         bond: bond,
       );
 
-  factory Combatant.fromEnemy(EnemyDef d, int index, String suffix) => Combatant._(
-        key: 'e:$index',
-        name: suffix.isEmpty ? d.name : '${d.name} $suffix',
-        sprite: d.sprite,
-        isEnemy: true,
-        hp: d.hp,
-        maxHp: d.hp,
-        mp: 0,
-        maxMp: 0,
-        baseAtk: d.atk,
-        baseDef: d.def,
-        baseMres: d.mres,
-        baseAgi: d.agi,
-        magicPower: d.intel * 2,
-        enemy: d,
-      );
+  /// Враг. [hpMul]/[atkMul] — сложность; [elite] — элитный вариант (сильнее, ценнее).
+  factory Combatant.fromEnemy(EnemyDef d, int index, String suffix,
+      {double hpMul = 1, double atkMul = 1, bool elite = false}) {
+    final hp = (d.hp * hpMul * (elite ? 1.8 : 1)).round();
+    final name = suffix.isEmpty ? d.name : '${d.name} $suffix';
+    return Combatant._(
+      key: 'e:$index',
+      name: elite ? 'Элитный: $name' : name,
+      sprite: d.sprite,
+      isEnemy: true,
+      hp: hp,
+      maxHp: hp,
+      mp: 0,
+      maxMp: 0,
+      baseAtk: (d.atk * atkMul * (elite ? 1.25 : 1)).round(),
+      baseDef: d.def + (elite ? 4 : 0),
+      baseMres: d.mres + (elite ? 4 : 0),
+      baseAgi: d.agi + (elite ? 3 : 0),
+      magicPower: (d.intel * 2 * atkMul).round(),
+      enemy: d,
+    )..elite = elite;
+  }
 
   final String key;
   final String name;
@@ -101,6 +109,26 @@ class Combatant {
   /// «Плечом к плечу» уже спасло в этом бою.
   bool stoodFast = false;
 
+  /// Элитный враг.
+  bool elite = false;
+
+  /// Задний ряд: в ближнем бою по нему не бьют (пока жив хоть кто-то впереди), сам вблизи бьёт слабее.
+  bool back = false;
+
+  /// Стрелок: из заднего ряда бьёт без ослабления.
+  bool ranged = false;
+
+  /// Стойка врага (0 — врага нельзя пробить). На нуле — пробой: пропуск хода и +40% урона по нему.
+  int stance = 0;
+  int maxStance = 0;
+
+  /// Одноразовое за бой: второе дыхание, удар из засады (Ловкач), мираж (сет «Пустынник»).
+  bool secondWindUsed = false;
+  bool ambushUsed = false;
+  bool mirageUsed = false;
+
+  String? get weaponTrait => traitOf(sheet?.weapon);
+
   final Map<Status, int> statuses = {};
   final Map<String, int> damageFrom = {};
   final Map<String, int> cooldowns = {};
@@ -114,6 +142,10 @@ class Combatant {
   bool get alive => hp > 0;
   bool has(Status s) => statuses.containsKey(s);
   int get agi => has(Status.slowed) ? baseAgi ~/ 2 : baseAgi;
+  bool hasPerk(String id) => sheet?.hasPerk(id) ?? false;
+  String? get id => sheet?.id;
+  bool get isTwin => id == 'hero' || id == 'rudeus';
+  bool get canAct => alive && !has(Status.stunned) && !has(Status.frozen);
 
   /// Следующий ход врага (чтобы показывать подсказку «готовит: …»).
   EnemyMove? get nextMove => moveAt(0);
@@ -167,6 +199,29 @@ class FleeCmd extends BattleCommand {
   const FleeCmd();
 }
 
+/// Комбо близнецов (шкала связи заполнена): тратит ход обоих братьев.
+class ComboCmd extends BattleCommand {
+  const ComboCmd(this.comboId, this.target);
+  final String comboId;
+  final String target;
+}
+
+/// Ход второго близнеца занят комбо.
+class PartnerCmd extends BattleCommand {
+  const PartnerCmd();
+}
+
+/// Особое умение спутника.
+class SignatureCmd extends BattleCommand {
+  const SignatureCmd(this.target);
+  final String target;
+}
+
+/// Перейти в другой ряд (передний ⇄ задний).
+class RowCmd extends BattleCommand {
+  const RowCmd();
+}
+
 enum BattleOutcome { ongoing, won, lost, fled }
 
 /// Что показать на экране боя: кто бьёт, по кому, сколько, какой эффект.
@@ -217,12 +272,49 @@ class Battle {
       Map<String, int> moods = const {},
       this.petName,
       this.petPower = 0,
-      this.armorTurns = 0})
+      this.armorTurns = 0,
+      this.difficulty = 1,
+      this.elite = false,
+      Set<String> backRow = const {},
+      Set<String> rangedIds = const {}})
       : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
-        enemies = _makeEnemies(group),
-        _items = Map.of(items);
+        enemies = _makeEnemies(group, difficulty, elite),
+        _items = Map.of(items) {
+    for (final p in party) {
+      p.back = backRow.contains(p.id);
+      p.ranged = rangedIds.contains(p.id);
+      if (signatures.containsKey(p.id)) p.cooldowns['sig'] = 1;
+      if (p.hasPerk('arcane_shield') || (p.sheet?.hasSet('set_guardian') ?? false)) p.statuses[Status.guarded] = 2;
+    }
+    if (party.any((p) => p.hasPerk('commander'))) {
+      for (final p in party) {
+        p.statuses[Status.atkUp] = 2;
+      }
+    }
+    for (final e in enemies) {
+      e.maxStance = group.survive > 0 ? 0 : (group.boss ? 6 : (e.maxHp >= 400 ? 4 : 3)) + (e.elite ? 1 : 0);
+      e.stance = e.maxStance;
+    }
+    final hero = party.where((p) => p.id == 'hero');
+    twinLink = hero.isEmpty ? 0 : (10 * hero.first.bond).clamp(0, 30);
+  }
 
-  static List<Combatant> _makeEnemies(EncounterGroup g) {
+  /// Сложность: 0 — лёгкая, 1 — обычная, 2 — сложная.
+  final int difficulty;
+
+  /// Первый враг группы — элитный.
+  final bool elite;
+
+  /// Шкала связи близнецов (0..100): полная — доступно комбо.
+  int twinLink = 0;
+  static const linkMax = 100;
+
+  /// Слабости врагов, которые уже открыты в этом бою (id врага → стихии).
+  final Map<String, Set<MagicElement>> revealed = {};
+
+  static List<Combatant> _makeEnemies(EncounterGroup g, int difficulty, bool elite) {
+    final hpMul = const [0.8, 1.0, 1.25][difficulty.clamp(0, 2)];
+    final atkMul = const [0.85, 1.0, 1.15][difficulty.clamp(0, 2)];
     final counts = <String, int>{};
     for (final id in g.enemies) {
       counts[id] = (counts[id] ?? 0) + 1;
@@ -234,7 +326,7 @@ class Battle {
       final def = enemyById[id]!;
       seen[id] = (seen[id] ?? 0) + 1;
       final suffix = counts[id]! > 1 ? String.fromCharCode(0x0410 + seen[id]! - 1) : '';
-      out.add(Combatant.fromEnemy(def, i, suffix));
+      out.add(Combatant.fromEnemy(def, i, suffix, hpMul: hpMul, atkMul: atkMul, elite: elite && i == 0 && !g.boss));
     }
     return out;
   }
@@ -284,15 +376,97 @@ class Battle {
   List<String> get battleItems =>
       [for (final e in _items.entries) if (e.value > 0 && (itemById[e.key]?.usableInBattle ?? false)) e.key];
 
-  int get xpReward => enemies.where((e) => survived || !e.alive).fold(0, (a, e) => a + e.enemy!.xp);
-  int get moneyReward => group.nonLethal ? 0 : enemies.where((e) => !e.alive).fold(0, (a, e) => a + e.enemy!.money);
+  int get xpReward {
+    final base = enemies.where((e) => survived || !e.alive).fold(0.0, (a, e) => a + e.enemy!.xp * (e.elite ? 2.5 : 1));
+    return (base * (difficulty >= 2 ? 1.15 : 1.0)).round();
+  }
+
+  int get moneyReward {
+    if (group.nonLethal) return 0;
+    final base = enemies.where((e) => !e.alive).fold(0.0, (a, e) => a + e.enemy!.money * (e.elite ? 2 : 1));
+    return (base * (party.any((p) => p.hasPerk('scavenger')) ? 1.25 : 1.0)).round();
+  }
+
   Map<String, int> get drops {
     final out = <String, int>{};
     if (group.nonLethal) return out;
     for (final e in enemies.where((e) => !e.alive)) {
       e.enemy!.drops.forEach((k, v) => out[k] = (out[k] ?? 0) + v);
+      if (e.elite) out['elite_core'] = (out['elite_core'] ?? 0) + 1;
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ комбо, умения, порядок ходов
+
+  Combatant? _twin(String id) {
+    for (final p in party) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Второй близнец для [c].
+  Combatant? partnerOf(Combatant c) => c.id == 'hero' ? _twin('rudeus') : (c.id == 'rudeus' ? _twin('hero') : null);
+
+  /// Комбо доступно: шкала полна, оба брата в бою и могут действовать.
+  bool canCombo(Combatant c) {
+    if (!c.isTwin || twinLink < linkMax || !c.canAct) return false;
+    final p = partnerOf(c);
+    return p != null && p.canAct;
+  }
+
+  double get _linkRate {
+    final h = _twin('hero');
+    final r = _twin('rudeus');
+    var rate = 1 + 0.2 * (h?.bond ?? 0);
+    if ((h?.hasPerk('link') ?? false) || (r?.hasPerk('link') ?? false)) rate *= 1.3;
+    return rate;
+  }
+
+  void _link(int n) {
+    if (_twin('hero') == null || _twin('rudeus') == null) return;
+    twinLink = math.min(linkMax, twinLink + (n * _linkRate).round());
+  }
+
+  /// Умение спутника готово.
+  bool canSignature(Combatant c) => signatures.containsKey(c.id) && (c.cooldowns['sig'] ?? 0) == 0 && c.canAct;
+
+  /// Через сколько раундов умение будет готово (0 — готово).
+  int signatureWait(Combatant c) => c.cooldowns['sig'] ?? 0;
+
+  /// Порядок ходов, как его видно сейчас (по Ловкости; отброшенные — в конце).
+  List<Combatant> turnOrder() {
+    final list = all.where((c) => c.alive).toList();
+    int rank(Combatant c) => c.has(Status.delayed) || c.has(Status.broken) ? 0 : 1;
+    list.sort((a, b) {
+      if (rank(a) != rank(b)) return rank(b) - rank(a);
+      if (a.agi != b.agi) return b.agi - a.agi;
+      if (a.isEnemy != b.isEnemy) return a.isEnemy ? 1 : -1;
+      return 0;
+    });
+    return list;
+  }
+
+  /// Слабости врага, которые видны игроку (открыты в бою или известны по бестиарию).
+  Set<MagicElement> visibleWeak(Combatant e, {bool known = false}) =>
+      known ? e.enemy!.weak.toSet() : (revealed[e.enemy!.id] ?? const <MagicElement>{});
+
+  void _reveal(Combatant t, MagicElement el) {
+    if (t.enemy == null) return;
+    (revealed[t.enemy!.id] ??= {}).add(el);
+  }
+
+  /// Сбить стойку врага на [n]. На нуле — пробой.
+  void _stanceHit(Combatant t, int n, List<String> log) {
+    if (!t.isEnemy || t.maxStance <= 0 || !t.alive || n <= 0 || t.has(Status.broken)) return;
+    t.stance = math.max(0, t.stance - n);
+    if (t.stance > 0) return;
+    t.statuses[Status.broken] = 2;
+    t.statuses[Status.stunned] = 1;
+    t.statuses[Status.delayed] = 1;
+    log.add('ПРОБОЙ! ${t.name} теряет равновесие: пропустит ход и получит больше урона.');
+    _fx(log, FxKind.status, target: t.key, text: 'ПРОБОЙ!', anim: 'explosion', big: true);
   }
 
   /// Может ли этот участник прочитать заклинание (ранг, мана).
@@ -313,11 +487,22 @@ class Battle {
       final cmd = commands[p.key] ?? const DefendCmd();
       var prio = 0;
       if (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.first) prio = 1;
-      if (cmd is DefendCmd || cmd is ArmorCmd || (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.counter)) prio = 2;
+      if (cmd is AttackCmd && p.weaponTrait == 'swift') prio = 1;
+      if (cmd is ComboCmd) prio = 1;
+      if (cmd is DefendCmd ||
+          cmd is ArmorCmd ||
+          cmd is RowCmd ||
+          (cmd is TechCmd && techniqueById[cmd.techId]?.kind == TechKind.counter)) {
+        prio = 2;
+      }
+      if (cmd is SignatureCmd && signatures[p.id]?.kind == SigKind.guardAll) prio = 2;
+      if (p.has(Status.delayed)) prio = -1;
       order.add((actor: p, cmd: cmd, prio: prio));
     }
     for (final e in enemies.where((e) => e.alive)) {
-      order.add((actor: e, cmd: null, prio: e.nextMove?.kind == MoveKind.guard ? 2 : 0));
+      var prio = e.nextMove?.kind == MoveKind.guard ? 2 : 0;
+      if (e.has(Status.delayed) || e.has(Status.broken)) prio = -1;
+      order.add((actor: e, cmd: null, prio: prio));
     }
     order.sort((a, b) {
       if (a.prio != b.prio) return b.prio - a.prio;
@@ -342,6 +527,7 @@ class Battle {
         _enemyTurn(a, log);
       } else {
         final cmd = o.cmd!;
+        if (cmd is PartnerCmd) continue;
         if (cmd is SpellCmd && !cmd.silent) {
           final s = spellById[cmd.spellId]!;
           log.add('${a.name} читает заклинание: «${s.chant}»');
@@ -364,6 +550,7 @@ class Battle {
 
     if (outcome == BattleOutcome.ongoing) _endOfRound(log);
     _checkOutcome();
+    if (outcome == BattleOutcome.ongoing && (_twin('hero')?.alive ?? false) && (_twin('rudeus')?.alive ?? false)) _link(6);
     if (outcome == BattleOutcome.ongoing && group.survive > 0 && round >= group.survive) {
       outcome = BattleOutcome.won;
       survived = true;
@@ -420,7 +607,30 @@ class Battle {
       case final AttackCmd c:
         {
           final t = _target(c.target, enemySide: true);
-          _physical(a, t, 1.0, log, verb: 'бьёт');
+          var mult = 1.0;
+          if (a.sheet?.heroClass == 'rogue' && !a.ambushUsed) {
+            a.ambushUsed = true;
+            mult = 2.0;
+            log.add('${a.name} бьёт из засады!');
+          }
+          if (a.hasPerk('sword_saint')) {
+            _physical(a, t, mult * 0.6, log, verb: 'бьёт');
+            if (t.alive) _physical(a, t, 0.6, log, verb: 'и ещё раз');
+          } else {
+            _physical(a, t, mult, log, verb: 'бьёт');
+          }
+        }
+      case final ComboCmd c:
+        _combo(a, c, log);
+      case PartnerCmd():
+        break;
+      case final SignatureCmd c:
+        _signature(a, c, log);
+      case RowCmd():
+        {
+          a.back = !a.back;
+          log.add('${a.name} переходит в ${a.back ? 'задний' : 'передний'} ряд.');
+          _fx(log, FxKind.guard, actor: a.key, anim: 'boost', text: a.back ? 'назад' : 'вперёд');
         }
       case final SpellCmd c:
         _castSpell(a, c, log);
@@ -431,13 +641,124 @@ class Battle {
       case DefendCmd():
         {
           a.statuses[Status.defending] = 1;
-          log.add('${a.name} защищается.');
+          if (a.sheet?.heroClass == 'guard') {
+            a.statuses[Status.taunting] = 1;
+            if (a.sheet!.classTier2) a.statuses[Status.guarded] = 1;
+            log.add('${a.name} встаёт стеной и вызывает врагов на себя.');
+          } else {
+            log.add('${a.name} защищается.');
+          }
           _fx(log, FxKind.guard, actor: a.key, anim: 'shield');
         }
       case ArmorCmd():
         _armorOn(a, log);
       case FleeCmd():
         _flee(a, log);
+    }
+  }
+
+  void _combo(Combatant a, ComboCmd cmd, List<String> log) {
+    final combo = twinComboById[cmd.comboId];
+    final p = partnerOf(a);
+    if (combo == null || p == null || !p.canAct || twinLink < linkMax) {
+      log.add('${a.name}: брат не может поддержать — комбо срывается.');
+      _physical(a, _target(cmd.target, enemySide: true), 1.0, log, verb: 'бьёт');
+      return;
+    }
+    twinLink = 0;
+    final hero = a.id == 'hero' ? a : p;
+    final rud = a.id == 'rudeus' ? a : p;
+    log.add('Комбо близнецов: «${combo.name}»!');
+    _fx(log, FxKind.cast, actor: a.key, anim: 'aura', text: combo.name, big: true);
+    _fx(log, FxKind.cast, actor: p.key, anim: 'circle', text: 'вместе!');
+    switch (combo.id) {
+      case 'blade_storm':
+        for (final t in enemies.where((e) => e.alive).toList()) {
+          _physical(hero, t, 1.1, log, verb: 'рассекает', canCounter: false, stanceDmg: 2);
+          if (t.alive) _magical(rud, t, MagicElement.wind, 16, log, stanceDmg: 1);
+        }
+      case 'stone_cannon':
+        {
+          final t = _target(cmd.target, enemySide: true);
+          _magical(rud, t, MagicElement.earth, 42, log, stanceDmg: 2);
+          if (t.alive) _physical(hero, t, 1.7, log, verb: 'вбивает камень в', canCounter: false, stanceDmg: 2);
+          if (t.alive) {
+            t.statuses[Status.delayed] = 2;
+            _fx(log, FxKind.status, target: t.key, text: 'отброшен', anim: 'rock');
+          }
+        }
+      default:
+        for (final m in party.where((m) => m.alive)) {
+          final before = m.hp;
+          m.hp = math.min(m.maxHp, m.hp + (m.maxHp * 0.25).round());
+          m.statuses[Status.guarded] = 2;
+          log.add('${m.name}: +${m.hp - before} здоровья, под защитой.');
+          _fx(log, FxKind.heal, target: m.key, amount: m.hp - before, anim: 'heal', text: 'щит');
+        }
+    }
+  }
+
+  void _signature(Combatant a, SignatureCmd cmd, List<String> log) {
+    final sig = signatures[a.id];
+    if (sig == null || (a.cooldowns['sig'] ?? 0) > 0) {
+      log.add('${a.name}: умение ещё не готово.');
+      return;
+    }
+    a.cooldowns['sig'] = sig.cooldown + 1;
+    final pw = signaturePower(a.bond);
+    log.add('${a.name}: «${sig.name}»!');
+    _fx(log, FxKind.cast, actor: a.key, anim: 'aura', text: sig.name, big: true);
+    switch (sig.kind) {
+      case SigKind.strike:
+        {
+          final t = _target(cmd.target, enemySide: true);
+          _physical(a, t, sig.mult * pw, log, verb: 'обрушивается на', stanceDmg: 3, pierce: a.id == 'zanoba');
+        }
+      case SigKind.multi:
+        for (var i = 0; i < sig.hits; i++) {
+          final t = _target(cmd.target, enemySide: true);
+          if (!t.alive) break;
+          _physical(a, t, sig.mult * pw, log, verb: 'режет', stanceDmg: 1);
+        }
+      case SigKind.sweep:
+        for (final t in enemies.where((e) => e.alive).toList()) {
+          _physical(a, t, sig.mult * pw, log, verb: 'осыпает стрелами', canCounter: false, stanceDmg: 1);
+          if (t.alive) t.statuses[Status.delayed] = 1;
+        }
+      case SigKind.healAll:
+        for (final m in party.where((m) => m.alive)) {
+          final before = m.hp;
+          m.hp = math.min(m.maxHp, m.hp + (m.maxHp * sig.mult * pw).round());
+          if (a.id == 'fitz') {
+            m.statuses.remove(Status.poisoned);
+            m.statuses.remove(Status.burning);
+          }
+          log.add('${m.name} +${m.hp - before} здоровья.');
+          _fx(log, FxKind.heal, target: m.key, amount: m.hp - before, anim: 'heal');
+        }
+      case SigKind.guardAll:
+        {
+          for (final m in party.where((m) => m.alive)) {
+            m.statuses[Status.guarded] = 2;
+          }
+          a.statuses[Status.taunting] = 2;
+          a.statuses[Status.defending] = 1;
+          log.add('Отряд под защитой. ${a.name} принимает удары на себя!');
+          _fx(log, FxKind.guard, actor: a.key, anim: 'shield', text: 'крепость');
+        }
+      case SigKind.mark:
+        for (final t in enemies.where((e) => e.alive)) {
+          t.statuses[Status.defDown] = 2;
+          for (final el in t.enemy!.weak) {
+            _reveal(t, el);
+          }
+          _stanceHit(t, (1 * pw).round(), log);
+          _fx(log, FxKind.status, target: t.key, text: 'открыт', anim: 'spark');
+        }
+      case SigKind.rain:
+        for (final t in enemies.where((e) => e.alive).toList()) {
+          _magical(a, t, MagicElement.water, sig.mult * pw, log, applies: Status.wet, turns: 2);
+        }
     }
   }
 
@@ -514,10 +835,21 @@ class Battle {
     }
     final targets =
         s.target == SpellTarget.allEnemies ? enemies.where((e) => e.alive).toList() : [_target(cmd.target, enemySide: true)];
-    final scale = s.target == SpellTarget.allEnemies ? 0.75 : 1.0;
+    final wide = a.hasPerk('archmage') || (a.sheet?.hasSet('set_archmage') ?? false);
+    var scale = s.target == SpellTarget.allEnemies && !wide ? 0.75 : 1.0;
+    final trait = a.weaponTrait;
+    if (trait == 'spellpower') scale *= 1.1;
+    if ((a.sheet?.hasSet('set_north') ?? false) && (s.element == MagicElement.water || s.element == MagicElement.wind)) {
+      scale *= 1.15;
+    }
     for (final t in targets) {
       _magical(a, t, s.element, (s.power + rank * 4) * scale, log, applies: s.applies, turns: s.turns);
+      if (trait == 'chill' && t.alive && (s.element == MagicElement.water || s.element == MagicElement.wind)) {
+        t.statuses[Status.slowed] = 1;
+      }
     }
+    if (trait == 'manasteal') a.mp = math.min(a.maxMp, a.mp + 3);
+    if (trait == 'tide') a.hp = math.min(a.maxHp, a.hp + (a.maxHp * 0.05).round());
   }
 
   void _technique(Combatant a, TechCmd cmd, List<String> log) {
@@ -526,10 +858,26 @@ class Battle {
       log.add('${a.name}: «${tech.name}» ещё не готов.');
       return;
     }
-    if (tech.cooldown > 0) a.cooldowns[tech.id] = tech.cooldown + 1;
+    final cut = a.sheet?.heroClass == 'sword' ? 1 : 0;
+    if (tech.cooldown > 0) a.cooldowns[tech.id] = math.max(1, tech.cooldown - cut) + 1;
     usage.add(UsageEvent(a.sheet?.id ?? a.key, techId: tech.id));
     final rank = tech.perk != null ? 2 : (a.sheet?.swordRank(tech.school) ?? 0);
     final bonus = 1 + 0.1 * rank;
+    _techStance = 1 + (a.hasPerk('breaker') ? 1 : 0) + (a.sheet?.heroClass == 'sword' && a.sheet!.classTier2 ? 1 : 0);
+    _techActor = a;
+    try {
+      _techSwitch(a, tech, cmd, bonus, rank, log);
+    } finally {
+      _techStance = 0;
+      _techActor = null;
+    }
+  }
+
+  /// Сколько стойки сбивает текущий приём (0 — сейчас не приём) и кто его применяет.
+  int _techStance = 0;
+  Combatant? _techActor;
+
+  void _techSwitch(Combatant a, Technique tech, TechCmd cmd, double bonus, int rank, List<String> log) {
     switch (tech.kind) {
       case TechKind.counter:
         {
@@ -661,6 +1009,14 @@ class Battle {
     log.add('${a.name} даёт ${t.name == a.name ? 'себе' : t.name} «${item.name}»: ${parts.isEmpty ? 'без эффекта' : parts.join(', ')}.');
     _fx(log, FxKind.heal, actor: a.key, target: t.key, amount: t.hp - hpBefore, anim: 'heal',
         text: t.mp > mpBefore ? '+${t.mp - mpBefore} маны' : null);
+    if (a.hasPerk('field_medic') && item.hp > 0) {
+      for (final m in party.where((m) => m.alive && m != t)) {
+        final before = m.hp;
+        m.hp = math.min(m.maxHp, m.hp + (item.hp * herbal * 0.5).round());
+        if (m.hp > before) _fx(log, FxKind.heal, target: m.key, amount: m.hp - before, anim: 'heal', text: 'медик');
+      }
+      log.add('Полевой медик: остальным — половина.');
+    }
   }
 
   // ------------------------------------------------------------------ ходы врагов
@@ -671,15 +1027,21 @@ class Battle {
     if (move == null) return;
     final alive = party.where((p) => p.alive).toList();
     if (alive.isEmpty) return;
-    Combatant target = alive.first;
+    // ближний бой достаёт только передний ряд (пока там кто-то стоит); вызов притягивает удары
+    final melee = move.kind == MoveKind.hit || move.kind == MoveKind.stunHit || move.kind == MoveKind.poisonHit;
+    final front = alive.where((p) => !p.back).toList();
+    final pool = melee && front.isNotEmpty ? front : alive;
+    Combatant target = pool.first;
     var best = -1;
-    for (final p in alive) {
+    for (final p in pool) {
       final d = e.damageFrom[p.key] ?? 0;
       if (d > best) {
         best = d;
         target = p;
       }
     }
+    final taunt = pool.where((p) => p.has(Status.taunting));
+    if (melee && taunt.isNotEmpty) target = taunt.first;
     switch (move.kind) {
       case MoveKind.hit:
         _physical(e, target, move.mult, log, verb: '— «${move.name}» —');
@@ -688,7 +1050,7 @@ class Battle {
           log.add('${e.name}: «${move.name}»!');
           _fx(log, FxKind.cast, actor: e.key, anim: 'circle_slash', text: move.name);
           for (final p in alive) {
-            _physical(e, p, move.mult, log, verb: 'задевает');
+            _physical(e, p, move.mult * (p.back ? 0.75 : 1.0), log, verb: 'задевает');
           }
         }
       case MoveKind.stunHit:
@@ -758,7 +1120,8 @@ class Battle {
 
   // ------------------------------------------------------------------ урон
 
-  int _physical(Combatant a, Combatant t, double mult, List<String> log, {required String verb, bool canCounter = true}) {
+  int _physical(Combatant a, Combatant t, double mult, List<String> log,
+      {required String verb, bool canCounter = true, int stanceDmg = 0, bool pierce = false, bool cleaveOk = true}) {
     if (!t.alive) return 0;
     if (a.has(Status.blinded)) {
       a.statuses.remove(Status.blinded);
@@ -766,13 +1129,34 @@ class Battle {
       _fx(log, FxKind.miss, actor: a.key, target: t.key, text: 'мимо');
       return 0;
     }
+    if (a.isEnemy && !t.isEnemy && !t.mirageUsed && (t.sheet?.hasSet('set_desert') ?? false)) {
+      t.mirageUsed = true;
+      log.add('${a.name} бьёт по миражу — ${t.name} уже в стороне.');
+      _fx(log, FxKind.miss, actor: a.key, target: t.key, text: 'мираж');
+      return 0;
+    }
+    final trait = a.isEnemy ? null : a.weaponTrait;
     var atk = a.baseAtk * mult;
     if (a.has(Status.atkUp)) atk *= 1.3;
     if (a.has(Status.armored)) atk *= 1.6;
     var def = t.baseDef.toDouble();
     if (t.has(Status.defDown)) def *= 0.5;
+    if (pierce || trait == 'pierce') def *= 0.7;
+    if (!t.isEnemy && !t.back && t.hasPerk('frontliner')) def += 3;
     var dmg = math.max(1.0, atk - def);
     final notes = <String>[];
+    if (!a.isEnemy && a.back && !a.ranged) {
+      dmg *= 0.6;
+      notes.add('из второго ряда');
+    }
+    if (t.has(Status.broken)) {
+      dmg *= 1.4 + (a.hasPerk('opportunist') ? 0.25 : 0);
+      notes.add('пробит');
+    }
+    if (a.sheet?.heroClass == 'rogue' && a.sheet!.classTier2 && (t.has(Status.broken) || t.has(Status.stunned))) dmg *= 1.5;
+    if (group.boss && (a.sheet?.hasSet('set_dragon') ?? false)) dmg *= 1.1;
+    if (a.hp == a.maxHp && (a.sheet?.hasSet('set_captain') ?? false)) dmg *= 1.15;
+    if (!t.isEnemy && t.back && t.hasPerk('backline')) dmg *= 0.8;
     if ((a.sheet?.hasPerk('executioner') ?? false) && t.hp * 3 < t.maxHp) {
       dmg *= 1.3;
       notes.add('добивание');
@@ -780,12 +1164,18 @@ class Battle {
     // стихия оружия (врождённая или от зачарования кузнеца)
     final weapon = a.sheet?.weapon;
     final weaponEl = weapon == null ? null : MagicElement.byName(elementOf(weapon) ?? '');
+    var stance = stanceDmg + (_techStance > 0 && a == _techActor ? _techStance : 0);
     if (weaponEl != null) {
       var bonus = 3.0 + plusOf(weapon!);
-      if (t.enemy?.weak.contains(weaponEl) ?? false) bonus *= 2;
+      if (t.enemy?.weak.contains(weaponEl) ?? false) {
+        bonus *= 2;
+        stance += 2 + (a.hasPerk('elemental_mastery') ? 1 : 0);
+        _reveal(t, weaponEl);
+      }
       if (t.enemy?.resist.contains(weaponEl) ?? false) bonus *= 0.3;
       dmg += bonus;
     }
+    if (trait == 'stagger') stance += 1;
     if (a.agi > 0 && t.agi >= a.agi * 2) {
       dmg *= 0.5;
       notes.add('вскользь');
@@ -828,6 +1218,20 @@ class Battle {
       _fx(log, FxKind.down, target: t.key, anim: 'smoke');
     }
     if (weaponEl != null && t.alive) _weaponEffect(t, weaponEl, log);
+    if (t.alive && d > 0) _stanceHit(t, stance, log);
+    if (trait == 'vamp' && d > 0) {
+      final heal = math.max(1, (d * 0.15).round());
+      a.hp = math.min(a.maxHp, a.hp + heal);
+      _fx(log, FxKind.heal, target: a.key, amount: heal, anim: 'heal', text: 'вампиризм');
+    }
+    if (trait == 'poison' && t.alive && d > 0 && !t.has(Status.poisoned)) {
+      t.statuses[Status.poisoned] = 2;
+      _fx(log, FxKind.status, target: t.key, text: 'яд', anim: 'smoke');
+    }
+    if (trait == 'cleave' && cleaveOk && d > 0) {
+      final other = enemies.where((e) => e.alive && e != t).toList();
+      if (other.isNotEmpty) _physical(a, other.first, mult * 0.4, log, verb: 'задевает', canCounter: false, cleaveOk: false);
+    }
     _checkPhase(t, log);
     if (counterBy != null && counterBy.alive && a.alive) {
       log.add('${counterBy.name} контратакует!');
@@ -837,15 +1241,18 @@ class Battle {
   }
 
   void _magical(Combatant a, Combatant t, MagicElement el, double power, List<String> log,
-      {Status? applies, int turns = 2}) {
+      {Status? applies, int turns = 2, int stanceDmg = 0}) {
     if (!t.alive) return;
     var base = power + a.magicPower;
     final notes = <String>[];
     var apply = applies;
+    var stance = stanceDmg;
     if (t.enemy != null) {
       if (t.enemy!.weak.contains(el)) {
-        base *= 1.5;
+        base *= 1.5 + (a.hasPerk('elemental_mastery') ? 0.2 : 0);
         notes.add('уязвимость');
+        stance += 2 + (a.hasPerk('elemental_mastery') ? 1 : 0);
+        _reveal(t, el);
       } else if (t.enemy!.resist.contains(el)) {
         base *= 0.5;
         notes.add('сопротивление');
@@ -869,10 +1276,17 @@ class Battle {
       base *= 1.3;
       notes.add('увяз');
     }
+    if (notes.contains('ОБЛЕДЕНЕНИЕ') || notes.contains('пар шипит')) stance += 1;
     final mres = t.has(Status.defDown) ? t.baseMres ~/ 2 : t.baseMres;
     var dmg = math.max(1.0, base - mres);
     if (t.has(Status.guarded)) dmg *= 0.6;
     if (t.has(Status.armored)) dmg *= 0.55;
+    if (t.has(Status.broken)) {
+      dmg *= 1.4 + (a.hasPerk('opportunist') ? 0.25 : 0);
+      notes.add('пробит');
+    }
+    if (!t.isEnemy && t.back && t.hasPerk('backline')) dmg *= 0.8;
+    if (group.boss && (a.sheet?.hasSet('set_dragon') ?? false)) dmg *= 1.1;
     final d = dmg.round();
     _applyDamage(a, t, d);
     log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
@@ -897,6 +1311,7 @@ class Battle {
       log.add('${t.name}: ${apply.title.toLowerCase()}.');
       _fx(log, FxKind.status, target: t.key, text: apply.title.toLowerCase(), anim: 'spark');
     }
+    if (t.alive && d > 0) _stanceHit(t, stance, log);
     _checkPhase(t, log);
   }
 
@@ -958,17 +1373,31 @@ class Battle {
       t.stoodFast = true;
       _stood.add(t);
     }
+    if (t.alive && !t.isEnemy && !t.secondWindUsed && t.hasPerk('second_wind') && t.hp * 4 < t.maxHp) {
+      t.secondWindUsed = true;
+      t.hp = math.min(t.maxHp, t.hp + (t.maxHp * 0.3).round());
+      _winded.add(t);
+    }
+    if (d > 0 && a.isTwin && t.isEnemy) _link(5);
+    if (d > 0 && t.isTwin && a.isEnemy) _link(3);
     t.damageFrom[a.key] = (t.damageFrom[a.key] ?? 0) + d;
     if (!t.alive && t.isEnemy) defeatedEnemyIds.add(t.enemy!.id);
   }
 
-  /// Сообщить, кто устоял благодаря друзьям.
+  final List<Combatant> _winded = [];
+
+  /// Сообщить, кто устоял благодаря друзьям (и кому открылось второе дыхание).
   void _flushStood(List<String> log) {
     for (final t in _stood) {
       log.add('${t.name} держится на ногах ради друзей!');
       _fx(log, FxKind.status, target: t.key, anim: 'aura', text: 'плечом к плечу');
     }
     _stood.clear();
+    for (final t in _winded) {
+      log.add('${t.name}: второе дыхание!');
+      _fx(log, FxKind.heal, target: t.key, anim: 'heal', text: 'второе дыхание');
+    }
+    _winded.clear();
   }
 
   String _downText(Combatant t) {
@@ -1017,6 +1446,7 @@ class Battle {
         }
       }
       if (c.alive && (c.sheet?.hasPerk('mana_flow') ?? false)) c.mp = math.min(c.maxMp, c.mp + 2);
+      if (c.alive && (c.sheet?.hasSet('set_manatite') ?? false)) c.mp = math.min(c.maxMp, c.mp + 3);
       if (c.alive && c.has(Status.armored)) {
         c.mp = math.max(0, c.mp - armorDrain);
         if (c.mp < armorDrain || c.statuses[Status.armored]! <= 1) {
@@ -1038,6 +1468,10 @@ class Battle {
       }
       for (final k in c.cooldowns.keys.toList()) {
         c.cooldowns[k] = math.max(0, c.cooldowns[k]! - 1);
+      }
+      if (c.isEnemy && c.maxStance > 0 && c.stance == 0 && !c.has(Status.broken)) {
+        c.stance = c.maxStance;
+        log.add('${c.name} снова в стойке.');
       }
     }
   }

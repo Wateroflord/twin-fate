@@ -569,7 +569,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       final s = spriteSize(pt[i].sprite);
       final f = pt.length == 1 ? 0.5 : i / (pt.length - 1);
       final feet = wide ? h * (0.50 + 0.22 * f) : h * (0.50 + 0.36 * f);
-      final x = wide ? w * (0.60 + 0.32 * f) : w * (0.66 + 0.04 * f);
+      // задний ряд — чуть дальше от врагов
+      final x = (wide ? w * (0.60 + 0.32 * f) : w * (0.66 + 0.04 * f)) + (pt[i].back ? w * 0.045 : 0);
       out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
     return out;
@@ -904,7 +905,37 @@ class _StagePainter extends CustomPainter {
         _text(c, '⚔ ${next.name}${after != null ? '  →  ${after.name}' : ''}', Offset(r0.center.dx, r0.top - 14), 10,
             const Color(0xFFFFE0A0), center: true, outline: true);
       }
-      _statuses(c, cb, Offset(r0.center.dx, y + 22), center: true);
+      var sy = y + 22;
+      if (cb.alive && cb.maxStance > 0) {
+        // стойка: ромбики; пустые — сбито
+        const d = 4.0;
+        final total = cb.maxStance * (d * 2 + 2) - 2;
+        var px = r0.center.dx - total / 2 + d;
+        for (var k = 0; k < cb.maxStance; k++) {
+          final filled = k < cb.stance;
+          final path = Path()
+            ..moveTo(px, sy)
+            ..lineTo(px + d, sy + d)
+            ..lineTo(px, sy + 2 * d)
+            ..lineTo(px - d, sy + d)
+            ..close();
+          c.drawPath(path, Paint()..color = (filled ? const Color(0xFFE8C870) : const Color(0x553A3A50)).withValues(alpha: alpha));
+          px += d * 2 + 2;
+        }
+        sy += 11;
+      }
+      if (cb.alive && cb.enemy != null) {
+        final known = s.ctrl.state.bestiary.containsKey(cb.enemy!.id);
+        final weak = b.visibleWeak(cb, known: known);
+        final label = weak.isNotEmpty
+            ? 'слаб: ${weak.map((e) => e.title.toLowerCase()).join(', ')}'
+            : (known ? (cb.enemy!.weak.isEmpty ? 'слабостей нет' : '') : 'слаб: ?');
+        if (label.isNotEmpty) {
+          _text(c, label, Offset(r0.center.dx, sy), 9, const Color(0xFF9AD8FF).withValues(alpha: alpha), center: true, outline: true);
+          sy += 11;
+        }
+      }
+      _statuses(c, cb, Offset(r0.center.dx, sy), center: true);
     } else if (b.party.length >= 3) {
       final w = 64.0;
       final x = r0.center.dx - w / 2;

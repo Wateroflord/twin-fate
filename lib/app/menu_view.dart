@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../content/achievements.dart';
+import '../content/classes.dart';
 import '../content/collections.dart';
 import '../content/pets.dart';
 import '../content/story.dart';
@@ -13,6 +14,7 @@ import '../core/items.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
 import '../core/perks.dart';
+import '../core/signatures.dart';
 import '../core/progression.dart';
 import '../core/quests.dart';
 import '../core/races.dart';
@@ -197,8 +199,23 @@ class _MenuViewState extends State<MenuView> {
           SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(c.sprite), size: 34),
           const SizedBox(width: 8),
           Expanded(
-            child: Text('${c.name} · ур. ${c.level}  ❤ ${c.hp}/${c.maxHp}', style: const TextStyle(fontSize: 14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${c.name} · ур. ${c.level}  ❤ ${c.hp}/${c.maxHp}', style: const TextStyle(fontSize: 14)),
+              Text(
+                [
+                  ctrl.isBack(id) ? 'задний ряд' : 'передний ряд',
+                  if (id != 'hero') 'дружба: ${GameController.bondTitles[GameController.bondLevel(s.aff(id))]}',
+                  if (id == 'hero') 'с братом: ${GameController.bondTitles[GameController.bondLevel(s.aff('rudeus'))]}',
+                  if (signatures[id] != null) 'умение: ${signatures[id]!.name}',
+                ].join(' · '),
+                style: const TextStyle(fontSize: 11.5, color: Pal.dim),
+              ),
+            ]),
           ),
+          if (active)
+            GoldButton(ctrl.isBack(id) ? 'Вперёд' : 'В тыл', dense: true, icon: Icons.swap_horiz,
+                onTap: () => setState(() => ctrl.setRow(id, !ctrl.isBack(id)))),
+          if (id != 'hero') const SizedBox(width: 4),
           if (id != 'hero')
             GoldButton(active ? 'В резерв' : 'В бой', dense: true,
                 icon: active ? Icons.south : Icons.north, onTap: () => setState(() => ctrl.swapMember(id))),
@@ -207,7 +224,13 @@ class _MenuViewState extends State<MenuView> {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _section('В бою (${s.party.length} из 4)', [for (final id in s.party) row(id, true)]),
+      _section('В бою (${s.party.length} из 4)', [
+        for (final id in s.party) row(id, true),
+        const Text(
+            'Передний ряд принимает удары вблизи. Задний — недоступен для ближнего боя, пока впереди кто-то стоит, '
+            'но сам бьёт вблизи на 40% слабее (магии и стрелкам — без разницы).',
+            style: TextStyle(fontSize: 11.5, color: Pal.dim)),
+      ]),
       _section('Резерв', [
         if (s.reserve.isEmpty)
           const Text('Пока никого. Когда в отряде больше четырёх спутников, лишние ждут здесь и получают опыт вместе со всеми.',
@@ -268,6 +291,17 @@ class _MenuViewState extends State<MenuView> {
             if (c.aura > 0)
               Text('Боевая аура: −${(c.aura * 100).round()}% урона', style: const TextStyle(fontSize: 12, color: Pal.good)),
             if (c.silentTalent) const Text('Чутьё к магии без слов', style: TextStyle(fontSize: 12, color: Pal.good)),
+            if (c.heroClass != null)
+              Text('Путь: ${classTitle(c.heroClass!, c.classTier2)} — ${classDesc(c.heroClass!, c.classTier2)}',
+                  style: const TextStyle(fontSize: 12, color: Pal.gold)),
+            if (c.id == 'hero' && c.heroClass == null)
+              Text(c.level >= 10 ? 'Путь можно выбрать после ближайшего боя.' : 'На 10-м уровне откроется выбор пути.',
+                  style: const TextStyle(fontSize: 12, color: Pal.dim)),
+            for (final e in c.activeSets.entries)
+              Text('Сет «${e.key.name}» (${e.value}/3): ${e.key.bonus2}${e.value >= 3 ? '; ${e.key.bonus3}' : ''}',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF9AD8FF))),
+            if (traitOf(c.weapon) != null)
+              Text('Оружие: ${traitTitles[traitOf(c.weapon)]}', style: const TextStyle(fontSize: 12, color: Color(0xFFE8C870))),
           ]),
         ),
         SizedBox(
@@ -489,6 +523,11 @@ class _MenuViewState extends State<MenuView> {
         if (d.rarity != Rarity.common) d.rarity.title.toLowerCase(),
       ];
       if (stats.isNotEmpty) parts.add(stats.join(', '));
+      final trait = traitOf(d.id);
+      if (trait != null) parts.add(traitTitles[trait]!);
+      for (final g in gearSets.where((g) => g.pieces.contains(d.id))) {
+        parts.add('сет «${g.name}»: 2 — ${g.bonus2}; 3 — ${g.bonus3}');
+      }
     }
     return parts.join(' · ');
   }
@@ -528,13 +567,17 @@ class _MenuViewState extends State<MenuView> {
         Text('Очков таланта: ${c.perkPoints}  ·  за каждый уровень — одно очко',
             style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final br in PerkBranch.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
+        LayoutBuilder(builder: (context, box) {
+          // на узком экране — по две ветки в ряд
+          final cols = box.maxWidth >= 720 ? PerkBranch.values.length : 2;
+          final w = (box.maxWidth - 6 * (cols - 1)) / cols;
+          return Wrap(
+            spacing: 6,
+            runSpacing: 10,
+            children: [
+              for (final br in PerkBranch.values)
+                SizedBox(
+                  width: w,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -545,9 +588,9 @@ class _MenuViewState extends State<MenuView> {
                     ],
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          );
+        }),
       ],
     );
   }

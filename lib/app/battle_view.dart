@@ -7,6 +7,7 @@ import '../core/battle.dart';
 import '../core/items.dart';
 import '../core/magic.dart';
 import '../core/progression.dart';
+import '../core/signatures.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'battle_stage.dart';
@@ -21,7 +22,7 @@ class BattleView extends StatefulWidget {
   State<BattleView> createState() => _BattleViewState();
 }
 
-enum _Menu { main, magic, sword, items }
+enum _Menu { main, magic, sword, items, combo }
 
 class _Pending {
   _Pending.spell(this.spell)
@@ -37,9 +38,19 @@ class _Pending {
       : spell = null,
         tech = null,
         item = null;
+  _Pending.combo(this.combo)
+      : spell = null,
+        tech = null,
+        item = null;
+  _Pending.sig(this.sig)
+      : spell = null,
+        tech = null,
+        item = null;
   final Spell? spell;
   final Technique? tech;
   final String? item;
+  TwinCombo? combo;
+  Signature? sig;
 
   bool get targetsAllies => (spell?.onAllies ?? false) || item != null;
 }
@@ -84,8 +95,28 @@ class _BattleViewState extends State<BattleView> {
       _send(TechCmd(p.tech!.id, c.key));
     } else if (p.item != null) {
       _send(ItemCmd(p.item!, c.key));
+    } else if (p.combo != null) {
+      _send(ComboCmd(p.combo!.id, c.key));
+    } else if (p.sig != null) {
+      _send(SignatureCmd(c.key));
     } else {
       _send(AttackCmd(c.key));
+    }
+  }
+
+  void _pickCombo(TwinCombo combo) {
+    if (combo.onAllies || combo.allEnemies) {
+      _send(ComboCmd(combo.id, ''));
+    } else {
+      setState(() => _pending = _Pending.combo(combo));
+    }
+  }
+
+  void _pickSig(Signature sig) {
+    if (sig.kind == SigKind.strike || sig.kind == SigKind.multi) {
+      setState(() => _pending = _Pending.sig(sig));
+    } else {
+      _send(const SignatureCmd(''));
     }
   }
 
@@ -121,6 +152,7 @@ class _BattleViewState extends State<BattleView> {
                 },
               ),
             ),
+            _orderStrip(b),
             Container(
               height: 104,
               margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
@@ -152,7 +184,11 @@ class _BattleViewState extends State<BattleView> {
       case BattlePhase.choosing:
         if (member == null) return const SizedBox.shrink();
         if (_pending != null) {
-          final what = _pending!.spell?.name ?? _pending!.tech?.name ?? (_pending!.item != null ? itemById[_pending!.item]!.name : 'Атака');
+          final what = _pending!.spell?.name ??
+              _pending!.tech?.name ??
+              _pending!.combo?.name ??
+              _pending!.sig?.name ??
+              (_pending!.item != null ? itemById[_pending!.item]!.name : 'Атака');
           return Row(
             children: [
               Expanded(
@@ -167,6 +203,64 @@ class _BattleViewState extends State<BattleView> {
         }
         return _commandMenu(b, member);
     }
+  }
+
+  /// Порядок ходов и шкала связи близнецов.
+  Widget _orderStrip(Battle b) {
+    final order = b.turnOrder();
+    final twins = b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus');
+    String short(Combatant c) {
+      final n = c.name.replaceFirst('Элитный: ', '★');
+      return n.length > 9 ? '${n.substring(0, 8)}…' : n;
+    }
+
+    return Container(
+      height: 24,
+      margin: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      child: Row(
+        children: [
+          const Text('Ход: ', style: TextStyle(fontSize: 11, color: Pal.dim)),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final c in order)
+                  Container(
+                    margin: const EdgeInsets.only(right: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: c.isEnemy ? const Color(0xCC5A1E22) : const Color(0xCC1E3A5A),
+                      borderRadius: BorderRadius.circular(4),
+                      border: c == ctrl.currentMember ? Border.all(color: Pal.gold) : null,
+                    ),
+                    child: Text(short(c),
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            color: c.has(Status.broken) || c.has(Status.delayed) ? Pal.dim : Colors.white)),
+                  ),
+              ],
+            ),
+          ),
+          if (twins) ...[
+            const SizedBox(width: 6),
+            Text('Связь', style: TextStyle(fontSize: 11, color: b.twinLink >= Battle.linkMax ? Pal.gold : Pal.dim)),
+            const SizedBox(width: 4),
+            SizedBox(
+              width: 70,
+              height: 8,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: b.twinLink / Battle.linkMax,
+                  backgroundColor: const Color(0xFF22263A),
+                  color: b.twinLink >= Battle.linkMax ? Pal.gold : const Color(0xFF7AB8F0),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _logView(List<String> lines, String button, VoidCallback onTap) {
@@ -240,9 +334,23 @@ class _BattleViewState extends State<BattleView> {
           if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
             GoldButton(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', dense: true,
                 icon: Icons.precision_manufacturing, onTap: b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
+          if (m.isTwin && b.partnerOf(m) != null)
+            GoldButton(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', dense: true, icon: Icons.people,
+                onTap: b.canCombo(m) ? () => setState(() => _menu = _Menu.combo) : null),
+          if (signatures[m.id] != null)
+            GoldButton(
+                b.canSignature(m) ? signatures[m.id]!.name : '${signatures[m.id]!.name} (${b.signatureWait(m)})', dense: true,
+                icon: Icons.auto_awesome, onTap: b.canSignature(m) ? () => _pickSig(signatures[m.id]!) : null),
           GoldButton('Защита', dense: true, icon: Icons.shield, onTap: () => _send(const DefendCmd())),
+          GoldButton(m.back ? 'Вперёд' : 'В тыл', dense: true, icon: Icons.swap_horiz, onTap: () => _send(const RowCmd())),
           GoldButton('Бежать', dense: true, icon: Icons.directions_run,
               onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),
+        ]);
+      case _Menu.combo:
+        body = list([
+          for (final cmb in twinCombos)
+            GoldButton('${cmb.name}\n${cmb.allEnemies ? 'по всем' : cmb.onAllies ? 'на отряд' : 'по одному'}', dense: true,
+                onTap: () => _pickCombo(cmb)),
         ]);
       case _Menu.magic:
         body = list([

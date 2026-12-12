@@ -104,6 +104,28 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                       onSelectionChanged: (v) => set(() => s.textSpeed = v.first),
                     ),
                   ),
+                const Text('Сложность боёв'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 2),
+                  child: SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('Лёгкая')),
+                      ButtonSegment(value: 1, label: Text('Обычная')),
+                      ButtonSegment(value: 2, label: Text('Сложная')),
+                    ],
+                    selected: {s.difficulty},
+                    onSelectionChanged: (v) => set(() => s.difficulty = v.first),
+                  ),
+                ),
+                Text(
+                  const [
+                    'Враги слабее на 15–20%. Для сюжета.',
+                    'Как задумано.',
+                    'Враги на 15–25% сильнее, опыта на 15% больше.',
+                  ][s.difficulty],
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF9AA0B4)),
+                ),
+                const SizedBox(height: 6),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: s.voices,

@@ -42,6 +42,80 @@ int effMagic(ItemDef i) => i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ?
 int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? _armorPlus(plusOf(i.id)) : 0);
 int effMres(ItemDef i) => i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? _armorPlus(plusOf(i.id)) : 0);
 
+// ------------------------------------------------------------------ особые свойства оружия
+
+/// Особое свойство оружия (id предмета → свойство). Работает в бою у того, кто держит оружие.
+const Map<String, String> weaponTraits = {
+  'rapier': 'pierce',
+  'katana': 'swift',
+  'cyclops_axe': 'cleave',
+  'giant_hammer': 'stagger',
+  'fang_blade': 'vamp',
+  'scorpion_blade': 'poison',
+  'flame_blade': 'stagger',
+  'eris_blade': 'cleave',
+  'paul_sword': 'swift',
+  'manatite_staff': 'manasteal',
+  'sage_staff': 'spellpower',
+  'tide_staff': 'tide',
+  'frost_staff': 'chill',
+  'demon_staff': 'spellpower',
+  'silver_staff': 'manasteal',
+  'archmage_staff': 'spellpower',
+  'tower_blade': 'vamp',
+};
+
+const Map<String, String> traitTitles = {
+  'pierce': 'Пронзание: не замечает 30% защиты',
+  'swift': 'Быстрый удар: обычная атака — раньше всех',
+  'cleave': 'Рассечение: 40% урона второму врагу',
+  'stagger': 'Тяжёлый удар: каждый удар сбивает стойку',
+  'vamp': 'Вампиризм: лечит на 15% нанесённого урона',
+  'poison': 'Яд: удар отравляет',
+  'manasteal': 'Манатит: +3 маны за каждое заклинание',
+  'spellpower': 'Сила посоха: заклинания на 10% сильнее',
+  'tide': 'Прилив: заклинание лечит чтеца на 5% здоровья',
+  'chill': 'Холод: вода и ветер замедляют врага',
+};
+
+String? traitOf(String? itemId) => itemId == null ? null : weaponTraits[itemId];
+
+// ------------------------------------------------------------------ сеты экипировки
+
+/// Набор: оружие, броня и украшение одной темы. 2 предмета — бонус к статам, 3 — особое свойство.
+class GearSet {
+  const GearSet(this.id, this.name, this.pieces, this.bonus2, this.bonus3,
+      {this.atk = 0, this.def = 0, this.mres = 0, this.magic = 0, this.hp = 0, this.mp = 0});
+  final String id;
+  final String name;
+  final List<String> pieces;
+  final String bonus2;
+  final String bonus3;
+  final int atk, def, mres, magic, hp, mp;
+}
+
+const List<GearSet> gearSets = [
+  GearSet('set_north', 'Север', ['frost_staff', 'fur_cloak', 'tengu_fan'], '+6 к защите от магии',
+      'вода и ветер на 15% сильнее', mres: 6),
+  GearSet('set_desert', 'Пустынник', ['scorpion_blade', 'desert_cloak', 'superd_fang'], '+4 к атаке',
+      'мираж: первый удар врага в бою мимо', atk: 4),
+  GearSet('set_dragon', 'Драконоборец', ['fang_blade', 'dragon_mail', 'superd_pendant'], '+5 к защите, +20 здоровья',
+      '+10% урона по боссам', def: 5, hp: 20),
+  GearSet('set_manatite', 'Манатит', ['manatite_staff', 'manatite_mail', 'cliff_amulet'], '+15 маны',
+      '+3 маны в конце каждого раунда', mp: 15),
+  GearSet('set_guardian', 'Страж', ['giant_hammer', 'guardian_armor', 'amulet_ward'], '+6 к защите',
+      'бой начинается под защитой (2 раунда)', def: 6),
+  GearSet('set_scholar', 'Раноа', ['sage_staff', 'scholar_robe', 'uni_crest'], '+5 к силе магии',
+      'заклинания на 1 ману дешевле', magic: 5),
+  GearSet('set_captain', 'Капитан', ['katana', 'captain_coat', 'champion_belt'], '+3 к атаке и защите',
+      '+15% урона, пока здоровье полное', atk: 3, def: 3),
+  GearSet('set_archmage', 'Архимаг', ['archmage_staff', 'archmage_robe', 'archmage_eye'], '+6 к силе магии, +10 маны',
+      'заклинания по всем врагам — без ослабления', magic: 6, mp: 10),
+];
+
+/// Сколько предметов сета надето.
+int setPieces(GearSet g, Iterable<String?> equipped) => g.pieces.where(equipped.contains).length;
+
 /// Имя с «+N».
 String itemTitle(String id) {
   final d = itemById[id];
@@ -413,6 +487,20 @@ const List<ItemDef> items = [
       desc: 'Разговорник звериного народа.'),
   ItemDef(id: 'book_races', name: 'Расы мира', kind: ItemKind.book, price: 80, icon: '📙', sprite: 'book',
       desc: 'Энциклопедия рас Центрального континента.'),
+  // Сборка 13: элиты и Забытая башня магов
+  ItemDef(id: 'elite_core', name: 'Ядро элиты', kind: ItemKind.material, price: 320, icon: '💠', sprite: 'gem_purple',
+      rarity: Rarity.rare, desc: 'Сгусток силы элитного монстра. Дорого стоит у торговцев и нужен кузнецам.'),
+  ItemDef(id: 'archmage_staff', name: 'Посох безумного архимага', kind: ItemKind.weapon, magic: 30, atk: 4, price: 0,
+      icon: '🪄', sprite: 'staff', rarity: Rarity.legendary,
+      desc: 'Сила посоха: заклинания на 10% сильнее. Часть сета «Архимаг».'),
+  ItemDef(id: 'archmage_robe', name: 'Мантия архимага', kind: ItemKind.armor, def: 12, mres: 20, hp: 20, price: 0, icon: '🥻',
+      sprite: 'armor', rarity: Rarity.epic, desc: 'Расшита рунами всех стихий. Часть сета «Архимаг».'),
+  ItemDef(id: 'archmage_eye', name: 'Око архимага', kind: ItemKind.accessory, magic: 6, mp: 15, price: 0, icon: '👁',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Видит потоки маны. Часть сета «Архимаг».'),
+  ItemDef(id: 'tower_blade', name: 'Клинок хранителя башни', kind: ItemKind.weapon, atk: 34, price: 0, icon: '🗡',
+      sprite: 'katana', rarity: Rarity.epic, desc: 'Вампиризм: лечит владельца на 15% нанесённого урона.'),
+  ItemDef(id: 'tower_note', name: 'Записка из башни', kind: ItemKind.key, icon: '📜', sprite: 'scroll',
+      desc: '«Огонь будит, вода гасит, ветер уносит. Сначала разбуди, потом погаси, потом отпусти». Почерк безумный.'),
   // Глава 13: Бог Драконов
   ItemDef(id: 'hitogami_charm', name: 'Амулет из сна', kind: ItemKind.accessory, atk: 4, magic: 4, mres: 4, price: 0, icon: '🔮',
       sprite: 'amulet', rarity: Rarity.epic, desc: 'Ты проснулся, сжимая его в руке. Тёплый. Слишком тёплый.'),

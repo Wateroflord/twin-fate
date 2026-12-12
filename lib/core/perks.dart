@@ -1,11 +1,12 @@
-/// Таланты: за каждый уровень — очко таланта. Три ветки по пять ступеней.
+/// Таланты: за каждый уровень — очко таланта. Три ветки по восемь ступеней и ветка «Тактик» из пяти.
 /// Эффекты простые и предсказуемые (без случайностей), их проверяют лист персонажа и бой.
 library;
 
 enum PerkBranch {
   mage('Маг', 'Мана и заклинания'),
   sword('Мечник', 'Клинок и стойка'),
-  adventurer('Авантюрист', 'Здоровье, травы, торговля');
+  adventurer('Авантюрист', 'Здоровье, травы, торговля'),
+  tactician('Тактик', 'Ряды, стойка, комбо');
 
   const PerkBranch(this.title, this.hint);
   final String title;
@@ -41,6 +42,26 @@ const List<PerkDef> perks = [
   PerkDef('haggler', PerkBranch.adventurer, 3, 'Торг', 'В лавках и у кузнеца на 10% дешевле.', minLevel: 4),
   PerkDef('scholar', PerkBranch.adventurer, 4, 'Прилежный ученик', 'Опыт за бои и задания +20%.', minLevel: 6),
   PerkDef('lucky', PerkBranch.adventurer, 5, 'Везунчик', 'После победы — ещё одна единица каждой добычи.', minLevel: 8),
+  // вершины веток (сборка 13)
+  PerkDef('elemental_mastery', PerkBranch.mage, 6, 'Повелитель стихий',
+      'Удар по слабости: ещё +20% урона и сбивает на 1 стойки больше.', minLevel: 12),
+  PerkDef('arcane_shield', PerkBranch.mage, 7, 'Магический щит', 'Бой начинается под защитой (2 раунда).', minLevel: 16),
+  PerkDef('archmage', PerkBranch.mage, 8, 'Архимаг', 'Заклинания по всем врагам бьют в полную силу.', minLevel: 22),
+  PerkDef('breaker', PerkBranch.sword, 6, 'Ломатель стоек', 'Приёмы меча сбивают 2 стойки вместо 1.', minLevel: 12),
+  PerkDef('second_wind', PerkBranch.sword, 7, 'Второе дыхание',
+      'Раз за бой, упав ниже четверти здоровья, сразу лечишься на 30%.', minLevel: 16),
+  PerkDef('sword_saint', PerkBranch.sword, 8, 'Святой меча', 'Обычная атака — два удара по 60%.', minLevel: 22),
+  PerkDef('scavenger', PerkBranch.adventurer, 6, 'Мародёр', 'Денег за бои +25%.', minLevel: 12),
+  PerkDef('field_medic', PerkBranch.adventurer, 7, 'Полевой медик',
+      'Лечебный предмет в бою лечит и остальных — на половину силы.', minLevel: 16),
+  PerkDef('treasure_sense', PerkBranch.adventurer, 8, 'Чутьё на клады',
+      'Тайники видно издалека, в них вдвое больше добычи.', minLevel: 22),
+  PerkDef('frontliner', PerkBranch.tactician, 1, 'Передовая', 'В переднем ряду: защита +3.'),
+  PerkDef('backline', PerkBranch.tactician, 2, 'Тыл', 'В заднем ряду: урон по тебе −20%.'),
+  PerkDef('link', PerkBranch.tactician, 3, 'Связь', 'Шкала комбо близнецов растёт на 30% быстрее.', minLevel: 5),
+  PerkDef('opportunist', PerkBranch.tactician, 4, 'Оппортунист', 'По пробитым врагам: ещё +25% урона.', minLevel: 8),
+  PerkDef('commander', PerkBranch.tactician, 5, 'Командир', 'Бой начинается с ярости всего отряда (2 раунда).',
+      minLevel: 11),
 ];
 
 final Map<String, PerkDef> perkById = {for (final p in perks) p.id: p};
