@@ -210,7 +210,7 @@ void main() {
   });
 
   test('загадки боссов: барьер гасит урон, комбо его разбивает; кристаллы защищают', () {
-    final strong = _hero()..weapon = 'scorpion_blade';
+    final strong = _hero()..weapon = 'katana'; // без яда: яд действует сквозь барьер
     strong.stats[Stat.str] = 25;
     strong.restore();
     final b = Battle(group: groupById['mad_archmage']!, partySheets: [strong, _rudeus()], items: {});

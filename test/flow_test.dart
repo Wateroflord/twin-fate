@@ -2277,7 +2277,11 @@ void main() {
     expect(c.state.has('stag_crown'), isTrue);
 
     // катакомбы: люк открыт после главы 14, рычаги снимают решётку
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
     c.state.setFlag('ch14_done');
+    c.state.setFlag('beat_ars_arrival');
     c.teleport('ars', 'entry');
     c.interactObject(obj('ars', 'catacomb_hatch'));
     play(c, prefer: ['Спуститься в катакомбы']);
