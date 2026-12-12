@@ -895,8 +895,8 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Кто говорит строчку болтовни и как его зовут на экране.
   ({String name, String? sprite, String text}) banterView(Line l) {
-    final who = l.who == '{name}' ? state.heroName : l.who;
-    return (name: who, sprite: l.sprite ?? speakerSprites[l.who], text: l.text.replaceAll('{name}', state.heroName));
+    final who = l.who == '{name}' ? state.heroName : (l.who ?? '');
+    return (name: who, sprite: l.sprite ?? (l.who == '{name}' ? 'hero' : speakerSprites[l.who]), text: l.text.replaceAll('{name}', state.heroName));
   }
 
   // ------------------------------------------------------------------ семейный дом: огород, ужины, спарринг, шашки
