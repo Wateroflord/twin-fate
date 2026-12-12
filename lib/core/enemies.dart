@@ -1085,7 +1085,7 @@ const List<EnemyDef> enemies = [
       desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее. Пока целы кристаллы, '
           'почти неуязвим. В водовороте мутнеет — тогда вода уже не помогает, а камень вязнет в иле.'),
   EnemyDef(
-      id: 'water_crystal', name: 'Кристалл воды', sprite: 'mob:ghost2', hp: 240, atk: 22, def: 12, mres: 12, agi: 8,
+      id: 'water_crystal', name: 'Кристалл воды', sprite: 'mob:ghost2', hp: 200, atk: 22, def: 12, mres: 12, agi: 8,
       intel: 18, xp: 120, money: 30,
       pattern: [
         EnemyMove('Брызги', MoveKind.spell, mult: 0.9, element: MagicElement.water),

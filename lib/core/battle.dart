@@ -172,6 +172,7 @@ const bossPar = <String, int>{
   'manatite_hydra': 14,
   'orsted13': 12,
   'mad_archmage': 10,
+  'water_guardian': 12,
 };
 
 sealed class BattleCommand {

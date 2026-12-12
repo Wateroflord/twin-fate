@@ -2,6 +2,7 @@
 library;
 
 import '../core/dialogue.dart';
+import '../core/enemies.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
 import '../core/magic.dart';
@@ -19,6 +20,29 @@ const Map<String, String> furnitureNames = {
 };
 
 int arenaRank(GameState s) => s.flagValue('arena_rank');
+
+/// Боссы для Зала воспоминаний: группа, главный враг (для бестиария), как назвать.
+const memoryBosses = <(String, String, String)>[
+  ('slime_king', 'slime_king', 'Король слизней'),
+  ('cyclops', 'cyclops', 'Циклоп'),
+  ('kidnappers', 'kidnap_boss', 'Главарь похитителей'),
+  ('fire_spirit', 'fire_spirit', 'Дух огня'),
+  ('ruin_guardian', 'ruin_guardian', 'Страж руин'),
+  ('sand_giant', 'sand_giant', 'Песчаный великан'),
+  ('kraken', 'kraken', 'Кракен'),
+  ('frog_king', 'frog_king', 'Король жаб'),
+  ('slaver_boss', 'slaver_boss', 'Хозяин рабского рынка'),
+  ('ice_spirit', 'ice_spirit', 'Дух льда'),
+  ('house_dolls', 'doll_queen', 'Королева кукол'),
+  ('lab_guardian', 'lab_guardian', 'Страж лаборатории'),
+  ('manatite_hydra', 'manatite_hydra', 'Манатитовая гидра'),
+  ('summon_beast', 'summon_beast', 'Призванный зверь'),
+  ('jaw_tengu', 'jaw_tengu', 'Тэнгу Красной Челюсти'),
+  ('apostle_den', 'apostle_mage', 'Апостол Человека-Бога'),
+  ('orsted_golem', 'orsted_golem', 'Голем Орстеда'),
+  ('water_guardian', 'water_guardian', 'Водяной страж'),
+  ('mad_archmage', 'mad_archmage', 'Безумный архимаг Кальдер'),
+];
 
 Scene buildArena() {
   final nodes = <Node>[];
@@ -48,11 +72,26 @@ Scene buildArena() {
     ]));
     nodes.add(n('l$i', [say('Распорядитель', 'Неплохо, но не сегодня. Подлечись и приходи ещё — бой ждёт.')]));
   }
+  // Зал воспоминаний: маги арены воссоздают иллюзии побеждённых боссов — ради медалей испытаний.
+  final memChoices = <Choice>[];
+  for (final (g, boss, fallback) in memoryBosses) {
+    final title = enemyById[boss]?.name ?? fallback;
+    memChoices.add(ch(title, to: 'm_$g', hide: true, when: (s) => s.bestiary.containsKey(boss)));
+    nodes.add(n('m_$g', [nar('Маги арены сплетают иллюзию. Из тумана на песок выходит $title — такой, каким ты его помнишь.')],
+        battle: BattleCall(g, win: 'mw', lose: 'ml')));
+  }
+  nodes.add(n('mem', [
+    say('Распорядитель', 'Зал воспоминаний! Наши маги воссоздадут любого врага, которого ты победил. Иллюзия бьёт по-настоящему, '
+        'но проигрыш ничего не стоит. Ради медалей — самое то.'),
+  ], choices: [...memChoices, ch('Не сейчас')]));
+  nodes.add(n('mw', [say('Распорядитель', 'Блестяще! Иллюзия рассеялась. Медали записаны.')]));
+  nodes.add(n('ml', [say('Распорядитель', 'Иллюзия взяла верх. Ничего, туман прощает. Приходи ещё.')]));
   return Scene('arena', [
     n('a0', [
       say('Распорядитель', 'Арена! Бои по рангам, призы, слава. Проиграешь — ничего не потеряешь, кроме гордости.'),
     ], choices: [
       ...choices,
+      ch('Зал воспоминаний: снова сразиться с боссом (медали)', to: 'mem', when: (s) => s.chapter >= 3, hide: true),
       ch('Ты уже чемпион. Пройтись по трибунам под овации', when: hasFlag('arena_champion'), hide: true,
           fx: [toast('Толпа скандирует твоё имя!')]),
       ch('Пока'),
