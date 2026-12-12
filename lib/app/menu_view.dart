@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../content/achievements.dart';
 import '../content/classes.dart';
 import '../content/help.dart';
+import '../content/legends.dart';
 import '../content/collections.dart';
 import '../content/personal_quests.dart';
 import '../content/pets.dart';
@@ -716,6 +717,17 @@ class _MenuViewState extends State<MenuView> {
             ),
           const Text('Новые темы появляются, когда встречаешь механику впервые.', style: TextStyle(fontSize: 11, color: Pal.dim)),
         ]),
+        if (legends.any((l) => heardOf(s, l.id)))
+          _section('Слухи о легендах', [
+            for (final l in legends.where((l) => heardOf(s, l.id)))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  legendBeaten(s, l.id) ? '✓ ${l.name} — побеждён (${l.reward})' : '${l.name} — ${l.place}',
+                  style: TextStyle(fontSize: 13, color: legendBeaten(s, l.id) ? Pal.dim : Pal.text),
+                ),
+              ),
+          ]),
         if (personalQuests.any((q) => pqStage(s, q.who) > 0))
           _section('Личные задания спутников', [
             for (final q in personalQuests.where((q) => pqStage(s, q.who) > 0))

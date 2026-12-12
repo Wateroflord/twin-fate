@@ -194,6 +194,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     'ars': 'city',
     'ars_palace': 'manor',
     'darius_manor': 'crypt',
+    'catacombs_f1': 'crypt',
+    'catacombs_f2': 'dungeon',
     'orsted_office': 'mentor',
     'family_yard': 'village',
     'family_basement': 'cave',
@@ -1622,6 +1624,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _endScene() {
     _scene = null;
     _node = null;
+    partyOverride = null; // рассказ за другого героя живёт только внутри своей сцены
     if (_queue.isEmpty) musicOverride = null;
     if (_queue.isNotEmpty) {
       playScene(_queue.removeAt(0));
@@ -1765,6 +1768,19 @@ class GameController extends ChangeNotifier implements EffectHost {
     return h % 6 == 0;
   }
 
+  /// Рассказ за другого героя: в бою — только они (отряд героя ждёт за кадром).
+  List<String>? partyOverride;
+
+  @override
+  void setPartyOverride(List<String>? ids) {
+    partyOverride = ids;
+    worldVersion++;
+  }
+
+  List<CharacterSheet> get battleSheets => partyOverride == null
+      ? state.partySheets
+      : [for (final id in partyOverride!) if (state.characters[id] != null) state.characters[id]!];
+
   Map<String, int> get partyBonds => {
         for (final id in state.party)
           id: bondLevel(id == 'hero' ? state.aff('rudeus') : state.aff(id)),
@@ -1784,11 +1800,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     battle = Battle(
       difficulty: settings.difficulty,
       elite: elite,
-      backRow: {for (final id in state.party) if (isBack(id)) id},
+      backRow: {for (final id in partyOverride ?? state.party) if (isBack(id)) id},
       rangedIds: rangedIds,
       sigUpgraded: {for (final id in state.party) if (state.flag('sig2_$id')) id},
       group: g,
-      partySheets: state.partySheets,
+      partySheets: battleSheets,
       items: state.items,
       bonds: partyBonds,
       moods: state.chapter >= 9 && state.party.contains('rudeus') ? {'rudeus': rudeusMood} : const {},
@@ -2064,11 +2080,11 @@ class GameController extends ChangeNotifier implements EffectHost {
         if (after > before) lines.add('${petById[state.pet!]?.name ?? 'Питомец'}: уровень $after!');
       }
       lines.insert(0, 'Опыт: +$xpAmount${catchUp > 1 ? ' (догоняющий бонус)' : catchUp < 1 ? ' (враги слабы для тебя)' : ''}');
-      for (final sh in state.partySheets) {
+      for (final sh in battleSheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }
       // резерв учится, глядя со стороны: 70% опыта, без строк в отчёте
-      for (final id in state.reserve) {
+      for (final id in partyOverride == null ? state.reserve : const <String>[]) {
         final sh = state.characters[id];
         if (sh != null) gainXp(sh, (xpAmount * 0.7).round());
       }

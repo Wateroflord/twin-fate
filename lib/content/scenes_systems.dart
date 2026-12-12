@@ -42,6 +42,9 @@ const memoryBosses = <(String, String, String)>[
   ('orsted_golem', 'orsted_golem', 'Голем Орстеда'),
   ('water_guardian', 'water_guardian', 'Водяной страж'),
   ('mad_archmage', 'mad_archmage', 'Безумный архимаг Кальдер'),
+  ('arumanfi', 'arumanfi', 'Арманфи Светлый'),
+  ('auber', 'auber', 'Северный бог Обер Корвин'),
+  ('nina_duel', 'nina', 'Нина Фарион'),
 ];
 
 Scene buildArena() {

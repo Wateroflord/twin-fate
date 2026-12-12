@@ -97,6 +97,10 @@ const Map<String, String> speakerSprites = {
   'Похититель': 'kidnapper',
   'Главарь': 'mage_enemy',
   'Торговец амулетами': 'mage_enemy',
+  'Галл Фарион': 'monk',
+  'Нина Фарион': 'adv_f',
+  'Ученик Святилища': 'adv_m',
+  'Летописец Ольгерд': 'priest',
   'Перугиус': 'knight_gold',
   'Сильварил': 'priest',
   'Арманфи': 'adv_m',
@@ -329,6 +333,25 @@ CharacterSheet makeTalhand() => CharacterSheet(
       magicXp: {MagicElement.earth: 900},
       weapon: 'talhand_axe',
       armor: 'scale_armor',
+    );
+
+/// Гислен — гостья в рассказе Эрис (в отряд не вступает).
+CharacterSheet makeGhislaine() => CharacterSheet(
+      id: 'ghislaine',
+      name: 'Гислен',
+      sprite: 'ghislaine',
+      level: 24,
+      stats: {
+        Stat.str: 16,
+        Stat.agi: 16,
+        Stat.vit: 12,
+        Stat.intel: 2,
+        Stat.ctrl: 2,
+        Stat.cha: 3,
+      },
+      swordXp: {SwordSchool.swordGod: 2200},
+      weapon: 'katana',
+      armor: 'leather',
     );
 
 /// Какие характеристики спутник прокачивает сам, когда догоняет героя по уровню.

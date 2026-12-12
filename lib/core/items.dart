@@ -67,6 +67,7 @@ const Map<String, String> weaponTraits = {
   'notos_blade': 'swift',
   'north_fang': 'poison',
   'asura_guard_sword': 'cleave',
+  'worm_tooth': 'pierce',
 };
 
 const Map<String, String> traitTitles = {
@@ -522,6 +523,21 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.legendary, desc: 'Личная печать будущей королевы. Часть сета «Гвардия Асуры».'),
   ItemDef(id: 'darius_ledger', name: 'Гроссбух Дариуса', kind: ItemKind.key, icon: '📕', sprite: 'book',
       desc: 'Записи о продаже людей и подложных письмах против дома Бореас. Подпись Дариуса — на каждой странице.'),
+
+  ItemDef(id: 'paul_letter', name: 'Письмо Пола', kind: ItemKind.key, icon: '✉', sprite: 'book',
+      desc: '«Если вы читаете это — значит, я вас нашёл. Или вы — меня». Неровный почерк, пятна от песка.'),
+
+  // легенды
+  ItemDef(id: 'stag_crown', name: 'Венец Владыки', kind: ItemKind.accessory, hp: 50, mres: 8, price: 0, icon: '🦌',
+      sprite: 'helmet', rarity: Rarity.legendary, desc: 'Живые ветви, сплетённые в венец. Тёплые на ощупь.'),
+  ItemDef(id: 'yeti_pelt', name: 'Шкура Белого Ужаса', kind: ItemKind.armor, def: 26, mres: 12, hp: 30, price: 0, icon: '🐻',
+      sprite: 'armor', rarity: Rarity.legendary, desc: 'В ней не холодно даже в метель. И страшно — тем, кто смотрит.'),
+  ItemDef(id: 'worm_tooth', name: 'Зуб Левиафана', kind: ItemKind.weapon, atk: 44, price: 0, icon: '🦷', sprite: 'katana',
+      rarity: Rarity.legendary, desc: 'Клинок из зуба песчаного червя. Пробивает любую броню.'),
+  ItemDef(id: 'headless_cloak', name: 'Плащ Безголового', kind: ItemKind.armor, def: 22, mres: 18, price: 0, icon: '🧥',
+      sprite: 'armor', rarity: Rarity.legendary, desc: 'Плащ казнённого гвардейца. Он ушёл с миром — вы его выслушали.'),
+  ItemDef(id: 'lich_phylactery', name: 'Филактерия лича', kind: ItemKind.accessory, magic: 10, mp: 30, price: 0, icon: '💀',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Пустой кристалл, в котором тысячу лет пряталась чужая жизнь. Теперь — сила магии.'),
 
   // награды личных заданий
   ItemDef(id: 'eris_ribbon', name: 'Лента Святилища Меча', kind: ItemKind.accessory, atk: 6, hp: 25, price: 0, icon: '🎀',

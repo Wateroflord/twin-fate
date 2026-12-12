@@ -1028,6 +1028,116 @@ const List<EnemyDef> enemies = [
         EnemyMove('Дымовая шашка', MoveKind.guard),
       ],
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
+  // легенды и катакомбы
+  EnemyDef(
+      id: 'legend_stag', name: 'Лесной Владыка', sprite: 'mob:treant', hp: 2400, atk: 46, def: 24, mres: 26, agi: 30, intel: 30,
+      xp: 3000, money: 800, drops: {'stag_crown': 1}, pattern: [
+        EnemyMove('Удар рогами', MoveKind.hit, mult: 1.6),
+        EnemyMove('Корни', MoveKind.stunHit, mult: 1.1),
+        EnemyMove('Цветение', MoveKind.heal, mult: 0.07),
+        EnemyMove('Шквал листьев', MoveKind.hitAll, mult: 1.0),
+      ],
+      guardedBy: {'stag_sapling'}, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.earth},
+      desc: 'Олень с рогами из живых ветвей. Пока рядом его побеги, почти неуязвим. Боится огня.'),
+  EnemyDef(
+      id: 'stag_sapling', name: 'Побег Владыки', sprite: 'mob:mushroom', hp: 260, atk: 24, def: 10, mres: 10, agi: 10,
+      xp: 120, money: 0, pattern: [
+        EnemyMove('Хлёст', MoveKind.hit, mult: 1.0),
+        EnemyMove('Питать', MoveKind.guard),
+      ],
+      weak: {MagicElement.fire}, desc: 'Пока побег жив, Лесной Владыка почти неуязвим.'),
+  EnemyDef(
+      id: 'legend_yeti', name: 'Белый Ужас', sprite: 'mob:frost_bear', hp: 2800, atk: 54, def: 26, mres: 20, agi: 24,
+      xp: 3200, money: 900, drops: {'yeti_pelt': 1}, pattern: [
+        EnemyMove('Лапа', MoveKind.hit, mult: 1.7),
+        EnemyMove('Рёв метели', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Ледяные когти', MoveKind.stunHit, mult: 1.2),
+      ],
+      phase2: [
+        EnemyMove('Бешенство', MoveKind.howl),
+        EnemyMove('Лапа', MoveKind.hit, mult: 2.0),
+        EnemyMove('Рёв метели', MoveKind.hitAll, mult: 1.2),
+      ],
+      phase2Text: 'Белый Ужас покрывается ледяной коркой — огонь теперь только плавит её!',
+      weak: {MagicElement.fire}, phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire, MagicElement.water},
+      desc: 'Медведь втрое больше обычного. Боится огня — пока не покроется льдом. Тогда бей камнем.'),
+  EnemyDef(
+      id: 'legend_worm', name: 'Песчаный Левиафан', sprite: 'boss:boss_bamboo2', hp: 3000, atk: 52, def: 30, mres: 18, agi: 18,
+      xp: 3400, money: 1200, drops: {'worm_tooth': 1}, pattern: [
+        EnemyMove('Из-под песка', MoveKind.hit, mult: 1.7),
+        EnemyMove('Песчаная буря', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Зарыться', MoveKind.guard),
+      ],
+      barrier: true, weak: {MagicElement.water}, resist: {MagicElement.earth, MagicElement.fire},
+      desc: 'Червь длиной с караван. Его песчаный панцирь не пробить по одному — только комбо или пробой. Боится воды.'),
+  EnemyDef(
+      id: 'legend_knight', name: 'Безголовый Рыцарь', sprite: 'char:skeleton', hp: 2600, atk: 56, def: 30, mres: 22, agi: 30,
+      xp: 3600, money: 1000, drops: {'headless_cloak': 1}, pattern: [
+        EnemyMove('Клинок без суда', MoveKind.hit, mult: 1.6),
+        EnemyMove('Скачка', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Глухая стойка', MoveKind.guard),
+        EnemyMove('Приговор', MoveKind.stunHit, mult: 1.3),
+      ],
+      weak: {MagicElement.fire, MagicElement.earth}, resist: {MagicElement.water},
+      desc: 'Гвардеец, казнённый по приказу Дариуса. Ищет справедливости.'),
+  EnemyDef(
+      id: 'legend_lich', name: 'Древний лич', sprite: 'boss:boss_spirit', hp: 3200, atk: 40, def: 24, mres: 34, agi: 30, intel: 36,
+      xp: 4400, money: 2000, drops: {'lich_phylactery': 1}, pattern: [
+        EnemyMove('Тёмное пламя', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
+        EnemyMove('Касание смерти', MoveKind.poisonHit, mult: 1.3),
+        EnemyMove('Нарушение магии', MoveKind.dispel),
+        EnemyMove('Ледяной вихрь', MoveKind.hitAll, mult: 1.1),
+      ],
+      guardedBy: {'lich_crystal'}, barrier: true, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.wind},
+      desc: 'Маг времён Лапласа. Пока целы кристаллы — почти неуязвим; потом остаётся барьер — его снимает комбо или пробой.'),
+  EnemyDef(
+      id: 'lich_crystal', name: 'Кристалл жизни', sprite: 'mob:eye', hp: 280, atk: 20, def: 14, mres: 14, agi: 12, intel: 26,
+      xp: 150, money: 0, pattern: [
+        EnemyMove('Луч', MoveKind.spell, mult: 1.1, element: MagicElement.wind),
+        EnemyMove('Гудение', MoveKind.guard),
+      ],
+      weak: {MagicElement.earth}, desc: 'Хранит жизнь лича. Разбей — и лич станет уязвим.'),
+  EnemyDef(
+      id: 'crypt_skeleton', name: 'Страж склепа', sprite: 'char:skeleton', hp: 440, atk: 42, def: 24, mres: 12, agi: 18,
+      xp: 480, money: 120, pattern: [
+        EnemyMove('Ржавый меч', MoveKind.hit, mult: 1.4),
+        EnemyMove('Щит из костей', MoveKind.guard),
+      ],
+      weak: {MagicElement.fire, MagicElement.earth}, desc: 'Охраняет мёртвых уже тысячу лет. Не устаёт.'),
+  EnemyDef(
+      id: 'crypt_ghost', name: 'Плакальщица', sprite: 'mob:ghost', hp: 360, atk: 28, def: 10, mres: 32, agi: 30, intel: 34,
+      xp: 460, money: 100, pattern: [
+        EnemyMove('Плач', MoveKind.spell, mult: 1.3, element: MagicElement.water),
+        EnemyMove('Холод', MoveKind.stunHit, mult: 0.9),
+      ],
+      weak: {MagicElement.fire}, resist: {MagicElement.water}, desc: 'Плачет о ком-то, кого уже никто не помнит.'),
+
+  // рассказы: Эрис в Святилище Меча, Пол на поисках Зенит
+  EnemyDef(
+      id: 'sanctum_disciple', name: 'Ученик Святилища', sprite: 'char:adv_m', hp: 360, atk: 34, def: 16, mres: 10, agi: 26,
+      xp: 360, money: 0, pattern: [
+        EnemyMove('Деревянный меч', MoveKind.hit, mult: 1.2),
+        EnemyMove('Насмешка', MoveKind.howl),
+        EnemyMove('Выпад', MoveKind.hit, mult: 1.5),
+      ],
+      desc: 'Смеются над новенькой. Пока.'),
+  EnemyDef(
+      id: 'nina', name: 'Нина Фарион', sprite: 'char:adv_f', hp: 1500, atk: 44, def: 20, mres: 14, agi: 38,
+      xp: 1600, money: 0, pattern: [
+        EnemyMove('Стиль Бога Меча: Свет', MoveKind.hit, mult: 1.6),
+        EnemyMove('Стойка', MoveKind.guard),
+        EnemyMove('Двойной удар', MoveKind.hit, mult: 1.1),
+        EnemyMove('Подсечка', MoveKind.stunHit, mult: 1.0),
+      ],
+      desc: 'Внучка Бога Меча Галла Фариона. Лучшая ученица Святилища — до Эрис.'),
+  EnemyDef(
+      id: 'search_bandit', name: 'Мародёр', sprite: 'char:bandit', hp: 320, atk: 30, def: 14, mres: 8, agi: 20,
+      xp: 300, money: 90, pattern: [
+        EnemyMove('Дубина', MoveKind.hit, mult: 1.3),
+        EnemyMove('Грабёж', MoveKind.hit, mult: 1.0),
+      ],
+      desc: 'Грабят беженцев Фиттоа. Пол не прощает таких.'),
+
   // глава 14: Асура
   EnemyDef(
       id: 'asura_knight', name: 'Рыцарь Дариуса', sprite: 'char:knight_gold', hp: 480, atk: 42, def: 24, mres: 14, agi: 20,
@@ -1341,6 +1451,21 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
   EncounterGroup('orsted_golem', ['orsted_golem'], canFlee: false, boss: true, music: 'lair'),
   EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
+  // легенды и катакомбы
+  EncounterGroup('legend_stag', ['stag_sapling', 'legend_stag', 'stag_sapling'], bg: 'forest', canFlee: false, boss: true,
+      music: 'boss'),
+  EncounterGroup('legend_yeti', ['legend_yeti'], bg: 'snow', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('legend_worm', ['legend_worm'], bg: 'desert', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('legend_knight', ['legend_knight'], bg: 'road', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('legend_lich', ['lich_crystal', 'legend_lich', 'lich_crystal'], bg: 'ruins', canFlee: false, boss: true,
+      music: 'dragon'),
+  EncounterGroup('crypt_bones', ['crypt_skeleton', 'crypt_skeleton'], bg: 'ruins'),
+  EncounterGroup('crypt_spirits', ['crypt_ghost', 'crypt_ghost'], bg: 'ruins'),
+  EncounterGroup('crypt_mix', ['crypt_skeleton', 'crypt_ghost', 'crypt_skeleton'], bg: 'ruins'),
+  // рассказы
+  EncounterGroup('sanctum_disciples', ['sanctum_disciple', 'sanctum_disciple'], bg: 'snow', canFlee: false),
+  EncounterGroup('nina_duel', ['nina'], bg: 'snow', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('search_bandits', ['search_bandit', 'search_bandit', 'search_bandit'], bg: 'road', canFlee: false),
   // глава 14: Асура
   EncounterGroup('knights_trapped', ['asura_knight', 'asura_captain'], canFlee: false, boss: true, music: 'battle'),
   EncounterGroup('knights_open', ['asura_knight', 'asura_captain', 'asura_knight'], canFlee: false, boss: true, music: 'battle'),

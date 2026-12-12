@@ -7,6 +7,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/magic.dart';
 import '../core/sword.dart';
+import 'interludes.dart';
 import 'personal_quests.dart';
 
 class _Talk {
@@ -233,7 +234,7 @@ List<String> _ready(GameState s) => [
 
 /// Можно ли сегодня поговорить с отрядом.
 bool canPartyTalk(GameState s) =>
-    personalReady(s) || (s.flagValue('party_talk_day') != s.day + 1 && _ready(s).isNotEmpty);
+    personalReady(s) || erisStoryReady(s) || paulStoryReady(s) || (s.flagValue('party_talk_day') != s.day + 1 && _ready(s).isNotEmpty);
 
 Scene buildPartyTalk() {
   final nodes = <Node>[];
@@ -257,6 +258,10 @@ Scene buildPartyTalk() {
   });
   final (pqChoices, pqNodes) = personalTalk();
   choices.insertAll(0, pqChoices);
+  choices.insertAll(0, [
+    ch('Эрис: «Расскажи о Святилище Меча» (рассказ)', when: erisStoryReady, hide: true, fx: [then('interlude_eris')]),
+    ch('Пол: «Пап, как ты искал маму?» (рассказ)', when: paulStoryReady, hide: true, fx: [then('interlude_paul')]),
+  ]);
   nodes.addAll(pqNodes);
   choices.add(ch('Не сейчас'));
   return Scene('party_talk', [

@@ -84,6 +84,9 @@ abstract class EffectHost {
 
   /// Руна на этаже Забытой башни магов.
   void runePress(String floor, String el);
+
+  /// Рассказ за другого героя: в боях участвуют только эти персонажи (null — снова свой отряд).
+  void setPartyOverride(List<String>? ids);
 }
 
 class Line {

@@ -14,6 +14,7 @@ import 'scenes_ch6.dart' show hasPassage;
 import 'scenes_side.dart' show nightVariant;
 import 'scenes_ch13.dart' show orstedTasksDone;
 import 'scenes_ch14.dart' show arsTasksDone;
+import 'legends.dart';
 import 'scenes_home.dart' show guests, guestToday;
 
 Cond _ch(int c) => (s) => s.chapter == c;
@@ -1130,6 +1131,8 @@ final Map<String, MapDef> mapDefs = {
         WarpDef(at: 'cave_zone', toMap: 'ice_cave', toPoint: 'entry', when: hasFlag('arrow_joined'), blockedScene: 'ice_cave_blocked'),
       ],
       spawns: [
+        SpawnDef(id: 'legend_yeti', point: 'legend', group: 'legend_yeti', sprite: 'mob:frost_bear', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_yeti')),
         ...bountySpawns('north_road'),
         const SpawnDef(id: 'nr_wolves1', point: 'wolves1', group: 'snow_wolves', sprite: 'mob:snow_wolf', respawnDays: 2, wander: 4,
             aggro: 5),
@@ -1292,6 +1295,10 @@ final Map<String, MapDef> mapDefs = {
         const ObjDef(id: 'secret_woods_rock', point: 'secret_rock', kind: ObjKind.chest, secret: true, loot: {'tengu_fan': 1},
             money: 500),
       ],
+      spawns: [
+        SpawnDef(id: 'legend_stag', point: 'legend', group: 'legend_stag', sprite: 'mob:treant', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_stag')),
+      ],
       warps: [
         const WarpDef(at: 'exit_west_zone', toMap: 'sharia', toPoint: 'from_woods'),
         WarpDef(at: 'office_door', toMap: 'orsted_office', toPoint: 'entry', when: hasFlag('orsted13_done'),
@@ -1333,6 +1340,8 @@ final Map<String, MapDef> mapDefs = {
         ObjDef(id: 'road_circle', point: 'circle', kind: ObjKind.generic, talk: [const Talk('circle_back')]),
       ],
       spawns: [
+        SpawnDef(id: 'legend_knight', point: 'legend_spot', group: 'legend_knight', sprite: 'char:skeleton', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_knight')),
         const SpawnDef(id: 'road_wolves14', point: 'camp', group: 'snow_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
       ],
       triggers: [
@@ -1381,6 +1390,7 @@ final Map<String, MapDef> mapDefs = {
       ],
       objects: [
         ObjDef(id: 'darius_door', point: 'darius_door', kind: ObjKind.generic, talk: [const Talk('darius_door')]),
+        ObjDef(id: 'catacomb_hatch', point: 'catacomb_hatch', kind: ObjKind.generic, talk: [const Talk('catacomb_hatch')]),
         ObjDef(id: 'ars_market', point: 'market', kind: ObjKind.generic, talk: [const Talk('ars_market')]),
         ObjDef(id: 'ars_armory', point: 'armory', kind: ObjKind.generic, talk: [const Talk('ars_armory')]),
         const ObjDef(id: 'secret_ars', point: 'secret_ars', kind: ObjKind.chest, secret: true,
@@ -1433,6 +1443,57 @@ final Map<String, MapDef> mapDefs = {
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'ars', toPoint: 'darius_front'),
         const WarpDef(at: 'exit_r', toMap: 'ars', toPoint: 'darius_front'),
+      ],
+    ),
+    MapDef(
+      id: 'catacombs_f1',
+      name: 'Катакомбы под Арсом',
+      battleBg: 'ruins',
+      indoor: true,
+      objects: [
+        ObjDef(id: 'crypt_lever_a', point: 'lever_a', kind: ObjKind.generic, talk: [const Talk('crypt_lever_a')]),
+        ObjDef(id: 'crypt_lever_b', point: 'lever_b', kind: ObjKind.generic, talk: [const Talk('crypt_lever_b')]),
+        ObjDef(id: 'crypt_gate', point: 'gate', kind: ObjKind.barrier,
+            when: (s) => !(s.flag('crypt_lever_a') && s.flag('crypt_lever_b'))),
+        ObjDef(id: 'crypt_gate2', point: 'gate2', kind: ObjKind.barrier,
+            when: (s) => !(s.flag('crypt_lever_a') && s.flag('crypt_lever_b'))),
+        ObjDef(id: 'crypt_note', point: 'crypt_note', kind: ObjKind.sign, talk: [const Talk('crypt_note')]),
+        const ObjDef(id: 'secret_crypt', point: 'secret_crypt', kind: ObjKind.chest, secret: true,
+            loot: {'elite_core': 1, 'panacea': 2}, money: 1200),
+      ],
+      spawns: [
+        const SpawnDef(id: 'crypt1', point: 'mob1', group: 'crypt_bones', sprite: 'char:skeleton', wander: 2, respawnDays: 3),
+        const SpawnDef(id: 'crypt2', point: 'mob2', group: 'crypt_spirits', sprite: 'mob:ghost', wander: 2, respawnDays: 3),
+        const SpawnDef(id: 'crypt3', point: 'mob3', group: 'crypt_mix', sprite: 'char:skeleton', wander: 1, respawnDays: 3),
+        const SpawnDef(id: 'crypt4', point: 'mob4', group: 'crypt_mix', sprite: 'mob:ghost', wander: 1, respawnDays: 3),
+      ],
+      warps: [
+        const WarpDef(at: 'up_zone', toMap: 'ars', toPoint: 'from_catacombs'),
+        const WarpDef(at: 'down', toMap: 'catacombs_f2', toPoint: 'entry'),
+      ],
+    ),
+    MapDef(
+      id: 'catacombs_f2',
+      name: 'Катакомбы: зал лича',
+      battleBg: 'ruins',
+      indoor: true,
+      objects: [
+        ObjDef(id: 'chest_lich', point: 'chest_lich', kind: ObjKind.chest, loot: {'elixir': 3, 'elite_core': 2}, money: 2500,
+            when: (s) => s.bestiary.containsKey('legend_lich')),
+      ],
+      spawns: [
+        const SpawnDef(id: 'crypt5', point: 'mob1', group: 'crypt_mix', sprite: 'char:skeleton', wander: 1, respawnDays: 3),
+        const SpawnDef(id: 'crypt6', point: 'mob2', group: 'crypt_spirits', sprite: 'mob:ghost', wander: 1, respawnDays: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'lich_area', scene: 'legend_lich_fight', when: (s) => !s.bestiary.containsKey('legend_lich'), once: false),
+      ],
+      npcs: [
+        NpcDef(id: 'lich_npc', name: 'Древний лич', sprite: 'mage_enemy', point: 'lich',
+            when: (s) => !s.bestiary.containsKey('legend_lich'), talk: [const Talk('legend_lich_fight')]),
+      ],
+      warps: [
+        const WarpDef(at: 'up_zone', toMap: 'catacombs_f1', toPoint: 'from_down'),
       ],
     ),
     // ------------------------------------------------------------------ Забытая башня магов
@@ -1589,6 +1650,8 @@ final Map<String, MapDef> mapDefs = {
         const ObjDef(id: 'chest_dune', point: 'chest_dune', kind: ObjKind.chest, loot: {'hi_potion': 2, 'antidote': 2}, money: 300),
       ],
       spawns: [
+        SpawnDef(id: 'legend_worm', point: 'legend', group: 'legend_worm', sprite: 'boss:boss_bamboo2', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_worm')),
         const SpawnDef(id: 'dune_scorp1', point: 'scorpions1', group: 'scorpions', sprite: 'mob:spider2'),
         const SpawnDef(id: 'dune_scorp2', point: 'scorpions2', group: 'scorpions3', sprite: 'mob:spider2'),
         const SpawnDef(id: 'dune_worm', point: 'worm1', group: 'sand_worm', sprite: 'mob:larva'),
@@ -1719,6 +1782,9 @@ final Map<String, MapDef> mapDefs = {
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townsman')]),
         NpcDef(id: 'sharia_townswoman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 3,
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townswoman')]),
+        NpcDef(id: 'chronicler', name: 'Летописец Ольгерд', sprite: 'priest', point: 'chronicler', when: chapterAtLeast(10),
+            mark: (s) => legends.any((l) => s.chapter >= l.minChapter && !heardOf(s, l.id)),
+            talk: [const Talk('chronicler')]),
         NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage',
             talk: [Talk('hint_sharia', noFlag('hint_sharia')), const Talk('sharia_old_mage')]),
         NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market',

@@ -355,6 +355,7 @@ def great_forest():
     g.point("sign", 33, 41)
     g.set(33, 41, "y")
     g.point("bounty", 44, 21)
+    g.point("legend", 24, 35)  # легендарный монстр (по слухам)
     return save(g)
 
 
@@ -761,6 +762,7 @@ def north_road():
     g.point("owl1", 44, 28)
     g.point("bear1", 24, 8)
     g.point("bounty_n", 40, 10)
+    g.point("legend", 23, 33)  # легендарный монстр (по слухам)
     return save(g)
 
 
@@ -906,6 +908,7 @@ def sharia():
     g.point("apostle_spot", 35, 31)
     g.area("exit_east_zone", 57, 29, 1, 2)
     g.point("secret_statue", 23, 5)  # тайник: под левой статуей у университета
+    g.point("chronicler", 21, 31)  # летописец легенд
     return save(g)
 
 
@@ -958,6 +961,7 @@ def sharia_woods():
     g.point("sky_circle", 21, 9)
     g.point("ariel_circle", 22, 10)
     g.point("circle_front", 20, 10)
+    g.point("legend", 14, 24)  # легендарный монстр (по слухам)
     return save(g)
 
 
@@ -1091,6 +1095,8 @@ def ars():
     g.point("exit_south", 29, 45)
     g.area("exit_south_zone", 29, 45, 2, 1)
     g.point("secret_ars", 3, 44)
+    g.point("catacomb_hatch", 12, 41)
+    g.point("from_catacombs", 12, 40)
     return save(g)
 
 
@@ -1171,6 +1177,57 @@ def darius_manor():
     for k, v in pts.items():
         g.point(k, *v)
     g.area("vault_area", 22, 13, 8, 5)
+    return save(g)
+
+
+def catacombs_f1():
+    """Катакомбы под Арсом, верхний ярус: два рычага открывают решётку к лестнице вниз."""
+    g = Grid("catacombs_f1", 40, 26, "V")
+    g.rect(17, 18, 7, 8, "v")        # вход
+    g.rect(4, 12, 32, 5, "v")        # главный коридор
+    g.rect(2, 2, 10, 9, "v")         # левый склеп
+    g.rect(28, 2, 10, 9, "v")        # правый склеп
+    g.rect(15, 1, 10, 9, "v")        # зал с лестницей
+    g.rect(6, 10, 2, 2, "v")
+    g.rect(32, 10, 2, 2, "v")
+    g.rect(19, 10, 2, 2, "v")
+    for (x, y) in ((3, 3), (10, 3), (29, 3), (36, 3), (5, 15), (34, 15)):
+        g.set(x, y, "*")
+    g.point("entry", 20, 23)
+    g.point("up", 20, 25)
+    g.set(20, 25, "v")
+    g.set(21, 25, "v")
+    g.area("up_zone", 20, 25, 2, 1)
+    g.point("lever_a", 6, 4)
+    g.point("lever_b", 33, 4)
+    g.point("gate", 19, 10)
+    g.point("gate2", 20, 10)
+    g.point("down", 20, 2)
+    g.point("from_down", 20, 4)
+    g.point("mob1", 8, 14)
+    g.point("mob2", 31, 14)
+    g.point("mob3", 6, 7)
+    g.point("mob4", 32, 7)
+    g.point("secret_crypt", 36, 9)
+    g.point("crypt_note", 22, 19)
+    return save(g)
+
+
+def catacombs_f2():
+    """Катакомбы, нижний ярус: зал Древнего лича."""
+    g = Grid("catacombs_f2", 34, 24, "V")
+    g.rect(15, 0, 4, 8, "v")
+    g.rect(4, 7, 26, 15, "v")
+    for (x, y) in ((6, 9), (27, 9), (6, 19), (27, 19)):
+        g.set(x, y, "*")
+    g.point("entry", 17, 2)
+    g.point("up", 17, 0)
+    g.area("up_zone", 15, 0, 4, 1)
+    g.point("lich", 17, 13)
+    g.area("lich_area", 12, 10, 11, 7)
+    g.point("chest_lich", 17, 20)
+    g.point("mob1", 8, 16)
+    g.point("mob2", 26, 16)
     return save(g)
 
 
@@ -1499,6 +1556,7 @@ def begaritt_dunes():
     g.point("entry", 2, 14)
     g.point("exit_west", 0, 14)
     g.area("exit_west_zone", 0, 14, 1, 2)
+    g.point("legend", 5, 21)  # легендарный монстр (по слухам)
     return save(g)
 
 
@@ -2337,6 +2395,7 @@ def forest():
     g.point("sign", 29, 4)
     g.set(29, 4, "y")
     g.point("bounty", 40, 13)
+    g.point("legend", 19, 13)  # легендарный монстр (по слухам)
     return save(g)
 
 
@@ -2897,7 +2956,7 @@ def preview(data):
 
 
 def main():
-    maps = [sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

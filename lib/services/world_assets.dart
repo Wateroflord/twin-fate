@@ -81,6 +81,8 @@ class WorldAssets {
     'ars',
     'ars_palace',
     'darius_manor',
+    'catacombs_f1',
+    'catacombs_f2',
   ];
 
   static Future<WorldAssets> load() async {
