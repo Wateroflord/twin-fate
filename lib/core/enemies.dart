@@ -1065,7 +1065,7 @@ const List<EnemyDef> enemies = [
       desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее.'),
   EnemyDef(
       id: 'mad_archmage', name: 'Безумный архимаг Кальдер', sprite: 'boss:boss_spirit', hp: 2300, atk: 36, def: 22, mres: 34,
-      agi: 28, intel: 36, xp: 3200, money: 1500,
+      agi: 28, intel: 27, xp: 3200, money: 1500,
       pattern: [
         EnemyMove('Огненный шторм', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
         EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.4, element: MagicElement.water),
