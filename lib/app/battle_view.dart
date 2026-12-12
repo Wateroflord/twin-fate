@@ -256,6 +256,14 @@ class _BattleViewState extends State<BattleView> {
       margin: const EdgeInsets.fromLTRB(8, 0, 8, 4),
       child: Row(
         children: [
+          if (b.weather != 'clear')
+            GestureDetector(
+              onTap: () => ctrl.toast('${Battle.weatherTitles[b.weather]}: ${Battle.weatherEffects[b.weather]}'),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(Battle.weatherTitles[b.weather]!, style: const TextStyle(fontSize: 11, color: Color(0xFF9AD8FF))),
+              ),
+            ),
           const Text('Ход: ', style: TextStyle(fontSize: 11, color: Pal.dim)),
           Expanded(
             child: ListView(

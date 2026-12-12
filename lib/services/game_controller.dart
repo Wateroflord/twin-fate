@@ -1131,6 +1131,32 @@ class GameController extends ChangeNotifier implements EffectHost {
   /// Для проверок: принудительная погода ('storm', 'petals', 'fog'…), null — как обычно.
   String? forceWeather;
 
+  /// Погода на текущей карте: clear, rain, leaves, snow, dust, petals, storm, fog.
+  /// Одна и та же для картинки мира и для боя (в бою она меняет силу стихий).
+  String weatherHere() {
+    final id = state.mapId;
+    final forced = forceWeather;
+    if (forced != null) return forced;
+    final s = state;
+    if (const {'north_road', 'rosenberg'}.contains(id)) return (s.day * 7 + id.length) % 3 == 0 ? 'clear' : 'snow';
+    if (id == 'mine' || id == 'ruins' || id == 'wasteland') return 'dust';
+    if (id == 'rikarisu' || id == 'slaver_den') return 'clear';
+    if (mapDef.indoor) return 'clear';
+    // сезон дождей в Великом лесу — пока Святой Зверь не спасён
+    if ((id == 'great_forest' || id == 'doldia') && s.chapter == 7 && !s.flag('doldia_done')) return 'rain';
+    final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
+    final month = s.monthOfYear;
+    if ((month == 12 || month <= 2) && h % 3 != 0) return 'snow';
+    if (const {'rapan', 'begaritt_dunes', 'desert'}.contains(id)) return h % 3 == 0 ? 'dust' : 'clear';
+    if (s.clock < 9 * 60 && h % 7 == 1) return 'fog';
+    if (s.season == 1 && h % 9 == 2) return 'storm';
+    if (s.season == 2 && h % 4 == 0) return 'rain';
+    if (h % 5 == 0) return 'rain';
+    if (id == 'forest' || (month >= 9 && month <= 11 && h % 2 == 0)) return 'leaves';
+    if (s.season == 0 && h % 2 == 0) return 'petals';
+    return 'clear';
+  }
+
   /// Кто куда идёт в сцене: id NPC или 'hero' → точка карты. Мир двигает их, пока идёт диалог.
   final Map<String, String> cineWalks = {};
 
@@ -1759,6 +1785,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       petName: pet == null ? null : (petById[pet]?.name.split(' ').last ?? 'Питомец'),
       petPower: pet == null ? 0 : petBite(pet, petLv),
       armorTurns: state.flag('armor_done') ? 2 + state.flagValue('armor_q').clamp(1, 3) : 0,
+      weather: battleWeatherFor(g),
     );
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
@@ -1773,8 +1800,50 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus') && state.chapter >= 2) showHint('combo');
     if (elite) showHint('elite');
     if (b.party.any((p) => p.back) && state.chapter >= 2) showHint('rows');
+    if (b.weather != 'clear') showHint('weather');
+    if (b.hasMedals && state.chapter >= 2) showHint('medals');
     joystick = Offset.zero;
     notifyListeners();
+  }
+
+  /// Медали испытаний босса: лучший результат хранится битами во флаге medal_<группа>.
+  static const medalNames = ['без зелий', 'быстро', 'все живы'];
+
+  int medalMask(String groupId) => state.flagValue('medal_$groupId');
+  int get goldMedals => state.flags.entries.where((e) => e.key.startsWith('medal_') && e.value == 7).length;
+
+  List<String> _medals(Battle b) {
+    final got = b.medals;
+    final mask = got.asMap().entries.fold<int>(0, (m, e) => e.value ? m | (1 << e.key) : m);
+    final before = medalMask(b.group.id);
+    final best = before | mask;
+    state.setFlag('medal_${b.group.id}', best);
+    final parts = [
+      for (var i = 0; i < 3; i++)
+        '${got[i] ? '✓' : '✗'} ${medalNames[i]}${i == 1 ? ' (${b.round} из ${b.parRounds})' : ''}',
+    ];
+    final out = ['Испытания: ${parts.join(' · ')}'];
+    final newOnes = best & ~before;
+    if (newOnes != 0) {
+      final money = 40 * (1 + state.chapter) * (newOnes & 1) +
+          40 * (1 + state.chapter) * ((newOnes >> 1) & 1) +
+          40 * (1 + state.chapter) * ((newOnes >> 2) & 1);
+      state.money += money;
+      out.add('Новые медали! +${formatMoney(money)}');
+    }
+    if (best == 7 && before != 7) {
+      state.addItem('elite_core');
+      out.add('🥇 Золотая медаль: все три испытания! Ядро элиты — в сумке.');
+    }
+    return out;
+  }
+
+  /// Погода в бою: та же, что на карте; в пещерах и домах — ясно, в пустыне ясным днём — жара.
+  String battleWeatherFor(EncounterGroup g) {
+    if (mapDef.indoor || const {'cave', 'manor', 'academy', 'ruins', 'ice'}.contains(g.bg)) return 'clear';
+    final w = weatherHere();
+    if (w == 'clear' && const {'rapan', 'begaritt_dunes', 'desert', 'wasteland'}.contains(state.mapId)) return 'heat';
+    return Battle.weatherTitles.containsKey(w) ? w : 'clear';
   }
 
   /// Справки по ходу боя: что впервые случилось в этом раунде.
@@ -2039,6 +2108,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         state.setFlag('elite_kills', state.flagValue('elite_kills') + elites);
         lines.add('Элитный враг повержен! Ядро элиты — в сумке.');
       }
+      if (b.hasMedals) lines.addAll(_medals(b));
     } else if (b.outcome == BattleOutcome.fled) {
       graceUntil = DateTime.now().add(const Duration(seconds: 3));
       lines.add('Ты сбежал.');

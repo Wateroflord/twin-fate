@@ -42,7 +42,10 @@ enum Status {
   delayed('Отброшен'),
 
   /// Притягивает удары врагов в ближнем бою.
-  taunting('Вызов');
+  taunting('Вызов'),
+
+  /// Барьер босса: гасит большую часть урона, снимается комбо или пробоем.
+  barrier('Барьер');
 
   const Status(this.title);
   final String title;

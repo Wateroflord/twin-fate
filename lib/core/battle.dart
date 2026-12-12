@@ -145,6 +145,15 @@ class Combatant {
   bool hasPerk(String id) => sheet?.hasPerk(id) ?? false;
   String? get id => sheet?.id;
   bool get isTwin => id == 'hero' || id == 'rudeus';
+
+  /// Через сколько раундов вернётся снятый барьер (0 — не возвращается сейчас).
+  int barrierBack = 0;
+
+  /// Слабости и сопротивления с учётом второй фазы.
+  Set<MagicElement> get weakSet =>
+      phased && (enemy?.phase2Weak.isNotEmpty ?? false) ? enemy!.phase2Weak : (enemy?.weak ?? const {});
+  Set<MagicElement> get resistSet =>
+      phased && (enemy?.phase2Weak.isNotEmpty ?? false) ? enemy!.phase2Resist : (enemy?.resist ?? const {});
   bool get canAct => alive && !has(Status.stunned) && !has(Status.frozen);
 
   /// Следующий ход врага (чтобы показывать подсказку «готовит: …»).
@@ -157,6 +166,13 @@ class Combatant {
     return p[(patternIndex + offset) % p.length];
   }
 }
+
+/// Испытание «быстро»: за сколько раундов уложиться (по умолчанию 8).
+const bossPar = <String, int>{
+  'manatite_hydra': 14,
+  'orsted13': 12,
+  'mad_archmage': 10,
+};
 
 sealed class BattleCommand {
   const BattleCommand();
@@ -277,7 +293,8 @@ class Battle {
       this.elite = false,
       Set<String> backRow = const {},
       Set<String> rangedIds = const {},
-      this.sigUpgraded = const {}})
+      this.sigUpgraded = const {},
+      this.weather = 'clear'})
       : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
         enemies = _makeEnemies(group, difficulty, elite),
         _items = Map.of(items) {
@@ -294,6 +311,7 @@ class Battle {
     }
     for (final e in enemies) {
       e.maxStance = group.survive > 0 ? 0 : (group.boss ? 8 : (e.maxHp >= 400 ? 4 : 3)) + (e.elite ? 1 : 0);
+      if (e.enemy?.barrier ?? false) e.statuses[Status.barrier] = 99;
       e.stance = e.maxStance;
     }
     final hero = party.where((p) => p.id == 'hero');
@@ -308,6 +326,42 @@ class Battle {
 
   /// Спутники, чьё умение усилено личным заданием (+25%).
   final Set<String> sigUpgraded;
+
+  /// Погода боя: rain, storm, snow, heat, dust, fog или clear. Меняет силу стихий.
+  final String weather;
+
+  /// Множитель стихии от погоды.
+  double weatherMul(MagicElement el) => switch ((weather, el)) {
+        ('rain', MagicElement.water) => 1.2,
+        ('rain', MagicElement.fire) => 0.8,
+        ('storm', MagicElement.wind) => 1.25,
+        ('storm', MagicElement.water) => 1.1,
+        ('snow', MagicElement.water) => 1.15,
+        ('snow', MagicElement.fire) => 0.9,
+        ('heat', MagicElement.fire) => 1.2,
+        ('heat', MagicElement.water) => 0.9,
+        ('dust', MagicElement.earth) => 1.2,
+        ('dust', MagicElement.wind) => 1.1,
+        _ => 1.0,
+      };
+
+  static const weatherEffects = {
+    'rain': 'вода +20%, огонь −20%',
+    'storm': 'ветер +25%, вода +10%',
+    'snow': 'вода +15%, огонь −10%',
+    'heat': 'огонь +20%, вода −10%',
+    'dust': 'земля +20%, ветер +10%',
+    'fog': 'по заднему ряду −20% урона',
+  };
+
+  static const weatherTitles = {
+    'rain': '🌧 Дождь',
+    'storm': '⛈ Гроза',
+    'snow': '❄ Снег',
+    'heat': '☀ Жара',
+    'dust': '🌪 Пыль',
+    'fog': '🌫 Туман',
+  };
 
   /// Шкала связи близнецов (0..100): полная — доступно комбо.
   int twinLink = 0;
@@ -454,7 +508,7 @@ class Battle {
 
   /// Слабости врага, которые видны игроку (открыты в бою или известны по бестиарию).
   Set<MagicElement> visibleWeak(Combatant e, {bool known = false}) =>
-      known ? e.enemy!.weak.toSet() : (revealed[e.enemy!.id] ?? const <MagicElement>{});
+      known ? e.weakSet.toSet() : (revealed[e.enemy!.id] ?? const <MagicElement>{}).intersection(e.weakSet);
 
   void _reveal(Combatant t, MagicElement el) {
     if (t.enemy == null) return;
@@ -462,12 +516,36 @@ class Battle {
   }
 
   /// Сбить стойку врага на [n]. На нуле — пробой.
+  /// Загадки боссов: барьер и защита кристаллов.
+  double _shieldMul(Combatant t, List<String> notes) {
+    if (!t.isEnemy) return 1;
+    if (t.has(Status.barrier)) {
+      notes.add('барьер');
+      return 0.15;
+    }
+    final g = t.enemy?.guardedBy ?? const <String>{};
+    if (g.isNotEmpty && enemies.any((e) => e != t && e.alive && g.contains(e.enemy?.id))) {
+      notes.add('под защитой');
+      return 0.2;
+    }
+    return 1;
+  }
+
+  void _breakBarrier(Combatant t, List<String> log, String how) {
+    if (!t.has(Status.barrier)) return;
+    t.statuses.remove(Status.barrier);
+    t.barrierBack = 3;
+    log.add('$how разбивает барьер: ${t.name} открыт!');
+    _fx(log, FxKind.status, target: t.key, anim: 'explosion', text: 'барьер разбит!', big: true);
+  }
+
   void _stanceHit(Combatant t, int n, List<String> log) {
     if (!t.isEnemy || t.maxStance <= 0 || !t.alive || n <= 0 || t.has(Status.broken)) return;
     t.stance = math.max(0, t.stance - n);
     if (t.stance > 0) return;
     t.statuses[Status.broken] = 2;
     t.statuses[Status.delayed] = 1;
+    _breakBarrier(t, log, 'Пробой');
     if (group.boss) {
       // босс тоже теряет ход, но после каждого пробоя стоит крепче
       t.statuses[Status.stunned] = 1;
@@ -680,6 +758,11 @@ class Battle {
     final hero = a.id == 'hero' ? a : p;
     final rud = a.id == 'rudeus' ? a : p;
     log.add('Комбо близнецов: «${combo.name}»!');
+    for (final e in enemies.where((e) => e.alive && e.has(Status.barrier))) {
+      if (combo.allEnemies || combo.onAllies || e.key == cmd.target || !enemies.any((x) => x.key == cmd.target && x.alive)) {
+        _breakBarrier(e, log, 'Комбо близнецов');
+      }
+    }
     _fx(log, FxKind.cast, actor: a.key, anim: 'aura', text: combo.name, big: true);
     _fx(log, FxKind.cast, actor: p.key, anim: 'circle', text: 'вместе!');
     switch (combo.id) {
@@ -760,7 +843,7 @@ class Battle {
       case SigKind.mark:
         for (final t in enemies.where((e) => e.alive)) {
           t.statuses[Status.defDown] = 2;
-          for (final el in t.enemy!.weak) {
+          for (final el in t.weakSet) {
             _reveal(t, el);
           }
           _stanceHit(t, (1 * pw).round(), log);
@@ -1168,6 +1251,10 @@ class Battle {
     if (group.boss && (a.sheet?.hasSet('set_dragon') ?? false)) dmg *= 1.1;
     if (a.hp == a.maxHp && (a.sheet?.hasSet('set_captain') ?? false)) dmg *= 1.15;
     if (!t.isEnemy && t.back && t.hasPerk('backline')) dmg *= 0.8;
+    if (weather == 'fog' && t.back) {
+      dmg *= 0.8;
+      notes.add('туман');
+    }
     if ((a.sheet?.hasPerk('executioner') ?? false) && t.hp * 3 < t.maxHp) {
       dmg *= 1.3;
       notes.add('добивание');
@@ -1178,12 +1265,12 @@ class Battle {
     var stance = stanceDmg + (_techStance > 0 && a == _techActor ? _techStance : 0);
     if (weaponEl != null) {
       var bonus = 3.0 + plusOf(weapon!);
-      if (t.enemy?.weak.contains(weaponEl) ?? false) {
+      if (t.weakSet.contains(weaponEl)) {
         bonus *= 2;
         stance += 2 + (a.hasPerk('elemental_mastery') ? 1 : 0);
         _reveal(t, weaponEl);
       }
-      if (t.enemy?.resist.contains(weaponEl) ?? false) bonus *= 0.3;
+      if (t.resistSet.contains(weaponEl)) bonus *= 0.3;
       dmg += bonus;
     }
     if (trait == 'stagger') stance += 1;
@@ -1208,7 +1295,8 @@ class Battle {
       counterBy = t;
       notes.add(t.counterNegate >= 1 ? 'принято на клинок' : 'смягчено стойкой');
     }
-    final d = dmg.round();
+    dmg *= _shieldMul(t, notes);
+    final d = math.max(1, dmg.round());
     _applyDamage(a, t, d);
     final tail = notes.isEmpty ? '' : ' (${notes.join(', ')})';
     log.add('${a.name} $verb ${t.name}: $d урона$tail.');
@@ -1259,12 +1347,12 @@ class Battle {
     var apply = applies;
     var stance = stanceDmg;
     if (t.enemy != null) {
-      if (t.enemy!.weak.contains(el)) {
+      if (t.weakSet.contains(el)) {
         base *= 1.5 + (a.hasPerk('elemental_mastery') ? 0.2 : 0);
         notes.add('уязвимость');
         stance += 2 + (a.hasPerk('elemental_mastery') ? 1 : 0);
         _reveal(t, el);
-      } else if (t.enemy!.resist.contains(el)) {
+      } else if (t.resistSet.contains(el)) {
         base *= 0.5;
         notes.add('сопротивление');
       }
@@ -1287,6 +1375,11 @@ class Battle {
       base *= 1.3;
       notes.add('увяз');
     }
+    final wm = weatherMul(el);
+    if (wm != 1.0) {
+      base *= wm;
+      notes.add(wm > 1 ? 'погода +' : 'погода −');
+    }
     if (notes.contains('ОБЛЕДЕНЕНИЕ') || notes.contains('пар шипит')) stance += 1;
     final mres = t.has(Status.defDown) ? t.baseMres ~/ 2 : t.baseMres;
     var dmg = math.max(1.0, base - mres);
@@ -1297,8 +1390,13 @@ class Battle {
       notes.add('пробит');
     }
     if (!t.isEnemy && t.back && t.hasPerk('backline')) dmg *= 0.8;
+    if (weather == 'fog' && t.back) {
+      dmg *= 0.8;
+      notes.add('туман');
+    }
     if (group.boss && (a.sheet?.hasSet('set_dragon') ?? false)) dmg *= 1.1;
-    final d = dmg.round();
+    dmg *= _shieldMul(t, notes);
+    final d = math.max(1, dmg.round());
     _applyDamage(a, t, d);
     log.add('${t.name}: $d урона (${el.title.toLowerCase()}${notes.isEmpty ? '' : ', ${notes.join(', ')}'}).');
     _flushStood(log);
@@ -1372,10 +1470,23 @@ class Battle {
     t.patternIndex = 0;
     t.statuses[Status.atkUp] = 2;
     log.add(e.phase2Text.isEmpty ? '${t.name} меняет тактику!' : e.phase2Text);
+    if (e.phase2Weak.isNotEmpty) log.add('${t.name}: слабости изменились — ищи новые!');
     _fx(log, FxKind.status, target: t.key, anim: 'explosion', text: 'вторая фаза!', big: true);
   }
 
   final List<Combatant> _stood = [];
+
+  /// Для испытаний: кто-то из отряда падал без сил.
+  bool someoneFell = false;
+
+  /// Испытания есть только у настоящих боссов (не «продержись», не тренировка).
+  bool get hasMedals => group.boss && group.survive == 0 && !group.nonLethal;
+
+  /// Сколько раундов на испытание «быстро».
+  int get parRounds => bossPar[group.id] ?? 8;
+
+  /// Испытания: без зелий, быстро, все живы.
+  List<bool> get medals => [usedItems.isEmpty, round <= parRounds, !someoneFell];
 
   void _applyDamage(Combatant a, Combatant t, int d) {
     t.hp = math.max(0, t.hp - d);
@@ -1384,6 +1495,7 @@ class Battle {
       t.stoodFast = true;
       _stood.add(t);
     }
+    if (!t.alive && !t.isEnemy) someoneFell = true;
     if (t.alive && !t.isEnemy && !t.secondWindUsed && t.hasPerk('second_wind') && t.hp * 4 < t.maxHp) {
       t.secondWindUsed = true;
       t.hp = math.min(t.maxHp, t.hp + (t.maxHp * 0.3).round());
@@ -1483,6 +1595,13 @@ class Battle {
       if (c.isEnemy && c.maxStance > 0 && c.stance == 0 && !c.has(Status.broken)) {
         c.stance = c.maxStance;
         log.add('${c.name} снова в стойке.');
+      }
+      if (c.isEnemy && c.alive && c.barrierBack > 0) {
+        c.barrierBack--;
+        if (c.barrierBack == 0 && (c.enemy?.barrier ?? false)) {
+          c.statuses[Status.barrier] = 99;
+          log.add('${c.name} снова закрывается барьером.');
+        }
       }
     }
   }

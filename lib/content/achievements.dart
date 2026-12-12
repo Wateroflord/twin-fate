@@ -24,6 +24,10 @@ bool _hasRarity(GameState s, Rarity r) {
 
 final List<Achievement> achievements = [
   Achievement('first_win', 'Первая победа', 'Победить любого врага.', (s) => s.bestiary.isNotEmpty, money: 20),
+  Achievement('medal_gold1', 'Чистая работа', 'Получить золотую медаль за бой с боссом (все три испытания).',
+      (s) => s.flags.entries.any((e) => e.key.startsWith('medal_') && e.value == 7), money: 300),
+  Achievement('medal_gold5', 'Коллекционер медалей', 'Получить пять золотых медалей.',
+      (s) => s.flags.entries.where((e) => e.key.startsWith('medal_') && e.value == 7).length >= 5, money: 1500),
   Achievement('hunter', 'Охотник', 'Узнать 10 видов врагов (бестиарий).', (s) => s.bestiary.length >= 10, money: 200),
   Achievement('monsterologist', 'Знаток монстров', 'Узнать 25 видов врагов.', (s) => s.bestiary.length >= 25, money: 800),
   Achievement('silent3', 'Без единого слова', 'Научиться трём заклинаниям без слов.', (s) => s.hero.silent.length >= 3,

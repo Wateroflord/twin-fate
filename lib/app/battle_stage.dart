@@ -690,6 +690,7 @@ class _StagePainter extends CustomPainter {
       _text(c, f.text, Offset(f.x, y), f.size * pop, f.color.withValues(alpha: a), bold: true, center: true, outline: true);
     }
     c.restore();
+    if (s.ctrl.settings.weather) _weather(c, size, b.weather, m.time);
     if (m.screenFlash > 0) {
       c.drawRect(Offset.zero & size, Paint()..color = Color.fromRGBO(255, 250, 235, 0.45 * m.screenFlash));
     }
@@ -701,6 +702,64 @@ class _StagePainter extends CustomPainter {
       c.drawRect(Rect.fromLTWH(0, size.height - bar, size.width, bar), p);
     }
     _bossBanner(c, size, b);
+    if (b.hasMedals) {
+      final r = b.round.clamp(1, 99);
+      final parts = [
+        'раунд $r/${b.parRounds}${r > b.parRounds ? ' ✗' : ''}',
+        b.usedItems.isEmpty ? 'без зелий' : 'зелья ✗',
+        b.someoneFell ? 'потеря ✗' : 'все живы',
+      ];
+      _text(c, '🏅 ${parts.join(' · ')}', const Offset(8, 6), 10, const Color(0xFFE8D8A0), outline: true);
+    }
+  }
+
+  /// Погода поверх сцены: дождь, гроза, снег, туман, пыль, марево жары. Детерминированно от времени.
+  void _weather(Canvas c, Size size, String w, double t) {
+    switch (w) {
+      case 'rain' || 'storm':
+        final n = w == 'storm' ? 70 : 45;
+        final p = Paint()
+          ..color = const Color(0x669AC0FF)
+          ..strokeWidth = 1.2;
+        for (var i = 0; i < n; i++) {
+          final sx = (i * 97.3) % size.width;
+          final sp = 380.0 + (i % 5) * 40;
+          final y = ((t * sp + i * 53.7) % (size.height + 30)) - 15;
+          final x = (sx - (y * 0.25)) % size.width;
+          c.drawLine(Offset(x, y), Offset(x - 4, y + 13), p);
+        }
+        if (w == 'storm') {
+          // редкая вспышка молнии
+          final ph = (t % 7.0);
+          if (ph < 0.12 || (ph > 0.22 && ph < 0.28)) {
+            c.drawRect(Offset.zero & size, Paint()..color = const Color(0x40E8F0FF));
+          }
+        }
+      case 'snow':
+        final p = Paint()..color = const Color(0xCCFFFFFF);
+        for (var i = 0; i < 40; i++) {
+          final sp = 22.0 + (i % 4) * 9;
+          final y = ((t * sp + i * 37.1) % (size.height + 10)) - 5;
+          final x = ((i * 71.9) + math.sin(t * 1.3 + i) * 10) % size.width;
+          c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 2.5, height: 2.5), p);
+        }
+      case 'fog':
+        for (var k = 0; k < 3; k++) {
+          final x = ((t * (12 + k * 6)) % (size.width * 1.4)) - size.width * 0.2;
+          c.drawOval(Rect.fromCenter(center: Offset(x, size.height * (0.35 + k * 0.18)), width: size.width * 0.9, height: 60),
+              Paint()..color = const Color(0x2ADDE4EE));
+        }
+        c.drawRect(Offset.zero & size, Paint()..color = const Color(0x18C8D0DA));
+      case 'dust':
+        final p = Paint()..color = const Color(0x55D8B080);
+        for (var i = 0; i < 35; i++) {
+          final x = ((t * (70 + (i % 3) * 30) + i * 61.3) % (size.width + 20)) - 10;
+          final y = (i * 43.7 + math.sin(t + i) * 6) % size.height;
+          c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 2, height: 2), p);
+        }
+      case 'heat':
+        c.drawRect(Offset.zero & size, Paint()..color = Color.fromRGBO(255, 170, 80, 0.06 + 0.03 * math.sin(t * 2)));
+    }
   }
 
   /// В начале боя с боссом — полоса с его именем.
@@ -929,7 +988,7 @@ class _StagePainter extends CustomPainter {
         final weak = b.visibleWeak(cb, known: known);
         final label = weak.isNotEmpty
             ? 'слаб: ${weak.map((e) => e.title.toLowerCase()).join(', ')}'
-            : (known ? (cb.enemy!.weak.isEmpty ? 'слабостей нет' : '') : 'слаб: ?');
+            : (known ? (cb.weakSet.isEmpty ? 'слабостей нет' : '') : 'слаб: ?');
         if (label.isNotEmpty) {
           _text(c, label, Offset(r0.center.dx, sy), 9, const Color(0xFF9AD8FF).withValues(alpha: alpha), center: true, outline: true);
           sy += 11;

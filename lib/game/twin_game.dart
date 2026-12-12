@@ -298,28 +298,9 @@ class TwinGame extends FlameGame {
   bool get _north => const {'north_road', 'rosenberg'}.contains(_data.id);
 
   _Weather _pickWeather() {
-    final id = _data.id;
     if (!ctrl.settings.weather) return _Weather.clear;
-    final forced = ctrl.forceWeather;
-    if (forced != null) return _Weather.values.firstWhere((w) => w.name == forced, orElse: () => _Weather.clear);
-    if (_north) return (ctrl.state.day * 7 + id.length) % 3 == 0 ? _Weather.clear : _Weather.snow;
-    if (id == 'mine' || id == 'ruins' || id == 'wasteland') return _Weather.dust;
-    if (id == 'rikarisu' || id == 'slaver_den') return _Weather.clear;
-    if (_indoor) return _Weather.clear;
-    final s = ctrl.state;
-    // сезон дождей в Великом лесу — пока Святой Зверь не спасён
-    if ((id == 'great_forest' || id == 'doldia') && s.chapter == 7 && !s.flag('doldia_done')) return _Weather.rain;
-    final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
-    final month = s.monthOfYear;
-    if ((month == 12 || month <= 2) && h % 3 != 0) return _Weather.snow;
-    if (const {'rapan', 'begaritt_dunes', 'desert'}.contains(id)) return h % 3 == 0 ? _Weather.dust : _Weather.clear;
-    if (s.clock < 9 * 60 && h % 7 == 1) return _Weather.fog;
-    if (s.season == 1 && h % 9 == 2) return _Weather.storm;
-    if (s.season == 2 && h % 4 == 0) return _Weather.rain;
-    if (h % 5 == 0) return _Weather.rain;
-    if (id == 'forest' || (month >= 9 && month <= 11 && h % 2 == 0)) return _Weather.leaves;
-    if (s.season == 0 && h % 2 == 0) return _Weather.petals;
-    return _Weather.clear;
+    final w = ctrl.weatherHere();
+    return _Weather.values.firstWhere((x) => x.name == w, orElse: () => _Weather.clear);
   }
 
   Offset _pointPos(String name) {

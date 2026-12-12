@@ -61,6 +61,10 @@ class EnemyDef {
     this.race,
     this.phase2 = const [],
     this.phase2Text = '',
+    this.barrier = false,
+    this.guardedBy = const {},
+    this.phase2Weak = const {},
+    this.phase2Resist = const {},
   });
 
   final String id;
@@ -92,6 +96,19 @@ class EnemyDef {
   /// Вторая фаза босса: когда здоровья становится меньше половины, он меняет ходы.
   final List<EnemyMove> phase2;
   final String phase2Text;
+
+  /// Загадка: барьер гасит 85% урона. Снимают его только комбо близнецов или пробой стойки;
+  /// через два раунда барьер возвращается.
+  final bool barrier;
+
+  /// Загадка: пока жив кто-то из этих врагов (по id), босс получает лишь 20% урона.
+  final Set<String> guardedBy;
+
+  /// Загадка: во второй фазе слабости и сопротивления меняются.
+  final Set<MagicElement> phase2Weak;
+  final Set<MagicElement> phase2Resist;
+
+  bool get isPuzzle => barrier || guardedBy.isNotEmpty || phase2Weak.isNotEmpty;
 }
 
 const _bite = EnemyMove('Укус', MoveKind.hit);
@@ -1061,9 +1078,21 @@ const List<EnemyDef> enemies = [
         EnemyMove('Водоворот', MoveKind.hitAll, mult: 1.2),
         EnemyMove('Водяное копьё', MoveKind.spell, mult: 1.8, element: MagicElement.water),
       ],
-      phase2Text: 'Страж закручивается в водоворот!',
+      phase2Text: 'Страж закручивается в водоворот и мутнеет от поднятого ила!',
       weak: {MagicElement.water}, resist: {MagicElement.fire, MagicElement.wind, MagicElement.earth},
-      desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее.'),
+      guardedBy: {'water_crystal'},
+      phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire, MagicElement.wind, MagicElement.water},
+      desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее. Пока целы кристаллы, '
+          'почти неуязвим. В водовороте мутнеет — тогда вода уже не помогает, а камень вязнет в иле.'),
+  EnemyDef(
+      id: 'water_crystal', name: 'Кристалл воды', sprite: 'mob:ghost2', hp: 240, atk: 22, def: 12, mres: 12, agi: 8,
+      intel: 18, xp: 120, money: 30,
+      pattern: [
+        EnemyMove('Брызги', MoveKind.spell, mult: 0.9, element: MagicElement.water),
+        EnemyMove('Гладь', MoveKind.guard),
+      ],
+      weak: {MagicElement.earth}, resist: {MagicElement.water},
+      desc: 'Питает Водяного стража. Пока кристалл цел, страж почти неуязвим.'),
   EnemyDef(
       id: 'mad_archmage', name: 'Безумный архимаг Кальдер', sprite: 'boss:boss_spirit', hp: 1900, atk: 36, def: 22, mres: 26,
       agi: 28, intel: 27, xp: 3200, money: 1500,
@@ -1082,7 +1111,9 @@ const List<EnemyDef> enemies = [
       ],
       phase2Text: 'Кальдер хохочет, и стихии сливаются в одну воронку!',
       weak: {MagicElement.earth}, resist: {MagicElement.fire, MagicElement.water, MagicElement.wind},
-      desc: 'Искал магию сильнее стихий. Нашёл безумие. Землю так и не выучил.'),
+      barrier: true,
+      desc: 'Искал магию сильнее стихий. Нашёл безумие. Землю так и не выучил. Его барьер не пробить по одному — '
+          'только вдвоём (комбо близнецов) или сбив стойку.'),
 ];
 
 final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
@@ -1237,7 +1268,8 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('tower_water', ['tower_undine', 'tower_undine', 'tower_imp'], bg: 'cave'),
   EncounterGroup('tower_wind', ['tower_sylph', 'tower_sylph', 'tower_undine'], bg: 'cave'),
   EncounterGroup('tower_mix', ['tower_statue', 'tower_sylph', 'tower_imp'], bg: 'cave'),
-  EncounterGroup('water_guardian', ['water_guardian'], bg: 'cave', canFlee: false, boss: true, music: 'lair'),
+  EncounterGroup('water_guardian', ['water_crystal', 'water_guardian', 'water_crystal'], bg: 'cave', canFlee: false, boss: true,
+      music: 'lair'),
   EncounterGroup('mad_archmage', ['mad_archmage'], bg: 'cave', canFlee: false, boss: true,
       music: 'dragon'),
 ];
