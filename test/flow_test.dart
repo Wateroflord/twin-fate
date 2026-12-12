@@ -63,6 +63,15 @@ void fight(GameController c) {
       case BattlePhase.choosing:
         final m = c.currentMember!;
         final target = b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first).key;
+        // как играл бы человек: комбо и умения спутников — как только готовы
+        if (b.canCombo(m)) {
+          c.command(ComboCmd(b.enemies.where((e) => e.alive).length > 1 ? 'blade_storm' : 'stone_cannon', target));
+          continue;
+        }
+        if (b.canSignature(m)) {
+          c.command(SignatureCmd(target));
+          continue;
+        }
         final spells = m.sheet!.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList();
         c.command(spells.isNotEmpty ? SpellCmd(spells.first.id, target, silent: m.sheet!.canSilent(spells.first)) : AttackCmd(target));
       case BattlePhase.log:
@@ -791,6 +800,7 @@ void main() {
       8: ['drakes', 'raptors', 'owls', 'jaw_mix'],
       9: ['snow_wolves', 'wisps', 'frost_slimes', 'snow_owls', 'frost_bears', 'snow_bandits'],
       11: ['scorpions3', 'sand_worm', 'mummies', 'raiders', 'lab_armors', 'lab_wraiths', 'lab_mix', 'lab_mimic', 'manatite_slimes'],
+      12: ['tower_fire', 'tower_water', 'tower_wind', 'tower_mix'],
       13: ['asura_assassins'],
     };
     const gear = {
@@ -801,6 +811,7 @@ void main() {
       9: ['katana', 'fur_cloak'],
       10: ['katana', 'fur_cloak'],
       11: ['katana', 'fur_cloak'],
+      12: ['scorpion_blade', 'desert_cloak'],
       13: ['scorpion_blade', 'desert_cloak'],
     };
     final report = <String>[];
@@ -839,7 +850,7 @@ void main() {
       9: ['ice_spirit'],
       10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast', 'assassins'],
       11: ['lab_guardian', 'manatite_hydra'],
-      13: ['apostle_den', 'orsted_golem'],
+      13: ['apostle_den', 'orsted_golem', 'water_guardian', 'mad_archmage'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -1857,5 +1868,144 @@ void main() {
     c.openContest('sled');
     c.finishContest(7);
     expect(c.state.flagValue('best_sled'), 7);
+  });
+  test('мир: путь героя, Забытая башня, руны, тайники, болтовня, события в дороге, элиты', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.state.hero.level < GameController.expectedLevel(13)) {
+      c.devLevelUp();
+    }
+    spendPoints(c);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+
+    // путь героя: выбор, усиление, смена в гильдии за деньги
+    c.state.hero.perks.removeWhere((p) => p.startsWith('class'));
+    c.playScene('class_choice');
+    play(c, prefer: ['Страж']);
+    expect(c.state.hero.heroClass, 'guard');
+    c.playScene('class_up');
+    play(c);
+    expect(c.state.hero.classTier2, isTrue);
+    c.state.money = 100000;
+    c.playScene('class_change');
+    play(c, prefer: ['Мечник']);
+    expect(c.state.hero.heroClass, 'sword');
+    expect(c.state.hero.classTier2, isTrue, reason: 'второй шаг пути сохраняется при смене');
+    expect(c.state.money, lessThan(100000));
+
+    // дорога к башне: восточные ворота Шарии и лес
+    final east = mapDefs['sharia']!.warps.firstWhere((w) => w.at == 'exit_east_zone');
+    expect(east.when!(c.state), isTrue);
+    c.teleport('sharia_woods', 'entry');
+    final path = c.mapDef.warps.firstWhere((w) => w.at == 'tower_path_zone');
+    expect(c.onWarp(path), isFalse, reason: 'в первый раз — табличка у входа');
+    play(c, prefer: ['Войти']);
+    expect(c.state.mapId, 'tower_f1');
+
+    // болтовня в пути: при переходе на карту отряд перебрасывается парой фраз
+    c.banter.clear();
+    final down = c.mapDef.warps.firstWhere((w) => w.at == 'down');
+    expect(c.onWarp(down), isTrue);
+    expect(c.state.mapId, 'sharia_woods');
+    c.banter.clear();
+    expect(c.onWarp(path), isTrue);
+    expect(c.state.mapId, 'tower_f1');
+    expect(c.banter, isNotEmpty, reason: 'в башне Рудеус говорит про руны');
+    for (var i = 0; i < 10 && c.banter.isNotEmpty; i++) {
+      c.nextBanter();
+    }
+    expect(c.banter, isEmpty);
+
+    // руны: неверный порядок сбрасывает, верный — снимает печать
+    final seal = c.mapDef.objects.firstWhere((o) => o.id == 'tower_seal_f1');
+    expect(c.objectAvailable(seal), isTrue);
+    c.runePress('f1', 'water');
+    expect(c.state.flagValue('rune_f1_seq'), 0);
+    c.runePress('f1', 'fire');
+    c.runePress('f1', 'water');
+    expect(c.state.flag('tower_f1_open'), isFalse);
+    c.runePress('f1', 'wind');
+    expect(c.state.flag('tower_f1_open'), isTrue);
+    expect(c.objectAvailable(seal), isFalse, reason: 'печать снята');
+
+    // тайник по подсказке из записки; «Чутьё на клады» удваивает добычу
+    c.state.hero.perks.add('treasure_sense');
+    final fangs = c.state.count('superd_fang');
+    c.interactObject(c.mapDef.objects.firstWhere((o) => o.id == 'secret_t1'));
+    expect(c.state.flagValue('secrets_found'), 1);
+    expect(c.state.count('superd_fang'), fangs + 2);
+
+    // второй этаж: вверх не пустит Водяной страж
+    c.teleport('tower_f2', 'entry');
+    final up2 = c.mapDef.warps.firstWhere((w) => w.at == 'up');
+    expect(c.onWarp(up2), isFalse);
+    c.state.setFlag('tower_f2_boss');
+    expect(c.onWarp(up2), isTrue);
+    expect(c.state.mapId, 'tower_f3');
+    c.teleport('tower_top', 'entry');
+    final chest = c.mapDef.objects.firstWhere((o) => o.id == 'chest_top0');
+    expect(chest.when!(c.state), isFalse, reason: 'сундуки на вершине — после архимага');
+    c.state.setFlag('archmage_done');
+    expect(chest.when!(c.state), isTrue);
+
+    // события в дороге: примерно каждая третья поездка
+    c.state.money = 100000;
+    c.mode = Mode.explore;
+    var events = 0;
+    for (var i = 0; i < 9; i++) {
+      c.teleport(i.isEven ? 'sharia' : 'roa', 'entry');
+      c.travel(i.isEven ? 'roa' : 'sharia', 'entry');
+      if (c.mode == Mode.dialogue) {
+        events++;
+        play(c, prefer: ['Откупиться', 'Посадить', 'Проехать мимо', 'Ехать дальше']);
+      }
+      c.mode = Mode.explore;
+    }
+    expect(events, inInclusiveRange(1, 6));
+    expect(c.state.flagValue('road_events'), events);
+
+    // элитные монстры: детерминированно, иногда, но не всегда
+    c.teleport('forest', 'entry');
+    final sp = c.mapDef.spawns.firstWhere((s) => s.respawnDays > 0);
+    var elites = 0;
+    for (var d = 0; d < 36; d++) {
+      c.state.day = d;
+      if (c.isElite(sp)) elites++;
+    }
+    expect(elites, greaterThan(0));
+    expect(elites, lessThan(36));
+
+    // ряды отряда сохраняются
+    c.setRow('rudeus', false);
+    expect(c.isBack('rudeus'), isFalse);
+    c.setRow('rudeus', true);
+    expect(c.isBack('rudeus'), isTrue);
+  });
+
+  test('личное задание Эрис: элитный враг, спарринг, награда и усиленное умение', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.setFlag('orsted13_done');
+    c.joinParty('eris');
+    c.playScene('party_talk');
+    play(c, prefer: ['Эрис (личное)']);
+    expect(c.state.flagValue('pq_eris'), 1);
+    c.state.setFlag('elite_kills', c.state.flagValue('elite_kills') + 1);
+    c.playScene('party_talk');
+    play(c, prefer: ['Эрис (личное)']);
+    expect(c.state.flagValue('pq_eris'), 2);
+    c.state.setFlag('eris_spar7');
+    c.playScene('party_talk');
+    play(c, prefer: ['Эрис (личное)']);
+    expect(c.state.flagValue('pq_eris'), 3);
+    expect(c.state.has('eris_ribbon'), isTrue);
+    expect(c.state.flag('sig2_eris'), isTrue);
   });
 }

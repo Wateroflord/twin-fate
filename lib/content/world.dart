@@ -1289,7 +1289,7 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'exit_west_zone', toMap: 'sharia', toPoint: 'from_woods'),
         WarpDef(at: 'office_door', toMap: 'orsted_office', toPoint: 'entry', when: hasFlag('orsted13_done'),
             blockedScene: 'orsted_office_locked'),
-        const WarpDef(at: 'tower_path_zone', toMap: 'tower_f1', toPoint: 'entry'),
+        WarpDef(at: 'tower_path_zone', toMap: 'tower_f1', toPoint: 'entry', when: hasFlag('tower_seen'), blockedScene: 'tower_gate'),
       ],
     ),
     // ------------------------------------------------------------------ Забытая башня магов
