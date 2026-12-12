@@ -1062,8 +1062,8 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.earth}, desc: 'Придворный маг на жалованье у министра.'),
   EnemyDef(
-      id: 'arumanfi', name: 'Арманфи Светлый', sprite: 'char:knight_gold', hp: 2200, atk: 46, def: 24, mres: 30, agi: 44,
-      intel: 30, xp: 2600, money: 0, pattern: [
+      id: 'arumanfi', name: 'Арманфи Светлый', sprite: 'char:knight_gold', hp: 2200, atk: 54, def: 24, mres: 30, agi: 44,
+      intel: 38, xp: 2600, money: 0, pattern: [
         EnemyMove('Луч света', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
         EnemyMove('Сияние', MoveKind.hitAll, mult: 1.0),
         EnemyMove('Светлый щит', MoveKind.guard),
@@ -1072,7 +1072,7 @@ const List<EnemyDef> enemies = [
       barrier: true, resist: {MagicElement.fire, MagicElement.wind}, weak: {MagicElement.earth},
       desc: 'Второй фамильяр Перугиуса, быстрый как свет. Его щит не пробить поодиночке — только вдвоём или сбив стойку.'),
   EnemyDef(
-      id: 'auber', name: 'Северный бог Обер Корвин', sprite: 'char:gladiator', hp: 2600, atk: 52, def: 26, mres: 24, agi: 40,
+      id: 'auber', name: 'Северный бог Обер Корвин', sprite: 'char:gladiator', hp: 2600, atk: 60, def: 26, mres: 24, agi: 40,
       xp: 4200, money: 2000, drops: {'north_fang': 1}, pattern: [
         EnemyMove('Удар из-под земли', MoveKind.hit, mult: 1.6),
         EnemyMove('Ядовитый шип', MoveKind.poisonHit, mult: 1.3),
