@@ -469,8 +469,10 @@ class Battle {
     t.statuses[Status.broken] = 2;
     t.statuses[Status.delayed] = 1;
     if (group.boss) {
-      // босс шатается, но не падает: ход не теряет, зато открыт для урона
-      log.add('ПРОБОЙ! ${t.name} шатается — по нему проходит больше урона.');
+      // босс тоже теряет ход, но после каждого пробоя стоит крепче
+      t.statuses[Status.stunned] = 1;
+      t.maxStance = math.min(14, t.maxStance + 2);
+      log.add('ПРОБОЙ! ${t.name} шатается и пропустит ход. Следующий пробой будет труднее.');
     } else {
       t.statuses[Status.stunned] = 1;
       log.add('ПРОБОЙ! ${t.name} теряет равновесие: пропустит ход и получит больше урона.');

@@ -78,7 +78,7 @@ void main() {
     expect(wolf.has(Status.broken), isTrue);
   });
 
-  test('боссы: стойка крепче, пробой не оглушает', () {
+  test('боссы: стойка крепче, чем у обычных врагов', () {
     final b = Battle(group: groupById['manatite_hydra']!, partySheets: [_hero()], items: {});
     expect(b.enemies.first.maxStance, 8);
   });
