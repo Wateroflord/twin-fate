@@ -1467,15 +1467,15 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('nina_duel', ['nina'], bg: 'snow', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('search_bandits', ['search_bandit', 'search_bandit', 'search_bandit'], bg: 'road', canFlee: false),
   // глава 14: Асура
-  EncounterGroup('knights_trapped', ['asura_knight', 'asura_captain'], canFlee: false, boss: true, music: 'battle'),
-  EncounterGroup('knights_open', ['asura_knight', 'asura_captain', 'asura_knight'], canFlee: false, boss: true, music: 'battle'),
+  EncounterGroup('knights_trapped', ['asura_knight', 'asura_captain'], canFlee: false, boss: true, music: 'asura_battle'),
+  EncounterGroup('knights_open', ['asura_knight', 'asura_captain', 'asura_knight'], canFlee: false, boss: true, music: 'asura_battle'),
   EncounterGroup('manor_guards', ['darius_guard', 'darius_guard'], bg: 'manor'),
   EncounterGroup('manor_mages', ['darius_guard', 'darius_mage'], bg: 'manor'),
   EncounterGroup('manor_alert', ['darius_guard', 'darius_mage', 'darius_guard'], bg: 'manor', canFlee: false),
-  EncounterGroup('arumanfi', ['arumanfi'], bg: 'manor', canFlee: false, boss: true, music: 'dragon'),
-  EncounterGroup('auber', ['auber_shadow', 'auber', 'auber_shadow'], bg: 'city', canFlee: false, boss: true, music: 'dragon'),
-  EncounterGroup('reida', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 6, music: 'dragon'),
-  EncounterGroup('reida_short', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 4, music: 'dragon'),
+  EncounterGroup('arumanfi', ['arumanfi'], bg: 'manor', canFlee: false, boss: true, music: 'asura_battle'),
+  EncounterGroup('auber', ['auber_shadow', 'auber', 'auber_shadow'], bg: 'city', canFlee: false, boss: true, music: 'asura_battle'),
+  EncounterGroup('reida', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 6, music: 'asura_battle'),
+  EncounterGroup('reida_short', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 4, music: 'asura_battle'),
 
   // Забытая башня магов
   EncounterGroup('tower_fire', ['tower_imp', 'tower_imp', 'tower_statue'], bg: 'cave'),

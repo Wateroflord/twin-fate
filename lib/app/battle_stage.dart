@@ -9,13 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../core/battle.dart';
+import '../core/signatures.dart';
 import '../core/magic.dart';
 import '../services/game_controller.dart';
 import 'theme.dart';
 
 /// Сколько длится событие (секунды).
 double _duration(BattleFx e) => switch (e.kind) {
-      FxKind.cast => 0.5,
+      FxKind.cast => e.big ? 1.05 : 0.5,
       FxKind.chant => 0.55,
       FxKind.hit => 0.6,
       FxKind.miss => 0.45,
@@ -114,6 +115,11 @@ class _StageModel extends ChangeNotifier {
   Offset zoomAt = Offset.zero;
   double fleeT = 0;
   double time = 0;
+
+  /// Вставка-«катсцена» на комбо и особые умения: надпись и лица героев.
+  String? cutText;
+  List<String> cutFaces = const [];
+  double cutT = 0;
   void tick() => notifyListeners();
 }
 
@@ -307,6 +313,10 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     final zoomTo = playing && _i == _finisher ? 1.0 : 0.0;
     _m.zoom += (zoomTo - _m.zoom) * math.min(1, dt * (zoomTo > _m.zoom ? 6 : 3));
     if (_m.glow != null) _m.glowT += dt;
+    if (_m.cutText != null) {
+      _m.cutT += dt;
+      if (_m.cutT > 1.25) _m.cutText = null;
+    }
     _m.tick();
   }
 
@@ -350,7 +360,19 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
           final c = _center(e.actor!);
           _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(e.actor!), fps: 14));
         }
-        if (e.text != null && e.actor != null) {
+        if (e.big && e.text != null && e.actor != null) {
+          // комбо близнецов или умение спутника — вставка с лицами
+          final b = ctrl.battle;
+          final a = b?.byKey(e.actor!);
+          final isCombo = twinCombos.any((t) => t.name == e.text);
+          final faces = <String>[
+            if (isCombo) ...['hero', 'rudeus'].map((id) => b?.party.where((p) => p.id == id).firstOrNull?.sheet?.sprite ?? id)
+            else if (a?.sheet != null) a!.sheet!.sprite,
+          ];
+          _m.cutText = isCombo ? 'КОМБО: ${e.text}' : e.text;
+          _m.cutFaces = faces;
+          _m.cutT = 0;
+        } else if (e.text != null && e.actor != null) {
           final c = _center(e.actor!);
           _m.floats.add(_Float(e.text!, const Color(0xFFFFE6A0), c.dx, c.dy - 40, size: 13));
         }
@@ -691,6 +713,7 @@ class _StagePainter extends CustomPainter {
     }
     c.restore();
     if (s.ctrl.settings.weather) _weather(c, size, b.weather, m.time);
+    if (m.cutText != null) _cutin(c, size);
     if (m.screenFlash > 0) {
       c.drawRect(Offset.zero & size, Paint()..color = Color.fromRGBO(255, 250, 235, 0.45 * m.screenFlash));
     }
@@ -711,6 +734,49 @@ class _StagePainter extends CustomPainter {
       ];
       _text(c, '🏅 ${parts.join(' · ')}', const Offset(8, 6), 10, const Color(0xFFE8D8A0), outline: true);
     }
+  }
+
+  /// Вставка на комбо и особые умения: тёмная полоса через экран, лица заезжают с краёв, надпись.
+  void _cutin(Canvas c, Size size) {
+    final t = m.cutT;
+    final inK = Curves.easeOutBack.transform((t / 0.28).clamp(0.0, 1.0));
+    final outK = t > 0.95 ? ((t - 0.95) / 0.3).clamp(0.0, 1.0) : 0.0;
+    final a = 1 - outK;
+    final h = size.height * 0.34;
+    final y = size.height * 0.33;
+    final band = Path()
+      ..moveTo(0, y + 10)
+      ..lineTo(size.width, y - 10)
+      ..lineTo(size.width, y + h - 10)
+      ..lineTo(0, y + h + 10)
+      ..close();
+    c.drawPath(band, Paint()..color = Color.fromRGBO(8, 6, 18, 0.82 * a));
+    final gold = Paint()
+      ..color = Color.fromRGBO(232, 200, 112, a)
+      ..strokeWidth = 2;
+    c.drawLine(Offset(0, y + 10), Offset(size.width, y - 10), gold);
+    c.drawLine(Offset(0, y + h + 10), Offset(size.width, y + h - 10), gold);
+    // скоростные линии
+    final lines = Paint()..color = Color.fromRGBO(255, 255, 255, 0.10 * a);
+    for (var i = 0; i < 9; i++) {
+      final ly = y + 14 + i * (h - 28) / 8;
+      final lx = (t * 900 + i * 137) % (size.width + 200) - 100;
+      c.drawRect(Rect.fromLTWH(size.width - lx, ly, 60 + (i % 3) * 30, 2), lines);
+    }
+    final fs = h * 0.78;
+    for (var i = 0; i < m.cutFaces.length; i++) {
+      final fromLeft = i == 0;
+      final target = m.cutFaces.length == 1
+          ? size.width * 0.24
+          : (fromLeft ? size.width * 0.16 : size.width * 0.84);
+      final start = fromLeft ? -fs : size.width + fs;
+      final cx = start + (target - start) * inK + (fromLeft ? -1 : 1) * outK * size.width * 0.5;
+      final dst = Rect.fromCenter(center: Offset(cx, y + h / 2), width: fs, height: fs);
+      atlas.draw(c, 'face:${m.cutFaces[i]}', dst, flip: !fromLeft, paint: Paint()..color = Color.fromRGBO(255, 255, 255, a));
+    }
+    final tx = m.cutFaces.length == 1 ? size.width * 0.62 : size.width / 2;
+    _text(c, m.cutText ?? '', Offset(tx + (1 - inK) * 120, y + h / 2 - 12), 20, Color.fromRGBO(255, 232, 170, a),
+        bold: true, center: true, outline: true);
   }
 
   /// Погода поверх сцены: дождь, гроза, снег, туман, пыль, марево жары. Детерминированно от времени.
