@@ -305,6 +305,9 @@ class Battle {
       if (signatures.containsKey(p.id)) p.cooldowns['sig'] = 1;
       if (p.hasPerk('arcane_shield') || (p.sheet?.hasSet('set_guardian') ?? false)) p.statuses[Status.guarded] = 2;
     }
+    for (final p in party.where((p) => p.sheet?.hasSet('set_asura') ?? false)) {
+      p.statuses[Status.atkUp] = 2; // клятва гвардии Асуры
+    }
     if (party.any((p) => p.hasPerk('commander'))) {
       for (final p in party) {
         p.statuses[Status.atkUp] = 2;

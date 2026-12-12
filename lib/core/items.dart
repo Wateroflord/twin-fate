@@ -64,6 +64,9 @@ const Map<String, String> weaponTraits = {
   'archmage_staff': 'spellpower',
   'tower_blade': 'vamp',
   'dwarf_hammer': 'stagger',
+  'notos_blade': 'swift',
+  'north_fang': 'poison',
+  'asura_guard_sword': 'cleave',
 };
 
 const Map<String, String> traitTitles = {
@@ -112,6 +115,8 @@ const List<GearSet> gearSets = [
       '+15% урона, пока здоровье полное', atk: 3, def: 3),
   GearSet('set_archmage', 'Архимаг', ['archmage_staff', 'archmage_robe', 'archmage_eye'], '+6 к силе магии, +10 маны',
       'заклинания по всем врагам — без ослабления', magic: 6, mp: 10),
+  GearSet('set_asura', 'Гвардия Асуры', ['asura_guard_sword', 'asura_guard_mail', 'ariel_seal'], '+4 к атаке и защите',
+      'клятва гвардии: первые 2 раунда боя — ярость (+30% к урону)', atk: 4, def: 4),
 ];
 
 /// Сколько предметов сета надето.
@@ -500,6 +505,24 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.epic, desc: 'Видит потоки маны. Часть сета «Архимаг».'),
   ItemDef(id: 'tower_blade', name: 'Клинок хранителя башни', kind: ItemKind.weapon, atk: 34, price: 0, icon: '🗡',
       sprite: 'katana', rarity: Rarity.epic, desc: 'Вампиризм: лечит владельца на 15% нанесённого урона.'),
+  // глава 14: Асура
+  ItemDef(id: 'perugius_brooch', name: 'Брошь Перугиуса', kind: ItemKind.accessory, mres: 10, mp: 25, price: 0, icon: '📿',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Знак расположения Повелителя Драконов. Фамильяры узнают её владельца.'),
+  ItemDef(id: 'notos_blade', name: 'Клинок Нотосов', kind: ItemKind.weapon, atk: 38, price: 0, icon: '🗡', sprite: 'katana',
+      rarity: Rarity.epic, desc: 'Семейный меч Нотос Грейратов. Люк отдал его в знак долга. Бьёт первым.'),
+  ItemDef(id: 'north_fang', name: 'Клык Северного бога', kind: ItemKind.weapon, atk: 41, price: 0, icon: '🗡', sprite: 'katana',
+      rarity: Rarity.legendary, desc: 'Странный изогнутый клинок Обера Корвина. Отравляет.'),
+  ItemDef(id: 'isolde_charm', name: 'Оберег Изольды', kind: ItemKind.accessory, def: 6, mres: 6, hp: 20, price: 0, icon: '💧',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Королева Воды отдала его со словами: «Бабушка бы хотела, чтобы он служил живым».'),
+  ItemDef(id: 'asura_guard_sword', name: 'Меч гвардии Асуры', kind: ItemKind.weapon, atk: 36, price: 12000, icon: '⚔',
+      sprite: 'iron_sword', rarity: Rarity.rare, desc: 'Клинок королевской гвардии. Часть сета «Гвардия Асуры».'),
+  ItemDef(id: 'asura_guard_mail', name: 'Доспех гвардии Асуры', kind: ItemKind.armor, def: 24, mres: 8, price: 12500, icon: '🛡',
+      sprite: 'armor', rarity: Rarity.rare, desc: 'Белая сталь с гербом Асуры. Часть сета «Гвардия Асуры».'),
+  ItemDef(id: 'ariel_seal', name: 'Печать Ариэль', kind: ItemKind.accessory, def: 4, mres: 6, hp: 40, price: 0, icon: '👑',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Личная печать будущей королевы. Часть сета «Гвардия Асуры».'),
+  ItemDef(id: 'darius_ledger', name: 'Гроссбух Дариуса', kind: ItemKind.key, icon: '📕', sprite: 'book',
+      desc: 'Записи о продаже людей и подложных письмах против дома Бореас. Подпись Дариуса — на каждой странице.'),
+
   // награды личных заданий
   ItemDef(id: 'eris_ribbon', name: 'Лента Святилища Меча', kind: ItemKind.accessory, atk: 6, hp: 25, price: 0, icon: '🎀',
       sprite: 'amulet', rarity: Rarity.legendary, desc: 'Её носят Короли Меча. Эрис отдала свою — тебе.'),

@@ -13,6 +13,7 @@ import 'scenes_ch4.dart' show erisReady;
 import 'scenes_ch6.dart' show hasPassage;
 import 'scenes_side.dart' show nightVariant;
 import 'scenes_ch13.dart' show orstedTasksDone;
+import 'scenes_ch14.dart' show arsTasksDone;
 import 'scenes_home.dart' show guests, guestToday;
 
 Cond _ch(int c) => (s) => s.chapter == c;
@@ -1270,6 +1271,10 @@ final Map<String, MapDef> mapDefs = {
       npcs: [
         NpcDef(id: 'orsted_clearing', name: 'Орстед', sprite: 'orsted', point: 'orsted_spot',
             when: (s) => s.flag('armor_done') && !s.flag('orsted13_done'), talk: [const Talk('orsted13_fight')]),
+        NpcDef(id: 'ariel_circle', name: 'Ариэль', sprite: 'ariel', point: 'ariel_circle',
+            when: (s) => s.flag('ariel14_plan') && !s.flag('asura_departed'),
+            mark: (s) => !s.flag('perugius14_done') || !s.flag('asura_departed'),
+            talk: [const Talk('sky_circle')]),
       ],
       triggers: [
         TriggerDef(area: 'clearing_area', scene: 'orsted13_fight',
@@ -1280,6 +1285,8 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => s.flag('o_task2') && !s.flag('o_task2_won'), once: false),
       ],
       objects: [
+        ObjDef(id: 'sky_circle', point: 'sky_circle', kind: ObjKind.generic, when: chapterAtLeast(14),
+            talk: [const Talk('sky_circle')]),
         const ObjDef(id: 'secret_woods_tree', point: 'secret_tree', kind: ObjKind.chest, secret: true,
             loot: {'manatite_shard': 2, 'hi_potion': 2}),
         const ObjDef(id: 'secret_woods_rock', point: 'secret_rock', kind: ObjKind.chest, secret: true, loot: {'tengu_fan': 1},
@@ -1290,6 +1297,142 @@ final Map<String, MapDef> mapDefs = {
         WarpDef(at: 'office_door', toMap: 'orsted_office', toPoint: 'entry', when: hasFlag('orsted13_done'),
             blockedScene: 'orsted_office_locked'),
         WarpDef(at: 'tower_path_zone', toMap: 'tower_f1', toPoint: 'entry', when: hasFlag('tower_seen'), blockedScene: 'tower_gate'),
+      ],
+    ),
+    // ------------------------------------------------------------------ глава 14: Асура
+    MapDef(
+      id: 'sky_fortress',
+      name: 'Небесная крепость Хаос Брейкер',
+      battleBg: 'manor',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'perugius', name: 'Перугиус', sprite: 'knight_gold', point: 'perugius',
+            mark: noFlag('perugius14_done'),
+            talk: [Talk('perugius14', noFlag('perugius14_done')), const Talk('perugius_after')]),
+        NpcDef(id: 'sylvaril', name: 'Сильварил', sprite: 'priest', point: 'sylvaril', talk: [const Talk('sylvaril_talk')]),
+        NpcDef(id: 'arumanfi_npc', name: 'Арманфи', sprite: 'adv_m', point: 'arumanfi', talk: [const Talk('arumanfi_talk')]),
+      ],
+      warps: [
+        WarpDef(at: 'exit_l', toMap: 'sharia_woods', toPoint: 'circle_front', when: hasFlag('perugius14_done'),
+            blocked: 'Двери крепости открываются только по слову Перугиуса.'),
+        WarpDef(at: 'exit_r', toMap: 'sharia_woods', toPoint: 'circle_front', when: hasFlag('perugius14_done'),
+            blocked: 'Двери крепости открываются только по слову Перугиуса.'),
+      ],
+    ),
+    MapDef(
+      id: 'asura_road',
+      name: 'Тракт на Арс',
+      battleBg: 'road',
+      npcs: [
+        NpcDef(id: 'ghislaine_road', name: 'Гислен', sprite: 'ghislaine', point: 'ghislaine_road',
+            when: (s) => s.flag('ghislaine14_met') && !s.flag('ambush14_done'), talk: [const Talk('ghislaine14')]),
+        NpcDef(id: 'ariel_road', name: 'Ариэль', sprite: 'ariel', point: 'ariel_road',
+            when: (s) => s.flag('asura_departed') && !s.flag('ars_arrived'), talk: [const Talk('ariel_road_talk')]),
+      ],
+      objects: [
+        ObjDef(id: 'road_circle', point: 'circle', kind: ObjKind.generic, talk: [const Talk('circle_back')]),
+      ],
+      spawns: [
+        const SpawnDef(id: 'road_wolves14', point: 'camp', group: 'snow_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
+      ],
+      triggers: [
+        TriggerDef(area: 'ambush_area', scene: 'road_ambush14',
+            when: (s) => s.flag('asura_departed') && !s.flag('ambush14_done'), once: false),
+      ],
+      warps: [
+        WarpDef(at: 'exit_east_zone', toMap: 'ars', toPoint: 'entry', when: hasFlag('ambush14_done'),
+            blocked: 'Впереди засада — сначала разберись с ней.'),
+      ],
+    ),
+    MapDef(
+      id: 'ars',
+      name: 'Арс — столица Асуры',
+      battleBg: 'city',
+      npcs: [
+        NpcDef(id: 'palace_guard14', name: 'Стражник', sprite: 'guard', point: 'palace_guard', talk: [const Talk('palace_guard14')]),
+        NpcDef(id: 'luke14', name: 'Люк', sprite: 'luke', point: 'luke_spot',
+            when: (s) => s.flag('ars_arrived') && !s.flag('luke14_done'), mark: always(), talk: [const Talk('luke14')]),
+        NpcDef(id: 'ghislaine_ars', name: 'Гислен', sprite: 'ghislaine', point: 'ghislaine_spot', when: hasFlag('ars_arrived'),
+            talk: [const Talk('ghislaine14')]),
+        NpcDef(id: 'noble_a', name: 'Граф Эвклид', sprite: 'noble_m', point: 'noble1',
+            when: (s) => s.flag('ars_arrived') && !s.flag('banquet14_done'),
+            mark: (s) => !s.flag('noble_a_tried'), talk: [
+              Talk('noble_done', hasFlag('noble_a_tried')),
+              const Talk('noble14_a'),
+            ]),
+        NpcDef(id: 'noble_b', name: 'Маркиза Ленора', sprite: 'townswoman', point: 'noble2',
+            when: (s) => s.flag('ars_arrived') && !s.flag('banquet14_done'),
+            mark: (s) => !s.flag('noble_b_tried'), talk: [
+              Talk('noble_done', hasFlag('noble_b_tried')),
+              const Talk('noble14_b'),
+            ]),
+        NpcDef(id: 'noble_c', name: 'Барон Кортес', sprite: 'north_guard', point: 'noble3',
+            when: (s) => s.flag('ars_arrived') && !s.flag('banquet14_done'),
+            mark: (s) => !s.flag('noble_c_tried'), talk: [
+              Talk('noble_done', hasFlag('noble_c_tried')),
+              const Talk('noble14_c'),
+            ]),
+        NpcDef(id: 'ars_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('ars_bard')]),
+        NpcDef(id: 'ars_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 2,
+            talk: [Talk('ars_townsman2', hasFlag('banquet14_done')), const Talk('ars_townsman')]),
+        NpcDef(id: 'ars_townswoman', name: 'Жительница', sprite: 'townswoman', point: 'townswoman1', wander: 2,
+            talk: [const Talk('ars_townswoman')]),
+        NpcDef(id: 'ars_smith', name: 'Кузнец', sprite: 'smith', point: 'smith', talk: [const Talk('forge_open14')]),
+      ],
+      objects: [
+        ObjDef(id: 'darius_door', point: 'darius_door', kind: ObjKind.generic, talk: [const Talk('darius_door')]),
+        ObjDef(id: 'ars_market', point: 'market', kind: ObjKind.generic, talk: [const Talk('ars_market')]),
+        ObjDef(id: 'ars_armory', point: 'armory', kind: ObjKind.generic, talk: [const Talk('ars_armory')]),
+        const ObjDef(id: 'secret_ars', point: 'secret_ars', kind: ObjKind.chest, secret: true,
+            loot: {'elite_core': 1, 'elixir': 2}, money: 800),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'asura_road', toPoint: 'from_ars'),
+        WarpDef(at: 'palace_door', toMap: 'ars_palace', toPoint: 'entry', when: hasFlag('ars_arrived'), blockedScene: 'palace_locked'),
+      ],
+    ),
+    MapDef(
+      id: 'ars_palace',
+      name: 'Дворец Асуры',
+      battleBg: 'manor',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'ariel_room14', name: 'Ариэль', sprite: 'ariel', point: 'ariel_room',
+            mark: (s) => arsTasksDone(s) && !s.flag('night14_done'),
+            talk: [
+              Talk('ariel14_room', (s) => !s.flag('night14_done')),
+              const Talk('ariel14_after'),
+            ]),
+        NpcDef(id: 'fitz_room14', name: 'Фитц', sprite: 'fitz', point: 'fitz_room', when: noFlag('banquet14_done'),
+            talk: [const Talk('fitz14_talk')]),
+        NpcDef(id: 'luke_room14', name: 'Люк', sprite: 'luke', point: 'luke_room', when: hasFlag('luke14_done'),
+            talk: [const Talk('luke14_after')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'ars', toPoint: 'palace_front'),
+        const WarpDef(at: 'exit_r', toMap: 'ars', toPoint: 'palace_front'),
+        const WarpDef(at: 'hall_exit_l', toMap: 'ars', toPoint: 'palace_front'),
+        const WarpDef(at: 'hall_exit_r', toMap: 'ars', toPoint: 'palace_front'),
+      ],
+    ),
+    MapDef(
+      id: 'darius_manor',
+      name: 'Подвал особняка Дариуса',
+      battleBg: 'manor',
+      indoor: true,
+      objects: [
+        ObjDef(id: 'darius_ledger_chest', point: 'ledger', kind: ObjKind.generic, when: noFlag('ledger_done'),
+            talk: [const Talk('ledger14')]),
+        ObjDef(id: 'darius_desk', point: 'desk', kind: ObjKind.sign, talk: [const Talk('darius_desk')]),
+      ],
+      spawns: [
+        const SpawnDef(id: 'manor_g1', point: 'guard1', group: 'manor_guards', sprite: 'char:guard', wander: 2, respawnDays: -1),
+        const SpawnDef(id: 'manor_g2', point: 'guard2', group: 'manor_mages', sprite: 'char:mage_enemy', wander: 2, respawnDays: -1),
+        const SpawnDef(id: 'manor_g3', point: 'guard3', group: 'manor_guards', sprite: 'char:guard', wander: 1, respawnDays: -1),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'ars', toPoint: 'darius_front'),
+        const WarpDef(at: 'exit_r', toMap: 'ars', toPoint: 'darius_front'),
       ],
     ),
     // ------------------------------------------------------------------ Забытая башня магов
@@ -1611,8 +1754,10 @@ final Map<String, MapDef> mapDefs = {
             mark: (s) =>
                 !s.flag('ariel_met') ||
                 (ranoaYearOpen(s) && !s.flag('assassins_done')) ||
-                (s.flag('o_task3') && !s.flag('o_task3_done')),
+                (s.flag('o_task3') && !s.flag('o_task3_done')) ||
+                (s.chapter == 14 && !s.flag('ariel14_plan')),
             talk: [
+              Talk('ariel14_plan', (s) => s.chapter == 14 && !s.flag('ariel14_plan')),
               Talk('ariel13', (s) => s.flag('o_task3') && !s.flag('o_task3_done')),
               Talk('ariel_meet', noFlag('ariel_met')),
               Talk('ariel_request', (s) => ranoaYearOpen(s) && !s.flag('assassins_done')),

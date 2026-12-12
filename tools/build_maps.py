@@ -43,7 +43,7 @@ ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
                  "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement", "orsted_office",
-                 "port_inn", "customs", "warehouse"}
+                 "port_inn", "customs", "warehouse", "sky_fortress", "ars_palace", "darius_manor"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
 # вода без травяных краёв (порт, корабль)
@@ -953,6 +953,224 @@ def sharia_woods():
     # тайники: дупло сухого дерева и камень у поляны
     g.point("secret_tree", 24, 3)
     g.point("secret_rock", 25, 7)
+    # глава 14: круг телепорта Орстеда у конторы
+    g.blob(21, 9, 2, ".", 2540, on=("G", "Y", "T", "t", "o"))
+    g.point("sky_circle", 21, 9)
+    g.point("ariel_circle", 22, 10)
+    g.point("circle_front", 20, 10)
+    return save(g)
+
+
+# ---------------------------------------------------------------------- глава 14: Асура
+
+def sky_fortress():
+    """Небесная крепость Хаос Брейкер: тронный зал Перугиуса над облаками."""
+    w, h = 30, 15
+    rows = []
+    for y in range(h):
+        if y == 0:
+            rows.append("#" * w)
+        elif y == h - 1:
+            rows.append("#" * 13 + "#EE#" + "#" * 13)
+        else:
+            r = ["#"] + ["+"] * (w - 2) + ["#"]
+            for x in range(13, 17):
+                r[x] = "K"
+            if y == 1:
+                r[1] = r[2] = r[27] = r[28] = "k"
+            if y in (3, 9):
+                r[3] = r[26] = "p"
+            if y == 6:
+                for x in list(range(5, 13)) + list(range(17, 25)):
+                    r[x] = "m"
+            rows.append("".join(r))
+    rows[-1] = "#" * 14 + "EE" + "#" * 14
+    g = interior("sky_fortress", rows, {
+        "entry": (14, 12), "exit_l": (14, 14), "exit_r": (15, 14),
+        "perugius": (14, 2), "throne": (14, 1), "sylvaril": (11, 3), "arumanfi": (18, 3),
+        "familiar1": (5, 4), "familiar2": (24, 4), "window": (8, 10),
+    }, {"duel_area": (10, 5, 10, 4)})
+    for p in ((6, 2), (23, 2), (6, 10), (23, 10)):
+        g.thing("statue", *p)
+    return save(g)
+
+
+def asura_road():
+    """Дорога в Асуру: лесной тракт от круга телепорта до столицы, засада рыцарей Дариуса."""
+    g = Grid("asura_road", 54, 26, ".")
+    g.scatter("T", 0.16, 3101)
+    g.scatter('"', 0.06, 3102)
+    g.scatter("t", 0.03, 3103)
+    g.path([(0, 13), (12, 13), (20, 11), (30, 13), (40, 14), (53, 13)], ":", 2)
+    for (x, y) in gaps_rect(0, 12, 54, 4):
+        if g.get(x, y) in ("T", "t"):
+            g.set(x, y, ".")
+    # круг телепорта Орстеда на западе
+    g.rect(2, 10, 5, 6, ".")
+    g.thing("crystal", 3, 11)
+    g.thing("crystal", 6, 11)
+    g.point("circle", 4, 13)
+    # лагерь у дороги и засада
+    g.rect(22, 15, 8, 6, ".")
+    g.thing("bench", 24, 18, 3, 1)
+    g.point("camp", 25, 17)
+    g.area("ambush_area", 30, 11, 4, 5)
+    g.point("knight_spot", 35, 13)
+    g.point("knight2_spot", 36, 12)
+    g.point("ariel_road", 10, 12)
+    g.point("ghislaine_road", 12, 14)
+    g.tree_border(2, "T", gaps_rect(52, 13, 2, 2) | gaps_rect(0, 13, 2, 2))
+    for (x, y) in gaps_rect(51, 13, 3, 2) | gaps_rect(0, 13, 2, 2):
+        g.set(x, y, ":")
+    g.point("entry", 5, 13)
+    g.point("from_ars", 50, 13)
+    g.area("exit_east_zone", 53, 13, 1, 2)
+    g.point("legend_spot", 44, 20)
+    return save(g)
+
+
+def ars():
+    """Арс — столица Королевства Асура: дворец на севере, особняки знати, рынок, ворота на юг."""
+    g = Grid("ars", 60, 46, "=")
+    g.frame(0, 0, 60, 46, "S", gaps=gaps_rect(29, 45, 2, 1))
+    g.set(29, 45, "g")
+    g.set(30, 45, "g")
+    # дворец за внутренней стеной
+    g.hline(1, 58, 14, "S")
+    g.set(29, 14, "g")
+    g.set(30, 14, "g")
+    g.rect(1, 1, 58, 13, ".")
+    g.scatter('"', 0.06, 3201, area=(1, 1, 58, 13))
+    g.path([(29, 14), (29, 9)], ":", 2)
+    d = g.house(28, 2, "hall")
+    g.point("palace_door", *d)
+    g.point("palace_front", d[0], d[1] + 1)
+    g.point("palace_guard", d[0] - 2, d[1] + 2)
+    for p in ((22, 5), (36, 5)):
+        g.thing("statue", *p)
+    g.prefab("fountain", 13, 6, 2, 2, "O")
+    g.prefab("fountain", 45, 6, 2, 2, "O")
+    for p in ((4, 3), (10, 3), (50, 3), (55, 3), (4, 11), (55, 11)):
+        g.thing("blossom", *p)
+    g.point("gate_inner", 29, 15)
+    # особняки
+    homes = [(6, 17, "house_red", "notos"), (14, 17, "house_beige", "boreas"), (44, 17, "house_dark", "darius"),
+             (52, 17, "house_orange", "salon"), (6, 34, "house_orange2", "h1"), (50, 34, "house_beige", "h2")]
+    for (x, y, kind, name) in homes:
+        d = g.house(x, y, kind)
+        g.point(f"{name}_door", *d)
+        g.point(f"{name}_front", d[0], d[1] + 1)
+    # рынок и площадь
+    g.rect(22, 22, 16, 8, "_")
+    for x in range(23, 37, 3):
+        g.set(x, 23, "M")
+    g.point("market", 24, 24)
+    g.point("armory", 30, 24)
+    g.point("herbalist", 34, 24)
+    g.prefab("fountain", 29, 27, 2, 2, "O")
+    g.prefab("forge", 40, 36, 3, 4, "X")
+    g.point("forge", 41, 40)
+    g.point("smith", 43, 40)
+    d = g.house(14, 33, "inn")
+    g.point("inn_door", *d)
+    g.point("inn_front", d[0], d[1] + 1)
+    g.point("bard", d[0] + 2, d[1] + 2)
+    for p in ((21, 21), (38, 21), (21, 31), (38, 31), (26, 42), (34, 42), (10, 28), (49, 28)):
+        g.thing("lamp_post", *p)
+    g.scatter("T", 0.3, 3202, area=(2, 40, 10, 4), on=("=",))
+    g.scatter("T", 0.3, 3203, area=(48, 40, 10, 4), on=("=",))
+    g.point("luke_spot", 9, 21)
+    g.point("ghislaine_spot", 18, 21)
+    g.point("noble1", 50, 22)
+    g.point("noble2", 54, 22)
+    g.point("noble3", 56, 25)
+    g.point("townsman1", 18, 30)
+    g.point("townswoman1", 40, 29)
+    g.point("rumor", 18, 37)
+    g.point("entry", 29, 42)
+    g.point("exit_south", 29, 45)
+    g.area("exit_south_zone", 29, 45, 2, 1)
+    g.point("secret_ars", 3, 44)
+    return save(g)
+
+
+def ars_palace():
+    """Дворец в Арсе: слева — покои Ариэль, справа — банкетный зал."""
+    w, h = 38, 12
+    rows = []
+    for y in range(h):
+        r = ["#"] * w
+        if 0 < y < h - 1:
+            for x in range(1, 13):
+                r[x] = "-"
+            for x in range(14, w - 1):
+                r[x] = "+"
+            r[13] = "#"
+            if y in (5, 6):
+                r[13] = "-"
+            for x in range(24, 28):
+                r[x] = "K"
+            if y == 1:
+                for x in (1, 2, 5):
+                    r[x] = "k"
+                r[10] = "b"
+                for x in range(15, 37):
+                    r[x] = "m" if r[x] == "+" else r[x]
+            if y in (2, 8):
+                for x in list(range(16, 21)) + list(range(30, 35)):
+                    r[x] = "x"
+            if y in (3, 9):
+                for x in list(range(16, 21)) + list(range(30, 35)):
+                    r[x] = "h"
+            if y == 3:
+                r[3] = r[4] = "x"
+            if y == 4:
+                r[3] = r[4] = "h"
+            if y == 8:
+                r[1] = "p"
+            if y == 2:
+                r[11] = "p"
+        rows.append("".join(r))
+    last = ["#"] * w
+    last[6] = last[7] = "E"
+    last[25] = last[26] = "E"
+    rows[-1] = "".join(last)
+    return save(interior("ars_palace", rows, {
+        "entry": (6, 10), "exit_l": (6, 11), "exit_r": (7, 11),
+        "hall_entry": (25, 10), "hall_exit_l": (25, 11), "hall_exit_r": (26, 11),
+        "ariel_room": (7, 4), "fitz_room": (9, 6), "luke_room": (4, 7), "bed": (10, 1),
+        "throne": (25, 1), "darius": (19, 5), "grabel": (21, 4), "perugius_spot": (31, 5),
+        "noble_a": (17, 6), "noble_b": (33, 6), "night_spot": (6, 6),
+    }, {"night_area": (2, 5, 10, 4)}))
+
+
+def darius_manor():
+    """Подвал-склад особняка Дариуса: ящики, стража, тайная комната с гроссбухом."""
+    w, h = 32, 20
+    g = Grid("darius_manor", w, h, "#")
+    g.rect(1, 1, 30, 18, "+")
+    # перегородки
+    g.vline(10, 1, 12, "#")
+    g.vline(21, 6, 18, "#")
+    g.hline(10, 21, 12, "#")
+    for (x, y) in ((10, 6), (10, 7), (21, 9), (21, 10), (15, 12), (16, 12)):
+        g.set(x, y, "+")
+    # ящики и бочки
+    for (x, y) in ((2, 2), (3, 2), (2, 3), (7, 2), (8, 2), (12, 2), (13, 2), (18, 3), (19, 3), (12, 9), (13, 10),
+                   (23, 2), (24, 2), (28, 2), (29, 3), (23, 15), (24, 16), (29, 16), (2, 15), (3, 16), (6, 16)):
+        g.set(x, y, "C")
+    g.set(26, 13, "x")
+    g.set(28, 12, "k")
+    g.set(29, 12, "k")
+    g.set(27, 16, "c")
+    g.rect(13, 17, 6, 2, "+")
+    g.set(15, 19, "E")
+    g.set(16, 19, "E")
+    pts = {"entry": (15, 17), "exit_l": (15, 19), "exit_r": (16, 19), "guard1": (5, 8), "guard2": (16, 5),
+           "guard3": (26, 9), "ledger": (27, 16), "desk": (26, 13), "eris_spot": (14, 15), "cell": (4, 12)}
+    for k, v in pts.items():
+        g.point(k, *v)
+    g.area("vault_area", 22, 13, 8, 5)
     return save(g)
 
 
@@ -2679,7 +2897,7 @@ def preview(data):
 
 
 def main():
-    maps = [sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

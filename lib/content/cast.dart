@@ -97,6 +97,19 @@ const Map<String, String> speakerSprites = {
   'Похититель': 'kidnapper',
   'Главарь': 'mage_enemy',
   'Торговец амулетами': 'mage_enemy',
+  'Перугиус': 'knight_gold',
+  'Сильварил': 'priest',
+  'Арманфи': 'adv_m',
+  'Обер': 'gladiator',
+  'Рейда': 'old_woman',
+  'Изольда': 'adv_f',
+  'Дариус': 'noble_m',
+  'Грабель': 'noble_m',
+  'Пилемон': 'noble_m',
+  'Граф Эвклид': 'noble_m',
+  'Маркиза Ленора': 'townswoman',
+  'Барон Кортес': 'north_guard',
+  'Капитан Дариуса': 'knight_gold',
 };
 
 CharacterSheet makeHero(String name) => CharacterSheet(

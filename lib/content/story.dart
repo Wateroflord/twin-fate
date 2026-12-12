@@ -16,6 +16,7 @@ import 'scenes_ranoa_year.dart';
 import 'scenes_ch11.dart';
 import 'scenes_ch12.dart';
 import 'scenes_ch13.dart';
+import 'scenes_ch14.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -124,6 +125,13 @@ final List<Beat> beats = [
   Beat('ch13_start', 'ch13_start',
       (s) => s.chapter == 12 && s.flag('ch12_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch12_end_day'),
       onWake: true),
+  // --- глава 14: Асура
+  Beat('ch14_start', 'ch14_start',
+      (s) => s.chapter == 13 && s.flag('ch13_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch13_done_day'),
+      onWake: true),
+  Beat('sky_arrival', 'sky_arrival', (s) => s.chapter == 14 && s.mapId == 'sky_fortress'),
+  Beat('asura_arrival', 'asura_arrival', (s) => s.chapter == 14 && s.flag('asura_departed') && s.mapId == 'asura_road'),
+  Beat('ars_arrival', 'ars_arrival', (s) => s.chapter == 14 && s.mapId == 'ars'),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -318,6 +326,12 @@ const Map<String, ShopDef> shops = {
     'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
     'crystal_shard',
   ]),
+  'ars_market': ShopDef('ars_market', 'Столичный рынок Арса', [
+    'potion', 'hi_potion', 'elixir', 'mana_brew', 'panacea', 'antidote', 'white_bread', 'honey', 'mana_tea', 'holy_water',
+  ]),
+  'ars_armory': ShopDef('ars_armory', 'Оружейная гвардии Асуры', [
+    'asura_guard_sword', 'asura_guard_mail', 'katana', 'scale_armor', 'silver_staff', 'scholar_robe', 'swift_boots',
+  ]),
   'wander_merchant': ShopDef('wander_merchant', 'Фургон странствующего торговца', [
     'hi_potion', 'elixir', 'mana_brew', 'panacea', 'tengu_fan', 'swift_boots', 'amulet_ward', 'superd_pendant',
     'champion_belt', 'cliff_amulet',
@@ -357,6 +371,7 @@ final List<Scene> sceneList = [
   ...ch11Scenes,
   ...ch12Scenes,
   ...ch13Scenes,
+  ...ch14Scenes,
   ...guestScenes,
   ...homeEventScenes,
   ...errandScenes,

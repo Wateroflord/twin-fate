@@ -1028,6 +1028,84 @@ const List<EnemyDef> enemies = [
         EnemyMove('Дымовая шашка', MoveKind.guard),
       ],
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
+  // глава 14: Асура
+  EnemyDef(
+      id: 'asura_knight', name: 'Рыцарь Дариуса', sprite: 'char:knight_gold', hp: 480, atk: 42, def: 24, mres: 14, agi: 20,
+      xp: 520, money: 160, pattern: [
+        EnemyMove('Удар мечом', MoveKind.hit, mult: 1.3),
+        EnemyMove('Стена щитов', MoveKind.guard),
+        EnemyMove('Натиск', MoveKind.hit, mult: 1.6),
+      ],
+      desc: 'Рыцари министра Дариуса. Доспехи дорогие, совесть — дешёвая.'),
+  EnemyDef(
+      id: 'asura_captain', name: 'Капитан Дариуса', sprite: 'char:knight_gold', hp: 720, atk: 46, def: 26, mres: 18, agi: 22,
+      xp: 800, money: 300, pattern: [
+        EnemyMove('Приказ: в атаку!', MoveKind.howl),
+        EnemyMove('Рубящий удар', MoveKind.hit, mult: 1.5),
+        EnemyMove('Сокрушение', MoveKind.stunHit, mult: 1.2),
+      ],
+      desc: 'Командует засадой. Знает, кто платит, — и молчит, пока его не прижмут.'),
+  EnemyDef(
+      id: 'darius_guard', name: 'Стражник особняка', sprite: 'char:guard', hp: 430, atk: 40, def: 21, mres: 14, agi: 22,
+      xp: 470, money: 140, pattern: [
+        EnemyMove('Алебарда', MoveKind.hit, mult: 1.35),
+        EnemyMove('Тревога!', MoveKind.howl),
+        EnemyMove('Подсечка', MoveKind.stunHit, mult: 1.0),
+      ],
+      desc: 'Охраняет склад министра. Что внутри — не спрашивает.'),
+  EnemyDef(
+      id: 'darius_mage', name: 'Маг Дариуса', sprite: 'char:mage_enemy', hp: 380, atk: 22, def: 12, mres: 30, agi: 26, intel: 36,
+      xp: 520, money: 180, pattern: [
+        EnemyMove('Огненное копьё', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
+        EnemyMove('Глушение', MoveKind.dispel),
+        EnemyMove('Ледяной шип', MoveKind.spell, mult: 1.4, element: MagicElement.water),
+      ],
+      weak: {MagicElement.earth}, desc: 'Придворный маг на жалованье у министра.'),
+  EnemyDef(
+      id: 'arumanfi', name: 'Арманфи Светлый', sprite: 'char:knight_gold', hp: 2200, atk: 46, def: 24, mres: 30, agi: 44,
+      intel: 30, xp: 2600, money: 0, pattern: [
+        EnemyMove('Луч света', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
+        EnemyMove('Сияние', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Светлый щит', MoveKind.guard),
+        EnemyMove('Росчерк молнии', MoveKind.spell, mult: 1.6, element: MagicElement.wind),
+      ],
+      barrier: true, resist: {MagicElement.fire, MagicElement.wind}, weak: {MagicElement.earth},
+      desc: 'Второй фамильяр Перугиуса, быстрый как свет. Его щит не пробить поодиночке — только вдвоём или сбив стойку.'),
+  EnemyDef(
+      id: 'auber', name: 'Северный бог Обер Корвин', sprite: 'char:gladiator', hp: 2600, atk: 52, def: 26, mres: 24, agi: 40,
+      xp: 4200, money: 2000, drops: {'north_fang': 1}, pattern: [
+        EnemyMove('Удар из-под земли', MoveKind.hit, mult: 1.6),
+        EnemyMove('Ядовитый шип', MoveKind.poisonHit, mult: 1.3),
+        EnemyMove('Ложный выпад', MoveKind.stunHit, mult: 1.2),
+        EnemyMove('Тысяча клинков', MoveKind.hitAll, mult: 1.1),
+      ],
+      phase2: [
+        EnemyMove('Нырок в землю', MoveKind.guard),
+        EnemyMove('Удар из-под земли', MoveKind.hit, mult: 1.9),
+        EnemyMove('Тысяча клинков', MoveKind.hitAll, mult: 1.25),
+      ],
+      phase2Text: 'Обер сбрасывает плащ и уходит под землю — видно лишь, как шевелится пол!',
+      guardedBy: {'auber_shadow'},
+      weak: {MagicElement.fire}, phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire},
+      desc: 'Северный бог Кальман III. Дерётся грязно: тени-двойники, яд, удары из-под земли. Пока живы тени, его не задеть. '
+          'Когда уходит под землю — достанет только камень.'),
+  EnemyDef(
+      id: 'auber_shadow', name: 'Тень Обера', sprite: 'char:gladiator', hp: 280, atk: 30, def: 10, mres: 10, agi: 40,
+      xp: 150, money: 0, pattern: [
+        EnemyMove('Удар тени', MoveKind.hit, mult: 1.1),
+        EnemyMove('Подножка', MoveKind.stunHit, mult: 0.7),
+      ],
+      weak: {MagicElement.fire, MagicElement.wind}, desc: 'Двойник Северного бога. Тает от света и ветра.'),
+  EnemyDef(
+      id: 'reida', name: 'Богиня Воды Рейда', sprite: 'char:old_woman', hp: 99999, atk: 58, def: 99, mres: 99, agi: 60,
+      intel: 20, xp: 4800, money: 0, pattern: [
+        EnemyMove('Стойка Воды', MoveKind.guard),
+        EnemyMove('Поток', MoveKind.hit, mult: 1.6),
+        EnemyMove('Отражённый удар', MoveKind.stunHit, mult: 1.25),
+        EnemyMove('Течение', MoveKind.hitAll, mult: 1.0),
+      ],
+      desc: 'Глава стиля Бога Воды. Старая, маленькая и самая опасная в столице. Победить её нельзя — только выстоять.'),
+
   // Забытая башня магов
   EnemyDef(
       id: 'tower_imp', name: 'Огненный бесёнок', sprite: 'mob:flam', hp: 300, atk: 30, def: 12, mres: 18, agi: 26, intel: 28,
@@ -1263,6 +1341,17 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
   EncounterGroup('orsted_golem', ['orsted_golem'], canFlee: false, boss: true, music: 'lair'),
   EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
+  // глава 14: Асура
+  EncounterGroup('knights_trapped', ['asura_knight', 'asura_captain'], canFlee: false, boss: true, music: 'battle'),
+  EncounterGroup('knights_open', ['asura_knight', 'asura_captain', 'asura_knight'], canFlee: false, boss: true, music: 'battle'),
+  EncounterGroup('manor_guards', ['darius_guard', 'darius_guard'], bg: 'manor'),
+  EncounterGroup('manor_mages', ['darius_guard', 'darius_mage'], bg: 'manor'),
+  EncounterGroup('manor_alert', ['darius_guard', 'darius_mage', 'darius_guard'], bg: 'manor', canFlee: false),
+  EncounterGroup('arumanfi', ['arumanfi'], bg: 'manor', canFlee: false, boss: true, music: 'dragon'),
+  EncounterGroup('auber', ['auber_shadow', 'auber', 'auber_shadow'], bg: 'city', canFlee: false, boss: true, music: 'dragon'),
+  EncounterGroup('reida', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 6, music: 'dragon'),
+  EncounterGroup('reida_short', ['reida'], bg: 'city', canFlee: false, boss: true, survive: 4, music: 'dragon'),
+
   // Забытая башня магов
   EncounterGroup('tower_fire', ['tower_imp', 'tower_imp', 'tower_statue'], bg: 'cave'),
   EncounterGroup('tower_water', ['tower_undine', 'tower_undine', 'tower_imp'], bg: 'cave'),

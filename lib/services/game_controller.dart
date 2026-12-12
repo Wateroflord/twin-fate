@@ -189,6 +189,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     'tower_f2': 'lair',
     'tower_f3': 'lair',
     'tower_top': 'mystic',
+    'sky_fortress': 'temple',
+    'asura_road': 'road',
+    'ars': 'city',
+    'ars_palace': 'manor',
+    'darius_manor': 'crypt',
     'orsted_office': 'mentor',
     'family_yard': 'village',
     'family_basement': 'cave',
@@ -630,6 +635,7 @@ class GameController extends ChangeNotifier implements EffectHost {
             (id: 'rapan', name: 'Лапан (Бегарит)', map: 'rapan', point: 'entry'),
             (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
             (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
+            (id: 'ars', name: 'Арс (Асура)', map: 'ars', point: 'entry'),
           ]
         : state.chapter >= 10
         ? const [
@@ -663,7 +669,10 @@ class GameController extends ChangeNotifier implements EffectHost {
             (id: 'buena', name: 'Буэна', map: 'buena', point: 'greyrat_front'),
             (id: 'roa', name: 'Роа', map: 'roa', point: 'entry'),
           ];
-    return [for (final t in all) if (state.flag('visited_${t.map}')) t];
+    return [
+      for (final t in all)
+        if (state.flag('visited_${t.map}') && (t.map != 'ars' || state.flag('ch14_done'))) t,
+    ];
   }
 
   static const int travelCost = 30;
@@ -1708,7 +1717,8 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
-  static int expectedLevel(int chapter) => const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27][chapter.clamp(0, 13)];
+  static int expectedLevel(int chapter) =>
+      const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27, 29][chapter.clamp(0, 14)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -3057,6 +3067,21 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.addItem('manatite_shard', 3);
         setHome('family_home', 'beds');
         s.day = math.max(s.day, 16 * daysPerYear + 160);
+      case 14:
+        devSetChapter(13);
+        for (final f in ['armor_idea', 'armor_done', 'orsted13_done', 'eris_back', 'o_task1', 'o_task1_won', 'o_task1_done',
+            'o_task2', 'o_task2_won', 'o_task2_done', 'o_task3', 'o_task3_done', 'ch13_done', 'ch14_started']) {
+          s.setFlag(f);
+        }
+        s.setFlag('beat_ch14_start');
+        joinParty('eris');
+        final e = s.characters['eris'];
+        if (e != null) {
+          e.weapon = 'eris_blade';
+          e.armor = 'sanctum_garb';
+          e.restore();
+        }
+        s.day = math.max(s.day, 16 * daysPerYear + 200);
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -3072,6 +3097,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       11 => 'Бегарит: Пол ждёт в таверне Лапана.',
       12 => 'Шария: найди дом для семьи — риелтор у домов на юго-востоке.',
       13 => 'Глава 13: Заноба и Клифф ждут в подвале дома — там мастерская доспеха.',
+      14 => 'Глава 14: Ариэль ждёт в университете Шарии (на площади перед корпусами).',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

@@ -76,6 +76,11 @@ class WorldAssets {
     'tower_f2',
     'tower_f3',
     'tower_top',
+    'sky_fortress',
+    'asura_road',
+    'ars',
+    'ars_palace',
+    'darius_manor',
   ];
 
   static Future<WorldAssets> load() async {
