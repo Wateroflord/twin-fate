@@ -21,6 +21,7 @@ import '../content/scenes_tower.dart' show roadEventFor, roadAmbushGroup, runeOr
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/help.dart';
+import '../content/home_rooms.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
@@ -738,6 +739,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     _state = s;
     itemPlus = s.upgrades;
     itemEnchant = s.enchants;
+    runeFlags = s.flags;
     _placeAt('greyrat_house', 'hero_wake');
     _resetSession();
     mode = Mode.explore;
@@ -761,6 +763,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       _state = decodeSave(text);
       itemPlus = state.upgrades;
       itemEnchant = state.enchants;
+      runeFlags = state.flags;
     } on SaveException catch (e) {
       return e.message;
     } catch (e) {
@@ -2072,7 +2075,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       final rested = state.flagValue('rested_day') == state.day + 1 ? 1.2 : 1.0;
       final petLv = state.pet == null ? 0 : petLevel(state.flags, state.pet!);
       final hyena = state.pet == 'hyena' ? 1.1 + (petLv - 1) * 0.03 : 1.0;
-      final xpAmount = (b.xpReward * hyena * catchUp * rested).round();
+      final training = state.flag('ghost_house_bought') ? 1 + 0.05 * homeLevel('training') : 1.0;
+      final xpAmount = (b.xpReward * hyena * catchUp * rested * training).round();
       if (state.pet != null) {
         final before = petLv;
         state.setFlag('petxp_${state.pet}', state.flagValue('petxp_${state.pet}') + b.enemies.length);
@@ -2202,6 +2206,91 @@ class GameController extends ChangeNotifier implements EffectHost {
     var discount = ((cha - 3) * 0.02).clamp(0.0, 0.2);
     if (state.hero.hasPerk('haggler')) discount += 0.1;
     return math.max(1, (base * (1 - discount)).round());
+  }
+
+  /// Цена работы кузнеца: харизма и «Торг», плюс мастерская дома Грейратов (−15% за уровень).
+  int forgePrice(int base) => math.max(1, (discounted(base) * (1 - 0.15 * homeLevel('workshop'))).round());
+
+  // ------------------------------------------------------------------ дом Грейратов: улучшения
+
+  int homeLevel(String room) => state.flagValue('home_$room');
+
+  String? homeUpgradeBlocker(String room) {
+    final r = homeRooms.where((x) => x.id == room).firstOrNull;
+    if (r == null) return 'нет такой комнаты';
+    final lv = homeLevel(room);
+    if (lv >= r.costs.length) return 'уже лучше некуда';
+    final (money, mats) = r.costs[lv];
+    if (state.money < money) return 'не хватает денег';
+    if (!hasMats(mats)) return 'не хватает материалов';
+    return null;
+  }
+
+  @override
+  void upgradeHome(String room) {
+    final why = homeUpgradeBlocker(room);
+    if (why != null) {
+      toast('Пока нельзя: $why');
+      notifyListeners();
+      return;
+    }
+    final r = homeRooms.firstWhere((x) => x.id == room);
+    final lv = homeLevel(room);
+    final (money, mats) = r.costs[lv];
+    state.money -= money;
+    mats.forEach((k, v) => state.addItem(k, -v));
+    state.setFlag('home_$room', lv + 1);
+    sound.sfx('powerup');
+    toast('${r.name}: уровень ${lv + 1}!');
+    showHint('home');
+    notifyListeners();
+  }
+
+  /// Утро дома: библиотека и кладовая дают своё.
+  void _homeMorning() {
+    if (!state.flag('ghost_house_bought')) return;
+    final lib = homeLevel('library');
+    if (lib > 0) {
+      for (final id in const ['hero', 'rudeus']) {
+        final c = state.characters[id];
+        if (c == null) continue;
+        for (final e in MagicElement.values.where(c.knows)) {
+          gainMagicXp(c, e, 10 * lib);
+        }
+      }
+    }
+    final pantry = homeLevel('pantry');
+    if (pantry >= 1) state.addItem('potion');
+    if (pantry >= 2) {
+      state.addItem('hi_potion');
+      state.addItem('mana_brew');
+    }
+    if (lib > 0 || pantry > 0) toast('Дом: ${[if (lib > 0) 'библиотека — опыт магии', if (pantry > 0) 'кладовая — припасы'].join(', ')}');
+  }
+
+  // ------------------------------------------------------------------ руны
+
+  String? runeBlocker(String itemId, RuneDef r) {
+    final d = itemById[itemId];
+    if (d == null || !runeFits(r, d)) return 'не подходит';
+    if (runeOf(itemId) == r.index) return 'уже стоит';
+    if (state.count('elite_core') < runeCores) return 'нужно ядро элиты';
+    if (state.money < forgePrice(runeMoney)) return 'не хватает денег';
+    return null;
+  }
+
+  void carveRune(String itemId, RuneDef r) {
+    if (runeBlocker(itemId, r) != null) return;
+    state.addItem('elite_core', -runeCores);
+    state.money -= forgePrice(runeMoney);
+    state.setFlag('rune_$itemId', r.index);
+    for (final c in state.characters.values) {
+      c.clampVitals();
+    }
+    sound.sfx('powerup');
+    toast('${itemTitle(itemId)}: ${r.name}!');
+    showHint('runes_gear');
+    notifyListeners();
   }
 
   int sellPrice(String itemId) => ((itemById[itemId]?.price ?? 0) ~/ 2 * demand(itemId)).round();
@@ -2670,12 +2759,12 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   bool hasMats(Map<String, int> mats) => mats.entries.every((e) => state.count(e.key) >= e.value);
 
-  bool canCraft(Recipe r) => hasMats(r.mats) && state.money >= discounted(r.money);
+  bool canCraft(Recipe r) => hasMats(r.mats) && state.money >= forgePrice(r.money);
 
   void craft(Recipe r) {
     if (!canCraft(r)) return;
     r.mats.forEach((k, v) => state.addItem(k, -v));
-    state.money -= discounted(r.money);
+    state.money -= forgePrice(r.money);
     state.addItem(r.result);
     sound.sfx('powerup');
     toast('Выковано: ${itemById[r.result]?.name ?? r.result}');
@@ -2689,7 +2778,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final to = plusOf(id) + 1;
     if (to > maxPlus) return 'уже +$maxPlus';
     if (!hasMats(upgradeMats(to))) return 'не хватает материалов';
-    if (state.money < discounted(upgradeMoney(to))) return 'не хватает денег';
+    if (state.money < forgePrice(upgradeMoney(to))) return 'не хватает денег';
     return null;
   }
 
@@ -2697,7 +2786,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (upgradeBlocker(id) != null) return;
     final to = plusOf(id) + 1;
     upgradeMats(to).forEach((k, v) => state.addItem(k, -v));
-    state.money -= discounted(upgradeMoney(to));
+    state.money -= forgePrice(upgradeMoney(to));
     state.upgrades[id] = to;
     for (final c in state.characters.values) {
       c.clampVitals();
@@ -2713,14 +2802,14 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (d == null || d.kind != ItemKind.weapon) return 'только оружие';
     if (d.element != null) return 'стихия уже в клинке';
     if (!hasMats(enchantMats)) return 'не хватает материалов';
-    if (state.money < discounted(enchantMoney)) return 'не хватает денег';
+    if (state.money < forgePrice(enchantMoney)) return 'не хватает денег';
     return null;
   }
 
   void enchant(String id, String element) {
     if (enchantBlocker(id) != null) return;
     enchantMats.forEach((k, v) => state.addItem(k, -v));
-    state.money -= discounted(enchantMoney);
+    state.money -= forgePrice(enchantMoney);
     state.enchants[id] = element;
     sound.sfx('magic');
     toast('${itemTitle(id)} — зачаровано!');
@@ -2891,6 +2980,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     _justWoke = true;
     worldVersion++;
     toast('Новый день. Тебе ${state.ageText}. Здоровье и мана восстановлены.');
+    if (state.mapId == 'family_home' || state.homeMap == 'family_home' && state.mapId.startsWith('family')) _homeMorning();
     unawaited(saveTo('auto'));
   }
 

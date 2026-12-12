@@ -206,6 +206,7 @@ final List<Scene> ch12Scenes = [
       say('Лилия', 'И ещё… спасибо, что взяли нас всех. Пол бы гордился.'),
     ], choices: [
       ...errandChoices('lilia'),
+      ch('«Давай обустроим дом» (улучшения комнат)', fx: [then('home_upgrades')]),
       ch('Пока'),
     ]),
   ]),

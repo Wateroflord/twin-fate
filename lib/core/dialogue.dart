@@ -87,6 +87,9 @@ abstract class EffectHost {
 
   /// Рассказ за другого героя: в боях участвуют только эти персонажи (null — снова свой отряд).
   void setPartyOverride(List<String>? ids);
+
+  /// Улучшить комнату дома Грейратов (если хватает денег и материалов).
+  void upgradeHome(String room);
 }
 
 class Line {

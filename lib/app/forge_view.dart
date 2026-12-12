@@ -19,7 +19,7 @@ class ForgeView extends StatefulWidget {
 }
 
 class _ForgeViewState extends State<ForgeView> {
-  int _tab = 0; // 0 ковка, 1 улучшение, 2 зачарование
+  int _tab = 0; // 0 ковка, 1 улучшение, 2 зачарование, 3 руны
 
   GameController get ctrl => widget.ctrl;
 
@@ -40,6 +40,8 @@ class _ForgeViewState extends State<ForgeView> {
           ChoiceChip(label: const Text('Улучшить'), selected: _tab == 1, onSelected: (_) => setState(() => _tab = 1)),
           const SizedBox(width: 6),
           ChoiceChip(label: const Text('Зачаровать'), selected: _tab == 2, onSelected: (_) => setState(() => _tab = 2)),
+          const SizedBox(width: 6),
+          ChoiceChip(label: const Text('Руны'), selected: _tab == 3, onSelected: (_) => setState(() => _tab = 3)),
         ],
       ),
       children: [
@@ -50,7 +52,7 @@ class _ForgeViewState extends State<ForgeView> {
                 sheets: widget.sheets,
                 item: itemById[r.result]!,
                 subtitle: '${_mats(r.mats)}${r.note.isEmpty ? '' : ' · ${r.note}'}',
-                right: formatMoney(ctrl.discounted(r.money)),
+                right: formatMoney(ctrl.forgePrice(r.money)),
                 action: 'Ковать',
                 enabled: ctrl.canCraft(r),
                 onTap: () => setState(() => ctrl.craft(r)),
@@ -71,7 +73,7 @@ class _ForgeViewState extends State<ForgeView> {
                 sheets: widget.sheets,
                 item: d,
                 subtitle: maxed ? 'Лучше уже не сделать.' : '→ +$to ($gain): ${_mats(upgradeMats(to))}',
-                right: maxed ? '' : formatMoney(ctrl.discounted(upgradeMoney(to))),
+                right: maxed ? '' : formatMoney(ctrl.forgePrice(upgradeMoney(to))),
                 action: maxed ? 'Готово' : 'Улучшить',
                 enabled: blocker == null,
                 onTap: () => setState(() => ctrl.upgrade(id)),
@@ -81,7 +83,7 @@ class _ForgeViewState extends State<ForgeView> {
         if (_tab == 2) ...[
           Text('Стихия в клинке добавляет урон, а по слабым к ней врагам — вдвое больше, и накладывает эффект: '
               'вода — мокрый, огонь — горит, ветер по мокрому — лёд, земля — увяз. Цена: ${_mats(enchantMats)}, '
-              '${formatMoney(ctrl.discounted(enchantMoney))}.',
+              '${formatMoney(ctrl.forgePrice(enchantMoney))}.',
               style: const TextStyle(color: Pal.dim, fontSize: 12)),
           const SizedBox(height: 6),
           for (final id in ctrl.ownedGear.where((i) => itemById[i]?.kind == ItemKind.weapon))
@@ -101,6 +103,40 @@ class _ForgeViewState extends State<ForgeView> {
                       padding: const EdgeInsets.only(left: 4),
                       child: GoldButton(elementTitles[e]!, dense: true,
                           onTap: ctrl.enchantBlocker(id) == null ? () => setState(() => ctrl.enchant(id, e)) : null),
+                    ),
+                ],
+              ),
+            ),
+        ],
+        if (_tab == 3) ...[
+          Text('Руна вырезается из ядра элиты и вставляется в оружие или броню — по одной на предмет. Новая руна '
+              'заменяет старую. Цена: ядро элиты (у тебя ${s.count('elite_core')}), ${formatMoney(ctrl.forgePrice(runeMoney))}.',
+              style: const TextStyle(color: Pal.dim, fontSize: 12)),
+          const SizedBox(height: 6),
+          for (final id in ctrl.ownedGear)
+            Container(
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: panelBox(color: Pal.panel2, radius: 6),
+              child: Row(
+                children: [
+                  ItemIcon(sheets: widget.sheets, item: itemById[id]!),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[id]!.rarity.color))),
+                        Text(runeOf(id) == 0 ? 'без руны' : '${runes[runeOf(id) - 1].name}: ${runes[runeOf(id) - 1].effect}',
+                            style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+                      ],
+                    ),
+                  ),
+                  for (final r in runes.where((r) => runeFits(r, itemById[id]!)))
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: GoldButton(r.name.replaceFirst('Руна ', ''), dense: true,
+                          onTap: ctrl.runeBlocker(id, r) == null ? () => setState(() => ctrl.carveRune(id, r)) : null),
                     ),
                 ],
               ),

@@ -37,10 +37,52 @@ bool upgradable(ItemDef i) => i.kind == ItemKind.weapon || i.kind == ItemKind.ar
 int _weaponPlus(int p) => p * 2 + (p > 3 ? p - 3 : 0);
 int _armorPlus(int p) => p + (p > 3 ? p - 3 : 0);
 
-int effAtk(ItemDef i) => i.atk + (i.kind == ItemKind.weapon && i.magic == 0 ? _weaponPlus(plusOf(i.id)) : 0);
-int effMagic(ItemDef i) => i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ? _weaponPlus(plusOf(i.id)) : 0);
-int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? _armorPlus(plusOf(i.id)) : 0);
-int effMres(ItemDef i) => i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? _armorPlus(plusOf(i.id)) : 0);
+int effAtk(ItemDef i) =>
+    i.atk + (i.kind == ItemKind.weapon && i.magic == 0 ? _weaponPlus(plusOf(i.id)) : 0) + (runeOf(i.id) == 1 ? 4 : 0);
+int effMagic(ItemDef i) =>
+    i.magic + (i.kind == ItemKind.weapon && i.magic > 0 ? _weaponPlus(plusOf(i.id)) : 0) + (runeOf(i.id) == 2 ? 4 : 0);
+int effDef(ItemDef i) => i.def + (i.kind == ItemKind.armor ? _armorPlus(plusOf(i.id)) : 0) + (runeOf(i.id) == 3 ? 4 : 0);
+int effMres(ItemDef i) =>
+    i.mres + (i.kind == ItemKind.armor && i.mres > 0 ? _armorPlus(plusOf(i.id)) : 0) + (runeOf(i.id) == 4 ? 5 : 0);
+int effHp(ItemDef i) => i.hp + (runeOf(i.id) == 5 ? 25 : 0);
+
+// ------------------------------------------------------------------ руны в снаряжении
+
+/// Флаги игры (ссылка на GameState.flags): руна предмета хранится как rune_<id> = номер руны.
+Map<String, int> runeFlags = {};
+
+int runeOf(String id) => runeFlags['rune_$id'] ?? 0;
+
+class RuneDef {
+  const RuneDef(this.index, this.name, this.effect, this.forWeapon);
+  final int index;
+  final String name;
+  final String effect;
+
+  /// true — для оружия, false — для брони.
+  final bool forWeapon;
+}
+
+const runes = <RuneDef>[
+  RuneDef(1, 'Руна мощи', 'атака +4 (мечи)', true),
+  RuneDef(2, 'Руна фокуса', 'сила магии +4 (посохи)', true),
+  RuneDef(3, 'Руна стража', 'защита +4', false),
+  RuneDef(4, 'Руна оберега', 'защита от магии +5', false),
+  RuneDef(5, 'Руна жизни', 'здоровье +25', false),
+];
+
+/// Можно ли вставить эту руну в этот предмет.
+bool runeFits(RuneDef r, ItemDef d) {
+  if (r.forWeapon != (d.kind == ItemKind.weapon)) return false;
+  if (d.kind != ItemKind.weapon && d.kind != ItemKind.armor) return false;
+  if (r.index == 1) return d.magic == 0;
+  if (r.index == 2) return d.magic > 0;
+  return true;
+}
+
+/// Цена вырезания руны: ядро элиты + деньги.
+const int runeCores = 1;
+const int runeMoney = 800;
 
 // ------------------------------------------------------------------ особые свойства оружия
 

@@ -20,6 +20,7 @@ import 'scenes_ch14.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
+import 'home_rooms.dart';
 import 'interludes.dart';
 import 'legends.dart';
 import 'scenes_tower.dart';
@@ -376,6 +377,7 @@ final List<Scene> sceneList = [
   ...ch14Scenes,
   ...interludeScenes,
   ...legendScenes,
+  buildHomeUpgrades(),
   ...guestScenes,
   ...homeEventScenes,
   ...errandScenes,

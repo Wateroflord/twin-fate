@@ -25,6 +25,7 @@ import '../core/signatures.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'dev_panel.dart';
+import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
@@ -57,6 +58,7 @@ class _MenuViewState extends State<MenuView> {
     ('map', 'Карта мира', Icons.map),
     ('ach', 'Достижения', Icons.emoji_events),
     ('col', 'Коллекции', Icons.collections_bookmark),
+    ('gallery', 'Галерея', Icons.photo_library),
     ('pet', 'Питомец', Icons.cruelty_free),
     ('langs', 'Языки', Icons.translate),
     ('races', 'Расы', Icons.groups),
@@ -180,6 +182,7 @@ class _MenuViewState extends State<MenuView> {
         'map' => _mapTab(),
         'ach' => _achTab(),
         'col' => _colTab(),
+        'gallery' => GalleryGrid(ctrl: ctrl, sheets: widget.sheets),
         'pet' => _petTab(),
         'langs' => _langsTab(),
         'races' => _racesTab(),
@@ -689,7 +692,7 @@ class _MenuViewState extends State<MenuView> {
   // ------------------------------------------------------------------ журнал
 
   /// Темы справки, которые видны сразу, ещё до первой встречи.
-  static const _helpAlways = {'combo', 'break', 'rows', 'signature', 'speed'};
+  static const _helpAlways = {'combo', 'break', 'rows', 'signature', 'speed', 'gallery', 'choices', 'legend', 'home'};
 
   Widget _questsTab() {
     final s = ctrl.state;

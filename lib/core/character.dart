@@ -134,7 +134,7 @@ class CharacterSheet {
   double _cls(String c, double t1, double t2) => heroClass != c ? 1.0 : (classTier2 ? t2 : t1);
 
   int get maxHp {
-    final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq((i) => i.hp) + _set((g) => g.hp);
+    final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq(effHp) + _set((g) => g.hp);
     return ((hasPerk('tough') ? base * 1.15 : base) * _cls('guard', 1.1, 1.2)).round();
   }
 
