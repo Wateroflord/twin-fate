@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../content/achievements.dart';
 import '../content/classes.dart';
 import '../content/collections.dart';
+import '../content/personal_quests.dart';
 import '../content/pets.dart';
 import '../content/story.dart';
 import '../core/character.dart';
@@ -695,6 +696,20 @@ class _MenuViewState extends State<MenuView> {
           Text(s.objective.isEmpty ? '—' : s.objective),
           if (hint.isNotEmpty) Text(hint, style: const TextStyle(color: Pal.dim, fontSize: 12)),
         ]),
+        if (personalQuests.any((q) => pqStage(s, q.who) > 0))
+          _section('Личные задания спутников', [
+            for (final q in personalQuests.where((q) => pqStage(s, q.who) > 0))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  pqDone(s, q)
+                      ? '✓ ${q.name}: «${q.title}» — ${q.rewardText}'
+                      : '${q.name}: «${q.title}» — ${q.steps[pqStage(s, q.who) - 1].hint}'
+                          '${q.steps[pqStage(s, q.who) - 1].ready(s) ? ' (готово — расскажи перед сном)' : ''}',
+                  style: TextStyle(fontSize: 13, color: pqDone(s, q) ? Pal.dim : Pal.text),
+                ),
+              ),
+          ]),
         if (s.flag('guild_member'))
           _section('Гильдия авантюристов', [
             Text('Ранг ${guildRanks[s.guildRank]} · очков: ${s.guildPoints}'

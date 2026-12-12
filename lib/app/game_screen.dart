@@ -15,6 +15,7 @@ import 'contest_view.dart';
 import 'lesson_view.dart';
 import 'spar_view.dart';
 import 'armor_view.dart';
+import 'banter_strip.dart';
 import 'checkers_view.dart';
 import 'cooking_view.dart';
 import 'dialogue_box.dart';
@@ -137,6 +138,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              if (ctrl.banter.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 70,
+                  child: SafeArea(child: Center(child: BanterStrip(ctrl: ctrl, sheets: widget.sheets))),
+                ),
               Positioned(left: 24, bottom: 20, child: Joystick(ctrl: ctrl, scale: scale)),
               Positioned(right: 28, bottom: 24, child: ActionButton(ctrl: ctrl, scale: scale)),
             ],

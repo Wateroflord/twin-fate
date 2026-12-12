@@ -276,7 +276,8 @@ class Battle {
       this.difficulty = 1,
       this.elite = false,
       Set<String> backRow = const {},
-      Set<String> rangedIds = const {}})
+      Set<String> rangedIds = const {},
+      this.sigUpgraded = const {}})
       : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
         enemies = _makeEnemies(group, difficulty, elite),
         _items = Map.of(items) {
@@ -304,6 +305,9 @@ class Battle {
 
   /// Первый враг группы — элитный.
   final bool elite;
+
+  /// Спутники, чьё умение усилено личным заданием (+25%).
+  final Set<String> sigUpgraded;
 
   /// Шкала связи близнецов (0..100): полная — доступно комбо.
   int twinLink = 0;
@@ -710,7 +714,7 @@ class Battle {
       return;
     }
     a.cooldowns['sig'] = sig.cooldown + 1;
-    final pw = signaturePower(a.bond);
+    final pw = signaturePower(a.bond) * (sigUpgraded.contains(a.id) ? 1.25 : 1.0);
     log.add('${a.name}: «${sig.name}»!');
     _fx(log, FxKind.cast, actor: a.key, anim: 'aura', text: sig.name, big: true);
     switch (sig.kind) {

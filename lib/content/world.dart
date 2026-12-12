@@ -1498,9 +1498,12 @@ final Map<String, MapDef> mapDefs = {
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townswoman')]),
         NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage', talk: [const Talk('sharia_old_mage')]),
         NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market',
-            mark: (s) => questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth'),
+            mark: (s) =>
+                (questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth')) ||
+                (s.flagValue('pq_roxy') == 2 && !s.flag('roxy_letter_sent')),
             talk: [
               Talk('lilia_cloth_pick', (s) => questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth')),
+              Talk('roxy_letter', (s) => s.flagValue('pq_roxy') == 2 && !s.flag('roxy_letter_sent')),
               const Talk('sharia_market'),
             ]),
         NpcDef(id: 'sharia_magic', name: 'Торговец', sprite: 'merchant', point: 'magic_shop', talk: [const Talk('sharia_magic_shop')]),

@@ -7,6 +7,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
 import 'scenes_ch9.dart' show mood;
+import 'scenes_party.dart' show partyTalkChoice;
 import 'scenes_home.dart' show errandChoices, zenithChoices, zenithNodes, zenithSat;
 
 /// Всё, что нужно для финала главы.
@@ -295,6 +296,7 @@ final List<Scene> ch12Scenes = [
   ]),
   Scene('family_bed', [
     n('b0', [nar('Своя кровать в своём доме. За стеной шепчутся сёстры.')], choices: [
+      partyTalkChoice(),
       ch('Спать до утра', fx: [custom((h) => h.familyAction('sleep'))]),
       ch('Сохранить игру', fx: [custom((h) => h.openSaveMenu())]),
       ch('Отойти'),

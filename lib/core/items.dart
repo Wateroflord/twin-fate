@@ -63,6 +63,7 @@ const Map<String, String> weaponTraits = {
   'silver_staff': 'manasteal',
   'archmage_staff': 'spellpower',
   'tower_blade': 'vamp',
+  'dwarf_hammer': 'stagger',
 };
 
 const Map<String, String> traitTitles = {
@@ -499,6 +500,21 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.epic, desc: 'Видит потоки маны. Часть сета «Архимаг».'),
   ItemDef(id: 'tower_blade', name: 'Клинок хранителя башни', kind: ItemKind.weapon, atk: 34, price: 0, icon: '🗡',
       sprite: 'katana', rarity: Rarity.epic, desc: 'Вампиризм: лечит владельца на 15% нанесённого урона.'),
+  // награды личных заданий
+  ItemDef(id: 'eris_ribbon', name: 'Лента Святилища Меча', kind: ItemKind.accessory, atk: 6, hp: 25, price: 0, icon: '🎀',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Её носят Короли Меча. Эрис отдала свою — тебе.'),
+  ItemDef(id: 'miko_gloves', name: 'Перчатки Мико', kind: ItemKind.accessory, atk: 5, def: 3, price: 0, icon: '🧤',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Сшиты из ткани древней куклы. Руки кажутся сильнее.'),
+  ItemDef(id: 'fitz_glasses', name: 'Очки Фитца', kind: ItemKind.accessory, mres: 8, mp: 10, price: 0, icon: '🕶',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Сквозь них видно, как течёт мана.'),
+  ItemDef(id: 'roxy_hat', name: 'Шляпа Рокси', kind: ItemKind.accessory, magic: 6, mp: 15, price: 0, icon: '🎩',
+      sprite: 'helmet', rarity: Rarity.epic, desc: 'Старая шляпа мага воды. Приносит удачу.'),
+  ItemDef(id: 'greyrat_crest', name: 'Герб Грейратов', kind: ItemKind.accessory, atk: 4, def: 4, hp: 30, price: 0, icon: '🛡',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Его носил дед. Потом — Пол. Теперь — ты.'),
+  ItemDef(id: 'dwarf_hammer', name: 'Гномий молот Талханда', kind: ItemKind.weapon, atk: 40, price: 0, icon: '🔨',
+      sprite: 'hammer', rarity: Rarity.legendary, desc: 'Тяжёлый удар: каждый удар сбивает стойку. Руны в рукояти.'),
+  ItemDef(id: 'ancient_doll', name: 'Древняя кукла', kind: ItemKind.key, icon: '🪆', sprite: 'gem_yellow',
+      desc: 'Потрескавшаяся фигурка с тонкими рунами внутри. Заноба будет в восторге.'),
   ItemDef(id: 'tower_note', name: 'Записка из башни', kind: ItemKind.key, icon: '📜', sprite: 'scroll',
       desc: '«Огонь будит, вода гасит, ветер уносит. Сначала разбуди, потом погаси, потом отпусти». Почерк безумный.'),
   // Глава 13: Бог Драконов

@@ -18,6 +18,7 @@ import 'scenes_ch12.dart';
 import 'scenes_ch13.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
+import 'personal_quests.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -355,6 +356,7 @@ final List<Scene> sceneList = [
   ...homeEventScenes,
   ...errandScenes,
   ...classScenes,
+  ...personalScenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

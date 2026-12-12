@@ -7,6 +7,7 @@ import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/magic.dart';
 import '../core/sword.dart';
+import 'personal_quests.dart';
 
 class _Talk {
   const _Talk(this.topic, this.minChapter, this.lines, {this.fx = const [], this.cond});
@@ -231,7 +232,8 @@ List<String> _ready(GameState s) => [
     ];
 
 /// Можно ли сегодня поговорить с отрядом.
-bool canPartyTalk(GameState s) => s.flagValue('party_talk_day') != s.day + 1 && _ready(s).isNotEmpty;
+bool canPartyTalk(GameState s) =>
+    personalReady(s) || (s.flagValue('party_talk_day') != s.day + 1 && _ready(s).isNotEmpty);
 
 Scene buildPartyTalk() {
   final nodes = <Node>[];
@@ -243,7 +245,8 @@ Scene buildPartyTalk() {
       choices.add(ch('${_names[id]}: ${t.topic}',
           to: node,
           hide: true,
-          when: (s) => s.party.contains(id) && s.flagValue('talk_$id') == i && t.ok(s)));
+          when: (s) =>
+              s.flagValue('party_talk_day') != s.day + 1 && s.party.contains(id) && s.flagValue('talk_$id') == i && t.ok(s)));
       nodes.add(n(node, t.lines, fx: [
         flag('talk_$id', i + 1),
         aff(id, 5),
@@ -252,6 +255,9 @@ Scene buildPartyTalk() {
       ]));
     }
   });
+  final (pqChoices, pqNodes) = personalTalk();
+  choices.insertAll(0, pqChoices);
+  nodes.addAll(pqNodes);
   choices.add(ch('Не сейчас'));
   return Scene('party_talk', [
     n('p0', [nar('Вечер. Отряд у огня: кто чинит ремень, кто смотрит на угли. Самое время поговорить.')], choices: choices),

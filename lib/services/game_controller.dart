@@ -16,6 +16,7 @@ import '../content/pets.dart';
 import '../content/daily.dart';
 import '../content/scenes_ch12.dart' show seeds, dinnerDishes;
 import '../content/scenes_home.dart' show homeEventFor;
+import '../content/banter.dart';
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
@@ -485,6 +486,14 @@ class GameController extends ChangeNotifier implements EffectHost {
           return;
         }
         toast('Барьер дрогнул: $score из 10 (нужно 6). Клифф: «Ещё раз. Гении не сдаются.»');
+      case 'fitz_heal':
+        if (score >= 6) {
+          s.setFlag('fitz_rhythm_ok');
+          affinity('fitz', 3);
+          toast('Ритм пойман: $score из 10. Поговори с Фитцем перед сном.');
+        } else {
+          toast('Сбились: $score из 10 (нужно 6). Фитц: «Ничего, попробуем ещё».');
+        }
       case 'carve':
         s.setFlag('carve_day', s.day + 1);
         final fig = score >= 8 ? 'figure_fine' : score >= 5 ? 'figure' : 'figure_rough';
@@ -848,6 +857,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       teleport(w.toMap, w.toPoint);
       autosave();
       checkBeats();
+      if (_scene == null) _queueBanter();
       return true;
     }
     if (w.blockedScene != null) {
@@ -856,6 +866,37 @@ class GameController extends ChangeNotifier implements EffectHost {
       toast(w.blocked);
     }
     return false;
+  }
+
+  // ------------------------------------------------------------------ разговоры в пути
+
+  /// Строчки фоновой болтовни отряда (показываются сверху, не останавливая игру).
+  final List<Line> banter = [];
+
+  void _queueBanter() {
+    if (banter.isNotEmpty) return;
+    for (final b in banters) {
+      if (state.flag('banter_${b.id}') || state.chapter < b.minChapter || !b.maps.contains(state.mapId)) continue;
+      if (!b.who.every(state.party.contains)) continue;
+      if (b.cond != null && !b.cond!(state)) continue;
+      state.setFlag('banter_${b.id}');
+      banter.addAll(b.lines);
+      notifyListeners();
+      return;
+    }
+  }
+
+  /// Следующая строчка болтовни (по таймеру или по нажатию).
+  void nextBanter() {
+    if (banter.isEmpty) return;
+    banter.removeAt(0);
+    notifyListeners();
+  }
+
+  /// Кто говорит строчку болтовни и как его зовут на экране.
+  ({String name, String? sprite, String text}) banterView(Line l) {
+    final who = l.who == '{name}' ? state.heroName : l.who;
+    return (name: who, sprite: l.sprite ?? speakerSprites[l.who], text: l.text.replaceAll('{name}', state.heroName));
   }
 
   // ------------------------------------------------------------------ семейный дом: огород, ужины, спарринг, шашки
@@ -998,7 +1039,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     } else if (sparId == 'orsted' || sparId == 'eris') {
       affinity(sparId, 2);
       if (sparId == 'orsted' && score >= 6) state.setFlag('orsted_spar_good');
+      if (sparId == 'eris' && score >= 7) state.setFlag('eris_spar7');
     }
+    if (sparId == 'paul' && score >= 8) state.setFlag('paul_spar8');
     if (score > state.flagValue('best_spar')) state.setFlag('best_spar', score);
     sound.sfx(score >= 7 ? 'victory' : 'bonus', volume: 0.6);
     toast('Спарринг (${sparName}): $score из 10. Опыт меча +${score * 8 + 4}');
@@ -1633,6 +1676,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       elite: elite,
       backRow: {for (final id in state.party) if (isBack(id)) id},
       rangedIds: rangedIds,
+      sigUpgraded: {for (final id in state.party) if (state.flag('sig2_$id')) id},
       group: g,
       partySheets: state.partySheets,
       items: state.items,
@@ -1823,6 +1867,11 @@ class GameController extends ChangeNotifier implements EffectHost {
       final sp = _battleSpawn;
       if (sp != null) {
         state.defeated[sp.id] = sp.respawnDays < 0 ? -1 : state.day + sp.respawnDays;
+      }
+      final elites = b.enemies.where((e) => e.elite && !e.alive).length;
+      if (elites > 0) {
+        state.setFlag('elite_kills', state.flagValue('elite_kills') + elites);
+        lines.add('Элитный враг повержен! Ядро элиты — в сумке.');
       }
     } else if (b.outcome == BattleOutcome.fled) {
       graceUntil = DateTime.now().add(const Duration(seconds: 3));
