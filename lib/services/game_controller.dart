@@ -2715,6 +2715,18 @@ class GameController extends ChangeNotifier implements EffectHost {
           if (!s.hero.knows(e)) gainMagicXp(s.hero, e, 80);
         }
         joinParty('rudeus');
+        // как после уроков Рокси: у Рудеуса все стихии, земля — сильнее всего
+        final r = s.characters['rudeus'];
+        if (r != null && !r.knows(MagicElement.earth)) {
+          for (final (e, xp) in const [
+            (MagicElement.earth, 280),
+            (MagicElement.fire, 220),
+            (MagicElement.wind, 220),
+            (MagicElement.heal, 220),
+          ]) {
+            gainMagicXp(r, e, xp);
+          }
+        }
       case 3:
         devSetChapter(2);
         s.day = math.max(s.day, 2520);
