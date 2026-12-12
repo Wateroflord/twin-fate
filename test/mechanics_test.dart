@@ -189,4 +189,83 @@ void main() {
     first.statuses[Status.delayed] = 1;
     expect(b.turnOrder().last, same(first));
   });
+  test('погода: дождь усиливает воду и ослабляет огонь, туман бережёт задний ряд', () {
+    final h = _hero();
+    gainMagicXp(h, MagicElement.fire, 10);
+    gainMagicXp(h, MagicElement.water, 10);
+    h.silent.addAll(['fireball', 'water_ball']);
+    h.manaBonus = 80;
+    h.restore();
+    int dmg(String weather, String spell) {
+      final b = Battle(group: groupById['wolf1']!, partySheets: [h], items: {}, weather: weather);
+      final w = b.enemies.first;
+      w.hp = 9000;
+      b.resolveRound({'p:hero': SpellCmd(spell, 'e:0', silent: true)});
+      return 9000 - w.hp;
+    }
+
+    expect(dmg('rain', 'water_ball'), greaterThan(dmg('clear', 'water_ball')));
+    expect(dmg('rain', 'fireball'), lessThan(dmg('clear', 'fireball')));
+    expect(Battle.weatherTitles.keys.toSet(), Battle.weatherEffects.keys.toSet());
+  });
+
+  test('загадки боссов: барьер гасит урон, комбо его разбивает; кристаллы защищают', () {
+    final strong = _hero()..weapon = 'scorpion_blade';
+    strong.stats[Stat.str] = 25;
+    strong.restore();
+    final b = Battle(group: groupById['mad_archmage']!, partySheets: [strong, _rudeus()], items: {});
+    final boss = b.enemies.first;
+    expect(boss.has(Status.barrier), isTrue);
+    final before = boss.hp;
+    b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const DefendCmd()});
+    final small = before - boss.hp;
+    b.twinLink = Battle.linkMax;
+    final log = b.resolveRound({'p:hero': const ComboCmd('stone_cannon', 'e:0'), 'p:rudeus': const PartnerCmd()});
+    expect(log.join('\n'), contains('разбивает барьер'));
+    expect(boss.has(Status.barrier), isFalse);
+    final mid = boss.hp;
+    b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const DefendCmd()});
+    expect(mid - boss.hp, greaterThan(small * 2), reason: 'без барьера удар проходит');
+
+    final g = Battle(group: groupById['water_guardian']!, partySheets: [_hero()], items: {});
+    final guardian = g.enemies.firstWhere((e) => e.enemy!.id == 'water_guardian');
+    final hp0 = guardian.hp;
+    g.resolveRound({'p:hero': AttackCmd(guardian.key)});
+    expect(hp0 - guardian.hp, lessThan(20), reason: 'пока целы кристаллы — почти неуязвим');
+  });
+
+  test('вторая фаза меняет слабости', () {
+    final b = Battle(group: groupById['auber']!, partySheets: [_hero()], items: {});
+    final auber = b.enemies.firstWhere((e) => e.enemy!.id == 'auber');
+    expect(auber.weakSet, contains(MagicElement.fire));
+    auber.phased = true;
+    expect(auber.weakSet, contains(MagicElement.earth));
+    expect(auber.weakSet, isNot(contains(MagicElement.fire)));
+  });
+
+  test('испытания босса: без зелий, быстро, все живы', () {
+    final b = Battle(group: groupById['slime_king']!, partySheets: [_hero(), _rudeus()], items: {'potion': 2});
+    expect(b.hasMedals, isTrue);
+    for (var i = 0; i < 30 && b.outcome == BattleOutcome.ongoing; i++) {
+      b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const AttackCmd('e:0')});
+    }
+    expect(b.medals[0], isTrue, reason: 'зелья не тратили');
+    final arena = Battle(group: groupById['arena_e']!, partySheets: [_hero()], items: {});
+    expect(arena.hasMedals, isFalse);
+  });
+
+  test('сравнение вещей и руны', () {
+    final cmp = compareGear(itemById['katana']!, weapon: 'iron_sword');
+    expect(cmp, contains('↑ атака'));
+    expect(compareGear(itemById['iron_sword']!, weapon: 'iron_sword'), 'надето');
+    expect(gearIsBetter(itemById['katana']!, weapon: 'iron_sword'), isTrue);
+    final flags = <String, int>{};
+    runeFlags = flags;
+    final atk = effAtk(itemById['katana']!);
+    flags['rune_katana'] = 1;
+    expect(effAtk(itemById['katana']!), atk + 4);
+    expect(runeFits(runes[0], itemById['katana']!), isTrue);
+    expect(runeFits(runes[1], itemById['katana']!), isFalse, reason: 'руна фокуса — для посохов');
+    runeFlags = {};
+  });
 }

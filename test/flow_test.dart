@@ -12,6 +12,10 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/scenes_home.dart' show guestToday, homeEventFor;
+import 'package:twin_fate/content/gallery.dart';
+import 'package:twin_fate/content/help.dart';
+import 'package:twin_fate/content/interludes.dart';
+import 'package:twin_fate/content/legends.dart';
 import 'package:twin_fate/content/scenes_ch14.dart' show arsTasksDone, noblesWon, perugiusFavor, supporters;
 import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
@@ -860,7 +864,7 @@ void main() {
       10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast', 'assassins'],
       11: ['lab_guardian', 'manatite_hydra'],
       13: ['apostle_den', 'orsted_golem', 'water_guardian', 'mad_archmage'],
-      14: ['arumanfi', 'knights_open', 'auber'],
+      14: ['arumanfi', 'knights_open', 'auber', 'legend_stag', 'legend_yeti', 'legend_worm', 'legend_knight', 'legend_lich'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -2197,5 +2201,139 @@ void main() {
     expect(seen.any((l) => l.contains('Люк передал')), isTrue, reason: 'двойной агент — Рейда пришла раньше');
     expect(c.state.flag('ch14_done'), isTrue);
     expect(c.state.has('ariel_seal'), isFalse, reason: 'мало сторонников — без печати');
+  });
+  test('удобство: повтор хода, скорость боя из старых настроек, справка «как играть»', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(5);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.startBattleDev('wolves2');
+    expect(c.canRepeat, isFalse, reason: 'в первом раунде повторять нечего');
+    final b = c.battle!;
+    while (c.battlePhase == BattlePhase.choosing) {
+      c.command(AttackCmd(b.enemies.firstWhere((e) => e.alive).key));
+    }
+    c.battleContinue();
+    if (b.outcome == BattleOutcome.ongoing) {
+      expect(c.canRepeat, isTrue);
+      final round = b.round;
+      c.repeatLast();
+      expect(b.round, greaterThan(round), reason: 'раунд сыгран теми же командами');
+    }
+    fight(c);
+    expect(Settings.fromJson({'fastBattle': true}).battleSpeed, 2);
+    expect(Settings.fromJson({}).battleSpeed, 1);
+    expect(Settings.fromJson({'battleSpeed': 3}).battleSpeed, 3);
+    c.showHint('combo');
+    c.showHint('combo');
+    expect(c.hintQueue.where((h) => h == 'combo').length, 1);
+    c.closeHint();
+    for (final h in helpTopics) {
+      expect(h.text.length, greaterThan(40), reason: h.id);
+    }
+  });
+
+  test('рассказы за Эрис и Пола, летописец и легенды, катакомбы, Зал воспоминаний', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(14);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.godMode = true;
+    // рассказ Эрис: в бою только Эрис (и Гислен), после — отряд как был
+    final partyBefore = [...c.state.party];
+    c.state.setFlag('orsted13_done');
+    expect(erisStoryReady(c.state), isTrue);
+    c.playScene('interlude_eris');
+    var sawEris = false;
+    for (var i = 0; i < 400 && (c.mode == Mode.dialogue || c.mode == Mode.battle); i++) {
+      if (c.mode == Mode.battle) {
+        if (c.battle!.party.every((p) => p.id == 'eris' || p.id == 'ghislaine')) sawEris = true;
+        fight(c);
+      } else {
+        play(c);
+      }
+    }
+    expect(sawEris, isTrue);
+    expect(c.state.flag('interlude_eris_done'), isTrue);
+    expect(c.partyOverride, isNull);
+    expect(c.state.party, partyBefore);
+    // рассказ Пола
+    c.joinParty('paul');
+    c.joinParty('talhand');
+    c.playScene('interlude_paul');
+    play(c);
+    expect(c.state.flag('interlude_paul_done'), isTrue);
+    expect(c.state.has('paul_letter'), isTrue);
+
+    // летописец: слухи → легенда появляется на карте
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'chronicler'));
+    play(c, prefer: ['лес за восточными']);
+    expect(heardOf(c.state, 'legend_stag'), isTrue);
+    final sp = mapDefs['sharia_woods']!.spawns.firstWhere((x) => x.id == 'legend_stag');
+    c.teleport('sharia_woods', 'entry');
+    expect(c.spawnActive(sp), isTrue);
+    c.startBattleDev('legend_stag');
+    fight(c);
+    expect(legendBeaten(c.state, 'legend_stag'), isTrue);
+    expect(c.state.has('stag_crown'), isTrue);
+
+    // катакомбы: люк открыт после главы 14, рычаги снимают решётку
+    c.state.setFlag('ch14_done');
+    c.teleport('ars', 'entry');
+    c.interactObject(obj('ars', 'catacomb_hatch'));
+    play(c, prefer: ['Спуститься в катакомбы']);
+    expect(c.state.mapId, 'catacombs_f1');
+    final gate = obj('catacombs_f1', 'crypt_gate');
+    expect(c.objectAvailable(gate), isTrue);
+    c.interactObject(obj('catacombs_f1', 'crypt_lever_a'));
+    play(c, prefer: ['Потянуть']);
+    c.interactObject(obj('catacombs_f1', 'crypt_lever_b'));
+    play(c, prefer: ['Потянуть']);
+    expect(c.objectAvailable(gate), isFalse);
+
+    // Зал воспоминаний: побеждённый босс — снова
+    c.state.bestiary['slime_king'] = 1;
+    c.playScene('arena');
+    play(c, prefer: ['Зал воспоминаний', 'Король слизней']);
+    expect(c.medalMask('slime_king'), greaterThan(0));
+    c.godMode = false;
+  });
+
+  test('дом Грейратов: комнаты дают бонусы; руна вырезается из ядра', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.money = 50000;
+    c.state.addItem('ore_iron', 10);
+    c.state.addItem('herb', 10);
+    c.upgradeHome('training');
+    c.upgradeHome('pantry');
+    expect(c.homeLevel('training'), 1);
+    expect(c.homeLevel('pantry'), 1);
+    final potions = c.state.count('potion');
+    c.teleport('family_home', 'beds');
+    c.sleep();
+    expect(c.state.count('potion'), potions + 1, reason: 'кладовая дала зелье утром');
+    final price = c.forgePrice(1000);
+    c.state.addItem('ore_copper', 2);
+    c.upgradeHome('workshop');
+    expect(c.forgePrice(1000), lessThan(price));
+    c.state.addItem('katana');
+    c.state.addItem('elite_core');
+    final atk = effAtk(itemById['katana']!);
+    c.carveRune('katana', runes[0]);
+    expect(effAtk(itemById['katana']!), atk + 4);
+    expect(c.state.count('elite_core'), 0);
+    for (final g in galleryShots) {
+      expect(g.actors, isNotEmpty, reason: g.id);
+    }
   });
 }
