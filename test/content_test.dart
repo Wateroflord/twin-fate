@@ -132,7 +132,8 @@ void main() {
         }
         final b = node.battle;
         if (b != null) {
-          expect(groupById.containsKey(b.group), isTrue, reason: '${sc.id}: группа ${b.group}');
+          // '@road' — разбойники в дороге, группа выбирается по главе (проверено отдельно ниже).
+          if (b.group != '@road') expect(groupById.containsKey(b.group), isTrue, reason: '${sc.id}: группа ${b.group}');
           expect(sc.nodes.containsKey(b.win), isTrue, reason: '${sc.id}: win ${b.win}');
           expect(sc.nodes.containsKey(b.lose), isTrue, reason: '${sc.id}: lose ${b.lose}');
         }

@@ -1010,7 +1010,7 @@ def tower_f3():
     g = _tower("tower_f3", 3)
     g.set(9, 4, "c")
     g.point("chest_t3", 9, 4)
-    g.point("secret_t3", 6, 6)       # «там, где ветер не дует»
+    g.point("secret_t3", 7, 7)       # северо-западный угол нижнего зала
     return save(g)
 
 
