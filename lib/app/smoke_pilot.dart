@@ -56,6 +56,14 @@ class SmokePilot {
             ctrl.command(const ArmorCmd());
             break;
           }
+          if (b.canCombo(m)) {
+            ctrl.command(ComboCmd(b.enemies.where((e) => e.alive).length > 1 ? 'blade_storm' : 'stone_cannon', target.key));
+            break;
+          }
+          if (b.canSignature(m)) {
+            ctrl.command(SignatureCmd(target.key));
+            break;
+          }
           final spells = m.sheet?.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList() ?? const [];
           if (spells.isNotEmpty && round.isOdd) {
             final s = spells.first;
@@ -700,6 +708,83 @@ class SmokePilot {
       await _wait(1);
       await _playDialogues(pace: 0.5);
       _log('глава 13 ок: ${ctrl.state.flag('ch13_done')}');
+
+      // новые механики: путь героя, комбо, умения, ряды, элиты, башня, тайники, дорога, болтовня
+      _log('механики');
+      ctrl.state.hero.perks.removeWhere((p) => p.startsWith('class'));
+      ctrl.state.flags.remove('class_prompted');
+      ctrl.playScene('class_choice');
+      await _wait(1.5);
+      await _playDialogues(pace: 0.8);
+      _log('путь героя: ${ctrl.state.hero.heroClass}');
+      for (final id in const ['eris', 'roxy']) {
+        if (!ctrl.state.party.contains(id) && !ctrl.state.reserve.contains(id)) ctrl.joinParty(id);
+      }
+      ctrl.setActiveParty(['hero', 'rudeus', 'eris', 'roxy']);
+      ctrl.setRow('roxy', true);
+      ctrl.openMenu('team');
+      await _wait(3);
+      ctrl.menuTab = 'hero';
+      ctrl.refresh();
+      await _wait(2.5);
+      ctrl.menuTab = 'quests';
+      ctrl.refresh();
+      await _wait(2.5);
+      ctrl.closeMenu();
+      ctrl.godMode = true;
+      ctrl.startBattleDev('tower_mix', elite: true);
+      ctrl.battle?.twinLink = 90;
+      await _wait(2);
+      await _fight(logWait: 2.6, maxSteps: 40);
+      ctrl.godMode = false;
+      await _playDialogues(pace: 0.5);
+      // башня
+      ctrl.state.setFlag('tower_seen');
+      ctrl.teleport('sharia_woods', 'from_tower');
+      await _wait(1.5);
+      final towerWarp = ctrl.mapDef.warps.firstWhere((w) => w.at == 'tower_path_zone');
+      ctrl.banter.clear();
+      ctrl.onWarp(towerWarp);
+      await _wait(5);
+      _log('башня: ${ctrl.state.mapId}, болтовня: ${ctrl.banter.length}');
+      for (final el in const ['fire', 'water', 'wind']) {
+        ctrl.runePress('f1', el);
+        await _wait(1.2);
+      }
+      _log('печать снята: ${ctrl.state.flag('tower_f1_open')}');
+      await _walk(const Offset(0, -1), 2);
+      await _wait(1);
+      ctrl.interactObject(ctrl.mapDef.objects.firstWhere((o) => o.id == 'secret_t1'));
+      await _wait(2);
+      _log('тайников: ${ctrl.state.flagValue('secrets_found')}');
+      ctrl.teleport('tower_top', 'entry');
+      await _wait(1.5);
+      await _walk(const Offset(0, -1), 2);
+      await _wait(1);
+      ctrl.godMode = true;
+      final hurry4 = Timer.periodic(const Duration(seconds: 15), (_) {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
+      if (ctrl.mode != Mode.dialogue && ctrl.mode != Mode.battle) ctrl.playScene('archmage_fight');
+      await _wait(1);
+      await _playDialogues(pace: 0.5);
+      hurry4.cancel();
+      ctrl.godMode = false;
+      _log('архимаг: ${ctrl.state.flag('archmage_done')}');
+      await _wait(2);
+      // дорога
+      ctrl.playScene('wander_merchant');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      ctrl.applyPending();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.playScene('road_traveler');
+      await _wait(1);
+      await _playDialogues(pace: 0.6);
+      _log('механики ок');
 
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');

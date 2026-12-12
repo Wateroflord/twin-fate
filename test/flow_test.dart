@@ -821,7 +821,6 @@ void main() {
     };
     final report = <String>[];
     final problems = <String>[];
-    final diag = <String>[];
     for (final ch in byChapter.keys) {
       for (final g in byChapter[ch]!) {
         c.newGame('Тест', skipPrologue: true);
@@ -903,15 +902,7 @@ void main() {
         }
         c.startBattleDev(g);
         final b = c.battle!;
-        if (g == 'mad_archmage') {
-          diag.add('ОТРЯД: ${b.party.map((p) => '${p.name} ${p.hp}hp def${p.baseDef} mres${p.baseMres} back=${p.back}').join('; ')}');
-          c.onRound = (log) => diag.add([
-                ...log.where((l) => !l.startsWith('@')),
-                '  hp: ${b.all.map((x) => '${x.name}=${x.hp}').join(', ')}',
-              ].join('\n'));
-        }
         fight(c);
-        c.onRound = null;
         final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
         final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
         report.add('БОСС гл.$ch $g: ${b.outcome.name}, раундов ${b.round}, здоровье отряда ${(100 * hp / max).round()}%');
@@ -948,8 +939,6 @@ void main() {
     }
     // ignore: avoid_print
     print(report.join('\n'));
-    // ignore: avoid_print
-    print('DIAG\n${diag.join('\n')}');
     expect(problems, isEmpty);
   });
 
