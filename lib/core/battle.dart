@@ -292,7 +292,7 @@ class Battle {
       }
     }
     for (final e in enemies) {
-      e.maxStance = group.survive > 0 ? 0 : (group.boss ? 6 : (e.maxHp >= 400 ? 4 : 3)) + (e.elite ? 1 : 0);
+      e.maxStance = group.survive > 0 ? 0 : (group.boss ? 8 : (e.maxHp >= 400 ? 4 : 3)) + (e.elite ? 1 : 0);
       e.stance = e.maxStance;
     }
     final hero = party.where((p) => p.id == 'hero');
@@ -463,9 +463,14 @@ class Battle {
     t.stance = math.max(0, t.stance - n);
     if (t.stance > 0) return;
     t.statuses[Status.broken] = 2;
-    t.statuses[Status.stunned] = 1;
     t.statuses[Status.delayed] = 1;
-    log.add('ПРОБОЙ! ${t.name} теряет равновесие: пропустит ход и получит больше урона.');
+    if (group.boss) {
+      // босс шатается, но не падает: ход не теряет, зато открыт для урона
+      log.add('ПРОБОЙ! ${t.name} шатается — по нему проходит больше урона.');
+    } else {
+      t.statuses[Status.stunned] = 1;
+      log.add('ПРОБОЙ! ${t.name} теряет равновесие: пропустит ход и получит больше урона.');
+    }
     _fx(log, FxKind.status, target: t.key, text: 'ПРОБОЙ!', anim: 'explosion', big: true);
   }
 

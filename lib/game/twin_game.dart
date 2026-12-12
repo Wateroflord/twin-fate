@@ -1212,7 +1212,23 @@ class TwinGame extends FlameGame {
     }
     for (final m in _mobList) {
       if (!cull.inflate(24).contains(Offset(m.x, m.y))) continue;
-      draws.add((m.y, () => _drawMob(c, m.def.sprite, m.x, m.y, m.facing, true)));
+      final elite = ctrl.isElite(m.def);
+      draws.add((
+        m.y,
+        () {
+          if (elite) {
+            // элитный монстр: золотое сияние под ногами
+            final pulse = 0.6 + 0.4 * math.sin(_anim * 4);
+            final at = Offset(m.x, m.y + 4);
+            c.drawCircle(at, 14,
+                Paint()..shader = ui.Gradient.radial(at, 14, [Color.fromRGBO(255, 210, 90, 0.55 * pulse), const Color(0x00FFD25A)]));
+          }
+          _drawMob(c, m.def.sprite, m.x, m.y, m.facing, true);
+          if (elite) {
+            c.drawCircle(Offset(m.x, m.y - 14), 2.2, Paint()..color = const Color(0xFFFFE080));
+          }
+        }
+      ));
     }
     for (final cr in _critters) {
       if (!cull.contains(Offset(cr.x, cr.y))) continue;
