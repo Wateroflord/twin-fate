@@ -1035,6 +1035,7 @@ const List<EnemyDef> enemies = [
       xp: 340, money: 60,
       pattern: [
         EnemyMove('Режущий ветер', MoveKind.spell, mult: 1.5, element: MagicElement.wind),
+        EnemyMove('Свист', MoveKind.hit, mult: 0.9),
         EnemyMove('Порыв', MoveKind.stunHit, mult: 0.8),
       ],
       weak: {MagicElement.earth}, resist: {MagicElement.wind}, desc: 'Быстрый, как сквозняк. Камень его прижимает.'),
@@ -1064,7 +1065,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.water}, resist: {MagicElement.fire, MagicElement.wind, MagicElement.earth},
       desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее.'),
   EnemyDef(
-      id: 'mad_archmage', name: 'Безумный архимаг Кальдер', sprite: 'boss:boss_spirit', hp: 2300, atk: 36, def: 22, mres: 34,
+      id: 'mad_archmage', name: 'Безумный архимаг Кальдер', sprite: 'boss:boss_spirit', hp: 1900, atk: 36, def: 22, mres: 26,
       agi: 28, intel: 27, xp: 3200, money: 1500,
       pattern: [
         EnemyMove('Огненный шторм', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
@@ -1237,7 +1238,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('tower_wind', ['tower_sylph', 'tower_sylph', 'tower_undine'], bg: 'cave'),
   EncounterGroup('tower_mix', ['tower_statue', 'tower_sylph', 'tower_imp'], bg: 'cave'),
   EncounterGroup('water_guardian', ['water_guardian'], bg: 'cave', canFlee: false, boss: true, music: 'lair'),
-  EncounterGroup('mad_archmage', ['mad_archmage', 'tower_sylph'], bg: 'cave', canFlee: false, boss: true,
+  EncounterGroup('mad_archmage', ['mad_archmage'], bg: 'cave', canFlee: false, boss: true,
       music: 'dragon'),
 ];
 
