@@ -214,6 +214,9 @@ void main() {
     strong.stats[Stat.str] = 25;
     strong.restore();
     final b = Battle(group: groupById['mad_archmage']!, partySheets: [strong, _rudeus()], items: {});
+    for (final p in b.party) {
+      p.hp = 99999; // проверяем барьер, а не выживание
+    }
     final boss = b.enemies.first;
     expect(boss.has(Status.barrier), isTrue);
     final before = boss.hp;

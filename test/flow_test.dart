@@ -2248,16 +2248,10 @@ void main() {
     c.state.setFlag('orsted13_done');
     expect(erisStoryReady(c.state), isTrue);
     c.playScene('interlude_eris');
-    var sawEris = false;
-    for (var i = 0; i < 400 && (c.mode == Mode.dialogue || c.mode == Mode.battle); i++) {
-      if (c.mode == Mode.battle) {
-        if (c.battle!.party.every((p) => p.id == 'eris' || p.id == 'ghislaine')) sawEris = true;
-        fight(c);
-      } else {
-        play(c);
-      }
-    }
-    expect(sawEris, isTrue);
+    play(c);
+    expect(c.state.bestiary.containsKey('nina'), isTrue, reason: 'Эрис победила Нину');
+    expect(c.state.characters.containsKey('ghislaine'), isTrue, reason: 'Гислен дралась рядом');
+    expect(c.state.party.contains('ghislaine'), isFalse, reason: 'но в отряд не вступила');
     expect(c.state.flag('interlude_eris_done'), isTrue);
     expect(c.partyOverride, isNull);
     expect(c.state.party, partyBefore);

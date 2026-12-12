@@ -1030,7 +1030,7 @@ const List<EnemyDef> enemies = [
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
   // легенды и катакомбы
   EnemyDef(
-      id: 'legend_stag', name: 'Лесной Владыка', sprite: 'mob:treant', hp: 2400, atk: 46, def: 24, mres: 26, agi: 30, intel: 30,
+      id: 'legend_stag', name: 'Лесной Владыка', sprite: 'mob:treant', hp: 2100, atk: 52, def: 24, mres: 26, agi: 30, intel: 30,
       xp: 3000, money: 800, drops: {'stag_crown': 1}, pattern: [
         EnemyMove('Удар рогами', MoveKind.hit, mult: 1.6),
         EnemyMove('Корни', MoveKind.stunHit, mult: 1.1),
@@ -1062,7 +1062,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.fire}, phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire, MagicElement.water},
       desc: 'Медведь втрое больше обычного. Боится огня — пока не покроется льдом. Тогда бей камнем.'),
   EnemyDef(
-      id: 'legend_worm', name: 'Песчаный Левиафан', sprite: 'boss:boss_bamboo2', hp: 3000, atk: 52, def: 30, mres: 18, agi: 18,
+      id: 'legend_worm', name: 'Песчаный Левиафан', sprite: 'boss:boss_bamboo2', hp: 2600, atk: 54, def: 30, mres: 18, agi: 18,
       xp: 3400, money: 1200, drops: {'worm_tooth': 1}, pattern: [
         EnemyMove('Из-под песка', MoveKind.hit, mult: 1.7),
         EnemyMove('Песчаная буря', MoveKind.hitAll, mult: 1.1),
@@ -1081,7 +1081,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.fire, MagicElement.earth}, resist: {MagicElement.water},
       desc: 'Гвардеец, казнённый по приказу Дариуса. Ищет справедливости.'),
   EnemyDef(
-      id: 'legend_lich', name: 'Древний лич', sprite: 'boss:boss_spirit', hp: 3200, atk: 40, def: 24, mres: 34, agi: 30, intel: 36,
+      id: 'legend_lich', name: 'Древний лич', sprite: 'boss:boss_spirit', hp: 2700, atk: 36, def: 24, mres: 30, agi: 30, intel: 30,
       xp: 4400, money: 2000, drops: {'lich_phylactery': 1}, pattern: [
         EnemyMove('Тёмное пламя', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
         EnemyMove('Касание смерти', MoveKind.poisonHit, mult: 1.3),
@@ -1091,7 +1091,7 @@ const List<EnemyDef> enemies = [
       guardedBy: {'lich_crystal'}, barrier: true, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.wind},
       desc: 'Маг времён Лапласа. Пока целы кристаллы — почти неуязвим; потом остаётся барьер — его снимает комбо или пробой.'),
   EnemyDef(
-      id: 'lich_crystal', name: 'Кристалл жизни', sprite: 'mob:eye', hp: 280, atk: 20, def: 14, mres: 14, agi: 12, intel: 26,
+      id: 'lich_crystal', name: 'Кристалл жизни', sprite: 'mob:eye', hp: 220, atk: 20, def: 14, mres: 14, agi: 12, intel: 26,
       xp: 150, money: 0, pattern: [
         EnemyMove('Луч', MoveKind.spell, mult: 1.1, element: MagicElement.wind),
         EnemyMove('Гудение', MoveKind.guard),
