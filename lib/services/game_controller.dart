@@ -17,6 +17,7 @@ import '../content/daily.dart';
 import '../content/scenes_ch12.dart' show seeds, dinnerDishes;
 import '../content/scenes_home.dart' show homeEventFor;
 import '../content/banter.dart';
+import '../content/scenes_tower.dart' show roadEventFor, roadAmbushGroup, runeOrders;
 import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/story.dart';
@@ -183,6 +184,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     'lab_hydra': 'lair',
     'family_home': 'family',
     'sharia_woods': 'mystic',
+    'tower_f1': 'lair',
+    'tower_f2': 'lair',
+    'tower_f3': 'lair',
+    'tower_top': 'mystic',
     'orsted_office': 'mentor',
     'family_yard': 'village',
     'family_basement': 'cave',
@@ -676,6 +681,15 @@ class GameController extends ChangeNotifier implements EffectHost {
     toast('Повозка довезла вас за пару часов.');
     autosave();
     checkBeats();
+    // в дороге иногда что-то случается
+    if (_scene == null) {
+      final ev = roadEventFor(state);
+      state.setFlag('trips', state.flagValue('trips') + 1);
+      if (ev != null) {
+        state.setFlag('road_events', state.flagValue('road_events') + 1);
+        playScene(ev);
+      }
+    }
   }
 
   @override
@@ -1205,6 +1219,38 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  /// Руна на этаже Забытой башни: порядок — из записки на этаже. Ошибка — сброс и удар током.
+  @override
+  void runePress(String floor, String el) {
+    final open = 'tower_${floor}_open';
+    if (state.flag(open)) {
+      toast('Руна спокойна. Печать уже снята.');
+      return;
+    }
+    final order = runeOrders[floor] ?? const [];
+    final i = state.flagValue('rune_${floor}_seq');
+    if (i < order.length && order[i] == el) {
+      state.setFlag('rune_${floor}_seq', i + 1);
+      sound.sfx('magic', volume: 0.6);
+      if (i + 1 == order.length) {
+        state.setFlag(open);
+        sound.sfx('secret');
+        toast('Все три руны горят. Печать на лестнице рассыпается!');
+        worldVersion++;
+      } else {
+        toast('Руна вспыхнула (${i + 1} из ${order.length})');
+      }
+    } else {
+      state.setFlag('rune_${floor}_seq', 0);
+      for (final c in state.partySheets) {
+        c.hp = math.max(1, c.hp - (c.maxHp * 0.05).round());
+      }
+      sound.sfx('cancel');
+      toast('Руны гаснут, по рукам бьёт искра. Не тот порядок.');
+    }
+    notifyListeners();
+  }
+
   /// Сработает ли событие клетки сейчас (не было, если одноразовое, и условие выполнено).
   bool triggerReady(TriggerDef t) {
     if (t.once && state.flag('trig_${state.mapId}_${t.scene}')) return false;
@@ -1263,15 +1309,21 @@ class GameController extends ChangeNotifier implements EffectHost {
           }
           state.setFlag('chest_${o.id}');
           final got = <String>[];
+          final mul = o.secret && state.hero.hasPerk('treasure_sense') ? 2 : 1;
           o.loot.forEach((id, n) {
-            state.addItem(id, n);
-            got.add('${itemById[id]?.name ?? id}${n > 1 ? ' ×$n' : ''}');
+            final k = itemById[id]?.kind == ItemKind.key ? n : n * mul;
+            state.addItem(id, k);
+            got.add('${itemById[id]?.name ?? id}${k > 1 ? ' ×$k' : ''}');
           });
           if (o.money > 0) {
-            state.money += o.money;
-            got.add(formatMoney(o.money));
+            state.money += o.money * mul;
+            got.add(formatMoney(o.money * mul));
           }
-          toast('Сундук: ${got.join(', ')}');
+          if (o.secret) {
+            state.setFlag('secrets_found', state.flagValue('secrets_found') + 1);
+            sound.sfx('secret');
+          }
+          toast('${o.secret ? 'Тайник' : 'Сундук'}: ${got.join(', ')}');
           sound.sfx('bonus');
           worldVersion++;
           notifyListeners();
@@ -1458,7 +1510,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       return;
     }
     if (node.battle != null) {
-      final g = groupById[node.battle!.group];
+      final id = node.battle!.group == '@road' ? roadAmbushGroup(state) : node.battle!.group;
+      final g = groupById[id];
       if (g != null) {
         _battleCall = node.battle;
         _startBattle(g);

@@ -199,11 +199,15 @@ class ObjDef {
     this.loot = const {},
     this.money = 0,
     this.respawnDays = 0,
+    this.secret = false,
   });
 
   final String id;
   final String point;
   final ObjKind kind;
+
+  /// Тайник: не виден, пока не подойдёшь вплотную (с «Чутьём на клады» — издалека); добыча вдвое больше с этим талантом.
+  final bool secret;
   final List<Talk> talk;
   final Cond? when;
 

@@ -72,6 +72,10 @@ class WorldAssets {
     'family_yard',
     'sharia_woods',
     'orsted_office',
+    'tower_f1',
+    'tower_f2',
+    'tower_f3',
+    'tower_top',
   ];
 
   static Future<WorldAssets> load() async {

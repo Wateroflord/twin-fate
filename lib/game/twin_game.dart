@@ -1239,6 +1239,7 @@ class TwinGame extends FlameGame {
       d.$2();
     }
 
+    _drawSecrets(c);
     _drawCloudShadows(c, view);
     _drawSunShafts(c, view);
     _drawParticles(c, view);
@@ -1247,6 +1248,25 @@ class TwinGame extends FlameGame {
     _drawAurora(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  /// Тайники: искорки, когда герой рядом (с «Чутьём на клады» — издалека).
+  void _drawSecrets(Canvas c) {
+    final s = ctrl.state;
+    final radius = (s.hero.hasPerk('treasure_sense') ? 7 : 2.5) * tileSize;
+    for (final o in _objs) {
+      if (!o.def.secret || ctrl.chestOpened(o.def)) continue;
+      final at = Offset(o.tx * tileSize + tileSize / 2, o.ty * tileSize + tileSize / 2);
+      final d = (at - Offset(s.x, s.y)).distance;
+      if (d > radius) continue;
+      final k = (1 - d / radius).clamp(0.2, 1.0);
+      for (var i = 0; i < 3; i++) {
+        final ph = _anim * 2.2 + i * 2.1;
+        final p = at + Offset(math.cos(ph) * 6, math.sin(ph * 1.3) * 5 - 4);
+        final a = (0.5 + 0.5 * math.sin(ph * 2)) * k;
+        c.drawCircle(p, 1.6, Paint()..color = Color.fromRGBO(255, 240, 150, a));
+      }
+    }
   }
 
   /// В домах: мягкая тень у подножия стен — комнаты кажутся объёмнее.

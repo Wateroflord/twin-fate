@@ -120,7 +120,7 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'hans', name: 'Ханс', sprite: 'farmer', point: 'farmer', when: _chMin(2), wander: 2,
             mark: any([questReady('v_wolves'), questReady('v_boar')]), talk: [const Talk('hans')]),
         NpcDef(id: 'martha', name: 'Бабушка Марта', sprite: 'old_woman', point: 'old_woman', when: _chMin(2),
-            mark: questReady('v_herbs'), talk: [const Talk('martha')]),
+            mark: questReady('v_herbs'), talk: [Talk('hint_buena', (s) => s.chapter >= 3 && !s.flag('hint_buena')), const Talk('martha')]),
         NpcDef(id: 'kid', name: 'Мальчик', sprite: 'kid_b', point: 'kid_b', when: _chMin(2), wander: 3,
             talk: [const Talk('kid_rumor')]),
         NpcDef(id: 'villager1', name: 'Жительница', sprite: 'villager_f', point: 'villager1', when: _chMin(2), wander: 3,
@@ -131,6 +131,7 @@ final Map<String, MapDef> mapDefs = {
             mark: questReady('v_fish'), talk: [const Talk('fisher')]),
       ],
       objects: [
+        const ObjDef(id: 'secret_buena', point: 'secret_stump', kind: ObjKind.chest, secret: true, loot: {'charm': 1, 'herb': 3}, money: 150),
         ObjDef(id: 'yard_dummy', point: 'yard_dummy', kind: ObjKind.dummy, talk: [const Talk('dummy')]),
         ObjDef(id: 'well', point: 'well', kind: ObjKind.well, talk: [const Talk('well')]),
         ObjDef(id: 'sign_square', point: 'square_sign', kind: ObjKind.sign, talk: [const Talk('sign_square')]),
@@ -264,6 +265,7 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'mansion_guard2', name: 'Стражник', sprite: 'guard', point: 'mansion_guard2', talk: [const Talk('mansion_gate')]),
         NpcDef(id: 'market1', name: 'Торговец', sprite: 'merchant', point: 'market1', talk: [const Talk('market')]),
         NpcDef(id: 'townsman1', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3, talk: [
+          Talk('hint_roa', (s) => s.chapter >= 3 && !s.flag('hint_roa')),
           Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), 
           Talk('roa_gossip_light', (s) => s.chapter == 4 && s.flag('ball_done')),
           const Talk('townsman'),
@@ -311,6 +313,7 @@ final Map<String, MapDef> mapDefs = {
         ),
       ],
       objects: [
+        const ObjDef(id: 'secret_roa', point: 'secret_barrel', kind: ObjKind.chest, secret: true, loot: {'potion': 3, 'mana_ring': 1}, money: 300),
         ObjDef(id: 'guild_sign', point: 'guild_sign', kind: ObjKind.sign, talk: [const Talk('sign_guild')]),
         ObjDef(id: 'inn_sign', point: 'inn_sign', kind: ObjKind.sign, talk: [const Talk('sign_inn')]),
         ObjDef(id: 'roa_dummy', point: 'training_dummy', kind: ObjKind.dummy, talk: [const Talk('dummy')]),
@@ -1276,10 +1279,87 @@ final Map<String, MapDef> mapDefs = {
         TriggerDef(area: 'clearing_area', scene: 'golem_test',
             when: (s) => s.flag('o_task2') && !s.flag('o_task2_won'), once: false),
       ],
+      objects: [
+        const ObjDef(id: 'secret_woods_tree', point: 'secret_tree', kind: ObjKind.chest, secret: true,
+            loot: {'manatite_shard': 2, 'hi_potion': 2}),
+        const ObjDef(id: 'secret_woods_rock', point: 'secret_rock', kind: ObjKind.chest, secret: true, loot: {'tengu_fan': 1},
+            money: 500),
+      ],
       warps: [
         const WarpDef(at: 'exit_west_zone', toMap: 'sharia', toPoint: 'from_woods'),
         WarpDef(at: 'office_door', toMap: 'orsted_office', toPoint: 'entry', when: hasFlag('orsted13_done'),
             blockedScene: 'orsted_office_locked'),
+        const WarpDef(at: 'tower_path_zone', toMap: 'tower_f1', toPoint: 'entry'),
+      ],
+    ),
+    // ------------------------------------------------------------------ Забытая башня магов
+    for (final (i, f) in const [(1, 'f1'), (2, 'f2'), (3, 'f3')].indexed)
+      MapDef(
+        id: 'tower_$f',
+        name: 'Забытая башня магов · этаж ${f.$1}',
+        battleBg: 'cave',
+        indoor: true,
+        objects: [
+          for (final el in const ['fire', 'water', 'wind'])
+            ObjDef(id: 'rune_${f.$2}_$el', point: 'rune_$el', kind: ObjKind.generic, talk: [Talk('rune_${f.$2}_$el')]),
+          ObjDef(id: 'tower_riddle_${f.$2}', point: 'riddle', kind: ObjKind.sign, talk: [Talk('tower_riddle_${f.$2}')]),
+          ObjDef(id: 'tower_seal_${f.$2}', point: 'seal', kind: ObjKind.barrier, when: noFlag('tower_${f.$2}_open')),
+          if (f.$2 == 'f1') ...[
+            const ObjDef(id: 'chest_t1', point: 'chest_t1', kind: ObjKind.chest, loot: {'tower_blade': 1}, money: 300),
+            const ObjDef(id: 'secret_t1', point: 'secret_t1', kind: ObjKind.chest, secret: true,
+                loot: {'superd_fang': 1, 'mana_brew': 2}),
+          ],
+          if (f.$2 == 'f2') const ObjDef(id: 'chest_doll', point: 'chest_doll', kind: ObjKind.chest, loot: {'ancient_doll': 1, 'elixir': 1}),
+          if (f.$2 == 'f3') ...[
+            const ObjDef(id: 'chest_t3', point: 'chest_t3', kind: ObjKind.chest, loot: {'archmage_eye': 1}),
+            const ObjDef(id: 'secret_t3', point: 'secret_t3', kind: ObjKind.chest, secret: true,
+                loot: {'cliff_amulet': 1, 'elite_core': 1}),
+          ],
+        ],
+        spawns: [
+          SpawnDef(id: 'tower_${f.$2}_m1', point: 'mob1', group: const ['tower_fire', 'tower_water', 'tower_wind'][i],
+              sprite: const ['mob:flam', 'mob:ghost2', 'mob:eye'][i], wander: 2, respawnDays: 3),
+          SpawnDef(id: 'tower_${f.$2}_m2', point: 'mob2', group: 'tower_mix', sprite: 'mob:skull_blue', wander: 2, respawnDays: 3),
+        ],
+        triggers: [
+          if (f.$2 == 'f2')
+            TriggerDef(area: 'guardian_area', scene: 'water_guardian_fight', when: noFlag('tower_f2_boss'), once: false),
+        ],
+        warps: [
+          WarpDef(
+              at: 'down',
+              toMap: f.$2 == 'f1' ? 'sharia_woods' : 'tower_${const ['f1', 'f2', 'f3'][i - 1 < 0 ? 0 : i - 1]}',
+              toPoint: f.$2 == 'f1' ? 'from_tower' : 'from_up'),
+          WarpDef(
+              at: 'up',
+              toMap: f.$2 == 'f3' ? 'tower_top' : 'tower_${const ['f1', 'f2', 'f3'][i + 1 > 2 ? 2 : i + 1]}',
+              toPoint: 'entry',
+              when: (s) => f.$2 != 'f2' || s.flag('tower_f2_boss'),
+              blocked: 'Водяной страж не пускает дальше.'),
+        ],
+      ),
+    MapDef(
+      id: 'tower_top',
+      name: 'Вершина Забытой башни',
+      battleBg: 'cave',
+      objects: [
+        for (final (i, loot) in const [
+          {'archmage_staff': 1},
+          {'archmage_robe': 1},
+          {'elite_core': 2, 'elixir': 2},
+        ].indexed)
+          ObjDef(id: 'chest_top$i', point: 'chest_top$i', kind: ObjKind.chest, loot: loot, money: i == 2 ? 1200 : 0,
+              when: hasFlag('archmage_done')),
+      ],
+      triggers: [
+        TriggerDef(area: 'boss_area', scene: 'archmage_fight', when: noFlag('archmage_done'), once: false),
+      ],
+      npcs: [
+        NpcDef(id: 'archmage', name: 'Кальдер', sprite: 'mage_enemy', point: 'archmage', when: noFlag('archmage_done'),
+            talk: [const Talk('archmage_fight')]),
+      ],
+      warps: [
+        const WarpDef(at: 'down', toMap: 'tower_f3', toPoint: 'from_up'),
       ],
     ),
     MapDef(
@@ -1496,7 +1576,8 @@ final Map<String, MapDef> mapDefs = {
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townsman')]),
         NpcDef(id: 'sharia_townswoman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 3,
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townswoman')]),
-        NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage', talk: [const Talk('sharia_old_mage')]),
+        NpcDef(id: 'sharia_old_mage', name: 'Старый маг', sprite: 'demon_elder', point: 'old_mage',
+            talk: [Talk('hint_sharia', noFlag('hint_sharia')), const Talk('sharia_old_mage')]),
         NpcDef(id: 'sharia_market', name: 'Торговка', sprite: 'villager_f', point: 'market',
             mark: (s) =>
                 (questActive('fam_lilia_cloth')(s) && !s.flag('talked_lilia_cloth')) ||
@@ -1554,6 +1635,7 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => s.flag('o_task1') && !s.flag('o_task1_won'), mark: always(), talk: [const Talk('apostle_trader')]),
       ],
       objects: [
+        const ObjDef(id: 'secret_sharia', point: 'secret_statue', kind: ObjKind.chest, secret: true, loot: {'elite_core': 1, 'crystal_shard': 2}, money: 600),
         ObjDef(id: 'club_board', point: 'club_board', kind: ObjKind.sign, when: chapterAtLeast(10), talk: [const Talk('club_board')]),
         const ObjDef(id: 'sharia_guild_board', point: 'guild_board', kind: ObjKind.board),
         ObjDef(id: 'sharia_forge', point: 'forge', kind: ObjKind.generic, talk: [const Talk('sharia_smith')]),
@@ -1561,7 +1643,7 @@ final Map<String, MapDef> mapDefs = {
       ],
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'rosenberg', toPoint: 'from_west'),
-        WarpDef(at: 'exit_east_zone', toMap: 'sharia_woods', toPoint: 'entry', when: chapterAtLeast(13),
+        WarpDef(at: 'exit_east_zone', toMap: 'sharia_woods', toPoint: 'entry', when: chapterAtLeast(10),
             blocked: 'Восточные ворота закрыты. Стражник: «В лес? Студентам там делать нечего».'),
         WarpDef(at: 'hall_door', toMap: 'uni_hall', toPoint: 'entry', when: chapterAtLeast(10), blocked: 'Корпус закрыт.'),
         WarpDef(at: 'dorm_door', toMap: 'dorm', toPoint: 'entry', when: hasFlag('enrolled'),

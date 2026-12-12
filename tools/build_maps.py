@@ -905,6 +905,7 @@ def sharia():
     g.point("from_woods", 55, 29)
     g.point("apostle_spot", 35, 31)
     g.area("exit_east_zone", 57, 29, 1, 2)
+    g.point("secret_statue", 23, 5)  # тайник: под левой статуей у университета
     return save(g)
 
 
@@ -938,11 +939,97 @@ def sharia_woods():
     g.thing("bench", 17, 9, 2, 1)
     g.scatter("t", 0.03, 2503, on=("G",))
     g.scatter("o", 0.01, 2504, on=("G",))
-    g.tree_border(2, "Y", gaps_rect(0, 17, 2, 2))
+    # северная тропа к Забытой башне магов
+    g.path([(30, 17), (31, 10), (32, 2), (32, 0)], ":", 2)
+    g.tree_border(2, "Y", gaps_rect(0, 17, 2, 2) | gaps_rect(32, 0, 2, 2))
     for (x, y) in gaps_rect(0, 17, 3, 2):
+        g.set(x, y, ":")
+    for (x, y) in gaps_rect(32, 0, 2, 3):
         g.set(x, y, ":")
     g.point("entry", 3, 17)
     g.area("exit_west_zone", 0, 17, 1, 2)
+    g.point("from_tower", 32, 3)
+    g.area("tower_path_zone", 32, 0, 2, 1)
+    # тайники: дупло сухого дерева и камень у поляны
+    g.point("secret_tree", 24, 3)
+    g.point("secret_rock", 25, 7)
+    return save(g)
+
+
+def _tower(id_, seed):
+    """Этаж башни: круглый зал, печать у лестницы, три руны, записка."""
+    g = Grid(id_, 30, 24, "V")
+    for y in range(24):
+        for x in range(30):
+            if (x - 15) ** 2 + ((y - 12) * 1.15) ** 2 <= 110:
+                g.set(x, y, "_")
+    # лестница вниз (вход) и площадка у неё
+    g.rect(14, 21, 3, 3, "_")
+    g.point("entry", 15, 21)
+    g.point("down", 15, 23)
+    # печать: стена поперёк, проход — посередине
+    g.hline(8, 22, 6, "V")
+    for x in range(8, 23):
+        if (x - 15) ** 2 + ((6 - 12) * 1.15) ** 2 > 110:
+            g.set(x, 6, "V")
+    g.set(15, 6, "_")
+    g.prefab("door_sealed", 15, 6, 1, 1, "_")
+    g.point("seal", 15, 6)
+    g.point("up", 15, 2)
+    g.point("from_up", 15, 3)
+    for el, (x, y), thing in (("fire", (8, 11), "orb_red"), ("water", (22, 11), "orb_blue"), ("wind", (15, 15), "orb_green")):
+        g.thing(thing, x, y)
+        g.point("rune_" + el, x, y)
+    g.set(11, 18, "y")
+    g.point("riddle", 11, 18)
+    g.point("mob1", 10, 14)
+    g.point("mob2", 20, 14)
+    for (x, y) in ((6, 8), (24, 8), (6, 15), (24, 15)):
+        g.thing("crystal", x, y)
+    return g
+
+
+def tower_f1():
+    g = _tower("tower_f1", 1)
+    g.set(21, 4, "c")
+    g.point("chest_t1", 21, 4)
+    g.point("secret_t1", 4, 12)     # «третья плита у западной стены»
+    return save(g)
+
+
+def tower_f2():
+    g = _tower("tower_f2", 2)
+    g.set(26, 12, "c")
+    g.point("chest_doll", 26, 12)
+    g.area("guardian_area", 13, 7, 5, 3)
+    g.point("guardian", 15, 8)
+    return save(g)
+
+
+def tower_f3():
+    g = _tower("tower_f3", 3)
+    g.set(9, 4, "c")
+    g.point("chest_t3", 9, 4)
+    g.point("secret_t3", 6, 6)       # «там, где ветер не дует»
+    return save(g)
+
+
+def tower_top():
+    g = Grid("tower_top", 30, 24, "V")
+    for y in range(24):
+        for x in range(30):
+            if (x - 15) ** 2 + ((y - 12) * 1.15) ** 2 <= 110:
+                g.set(x, y, "_")
+    g.rect(14, 21, 3, 3, "_")
+    g.point("entry", 15, 21)
+    g.point("down", 15, 23)
+    g.area("boss_area", 11, 9, 9, 5)
+    g.point("archmage", 15, 7)
+    for i, x in enumerate((10, 15, 20)):
+        g.set(x, 4, "c")
+        g.point(f"chest_top{i}", x, 4)
+    for (x, y) in ((6, 8), (24, 8), (6, 16), (24, 16)):
+        g.thing("crystal", x, y)
     return save(g)
 
 
@@ -1826,6 +1913,7 @@ def buena():
     g.point("chest_river", 43, 6)
     g.scatter("t", 0.015, 5)
     g.scatter("o", 0.006, 6)
+    g.point("secret_stump", 30, 15)  # тайник: старый пень (слух от бабушки Марты)
     return save(g)
 
 
@@ -2215,6 +2303,7 @@ def roa():
     g.point("fair_master", 36, 20)
     g.point("alchemist", 38, 20)
     g.point("home_front", 24, 8)
+    g.point("secret_barrel", 20, 19)  # тайник: бочка в переулке у рынка
     return save(g)
 
 
@@ -2590,7 +2679,7 @@ def preview(data):
 
 
 def main():
-    maps = [sharia_woods(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

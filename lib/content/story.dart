@@ -19,6 +19,7 @@ import 'scenes_ch13.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
+import 'scenes_tower.dart';
 import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
@@ -317,6 +318,10 @@ const Map<String, ShopDef> shops = {
     'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
     'crystal_shard',
   ]),
+  'road_merchant': ShopDef('road_merchant', 'Фургон странствующего торговца', [
+    'hi_potion', 'elixir', 'mana_brew', 'panacea', 'tengu_fan', 'swift_boots', 'amulet_ward', 'superd_pendant',
+    'champion_belt', 'cliff_amulet',
+  ]),
   'sharia_magic': ShopDef('sharia_magic', 'Магическая лавка Раноа', [
     'silver_staff', 'tide_staff', 'sage_staff', 'silk_robe', 'scholar_robe', 'mana_ring', 'mana_tea',
   ]),
@@ -357,6 +362,7 @@ final List<Scene> sceneList = [
   ...errandScenes,
   ...classScenes,
   ...personalScenes,
+  ...towerScenes,
   ...worldScenes,
   ...sideScenes,
   ...systemScenes,

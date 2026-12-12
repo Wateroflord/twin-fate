@@ -1011,6 +1011,77 @@ const List<EnemyDef> enemies = [
         EnemyMove('Дымовая шашка', MoveKind.guard),
       ],
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
+  // Забытая башня магов
+  EnemyDef(
+      id: 'tower_imp', name: 'Огненный бесёнок', sprite: 'mob:flam', hp: 300, atk: 30, def: 12, mres: 18, agi: 26, intel: 28,
+      xp: 330, money: 60,
+      pattern: [
+        EnemyMove('Искра', MoveKind.spell, mult: 1.4, element: MagicElement.fire),
+        EnemyMove('Укус', MoveKind.hit, mult: 1.1),
+      ],
+      weak: {MagicElement.water}, resist: {MagicElement.fire}, drops: {'crystal_shard': 1},
+      desc: 'Сгусток огня, который архимаг забыл погасить.'),
+  EnemyDef(
+      id: 'tower_undine', name: 'Ундина', sprite: 'mob:ghost2', hp: 340, atk: 24, def: 10, mres: 26, agi: 24, intel: 32,
+      xp: 350, money: 60,
+      pattern: [
+        EnemyMove('Водяной кнут', MoveKind.spell, mult: 1.4, element: MagicElement.water),
+        EnemyMove('Освежиться', MoveKind.heal, mult: 0.08),
+      ],
+      weak: {MagicElement.wind}, resist: {MagicElement.water}, drops: {'mana_water': 1},
+      desc: 'Дух воды. Лечится, если её не торопить.'),
+  EnemyDef(
+      id: 'tower_sylph', name: 'Сильф бури', sprite: 'mob:eye', hp: 280, atk: 28, def: 10, mres: 20, agi: 36, intel: 30,
+      xp: 340, money: 60,
+      pattern: [
+        EnemyMove('Режущий ветер', MoveKind.spell, mult: 1.5, element: MagicElement.wind),
+        EnemyMove('Порыв', MoveKind.stunHit, mult: 0.8),
+      ],
+      weak: {MagicElement.earth}, resist: {MagicElement.wind}, desc: 'Быстрый, как сквозняк. Камень его прижимает.'),
+  EnemyDef(
+      id: 'tower_statue', name: 'Руническая статуя', sprite: 'mob:skull_blue', hp: 520, atk: 34, def: 24, mres: 12, agi: 10,
+      xp: 420, money: 80,
+      pattern: [
+        EnemyMove('Каменный кулак', MoveKind.hit, mult: 1.5),
+        EnemyMove('Руны щита', MoveKind.guard),
+      ],
+      weak: {MagicElement.water}, resist: {MagicElement.earth}, drops: {'crystal_shard': 1},
+      desc: 'Страж-ученик. Вода размывает руны на нём.'),
+  EnemyDef(
+      id: 'water_guardian', name: 'Водяной страж', sprite: 'boss:boss_slime', hp: 1500, atk: 38, def: 20, mres: 40, agi: 18,
+      intel: 34, xp: 1800, money: 600,
+      pattern: [
+        EnemyMove('Водяное копьё', MoveKind.spell, mult: 1.5, element: MagicElement.water),
+        EnemyMove('Волна', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Набрать воды', MoveKind.heal, mult: 0.06),
+        EnemyMove('Гладь', MoveKind.guard),
+      ],
+      phase2: [
+        EnemyMove('Водоворот', MoveKind.hitAll, mult: 1.2),
+        EnemyMove('Водяное копьё', MoveKind.spell, mult: 1.8, element: MagicElement.water),
+      ],
+      phase2Text: 'Страж закручивается в водоворот!',
+      weak: {MagicElement.water}, resist: {MagicElement.fire, MagicElement.wind, MagicElement.earth},
+      desc: 'Его не берёт ни одна стихия. Кроме той, из которой он сделан, — если она сильнее.'),
+  EnemyDef(
+      id: 'mad_archmage', name: 'Безумный архимаг Кальдер', sprite: 'boss:boss_spirit', hp: 2600, atk: 40, def: 22, mres: 34,
+      agi: 28, intel: 44, xp: 3200, money: 1500,
+      pattern: [
+        EnemyMove('Огненный шторм', MoveKind.spell, mult: 1.7, element: MagicElement.fire),
+        EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.6, element: MagicElement.water),
+        EnemyMove('Нарушение магии', MoveKind.dispel),
+        EnemyMove('Режущий вихрь', MoveKind.spell, mult: 1.7, element: MagicElement.wind),
+        EnemyMove('Безумный смех', MoveKind.howl),
+      ],
+      phase2: [
+        EnemyMove('Стихийная буря', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Огненный шторм', MoveKind.spell, mult: 2.0, element: MagicElement.fire),
+        EnemyMove('Глоток маны', MoveKind.heal, mult: 0.05),
+        EnemyMove('Нарушение магии', MoveKind.dispel),
+      ],
+      phase2Text: 'Кальдер хохочет, и стихии сливаются в одну воронку!',
+      weak: {MagicElement.earth}, resist: {MagicElement.fire, MagicElement.water, MagicElement.wind},
+      desc: 'Искал магию сильнее стихий. Нашёл безумие. Землю так и не выучил.'),
 ];
 
 final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
@@ -1160,6 +1231,14 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
   EncounterGroup('orsted_golem', ['orsted_golem'], canFlee: false, boss: true, music: 'lair'),
   EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
+  // Забытая башня магов
+  EncounterGroup('tower_fire', ['tower_imp', 'tower_imp', 'tower_statue'], bg: 'cave'),
+  EncounterGroup('tower_water', ['tower_undine', 'tower_undine', 'tower_imp'], bg: 'cave'),
+  EncounterGroup('tower_wind', ['tower_sylph', 'tower_sylph', 'tower_undine'], bg: 'cave'),
+  EncounterGroup('tower_mix', ['tower_statue', 'tower_sylph', 'tower_imp'], bg: 'cave'),
+  EncounterGroup('water_guardian', ['water_guardian'], bg: 'cave', canFlee: false, boss: true, music: 'lair'),
+  EncounterGroup('mad_archmage', ['tower_imp', 'mad_archmage', 'tower_sylph'], bg: 'cave', canFlee: false, boss: true,
+      music: 'dragon'),
 ];
 
 final Map<String, EncounterGroup> groupById = {for (final g in encounterGroups) g.id: g};

@@ -81,6 +81,9 @@ abstract class EffectHost {
 
   /// Верстак магического доспеха (мини-игра сборки).
   void openArmor();
+
+  /// Руна на этаже Забытой башни магов.
+  void runePress(String floor, String el);
 }
 
 class Line {
