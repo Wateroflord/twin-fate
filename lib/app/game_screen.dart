@@ -21,6 +21,7 @@ import 'cooking_view.dart';
 import 'dialogue_box.dart';
 import 'fishing_view.dart';
 import 'forge_view.dart';
+import 'hint_card.dart';
 import 'hud.dart';
 import 'menu_view.dart';
 import 'minimap.dart';
@@ -184,6 +185,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.checkers) Appear(child: CheckersView(ctrl: ctrl)),
             if (mode == Mode.armor) Appear(child: ArmorView(ctrl: ctrl)),
             if (mode == Mode.board) Appear(child: GuildBoardView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.explore && ctrl.hint != null)
+              Positioned(left: 0, right: 0, top: 90, child: SafeArea(child: HintCard(ctrl: ctrl))),
             Positioned(
               // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
               top: mode == Mode.explore ? 64 : 8,

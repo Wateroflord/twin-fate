@@ -559,3 +559,40 @@ const List<String> treasureIds = [
   'golden_fish', 'leader_fang', 'flame_core', 'guardian_steel', 'giant_core', 'kraken_ink', 'frog_crown', 'beast_fang',
   'holy_fur', 'tengu_fan', 'dragon_scale', 'superd_pendant',
 ];
+
+/// Сравнение вещи с тем, что сейчас надето в том же слоте: «↑ атака +3 · ↓ защита −2».
+/// Пустая строка — вещь не надевается. «надето» — это она и есть.
+String compareGear(ItemDef d, {String? weapon, String? armor, String? accessory}) {
+  if (!d.equippable) return '';
+  final curId = switch (d.kind) {
+    ItemKind.weapon => weapon,
+    ItemKind.armor => armor,
+    _ => accessory,
+  };
+  if (curId == d.id) return 'надето';
+  final cur = curId == null ? null : itemById[curId];
+  final diffs = <(String, int)>[
+    ('атака', effAtk(d) - (cur == null ? 0 : effAtk(cur))),
+    ('защита', effDef(d) - (cur == null ? 0 : effDef(cur))),
+    ('от магии', effMres(d) - (cur == null ? 0 : effMres(cur))),
+    ('сила магии', effMagic(d) - (cur == null ? 0 : effMagic(cur))),
+    ('мана', d.mp - (cur?.mp ?? 0)),
+    ('здоровье', d.hp - (cur?.hp ?? 0)),
+  ].where((x) => x.$2 != 0).toList();
+  if (diffs.isEmpty) return cur == null ? '' : 'как надетое';
+  return diffs.map((x) => x.$2 > 0 ? '↑ ${x.$1} +${x.$2}' : '↓ ${x.$1} −${-x.$2}').join(' · ');
+}
+
+/// Вещь в целом лучше надетой (сумма прибавок больше нуля).
+bool gearIsBetter(ItemDef d, {String? weapon, String? armor, String? accessory}) {
+  if (!d.equippable) return false;
+  final curId = switch (d.kind) {
+    ItemKind.weapon => weapon,
+    ItemKind.armor => armor,
+    _ => accessory,
+  };
+  if (curId == d.id) return false;
+  final cur = curId == null ? null : itemById[curId];
+  int score(ItemDef? i) => i == null ? 0 : effAtk(i) * 2 + effDef(i) * 2 + effMres(i) + effMagic(i) * 2 + i.mp ~/ 3 + i.hp ~/ 5;
+  return score(d) > score(cur);
+}

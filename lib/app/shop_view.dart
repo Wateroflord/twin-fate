@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import '../content/bounties.dart';
 import '../content/classes.dart';
 import '../content/story.dart';
+import '../core/character.dart';
 import '../core/dialogue.dart' show isQuestReady;
 import '../core/enemies.dart';
 import '../core/items.dart';
 import '../core/quests.dart';
 import '../services/game_controller.dart';
+import 'gear_compare.dart';
 import 'theme.dart';
 
 class ShopView extends StatefulWidget {
@@ -53,6 +55,7 @@ class _ShopViewState extends State<ShopView> {
                 right: '${formatMoney(ctrl.priceOf(id))}${s.count(id) > 0 ? '  (есть ${s.count(id)})' : ''}',
                 action: 'Купить',
                 enabled: s.money >= ctrl.priceOf(id),
+                party: s.partySheets,
                 onTap: () => setState(() => ctrl.buy(id)),
               ),
         if (_selling)
@@ -63,6 +66,7 @@ class _ShopViewState extends State<ShopView> {
               right: '${formatMoney(ctrl.sellPrice(e.key))}${ctrl.demand(e.key) > 1.05 ? ' ▲спрос' : ''} · ×${e.value}',
               action: 'Продать',
               enabled: true,
+              party: s.partySheets,
               onTap: () => setState(() => ctrl.sell(e.key)),
             ),
         if (_selling && sellable.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
@@ -87,11 +91,15 @@ class ItemRow extends StatelessWidget {
     required this.onTap,
     this.title,
     this.subtitle,
+    this.party,
   });
   final SpriteSheets sheets;
   final ItemDef item;
   final String? title;
   final String? subtitle;
+
+  /// Если задан — под описанием подсказка «лучше / хуже надетого».
+  final List<CharacterSheet>? party;
   final String right;
   final String action;
   final bool enabled;
@@ -113,6 +121,7 @@ class ItemRow extends StatelessWidget {
               children: [
                 Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(item.rarity.color))),
                 Text(subtitle ?? _withTrait(item), style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                if (party != null) gearHintText(item, party!),
               ],
             ),
           ),

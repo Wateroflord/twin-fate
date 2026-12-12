@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../content/achievements.dart';
 import '../content/classes.dart';
+import '../content/help.dart';
 import '../content/collections.dart';
 import '../content/personal_quests.dart';
 import '../content/pets.dart';
@@ -15,14 +16,15 @@ import '../core/items.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
 import '../core/perks.dart';
-import '../core/signatures.dart';
 import '../core/progression.dart';
 import '../core/quests.dart';
 import '../core/races.dart';
 import '../core/ranks.dart';
+import '../core/signatures.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'dev_panel.dart';
+import 'gear_compare.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
@@ -500,6 +502,7 @@ class _MenuViewState extends State<MenuView> {
                         Text('${itemTitle(e.key)} ×${e.value}',
                             style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[e.key]!.rarity.color))),
                         Text(_itemInfo(itemById[e.key]!), style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                        gearHintText(itemById[e.key]!, ctrl.state.partySheets),
                       ],
                     ),
                   ),
@@ -684,6 +687,9 @@ class _MenuViewState extends State<MenuView> {
 
   // ------------------------------------------------------------------ журнал
 
+  /// Темы справки, которые видны сразу, ещё до первой встречи.
+  static const _helpAlways = {'combo', 'break', 'rows', 'signature', 'speed'};
+
   Widget _questsTab() {
     final s = ctrl.state;
     final hint = storyHint(s);
@@ -695,6 +701,20 @@ class _MenuViewState extends State<MenuView> {
         _section('Цель', [
           Text(s.objective.isEmpty ? '—' : s.objective),
           if (hint.isNotEmpty) Text(hint, style: const TextStyle(color: Pal.dim, fontSize: 12)),
+        ]),
+        _section('Как играть', [
+          for (final h in helpTopics.where((h) => s.flag('hint_${h.id}') || _helpAlways.contains(h.id)))
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 6),
+                dense: true,
+                title: Text(h.title, style: const TextStyle(fontSize: 13.5)),
+                children: [Text(h.text, style: const TextStyle(fontSize: 12.5, color: Pal.dim, height: 1.3))],
+              ),
+            ),
+          const Text('Новые темы появляются, когда встречаешь механику впервые.', style: TextStyle(fontSize: 11, color: Pal.dim)),
         ]),
         if (personalQuests.any((q) => pqStage(s, q.who) > 0))
           _section('Личные задания спутников', [

@@ -20,6 +20,7 @@ import '../content/banter.dart';
 import '../content/scenes_tower.dart' show roadEventFor, roadAmbushGroup, runeOrders;
 import '../content/cooking.dart';
 import '../content/forge.dart';
+import '../content/help.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
@@ -268,6 +269,23 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!inGame || !settings.tips || state.flag('tip_$id')) return;
     state.setFlag('tip_$id');
     toast('💡 $text');
+  }
+
+  /// Карточки справки «впервые встретил механику» — по одной, по очереди.
+  final List<String> hintQueue = [];
+  HelpTopic? get hint => hintQueue.isEmpty ? null : helpById(hintQueue.first);
+
+  /// Показать справку по механике один раз за игру (если подсказки включены).
+  void showHint(String id) {
+    if (!inGame || !settings.tips || state.flag('hint_$id') || hintQueue.contains(id) || helpById(id) == null) return;
+    state.setFlag('hint_$id');
+    hintQueue.add(id);
+    notifyListeners();
+  }
+
+  void closeHint() {
+    if (hintQueue.isNotEmpty) hintQueue.removeAt(0);
+    notifyListeners();
   }
 
   /// Подсказки по ситуации — не больше одной за раз.
@@ -857,6 +875,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     _placeAt(mapId, point);
     mapVersion++;
     worldVersion++;
+    if (mapId == 'tower_f1') showHint('runes');
     notifyListeners();
   }
 
@@ -1324,6 +1343,7 @@ class GameController extends ChangeNotifier implements EffectHost {
             sound.sfx('secret');
           }
           toast('${o.secret ? 'Тайник' : 'Сундук'}: ${got.join(', ')}');
+          if (o.secret) showHint('secrets');
           sound.sfx('bonus');
           worldVersion++;
           notifyListeners();
@@ -1724,6 +1744,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _startBattle(EncounterGroup g, {bool elite = false}) {
     final pet = state.pet;
     final petLv = pet == null ? 0 : petLevel(state.flags, pet);
+    lastCommands = const {};
     battle = Battle(
       difficulty: settings.difficulty,
       elite: elite,
@@ -1748,8 +1769,21 @@ class GameController extends ChangeNotifier implements EffectHost {
     resultLines = const [];
     mode = Mode.battle;
     tip('battle', 'Бой: выбери действие каждому бойцу, потом цель. «Быстрее ▸▸» — промотать ход.');
+    final b = battle!;
+    if (b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus') && state.chapter >= 2) showHint('combo');
+    if (elite) showHint('elite');
+    if (b.party.any((p) => p.back) && state.chapter >= 2) showHint('rows');
     joystick = Offset.zero;
     notifyListeners();
+  }
+
+  /// Справки по ходу боя: что впервые случилось в этом раунде.
+  void _battleHints(Battle b) {
+    if (b.outcome != BattleOutcome.ongoing) return;
+    if (b.enemies.any((e) => e.alive && e.maxStance > 0 && e.stance < e.maxStance)) showHint('break');
+    if (b.revealed.isNotEmpty) showHint('weak');
+    if (b.party.any((p) => p.alive && !p.isTwin && b.canSignature(p))) showHint('signature');
+    if (b.round >= 2 && state.chapter >= 2) showHint('speed');
   }
 
   void _nextMember() {
@@ -1803,8 +1837,86 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  /// Команды прошлого раунда — для кнопки «Повтор».
+  Map<String, BattleCommand> lastCommands = const {};
+
+  /// Можно повторить прошлый раунд: выбор только начался, прошлые команды есть.
+  bool get canRepeat {
+    final b = battle;
+    if (b == null || battlePhase != BattlePhase.choosing || commands.isNotEmpty || lastCommands.isEmpty) return false;
+    return b.party.any((p) => p.alive && lastCommands.containsKey(p.key));
+  }
+
+  /// Те же действия, что в прошлом раунде. Что сделать нельзя (мёртвая цель, нет маны, перезарядка),
+  /// заменяется разумным: новая цель или обычная атака.
+  void repeatLast() {
+    final b = battle;
+    if (b == null || !canRepeat) return;
+    String foe(String t) {
+      final c = b.byKey(t);
+      if (c != null && c.alive && c.isEnemy) return t;
+      return b.enemies.firstWhere((e) => e.alive, orElse: () => b.enemies.first).key;
+    }
+
+    String ally(String t, Combatant self) {
+      final c = b.byKey(t);
+      if (c != null && c.alive && !c.isEnemy) return t;
+      return self.key;
+    }
+
+    final out = <String, BattleCommand>{};
+    for (final m in b.party.where((p) => p.alive)) {
+      if (out.containsKey(m.key)) continue;
+      final last = lastCommands[m.key];
+      final attack = AttackCmd(foe(''));
+      if (last is PartnerCmd) continue; // партнёра по комбо заполнит тот, кто начинал комбо
+      BattleCommand cmd;
+      switch (last) {
+        case AttackCmd(:final target):
+          cmd = AttackCmd(foe(target));
+        case SpellCmd(:final spellId, :final target, :final silent):
+          final sp = spellById[spellId];
+          if (sp == null || m.mp < b.costOf(m, sp)) {
+            cmd = attack;
+          } else {
+            cmd = SpellCmd(spellId, sp.onAllies ? ally(target, m) : foe(target), silent: silent);
+          }
+        case TechCmd(:final techId, :final target):
+          cmd = (m.cooldowns[techId] ?? 0) > 0 ? attack : TechCmd(techId, foe(target));
+        case ItemCmd(:final itemId, :final target):
+          cmd = b.itemsLeft(itemId) > 0 ? ItemCmd(itemId, ally(target, m)) : const DefendCmd();
+        case ComboCmd(:final comboId, :final target):
+          final p = b.partnerOf(m);
+          if (b.canCombo(m) && p != null && !out.containsKey(p.key)) {
+            cmd = ComboCmd(comboId, target.isEmpty ? '' : foe(target));
+            out[p.key] = const PartnerCmd();
+          } else {
+            cmd = attack;
+          }
+        case SignatureCmd(:final target):
+          cmd = b.canSignature(m) ? SignatureCmd(target.isEmpty ? '' : foe(target)) : attack;
+        case ArmorCmd():
+          cmd = b.canArmor(m) ? const ArmorCmd() : attack;
+        case DefendCmd():
+          cmd = const DefendCmd();
+        case PartnerCmd() || RowCmd() || FleeCmd() || null:
+          cmd = attack;
+      }
+      out[m.key] = cmd;
+    }
+    for (final m in b.party.where((p) => p.alive && !out.containsKey(p.key))) {
+      out[m.key] = AttackCmd(foe(''));
+    }
+    commands
+      ..clear()
+      ..addAll(out);
+    memberIndex = b.party.length;
+    _resolve();
+  }
+
   void _resolve() {
     final b = battle!;
+    lastCommands = Map.of(commands);
     roundLog = b.resolveRound(Map.of(commands));
     if (godMode) {
       for (final p in b.party) {
@@ -1815,6 +1927,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     commands.clear();
     battlePhase = BattlePhase.log;
+    _battleHints(b);
     notifyListeners();
   }
 
@@ -1963,6 +2076,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       final h = state.hero;
       if (h.level >= 10 && h.heroClass == null && !state.flag('class_prompted')) {
         playScene('class_choice');
+        showHint('class');
       } else if (h.level >= 20 && h.heroClass != null && !h.classTier2 && !state.flag('class2_prompted')) {
         playScene('class_up');
       }
@@ -2072,6 +2186,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     state.addItem(itemId, -1);
     if (old != null) state.addItem(old);
     c.clampVitals();
+    if (c.activeSets.isNotEmpty || traitOf(itemId) != null) showHint('sets');
     notifyListeners();
   }
 

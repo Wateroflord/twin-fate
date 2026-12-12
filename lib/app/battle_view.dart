@@ -11,6 +11,7 @@ import '../core/signatures.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'battle_stage.dart';
+import 'hint_card.dart';
 import 'theme.dart';
 
 class BattleView extends StatefulWidget {
@@ -128,6 +129,27 @@ class _BattleViewState extends State<BattleView> {
     }
   }
 
+  /// На скорости ×3 раунд, который доиграл, сам переходит к следующему выбору.
+  void _autoContinue() {
+    final b = ctrl.battle;
+    if (b == null || ctrl.settings.battleSpeed < 3 || ctrl.battlePhase != BattlePhase.log || ctrl.hint != null) return;
+    if (b.outcome != BattleOutcome.ongoing) return;
+    final round = b.round;
+    Future.delayed(const Duration(milliseconds: 650), () {
+      if (!mounted) return;
+      final now = ctrl.battle;
+      if (now == b && now!.round == round && ctrl.battlePhase == BattlePhase.log && !_playing) ctrl.battleContinue();
+    });
+  }
+
+  void _cycleSpeed() {
+    final s = ctrl.settings;
+    s.battleSpeed = s.battleSpeed % 3 + 1;
+    ctrl.applySettings();
+    if (s.battleSpeed == 3 && ctrl.battlePhase == BattlePhase.log && !_playing) _autoContinue();
+    setState(() {});
+  }
+
   final GlobalKey<BattleStageState> _stage = GlobalKey();
   int _lines = 1;
   bool _playing = false;
@@ -144,21 +166,28 @@ class _BattleViewState extends State<BattleView> {
         child: Column(
           children: [
             Expanded(
-              child: BattleStage(
+              child: Stack(children: [
+                Positioned.fill(
+                  child: BattleStage(
                 key: _stage,
                 ctrl: ctrl,
                 atlas: widget.sheets,
                 targetable: pending == null ? null : (c) => c.alive && (pending.targetsAllies == !c.isEnemy),
                 onTarget: _target,
                 onProgress: (lines, playing) {
+                  final finished = _playing && !playing;
                   if (lines != _lines || playing != _playing) {
                     setState(() {
                       _lines = lines;
                       _playing = playing;
                     });
                   }
+                  if (finished) _autoContinue();
                 },
-              ),
+                  ),
+                ),
+                if (ctrl.hint != null) Positioned(left: 0, right: 0, top: 4, child: HintCard(ctrl: ctrl)),
+              ]),
             ),
             _orderStrip(b),
             Container(
@@ -249,6 +278,20 @@ class _BattleViewState extends State<BattleView> {
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          GestureDetector(
+            onTap: _cycleSpeed,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xCC22263A),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: ctrl.settings.battleSpeed > 1 ? Pal.gold : const Color(0xFF3A4060)),
+              ),
+              child: Text('▸ ×${ctrl.settings.battleSpeed}',
+                  style: TextStyle(fontSize: 11, color: ctrl.settings.battleSpeed > 1 ? Pal.gold : Pal.dim)),
+            ),
+          ),
           if (twins) ...[
             const SizedBox(width: 6),
             Text('Связь', style: TextStyle(fontSize: 11, color: b.twinLink >= Battle.linkMax ? Pal.gold : Pal.dim)),
@@ -332,6 +375,15 @@ class _BattleViewState extends State<BattleView> {
             ),
           ],
           const Spacer(),
+          if (_menu == _Menu.main && ctrl.canRepeat)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GoldButton('↻ Повтор', dense: true, onTap: () {
+                if (_cmdScroll.hasClients) _cmdScroll.jumpTo(0);
+                ctrl.repeatLast();
+                setState(() {});
+              }),
+            ),
           if (_menu != _Menu.main) GoldButton('Назад', dense: true, onTap: () => setState(() => _menu = _Menu.main)),
           if (_menu == _Menu.main && b.party.indexOf(m) > 0)
             GoldButton('← Пред.', dense: true, onTap: () {

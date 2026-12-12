@@ -41,7 +41,7 @@ class Settings {
     this.weather = true,
     this.minimap = true,
     this.tips = true,
-    this.fastBattle = false,
+    this.battleSpeed = 1,
     this.voices = true,
     this.typewriter = true,
     this.textSpeed = 1,
@@ -57,8 +57,9 @@ class Settings {
   bool minimap;
   bool tips;
 
-  /// Ускоренный показ хода в бою.
-  bool fastBattle;
+  /// Скорость показа хода в бою: 1, 2 или 3 (на ×3 раунды идут сами, без «Дальше»).
+  int battleSpeed;
+  bool get fastBattle => battleSpeed > 1;
 
   /// «Голоса» персонажей — звук, пока печатается реплика.
   bool voices;
@@ -82,7 +83,7 @@ class Settings {
         'weather': weather,
         'minimap': minimap,
         'tips': tips,
-        'fastBattle': fastBattle,
+        'battleSpeed': battleSpeed,
         'voices': voices,
         'typewriter': typewriter,
         'textSpeed': textSpeed,
@@ -99,7 +100,8 @@ class Settings {
         weather: j['weather'] as bool? ?? true,
         minimap: j['minimap'] as bool? ?? true,
         tips: j['tips'] as bool? ?? true,
-        fastBattle: j['fastBattle'] as bool? ?? false,
+        // старые настройки: «быстрые бои» = ×2
+        battleSpeed: ((j['battleSpeed'] as num?)?.toInt() ?? ((j['fastBattle'] as bool? ?? false) ? 2 : 1)).clamp(1, 3),
         voices: j['voices'] as bool? ?? true,
         typewriter: j['typewriter'] as bool? ?? true,
         textSpeed: (j['textSpeed'] as num?)?.toInt() ?? 1,

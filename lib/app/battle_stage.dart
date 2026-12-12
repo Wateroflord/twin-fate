@@ -246,7 +246,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       if (_hitStop > 0) {
         _hitStop -= dt;
       } else {
-        _t += (ctrl.settings.fastBattle ? dt * 2 : dt) * slow;
+        _t += dt * ctrl.settings.battleSpeed * slow;
       }
       final d = _duration(e);
       _during(e, (_t / d).clamp(0.0, 1.0));
@@ -647,7 +647,7 @@ class _StagePainter extends CustomPainter {
 
     final order = [...b.all]..sort((a, z) => (s._rects[a.key]?.bottom ?? 0).compareTo(s._rects[z.key]?.bottom ?? 0));
     for (final cb in order) {
-      _fighter(c, cb, b);
+      _fighter(c, cb, b, size);
     }
     for (final a in m.anims) {
       final src = atlas.fxSrc(a.name, (a.t * a.fps).floor());
@@ -776,7 +776,7 @@ class _StagePainter extends CustomPainter {
 
   // ------------------------------------------------------------------ боец
 
-  void _fighter(Canvas c, Combatant cb, Battle b) {
+  void _fighter(Canvas c, Combatant cb, Battle b, Size size) {
     final r0 = s._rects[cb.key];
     if (r0 == null) return;
     var r = r0;
@@ -935,7 +935,9 @@ class _StagePainter extends CustomPainter {
           sy += 11;
         }
       }
-      _statuses(c, cb, Offset(r0.center.dx, sy), center: true);
+      // у нижнего края сцены статусы не помещаются (их закрыла бы полоска порядка ходов) — пишем над врагом
+      final low = sy + 11 > size.height;
+      _statuses(c, cb, Offset(r0.center.dx, low ? r0.top - 27 : sy), center: true);
     } else if (b.party.length >= 3) {
       final w = 64.0;
       final x = r0.center.dx - w / 2;

@@ -77,13 +77,22 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   onChanged: (v) => set(() => s.tips = v),
                   title: const Text('Подсказки новичку'),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: s.fastBattle,
-                  onChanged: (v) => set(() => s.fastBattle = v),
-                  title: const Text('Быстрые бои'),
-                  subtitle: const Text('Ходы в бою проигрываются вдвое быстрее', style: TextStyle(fontSize: 12)),
+                const Text('Скорость боя'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 2),
+                  child: SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 1, label: Text('×1')),
+                      ButtonSegment(value: 2, label: Text('×2')),
+                      ButtonSegment(value: 3, label: Text('×3')),
+                    ],
+                    selected: {s.battleSpeed},
+                    onSelectionChanged: (v) => set(() => s.battleSpeed = v.first),
+                  ),
                 ),
+                const Text('На ×3 раунды идут сами, без кнопки «Дальше». Переключается и прямо в бою.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF9AA0B4))),
+                const SizedBox(height: 6),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: s.typewriter,
