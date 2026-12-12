@@ -79,12 +79,12 @@ final List<Scene> towerScenes = [
   ]),
 
   // ------------------------------------------------------------------ события в дороге
-  Scene('road_merchant', [
+  Scene('wander_merchant', [
     n('m0', [
       nar('На обочине стоит фургон, расписанный звёздами. Торговец в шляпе с пером машет рукой.'),
       say('Странствующий торговец', 'Редкие товары! Только сегодня, только для вас! Завтра меня тут уже не будет.'),
     ], choices: [
-      ch('Посмотреть товары', fx: [custom((h) => h.openShop('road_merchant'))]),
+      ch('Посмотреть товары', fx: [custom((h) => h.openShop('wander_merchant'))]),
       ch('Проехать мимо'),
     ]),
   ]),
@@ -166,7 +166,7 @@ final List<Scene> towerScenes = [
 String? roadEventFor(GameState s) {
   final trip = s.flagValue('trips');
   if ((trip * 7 + s.day) % 3 != 0) return null;
-  const events = ['road_merchant', 'road_ambush', 'road_traveler', 'road_shrine', 'road_wounded'];
+  const events = ['wander_merchant', 'road_ambush', 'road_traveler', 'road_shrine', 'road_wounded'];
   return events[(trip + s.day) % events.length];
 }
 

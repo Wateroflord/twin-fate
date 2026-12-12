@@ -318,7 +318,7 @@ const Map<String, ShopDef> shops = {
     'potion', 'hi_potion', 'mana_water', 'mana_brew', 'antidote', 'bread', 'meat', 'honey', 'rod', 'ghost_dust',
     'crystal_shard',
   ]),
-  'road_merchant': ShopDef('road_merchant', 'Фургон странствующего торговца', [
+  'wander_merchant': ShopDef('wander_merchant', 'Фургон странствующего торговца', [
     'hi_potion', 'elixir', 'mana_brew', 'panacea', 'tengu_fan', 'swift_boots', 'amulet_ward', 'superd_pendant',
     'champion_belt', 'cliff_amulet',
   ]),
