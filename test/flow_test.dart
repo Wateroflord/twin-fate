@@ -12,6 +12,7 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/scenes_home.dart' show guestToday, homeEventFor;
+import 'package:twin_fate/content/scenes_ch14.dart' show arsTasksDone, noblesWon, perugiusFavor, supporters;
 import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -146,6 +147,7 @@ void spendPoints(GameController c) {
 }
 
 NpcDef npc(String map, String id) => mapDefs[map]!.npcs.firstWhere((n) => n.id == id);
+ObjDef obj(String map, String id) => mapDefs[map]!.objects.firstWhere((o) => o.id == id);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -807,6 +809,7 @@ void main() {
       11: ['scorpions3', 'sand_worm', 'mummies', 'raiders', 'lab_armors', 'lab_wraiths', 'lab_mix', 'lab_mimic', 'manatite_slimes'],
       12: ['tower_fire', 'tower_water', 'tower_wind', 'tower_mix'],
       13: ['asura_assassins'],
+      14: ['manor_guards', 'manor_mages', 'manor_alert', 'knights_trapped'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
@@ -818,6 +821,7 @@ void main() {
       11: ['katana', 'fur_cloak'],
       12: ['scorpion_blade', 'desert_cloak'],
       13: ['scorpion_blade', 'desert_cloak'],
+      14: ['asura_guard_sword', 'asura_guard_mail'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -856,6 +860,7 @@ void main() {
       10: ['linia_pursena', 'cliff_duel', 'duel_r3', 'duel_final', 'exam_golem', 'summon_beast', 'assassins'],
       11: ['lab_guardian', 'manatite_hydra'],
       13: ['apostle_den', 'orsted_golem', 'water_guardian', 'mad_archmage'],
+      14: ['arumanfi', 'knights_open', 'auber'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -2012,5 +2017,185 @@ void main() {
     expect(c.state.flagValue('pq_eris'), 3);
     expect(c.state.has('eris_ribbon'), isTrue);
     expect(c.state.flag('sig2_eris'), isTrue);
+  });
+  test('глава 14: Перугиус, засада, Арс, Люк, гроссбух, знать, ночь с Обером и Рейдой, банкет', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(14);
+    while (c.state.hero.level < GameController.expectedLevel(14)) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    for (final it in ['asura_guard_sword', 'asura_guard_mail']) {
+      c.state.addItem(it);
+      c.equip('hero', it);
+    }
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.setActiveParty(['hero', 'rudeus', 'eris']);
+    expect(c.state.chapter, 14);
+
+    // утро: письмо Ариэль
+    c.teleport('family_home', 'entry');
+    c.playScene('ch14_start');
+    play(c);
+    expect(c.state.flag('ch14_started'), isTrue);
+
+    // совет в университете
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'ariel'));
+    play(c, prefer: ['Люк, ты какой-то']);
+    expect(c.state.flag('ariel14_plan'), isTrue);
+    expect(c.state.flag('luke_noticed'), isTrue);
+
+    // круг Орстеда → Небесная крепость → Перугиус и испытание Арманфи
+    c.teleport('sharia_woods', 'circle_front');
+    c.interactObject(obj('sharia_woods', 'sky_circle'));
+    play(c, prefer: ['В Небесную крепость']);
+    expect(c.state.mapId, 'sky_fortress');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    final exitSky = mapDefs['sky_fortress']!.warps.first;
+    expect(c.onWarp(exitSky), isFalse, reason: 'без слова Перугиуса двери закрыты');
+    c.godMode = true;
+    c.interactNpc(npc('sky_fortress', 'perugius'));
+    play(c, prefer: ['Чтобы у Асуры', 'Принять испытание']);
+    c.godMode = false;
+    expect(c.state.flag('perugius14_done'), isTrue);
+    expect(c.state.flag('arumanfi_won'), isTrue);
+    expect(perugiusFavor(c.state), 2);
+    expect(c.state.has('perugius_brooch'), isTrue);
+    expect(c.state.mapId, 'sharia_woods');
+
+    // отправление в Асуру
+    c.interactObject(obj('sharia_woods', 'sky_circle'));
+    play(c, prefer: ['Отправиться в Асуру', 'Готовы']);
+    expect(c.state.mapId, 'asura_road');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    expect(c.state.flag('ghislaine14_met'), isTrue);
+    final toArs = mapDefs['asura_road']!.warps.firstWhere((w) => w.toMap == 'ars');
+    expect(c.onWarp(toArs), isFalse, reason: 'сначала засада');
+
+    // засада: ловушка Рудеуса
+    for (final m in c.state.partySheets) {
+      m.restore();
+    }
+    final ambush = mapDefs['asura_road']!.triggers.firstWhere((t) => t.scene == 'road_ambush14');
+    expect(c.triggerReady(ambush), isTrue);
+    c.godMode = true;
+    c.onTrigger(ambush);
+    play(c, prefer: ['Ловушка Рудеуса']);
+    c.godMode = false;
+    expect(c.state.flag('ambush14_done'), isTrue);
+    expect(c.state.flag('ambush_trap'), isTrue);
+
+    // Арс
+    expect(c.onWarp(toArs), isTrue);
+    expect(c.state.mapId, 'ars');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    expect(c.state.flag('ars_arrived'), isTrue);
+    expect(arsTasksDone(c.state), isFalse);
+
+    // Люк: прощение
+    c.interactNpc(npc('ars', 'luke14'));
+    play(c, prefer: ['Ты сам сказал нам правду']);
+    expect(c.state.flag('luke_forgiven'), isTrue);
+    expect(c.state.has('notos_blade'), isTrue);
+
+    // знать
+    c.state.money = 10000;
+    c.interactNpc(npc('ars', 'noble_a'));
+    play(c, prefer: ['пожертвование']);
+    c.state.setFlag('visited_fittoa_ruins');
+    c.interactNpc(npc('ars', 'noble_b'));
+    play(c, prefer: ['лагере беженцев']);
+    c.interactNpc(npc('ars', 'noble_c'));
+    play(c, prefer: ['Позвать Эрис']);
+    expect(noblesWon(c.state), 3);
+    expect(c.state.money, 8000);
+
+    // гроссбух в подвале Дариуса
+    c.interactObject(obj('ars', 'darius_door'));
+    play(c, prefer: ['Спуститься']);
+    expect(c.state.mapId, 'darius_manor');
+    c.interactObject(obj('darius_manor', 'darius_ledger_chest'));
+    play(c, prefer: ['Взять Эрис за руку']);
+    expect(c.state.has('darius_ledger'), isTrue);
+    expect(c.state.flag('eris_calm'), isTrue);
+    expect(c.state.mapId, 'ars');
+    expect(arsTasksDone(c.state), isTrue);
+    expect(supporters(c.state), 5);
+
+    // ночь: Обер и Рейда, Орстед; потом банкет и конец главы
+    c.teleport('ars_palace', 'entry');
+    c.godMode = true;
+    c.interactNpc(npc('ars_palace', 'ariel_room14'));
+    play(c, prefer: ['Всё готово', 'Держаться', 'Двери зала', 'Пилемон', 'Знать из салона', 'Отдать гроссбух Эрис', 'Выслушать',
+        'Потому что нас двое', 'И нас двое']);
+    c.godMode = false;
+    expect(c.state.flag('night14_done'), isTrue);
+    expect(c.state.has('isolde_charm'), isTrue);
+    expect(c.state.flag('perugius_came'), isTrue);
+    expect(c.state.flag('banquet14_done'), isTrue);
+    expect(c.state.has('ariel_seal'), isTrue);
+    expect(c.state.has('asura_guard_sword'), isTrue);
+    expect(c.state.flag('ch14_done'), isTrue);
+    expect(c.travelSpots.any((t) => t.map == 'ars'), isTrue, reason: 'Арс открыт для поездок');
+    expect(c.state.bestiary.containsKey('auber'), isTrue);
+  });
+
+  test('глава 14, другие выборы: Перугиус обижен, Люк — двойной агент, Эрис в ярости', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(14);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.godMode = true;
+    c.state.setFlag('ariel14_plan');
+    c.teleport('sky_fortress', 'entry');
+    c.interactNpc(npc('sky_fortress', 'perugius'));
+    play(c, prefer: ['Так велел Бог Драконов', 'Принять испытание']);
+    expect(c.state.flag('perugius_offended'), isTrue);
+    expect(perugiusFavor(c.state), 1, reason: 'обида, но победа над Арманфи');
+    expect(c.state.has('perugius_brooch'), isFalse);
+    c.state.setFlag('asura_departed');
+    c.state.setFlag('ambush14_done');
+    c.teleport('ars', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.interactNpc(npc('ars', 'luke14'));
+    play(c, prefer: ['Подыграй ему']);
+    expect(c.state.flag('luke_double'), isTrue);
+    expect(c.state.has('notos_blade'), isFalse);
+    c.interactObject(obj('ars', 'darius_door'));
+    play(c, prefer: ['Спуститься']);
+    c.interactObject(obj('darius_manor', 'darius_ledger_chest'));
+    play(c, prefer: ['Отпустить её']);
+    expect(c.state.flag('eris_rage'), isTrue);
+    expect(c.state.flag('ledger_done'), isTrue);
+    for (final id in ['noble14_a', 'noble14_b', 'noble14_c']) {
+      c.playScene(id);
+      play(c, prefer: ['законная', 'потом', 'не главное', 'Ариэль — законная', 'Она станет']);
+    }
+    expect(noblesWon(c.state), 0);
+    expect(arsTasksDone(c.state), isTrue);
+    expect(supporters(c.state), 1);
+    c.teleport('ars_palace', 'entry');
+    c.interactNpc(npc('ars_palace', 'ariel_room14'));
+    final seen = play(c, prefer: ['Всё готово', 'Держаться', 'Двери зала', 'Продолжить', 'Никто', 'Самому', 'Выслушать']);
+    c.godMode = false;
+    expect(seen.any((l) => l.contains('Люк передал')), isTrue, reason: 'двойной агент — Рейда пришла раньше');
+    expect(c.state.flag('ch14_done'), isTrue);
+    expect(c.state.has('ariel_seal'), isFalse, reason: 'мало сторонников — без печати');
   });
 }
