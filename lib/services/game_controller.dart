@@ -1652,6 +1652,9 @@ class GameController extends ChangeNotifier implements EffectHost {
   final Map<String, BattleCommand> commands = {};
   int memberIndex = 0;
   List<String> roundLog = const [];
+
+  /// Для отладки баланса в тестах: каждый раунд боя.
+  void Function(List<String>)? onRound;
   List<String> resultLines = const [];
 
   Combatant? get currentMember {
@@ -1806,6 +1809,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _resolve() {
     final b = battle!;
     roundLog = b.resolveRound(Map.of(commands));
+    onRound?.call(roundLog);
     if (godMode) {
       for (final p in b.party) {
         p.hp = p.maxHp;
