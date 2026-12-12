@@ -73,6 +73,9 @@ void fight(GameController c) {
           continue;
         }
         final spells = m.sheet!.knownSpells.where((s) => !s.onAllies && m.mp >= b.costOf(m, s)).toList();
+        // по слабости, если она известна (босс подсказывает её в диалоге), и не в сопротивление
+        final foe = b.enemies.firstWhere((e) => e.key == target).enemy!;
+        spells.sort((x, y) => _spellScore(foe, y) - _spellScore(foe, x));
         c.command(spells.isNotEmpty ? SpellCmd(spells.first.id, target, silent: m.sheet!.canSilent(spells.first)) : AttackCmd(target));
       case BattlePhase.log:
       case BattlePhase.result:
@@ -80,6 +83,8 @@ void fight(GameController c) {
     }
   }
 }
+
+int _spellScore(EnemyDef e, Spell s) => e.weak.contains(s.element) ? 2 : (e.resist.contains(s.element) ? 0 : 1);
 
 /// Бой «от обороны»: доспех, если можно, иначе защита (для боёв на выживание).
 void defend(GameController c) {
