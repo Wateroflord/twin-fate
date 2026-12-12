@@ -1,0 +1,152 @@
+00:00 +0: loading /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart
+00:00 +0: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: комбо близнецов: шкала копится, полная — общий удар, потом с нуля
+00:00 +1: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: комбо «Щит близнецов» лечит и защищает весь отряд
+00:00 +2: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: стойка: слабость сбивает её, на нуле — пробой, враг пропускает ход
+00:00 +3: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: боссы: стойка крепче, чем у обычных врагов
+00:00 +4: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: ряды: звери с когтями бьют только передний ряд
+00:00 +5: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: ряды: можно сменить ряд прямо в бою
+00:00 +6: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: умение спутника: сначала перезарядка, потом удар, потом снова ждать
+00:00 +7: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: сложность меняет силу врагов, элитный враг сильнее и даёт ядро
+00:00 +8: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: сеты: два предмета дают бонус, три — особое свойство
+00:00 +9: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: особые свойства оружия есть у существующих предметов
+00:00 +10: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: путь героя усиливает свою сторону, второй шаг — ещё сильнее
+00:00 +11: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: порядок ходов: по ловкости, отброшенные — в конце
+00:00 +12: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: погода: дождь усиливает воду и ослабляет огонь, туман бережёт задний ряд
+00:00 +13: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: загадки боссов: барьер гасит урон, комбо его разбивает; кристаллы защищают
+00:00 +14: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: вторая фаза меняет слабости
+00:00 +15: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: испытания босса: без зелий, быстро, все живы
+00:00 +16: /home/runner/work/twin-fate/twin-fate/test/mechanics_test.dart: сравнение вещей и руны
+00:00 +17: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: ранги: экзамен нужен для Святого
+00:00 +18: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой детерминирован: одинаковые ходы — одинаковый результат
+00:00 +19: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: каст без слов срабатывает сразу, вслух — в конце раунда
+00:00 +20: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: вода + ветер = обледенение, враг пропускает ход
+00:00 +21: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: бой: стойка Бога Воды гасит удар и контратакует
+00:00 +22: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: побег зависит от ловкости, без случайности
+00:00 +23: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: предметы в бою тратятся и лечат
+00:00 +24: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: сохранить → загрузить даёт то же самое
+00:00 +25: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: старый формат 0 переносится, новый — понятная ошибка
+00:00 +26: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: сейв: перенос текстом между телефонами
+00:00 +27: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: каст без слов: учится повторением и Контролем маны
+00:00 +28: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: мана растёт от тренировки только в детстве
+00:00 +29: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: язык: тарабарщина стабильна, а выученный — понятен
+00:00 +30: /home/runner/work/twin-fate/twin-fate/test/core_test.dart: уровни дают очки характеристик
+00:01 +31: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: сюжет проходится от рождения до гильдии в Роа
+00:01 +32: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: проигрыш в обычном бою возвращает домой, без смерти
+00:01 +33: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все карты из описаний мира загружаются
+00:01 +34: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: переходы: закрытая дверь не пускает, открытая — переносит
+00:01 +35: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: у каждой карты есть файл, строки ровные, тайлы известны
+00:01 +36: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: у каждой карты есть файл, строки ровные, тайлы известны
+00:01 +37: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: меню разработчика: главы и бои не ломают игру
+00:01 +38: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все точки на картах существуют, NPC и монстры стоят на проходимых клетках
+00:01 +39: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все точки на картах существуют, NPC и монстры стоят на проходимых клетках
+00:01 +40: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все точки на картах существуют, NPC и монстры стоят на проходимых клетках
+00:01 +41: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: все точки на картах существуют, NPC и монстры стоят на проходимых клетках
+00:01 +42: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: рыбалка и шахта: нужны удочка и кирка, добыча возвращается
+00:01 +43: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: рыбалка и шахта: нужны удочка и кирка, добыча возвращается
+00:01 +44: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: сцены: все переходы ведут в существующие узлы, бои — в существующие группы
+00:01 +45: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: бестиарий пополняется после победы, бой с боссом шахты запускается
+00:01 +46: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: бестиарий пополняется после победы, бой с боссом шахты запускается
+00:01 +47: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: бестиарий пополняется после победы, бой с боссом шахты запускается
+00:01 +48: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +49: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +50: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +51: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +52: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +53: /home/runner/work/twin-fate/twin-fate/test/content_test.dart: всё на картах достижимо пешком: NPC, монстры, предметы, двери
+00:01 +54: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: баланс: отряд нужного уровня побеждает обычных врагов глав 5–9
+00:01 +55: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: баланс: отряд нужного уровня побеждает обычных врагов глав 5–9
+00:01 +56: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: баланс: отряд нужного уровня побеждает обычных врагов глав 5–9
+гл.5 skulls: won, раундов 2, здоровье отряда 100%
+гл.5 ruin_ghosts: won, раундов 2, здоровье отряда 100%
+гл.5 larvae: won, раундов 2, здоровье отряда 100%
+гл.6 monitors: won, раундов 3, здоровье отряда 100%
+гл.6 moles: won, раундов 3, здоровье отряда 100%
+гл.6 desert_bandits: won, раундов 4, здоровье отряда 99%
+гл.7 bears: won, раундов 2, здоровье отряда 100%
+гл.7 spiders2: won, раундов 2, здоровье отряда 100%
+гл.7 racoons: won, раундов 3, здоровье отряда 99%
+гл.7 kappas: won, раундов 2, здоровье отряда 95%
+гл.7 forest_mix: won, раундов 3, здоровье отряда 98%
+гл.7 slavers: won, раундов 3, здоровье отряда 100%
+гл.7 slavers2: won, раундов 4, здоровье отряда 91%
+гл.8 drakes: won, раундов 2, здоровье отряда 94%
+гл.8 raptors: won, раундов 3, здоровье отряда 97%
+гл.8 owls: won, раундов 3, здоровье отряда 100%
+гл.8 jaw_mix: won, раундов 3, здоровье отряда 92%
+гл.9 snow_wolves: won, раундов 5, здоровье отряда 96%
+гл.9 wisps: won, раундов 3, здоровье отряда 78%
+гл.9 frost_slimes: won, раундов 4, здоровье отряда 88%
+гл.9 snow_owls: won, раундов 4, здоровье отряда 87%
+гл.9 frost_bears: won, раундов 3, здоровье отряда 94%
+гл.9 snow_bandits: won, раундов 5, здоровье отряда 89%
+гл.11 scorpions3: won, раундов 6, здоровье отряда 86%
+гл.11 sand_worm: won, раундов 3, здоровье отряда 98%
+гл.11 mummies: won, раундов 4, здоровье отряда 99%
+гл.11 raiders: won, раундов 7, здоровье отряда 90%
+гл.11 lab_armors: won, раундов 6, здоровье отряда 98%
+гл.11 lab_wraiths: won, раундов 6, здоровье отряда 72%
+гл.11 lab_mix: won, раундов 8, здоровье отряда 91%
+гл.11 lab_mimic: won, раундов 4, здоровье отряда 100%
+гл.11 manatite_slimes: won, раундов 6, здоровье отряда 99%
+гл.12 tower_fire: won, раундов 7, здоровье отряда 95%
+гл.12 tower_water: won, раундов 6, здоровье отряда 84%
+гл.12 tower_wind: won, раундов 6, здоровье отряда 77%
+гл.12 tower_mix: won, раундов 6, здоровье отряда 81%
+гл.13 asura_assassins: won, раундов 7, здоровье отряда 91%
+гл.14 manor_guards: won, раундов 5, здоровье отряда 96%
+гл.14 manor_mages: won, раундов 5, здоровье отряда 63%
+гл.14 manor_alert: won, раундов 7, здоровье отряда 55%
+гл.14 knights_trapped: won, раундов 7, здоровье отряда 86%
+БОСС гл.5 fire_spirit: won, раундов 3, здоровье отряда 93%
+БОСС гл.5 ruin_guardian: won, раундов 4, здоровье отряда 100%
+БОСС гл.6 sand_giant: won, раундов 4, здоровье отряда 99%
+БОСС гл.6 kraken: won, раундов 4, здоровье отряда 99%
+БОСС гл.7 frog_king: won, раундов 4, здоровье отряда 99%
+БОСС гл.7 slaver_boss: won, раундов 4, здоровье отряда 73%
+БОСС гл.8 jaw_tengu: won, раундов 4, здоровье отряда 93%
+БОСС гл.9 ice_spirit: won, раундов 5, здоровье отряда 80%
+БОСС гл.10 linia_pursena: won, раундов 7, здоровье отряда 89%
+БОСС гл.10 cliff_duel: won, раундов 6, здоровье отряда 75%
+БОСС гл.10 duel_r3: won, раундов 5, здоровье отряда 91%
+БОСС гл.10 duel_final: won, раундов 6, здоровье отряда 73%
+БОСС гл.10 exam_golem: won, раундов 5, здоровье отряда 95%
+БОСС гл.10 summon_beast: won, раундов 6, здоровье отряда 80%
+БОСС гл.10 assassins: won, раундов 7, здоровье отряда 78%
+БОСС гл.11 lab_guardian: won, раундов 6, здоровье отряда 80%
+БОСС гл.11 manatite_hydra: won, раундов 12, здоровье отряда 19%
+БОСС гл.13 apostle_den: won, раундов 8, здоровье отряда 51%
+БОСС гл.13 orsted_golem: won, раундов 8, здоровье отряда 43%
+БОСС гл.13 water_guardian: lost, раундов 17, здоровье отряда 0%
+БОСС гл.13 mad_archmage: won, раундов 9, здоровье отряда 58%
+БОСС гл.14 arumanfi: won, раундов 9, здоровье отряда 91%
+БОСС гл.14 knights_open: won, раундов 9, здоровье отряда 89%
+БОСС гл.14 auber: won, раундов 13, здоровье отряда 75%
+БОСС гл.14 legend_stag: won, раундов 13, здоровье отряда 91%
+БОСС гл.14 legend_yeti: won, раундов 8, здоровье отряда 68%
+БОСС гл.14 legend_worm: won, раундов 14, здоровье отряда 92%
+БОСС гл.14 legend_knight: won, раундов 7, здоровье отряда 94%
+БОСС гл.14 legend_lich: won, раундов 15, здоровье отряда 41%
+ОРСТЕД (атака): won, раундов 6, здоровье отряда 52%
+ОРСТЕД (оборона): won, раундов 6, здоровье отряда 62%
+00:02 +57: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 8: Красная Челюсть, Орстед, прощание с Руйердом, Фиттоа, уход Эрис
+00:02 +58: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: арена, свой дом, коллекции и состязания
+00:02 +59: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 9: север, «Ответная стрела», настрой Рудеуса, ледяной дух и письмо из Раноа
+00:02 +60: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 10: Раноа — зачисление, Фитц, учёба, Заноба, дуэли, Нанахоси, экзамен, турнир и тайна Фитца
+00:02 +61: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: резерв отряда: пятый спутник ждёт в резерве, замена в меню, опыт резерву
+00:02 +62: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: год в Раноа и глава 11: письмо Пола, Лапан, лабиринт, Рокси, сферы, страж, глубины, гидра, Пол спасён
+00:02 +63: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: гидра без подготовки — Пол погибает, как в каноне
+00:02 +64: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 12: возвращение, дом с привидениями, сёстры, Зенит, Пол, огород, ужины, спарринг, шашки и гость из будущего
+00:02 +65: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: доспех, «Нарушение магии» и бой на выживание
+00:02 +66: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 13: дневник, сон, доспех, Орстед, Эрис, задания Орстеда и жизнь дома
+00:02 +67: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: шашки: обязательное взятие, цепочка, дамка и соперник
+00:02 +68: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: мини-игра урока зависит от предмета
+00:02 +69: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: авто-распределение очков по роли
+00:02 +70: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: алхимия, рост питомца, зимние забавы и розыск
+00:02 +71: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: мир: путь героя, Забытая башня, руны, тайники, болтовня, события в дороге, элиты
+00:02 +72: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: личное задание Эрис: элитный враг, спарринг, награда и усиленное умение
+00:02 +73: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 14: Перугиус, засада, Арс, Люк, гроссбух, знать, ночь с Обером и Рейдой, банкет
+00:02 +74: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: глава 14, другие выборы: Перугиус обижен, Люк — двойной агент, Эрис в ярости
+00:02 +75: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: удобство: повтор хода, скорость боя из старых настроек, справка «как играть»
+00:02 +76: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: рассказы за Эрис и Пола, летописец и легенды, катакомбы, Зал воспоминаний
+00:02 +77: /home/runner/work/twin-fate/twin-fate/test/flow_test.dart: дом Грейратов: комнаты дают бонусы; руна вырезается из ядра
+00:02 +78: All tests passed!
