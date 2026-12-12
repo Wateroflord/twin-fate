@@ -58,6 +58,13 @@ class _Pending {
 class _BattleViewState extends State<BattleView> {
   _Menu _menu = _Menu.main;
   _Pending? _pending;
+  final _cmdScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _cmdScroll.dispose();
+    super.dispose();
+  }
 
   GameController get ctrl => widget.ctrl;
 
@@ -66,6 +73,7 @@ class _BattleViewState extends State<BattleView> {
       _menu = _Menu.main;
       _pending = null;
     });
+    if (_cmdScroll.hasClients) _cmdScroll.jumpTo(0);
     ctrl.command(cmd);
   }
 
@@ -287,10 +295,25 @@ class _BattleViewState extends State<BattleView> {
 
   Widget _commandMenu(Battle b, Combatant m) {
     final sheet = m.sheet;
+    // кнопок много: тонкая полоса прокрутки снизу и затухание справа подсказывают, что можно листать
     Widget list(List<Widget> items) => Expanded(
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [for (final w in items) Padding(padding: const EdgeInsets.only(right: 6), child: w)],
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              colors: [Colors.white, Colors.white, Color(0x40FFFFFF)],
+              stops: [0, 0.92, 1],
+            ).createShader(r),
+            child: Scrollbar(
+              controller: _cmdScroll,
+              thumbVisibility: true,
+              thickness: 3,
+              child: ListView(
+                controller: _cmdScroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 6, right: 24),
+                children: [for (final w in items) Padding(padding: const EdgeInsets.only(right: 6), child: w)],
+              ),
+            ),
           ),
         );
     final header = Padding(
@@ -329,11 +352,6 @@ class _BattleViewState extends State<BattleView> {
               onTap: spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
           GoldButton('Меч', dense: true, icon: Icons.content_cut,
               onTap: techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
-          GoldButton('Предметы', dense: true, icon: Icons.backpack,
-              onTap: b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
-          if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
-            GoldButton(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', dense: true,
-                icon: Icons.precision_manufacturing, onTap: b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
           if (m.isTwin && b.partnerOf(m) != null)
             GoldButton(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', dense: true, icon: Icons.people,
                 onTap: b.canCombo(m) ? () => setState(() => _menu = _Menu.combo) : null),
@@ -341,7 +359,12 @@ class _BattleViewState extends State<BattleView> {
             GoldButton(
                 b.canSignature(m) ? signatures[m.id]!.name : '${signatures[m.id]!.name} (${b.signatureWait(m)})', dense: true,
                 icon: Icons.auto_awesome, onTap: b.canSignature(m) ? () => _pickSig(signatures[m.id]!) : null),
+          if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
+            GoldButton(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', dense: true,
+                icon: Icons.precision_manufacturing, onTap: b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
           GoldButton('Защита', dense: true, icon: Icons.shield, onTap: () => _send(const DefendCmd())),
+          GoldButton('Предметы', dense: true, icon: Icons.backpack,
+              onTap: b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
           GoldButton(m.back ? 'Вперёд' : 'В тыл', dense: true, icon: Icons.swap_horiz, onTap: () => _send(const RowCmd())),
           GoldButton('Бежать', dense: true, icon: Icons.directions_run,
               onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),

@@ -138,11 +138,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              // болтовня — внизу между джойстиком и кнопкой, чтобы не закрывать отряд и подсказки сверху
               if (ctrl.banter.isNotEmpty)
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 70,
+                  left: 40 + 130 * scale,
+                  right: 40 + 110 * scale,
+                  bottom: 18,
                   child: SafeArea(child: Center(child: BanterStrip(ctrl: ctrl, sheets: widget.sheets))),
                 ),
               Positioned(left: 24, bottom: 20, child: Joystick(ctrl: ctrl, scale: scale)),
