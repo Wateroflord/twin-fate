@@ -1295,7 +1295,7 @@ final Map<String, MapDef> mapDefs = {
     // ------------------------------------------------------------------ Забытая башня магов
     for (final (i, f) in const [(1, 'f1'), (2, 'f2'), (3, 'f3')].indexed)
       MapDef(
-        id: 'tower_$f',
+        id: 'tower_${f.$2}',
         name: 'Забытая башня магов · этаж ${f.$1}',
         battleBg: 'cave',
         indoor: true,
