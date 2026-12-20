@@ -867,11 +867,17 @@ class SmokePilot {
       ctrl.playScene('home_upgrades');
       await _wait(3);
       await _playDialogues(max: 4, pace: 0.6);
-      // меню улучшений возвращается к себе — закрыть его «Не сейчас»
-      final dh = ctrl.dialogue;
-      if (ctrl.mode == Mode.dialogue && dh != null) {
-        final close = dh.choices.where((c) => c.text == 'Не сейчас').firstOrNull;
-        if (close != null) ctrl.choose(close.index);
+      // меню улучшений возвращается к себе — дочитать реплику и закрыть его «Не сейчас»
+      for (var i = 0; i < 6 && ctrl.mode == Mode.dialogue; i++) {
+        final dh = ctrl.dialogue;
+        if (dh == null) break;
+        if (dh.choices.isEmpty) {
+          ctrl.advance();
+        } else {
+          final close = dh.choices.where((c) => c.text == 'Не сейчас').firstOrNull;
+          ctrl.choose((close ?? dh.choices.last).index);
+        }
+        await _wait(0.4);
       }
       await _wait(1);
       ctrl.state.setFlag('beat_ars_arrival');
