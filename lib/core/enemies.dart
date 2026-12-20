@@ -1034,7 +1034,7 @@ const List<EnemyDef> enemies = [
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
   // глава 15: Демонический континент
   EnemyDef(
-      id: 'black_knight', name: 'Чёрный рыцарь', sprite: 'char:demon_guard', hp: 560, atk: 46, def: 28, mres: 18, agi: 22,
+      id: 'black_knight', name: 'Чёрный рыцарь', sprite: 'char:demon_guard', hp: 560, atk: 56, def: 28, mres: 18, agi: 22,
       xp: 640, money: 180, pattern: [
         EnemyMove('Тяжёлый удар', MoveKind.hit, mult: 1.45),
         EnemyMove('Строй', MoveKind.guard),
@@ -1042,7 +1042,7 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.earth}, desc: 'Гвардия Атофе. Не думает — бьёт. И гордится этим.'),
   EnemyDef(
-      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2300, atk: 60, def: 28, mres: 22, agi: 34,
+      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2500, atk: 70, def: 28, mres: 22, agi: 34,
       xp: 5200, money: 2500, pattern: [
         EnemyMove('Удар с плеча', MoveKind.hit, mult: 1.7),
         EnemyMove('Хохот', MoveKind.howl),
@@ -1068,14 +1068,14 @@ const List<EnemyDef> enemies = [
       ],
       desc: 'Грабят обозы в лесу у Шарии. Смелые, пока не встретят кого-то смелее.'),
   EnemyDef(
-      id: 'stone_lizard', name: 'Каменный ящер', sprite: 'mob:lizard2', hp: 520, atk: 44, def: 30, mres: 14, agi: 18,
+      id: 'stone_lizard', name: 'Каменный ящер', sprite: 'mob:lizard2', hp: 520, atk: 52, def: 30, mres: 14, agi: 18,
       xp: 600, money: 120, pattern: [
         EnemyMove('Укус', MoveKind.hit, mult: 1.4),
         EnemyMove('Каменная шкура', MoveKind.guard),
       ],
       weak: {MagicElement.water}, resist: {MagicElement.earth}, desc: 'Шкура как скала. Вода её размягчает.'),
   EnemyDef(
-      id: 'stone_drake', name: 'Каменный дрейк', sprite: 'mob:trex', hp: 900, atk: 52, def: 30, mres: 18, agi: 20,
+      id: 'stone_drake', name: 'Каменный дрейк', sprite: 'mob:trex', hp: 1000, atk: 58, def: 30, mres: 18, agi: 20,
       xp: 1100, money: 260, pattern: [
         EnemyMove('Рёв', MoveKind.howl),
         EnemyMove('Хвост', MoveKind.hitAll, mult: 1.0),
@@ -1084,7 +1084,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.water}, resist: {MagicElement.earth, MagicElement.fire},
       desc: 'Вожак каменных ящеров. Нападает на деревни, когда голоден.'),
   EnemyDef(
-      id: 'demon_raider', name: 'Демон-налётчик', sprite: 'char:bandit', hp: 460, atk: 42, def: 20, mres: 14, agi: 28,
+      id: 'demon_raider', name: 'Демон-налётчик', sprite: 'char:bandit', hp: 460, atk: 50, def: 20, mres: 14, agi: 28,
       xp: 520, money: 160, pattern: [
         EnemyMove('Кривой нож', MoveKind.hit, mult: 1.3),
         EnemyMove('Яд', MoveKind.poisonHit, mult: 1.1),

@@ -22,7 +22,7 @@ class SmokePilot {
 
   void _log(String s) => debugPrint('SMOKE: $s');
 
-  Future<void> _playDialogues({int max = 200, double pace = 0.7}) async {
+  Future<void> _playDialogues({int max = 200, double pace = 0.7, List<String> prefer = const []}) async {
     for (var i = 0; i < max; i++) {
       if (ctrl.mode == Mode.battle) {
         await _fight();
@@ -32,7 +32,14 @@ class SmokePilot {
       final d = ctrl.dialogue;
       if (d == null) return;
       if (d.choices.isNotEmpty) {
-        final c = d.choices.firstWhere((c) => c.enabled, orElse: () => d.choices.first);
+        var c = d.choices.firstWhere((c) => c.enabled, orElse: () => d.choices.first);
+        for (final p in prefer) {
+          final m = d.choices.where((x) => x.enabled && x.text.contains(p));
+          if (m.isNotEmpty) {
+            c = m.first;
+            break;
+          }
+        }
         _log('выбор: ${c.text}');
         ctrl.choose(c.index);
       } else {
@@ -906,6 +913,62 @@ class SmokePilot {
       hurry6.cancel();
       ctrl.godMode = false;
       _log('рассказ Эрис: ${ctrl.state.flag('interlude_eris_done')}');
+
+      // глава 15: Демонический континент
+      _log('глава 15');
+      ctrl.hintQueue.clear();
+      ctrl.devSetChapter(15);
+      ctrl.godMode = true;
+      final hurry7 = Timer.periodic(const Duration(seconds: 12), (_) {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
+      ctrl.teleport('orsted_office', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('orsted15');
+      await _playDialogues(pace: 0.5);
+      ctrl.teleport('sharia_woods', 'circle_front');
+      await _wait(1.5);
+      ctrl.playScene('sky_circle');
+      await _playDialogues(pace: 0.5, prefer: ['Демонический']);
+      await _wait(2.5);
+      await _playDialogues(pace: 0.5);
+      _log('Рикарис: ${ctrl.state.mapId}');
+      ctrl.state.addItem('meat');
+      ctrl.playScene('kishirika15');
+      await _playDialogues(pace: 0.45, prefer: ['Накормить', 'Идём вместе']);
+      _log('Бадигади: ${ctrl.state.characters.containsKey('badigadi')}');
+      ctrl.playScene('caravan15');
+      await _playDialogues(pace: 0.5, prefer: ['В Некросс']);
+      await _wait(2.5);
+      await _playDialogues(pace: 0.5);
+      await _walk(const Offset(0, -1), 2);
+      ctrl.playScene('necross_gate');
+      await _playDialogues(pace: 0.5, prefer: ['Мы готовы']);
+      ctrl.teleport('necross_hall', 'entry');
+      await _wait(2);
+      ctrl.playScene('atofe15');
+      await _playDialogues(max: 300, pace: 0.45, prefer: ['Нашу', 'Сразиться', 'Пойдём с нами']);
+      _log('Атофе: ${ctrl.state.flag('atofe_ally')}');
+      ctrl.teleport('stone_forest', 'entry');
+      await _wait(2.5);
+      await _playDialogues(pace: 0.5);
+      ctrl.playScene('stone_elder15');
+      await _playDialogues(max: 300, pace: 0.45);
+      ctrl.playScene('ruijerd15');
+      await _playDialogues(pace: 0.45);
+      _log('Руйерд: ${ctrl.state.flag('ruijerd15_done')}');
+      ctrl.teleport('rik_inn', 'entry');
+      await _wait(2);
+      ctrl.playScene('geese15');
+      await _playDialogues(pace: 0.45);
+      hurry7.cancel();
+      ctrl.godMode = false;
+      _log('глава 15 ок: ${ctrl.state.flag('ch15_done')}');
+      ctrl.openMenu('quests');
+      await _wait(3);
+      ctrl.closeMenu();
 
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
