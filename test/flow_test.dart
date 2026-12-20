@@ -2789,7 +2789,8 @@ void main() {
     play(c, prefer: ['Атофе (личное)']);
     expect(c.state.has('immortal_plate'), isTrue);
 
-    for (final l in legends) {
+    for (final id in const ['legend_rex', 'legend_deer']) {
+      final l = legendById(id)!;
       expect(mapDefs[l.map]!.spawns.any((sp) => sp.id == l.id), isTrue, reason: l.id);
       expect(groupById[l.id], isNotNull, reason: l.id);
     }

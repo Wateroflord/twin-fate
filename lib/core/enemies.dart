@@ -514,7 +514,7 @@ const List<EnemyDef> enemies = [
       phase2: [
         EnemyMove('Ярость', MoveKind.hit, mult: 2.1),
         EnemyMove('Дымовая бомба', MoveKind.hitAll, mult: 1.2),
-        EnemyMove('Зелье', MoveKind.heal, mult: 0.15),
+        EnemyMove('Зелье', MoveKind.heal, mult: 0.1),
       ],
       phase2Text: 'Гальвин срывает маску: «Живыми не уйдёте!»',
       drops: {'potion': 2, 'ore_silver': 2}, desc: 'Главарь работорговцев Великого леса. Холодный и расчётливый.'),
@@ -1062,7 +1062,7 @@ const List<EnemyDef> enemies = [
       desc: 'Рыцари Дариуса, оставшиеся без хозяина. Теперь грабят тех, кого раньше «охраняли».'),
   // глава 16: Бихейрил
   EnemyDef(
-      id: 'biheiril_soldier', name: 'Солдат Бихейрила', sprite: 'char:guard', hp: 640, atk: 62, def: 30, mres: 18, agi: 26,
+      id: 'biheiril_soldier', name: 'Солдат Бихейрила', sprite: 'char:guard', hp: 600, atk: 56, def: 30, mres: 18, agi: 26,
       xp: 760, money: 200, pattern: [
         EnemyMove('Копьё', MoveKind.hit, mult: 1.4),
         EnemyMove('Строй щитов', MoveKind.guard),
@@ -1070,7 +1070,7 @@ const List<EnemyDef> enemies = [
       ],
       desc: 'Солдаты королевства Бихейрил. Им сказали, что суперды сожгли город. Они верят.'),
   EnemyDef(
-      id: 'biheiril_mage', name: 'Маг Бихейрила', sprite: 'char:mage_enemy', hp: 480, atk: 30, def: 16, mres: 30, agi: 24, intel: 44,
+      id: 'biheiril_mage', name: 'Маг Бихейрила', sprite: 'char:mage_enemy', hp: 440, atk: 30, def: 16, mres: 30, agi: 24, intel: 36,
       xp: 700, money: 180, pattern: [
         EnemyMove('Огненный шар', MoveKind.spell, mult: 1.3, element: MagicElement.fire),
         EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.2, element: MagicElement.water),
@@ -1142,7 +1142,7 @@ const List<EnemyDef> enemies = [
       desc: 'Северный бог, сын Кальмана II. Хочет стать величайшим героем — любой ценой. Его прикрывает аура героя: '
           'снимается комбо близнецов или пробоем.'),
   EnemyDef(
-      id: 'geese', name: 'Гиз', sprite: 'char:geese', hp: 1600, atk: 48, def: 18, mres: 18, agi: 70,
+      id: 'geese', name: 'Гиз', sprite: 'char:geese', hp: 1400, atk: 48, def: 18, mres: 18, agi: 70,
       xp: 3000, money: 3000, pattern: [
         EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.8),
         EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.2),
@@ -1151,7 +1151,7 @@ const List<EnemyDef> enemies = [
       ],
       guardedBy: {'geese_merc'}, desc: 'Последний апостол Человека-Бога. Не умеет ни магии, ни меча. Зато умеет всё остальное.'),
   EnemyDef(
-      id: 'geese_merc', name: 'Наёмник Гиза', sprite: 'char:smuggler', hp: 700, atk: 58, def: 26, mres: 16, agi: 34,
+      id: 'geese_merc', name: 'Наёмник Гиза', sprite: 'char:smuggler', hp: 560, atk: 58, def: 26, mres: 16, agi: 34,
       xp: 600, money: 200, pattern: [
         EnemyMove('Удар', MoveKind.hit, mult: 1.4),
         EnemyMove('Прикрыть', MoveKind.guard),
@@ -1201,7 +1201,7 @@ const List<EnemyDef> enemies = [
       guardedBy: {'stag_sapling'}, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.earth},
       desc: 'Олень с рогами из живых ветвей. Пока рядом его побеги, почти неуязвим. Боится огня.'),
   EnemyDef(
-      id: 'legend_rex', name: 'Каменный Тиран', sprite: 'mob:trex', hp: 3400, atk: 72, def: 38, mres: 20, agi: 22,
+      id: 'legend_rex', name: 'Каменный Тиран', sprite: 'mob:trex', hp: 2800, atk: 80, def: 38, mres: 20, agi: 22,
       xp: 5000, money: 1500, drops: {'tyrant_scale': 1}, pattern: [
         EnemyMove('Каменные челюсти', MoveKind.hit, mult: 1.8),
         EnemyMove('Каменная шкура', MoveKind.guard),
