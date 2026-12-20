@@ -47,6 +47,7 @@ class SmokePilot {
     for (var round = 0; round < maxSteps && ctrl.mode == Mode.battle; round++) {
       final b = ctrl.battle;
       if (b == null) break;
+      if (ctrl.hint != null && round.isOdd) ctrl.closeHint();
       switch (ctrl.battlePhase) {
         case BattlePhase.choosing:
           final m = ctrl.currentMember;
@@ -785,6 +786,109 @@ class SmokePilot {
       await _wait(1);
       await _playDialogues(pace: 0.6);
       _log('механики ок');
+
+      // глава 14: Асура
+      _log('глава 14');
+      ctrl.hintQueue.clear();
+      ctrl.devSetChapter(14);
+      ctrl.godMode = true;
+      ctrl.state.money = 30000;
+      final hurry5 = Timer.periodic(const Duration(seconds: 12), (_) {
+        final b = ctrl.battle;
+        if (b == null || b.group.survive > 0) return;
+        for (final e in b.enemies) {
+          e.hp = 1;
+        }
+      });
+      ctrl.teleport('family_home', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('ch14_start');
+      await _playDialogues(pace: 0.6);
+      ctrl.teleport('sharia', 'entry');
+      await _wait(1);
+      ctrl.playScene('ariel14_plan');
+      await _playDialogues(pace: 0.5);
+      ctrl.teleport('sharia_woods', 'circle_front');
+      await _wait(2);
+      ctrl.playScene('sky_circle');
+      await _playDialogues(pace: 0.5);
+      await _wait(2.5);
+      await _playDialogues(pace: 0.6);
+      _log('крепость: ${ctrl.state.mapId}');
+      await _walk(const Offset(0, -1), 2);
+      ctrl.playScene('perugius14');
+      await _playDialogues(pace: 0.5);
+      _log('Перугиус: ${ctrl.state.flagValue('perugius_favor')}');
+      ctrl.playScene('sky_circle');
+      await _playDialogues(pace: 0.5);
+      await _wait(2);
+      await _playDialogues(pace: 0.6);
+      _log('тракт: ${ctrl.state.mapId}');
+      await _walk(const Offset(1, 0), 2.5);
+      ctrl.playScene('road_ambush14');
+      await _playDialogues(pace: 0.5);
+      _log('засада: ${ctrl.state.flag('ambush14_done')}');
+      ctrl.teleport('ars', 'entry');
+      await _wait(2);
+      await _playDialogues(pace: 0.5);
+      await _walk(const Offset(0, -1), 3);
+      _log('Арс: ${ctrl.state.flag('ars_arrived')}');
+      for (final id in const ['luke14', 'noble14_a', 'noble14_b', 'noble14_c']) {
+        ctrl.playScene(id);
+        await _playDialogues(pace: 0.45);
+      }
+      ctrl.playScene('darius_door');
+      await _playDialogues(pace: 0.5);
+      await _wait(2);
+      ctrl.playScene('ledger14');
+      await _playDialogues(pace: 0.5);
+      _log('гроссбух: ${ctrl.state.flag('ledger_done')}, знать: ${ctrl.state.flagValue('nobles_tried')}');
+      ctrl.teleport('ars_palace', 'entry');
+      await _wait(2);
+      ctrl.playScene('ariel14_room');
+      await _playDialogues(max: 400, pace: 0.5);
+      hurry5.cancel();
+      _log('глава 14 ок: ${ctrl.state.flag('ch14_done')}');
+
+      // новое в сборке 13: галерея, руны, дом, катакомбы, погода, скорость ×3, рассказ Эрис
+      ctrl.openMenu('gallery');
+      await _wait(3.5);
+      ctrl.menuTab = 'quests';
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.closeMenu();
+      ctrl.state.addItem('elite_core', 2);
+      ctrl.openForge();
+      await _wait(3);
+      ctrl.closePanel();
+      ctrl.teleport('family_home', 'entry');
+      await _wait(1);
+      ctrl.playScene('home_upgrades');
+      await _wait(3);
+      await _playDialogues(pace: 0.5);
+      ctrl.state.setFlag('beat_ars_arrival');
+      ctrl.teleport('catacombs_f1', 'entry');
+      await _wait(2.5);
+      await _walk(const Offset(0, -1), 2);
+      ctrl.forceWeather = 'rain';
+      ctrl.settings.battleSpeed = 3;
+      final hurry6 = Timer.periodic(const Duration(seconds: 14), (_) {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.hp = 1;
+        }
+      });
+      ctrl.startBattleDev('legend_lich');
+      await _wait(2);
+      await _fight(logWait: 2.0, maxSteps: 40);
+      ctrl.forceWeather = null;
+      ctrl.settings.battleSpeed = 1;
+      await _playDialogues(pace: 0.5);
+      ctrl.state.setFlag('orsted13_done');
+      ctrl.playScene('interlude_eris');
+      await _playDialogues(max: 300, pace: 0.5);
+      hurry6.cancel();
+      ctrl.godMode = false;
+      _log('рассказ Эрис: ${ctrl.state.flag('interlude_eris_done')}');
 
       await ctrl.saveTo('slot1');
       final err = await ctrl.loadSlot('slot1');
