@@ -1142,7 +1142,7 @@ const List<EnemyDef> enemies = [
       desc: 'Северный бог, сын Кальмана II. Хочет стать величайшим героем — любой ценой. Его прикрывает аура героя: '
           'снимается комбо близнецов или пробоем.'),
   EnemyDef(
-      id: 'geese', name: 'Гиз', sprite: 'char:geese', hp: 1400, atk: 48, def: 18, mres: 18, agi: 70,
+      id: 'geese', name: 'Гиз', sprite: 'char:geese', hp: 1200, atk: 48, def: 18, mres: 18, agi: 70,
       xp: 3000, money: 3000, pattern: [
         EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.8),
         EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.2),
