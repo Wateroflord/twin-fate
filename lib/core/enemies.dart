@@ -1034,7 +1034,7 @@ const List<EnemyDef> enemies = [
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
   // глава 15: Демонический континент
   EnemyDef(
-      id: 'black_knight', name: 'Чёрный рыцарь', sprite: 'char:demon_guard', hp: 560, atk: 56, def: 28, mres: 18, agi: 22,
+      id: 'black_knight', name: 'Чёрный рыцарь', sprite: 'char:demon_guard', hp: 560, atk: 62, def: 28, mres: 18, agi: 22,
       xp: 640, money: 180, pattern: [
         EnemyMove('Тяжёлый удар', MoveKind.hit, mult: 1.45),
         EnemyMove('Строй', MoveKind.guard),
@@ -1042,7 +1042,7 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.earth}, desc: 'Гвардия Атофе. Не думает — бьёт. И гордится этим.'),
   EnemyDef(
-      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2500, atk: 70, def: 28, mres: 22, agi: 34,
+      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2300, atk: 66, def: 28, mres: 22, agi: 34,
       xp: 5200, money: 2500, pattern: [
         EnemyMove('Удар с плеча', MoveKind.hit, mult: 1.7),
         EnemyMove('Хохот', MoveKind.howl),
@@ -1516,7 +1516,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
   // глава 15
   EncounterGroup('black_knights', ['black_knight', 'black_knight'], bg: 'waste'),
-  EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'immortal'),
   EncounterGroup('woods_robbers', ['woods_robber', 'woods_robber', 'woods_robber'], bg: 'forest'),
   EncounterGroup('darius_remnants', ['remnant_knight', 'remnant_knight', 'remnant_knight'], bg: 'road'),
   EncounterGroup('stone_lizards', ['stone_lizard', 'stone_lizard'], bg: 'waste'),

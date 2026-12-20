@@ -1,6 +1,7 @@
-"""Своя чиптюн-музыка для главы 14 (Асура): синтез в духе 8-бит, без внешних сэмплов.
+"""Своя чиптюн-музыка: синтез в духе 8-бит, без внешних сэмплов.
+Глава 14 (Асура): asura, asura_battle, sky. Глава 15 (Демонический континент): demon_land, immortal.
 
-Запуск: python3 tools/compose_music.py  → assets/audio/music/{asura,asura_battle,sky}.ogg
+Запуск: python3 tools/compose_music.py  → assets/audio/music/*.ogg
 
 Каналы как у старых приставок: два «квадрата» (мелодия и гармония), «треугольник» (бас) и шум (барабаны).
 Ноты записаны строками «НОТА:длительность» (в долях такта-четверти), R — пауза.
@@ -238,7 +239,84 @@ def sky():
     save("sky", np.concatenate([song, song]))
 
 
+# ---------------------------------------------------------------------- Демонический континент: мрачный марш
+
+def demon_land():
+    bpm = 92
+    lead = (
+        # A
+        "D5:1.5 E5:0.5 F5:1 A5:1 "
+        "Bb5:2 A5:1 G5:1 "
+        "G5:1 F5:0.5 E5:0.5 D5:1 Bb4:1 "
+        "C#5:2 E5:1 A4:1 "
+        "D5:1 F5:1 A5:1.5 D6:0.5 "
+        "Eb6:2 D6:1 Bb5:1 "
+        "C6:1 Bb5:0.5 A5:0.5 G5:1 E5:1 "
+        "D5:3 R:1 "
+        # B
+        "F5:1 G5:0.5 A5:0.5 Bb5:1 A5:1 "
+        "G5:1.5 F5:0.5 E5:2 "
+        "F5:1 E5:0.5 D5:0.5 C5:1 A4:1 "
+        "Bb4:1 C5:1 D5:2 "
+        "E5:1 F5:0.5 G5:0.5 A5:1 C#6:1 "
+        "D6:1.5 C6:0.5 Bb5:2 "
+        "A5:1 G5:0.5 F5:0.5 E5:1 C#5:1 "
+        "D5:3 R:1"
+    )
+    chords = [
+        ["D4", "F4", "A4"], ["Bb3", "D4", "F4"], ["G3", "Bb3", "D4"], ["A3", "C#4", "E4"],
+        ["D4", "F4", "A4"], ["Eb4", "G4", "Bb4"], ["C4", "E4", "G4"], ["A3", "C#4", "E4"],
+        ["Bb3", "D4", "F4"], ["C4", "E4", "G4"], ["D4", "F4", "A4"], ["Bb3", "D4", "F4"],
+        ["A3", "C#4", "E4"], ["G3", "Bb3", "D4"], ["A3", "C#4", "E4"], ["D4", "F4", "A4"],
+    ]
+    roots = ["D3", "Bb2", "G2", "A2", "D3", "Eb3", "C3", "A2", "Bb2", "C3", "D3", "Bb2", "A2", "G2", "A2", "D3"]
+    bass = " ".join(f"{r}:1 R:0.5 {r}:0.5 {r}:1 {r[:-1] + str(int(r[-1]) - 1)}:1" for r in roots)
+    harmony = arp(chords, [0, 1, 2, 1, 0, 2, 1, 2], dur=0.5)
+    l = render(parse(lead), bpm, lambda f, n: square(f, n, 0.25), 0.27, envelope=lambda n: env(n, 0.02, 0.12, 0.5, 0.08),
+               vibrato=0.005)
+    h = render(parse(harmony), bpm, triangle, 0.2, envelope=lambda n: env(n, 0.005, 0.08, 0.35, 0.05))
+    b = render(parse(bass), bpm, triangle, 0.45)
+    d = drums("k.......s..k.s..", bpm, 16, 0.18)
+    song = mix(l, h, b, d)
+    save("demon_land", np.concatenate([song, song]))
+
+
+# ---------------------------------------------------------------------- бой с Бессмертной Королевой Атофе
+
+def immortal():
+    bpm = 160
+    lead = (
+        "C5:0.5 C5:0.5 Eb5:0.5 G5:0.5 C6:1 Bb5:1 "
+        "Ab5:1 G5:0.5 F5:0.5 Eb5:1 C5:1 "
+        "D5:0.5 F5:0.5 Bb5:0.5 D6:0.5 C6:1 Bb5:1 "
+        "B4:1 D5:1 G5:1.5 R:0.5 "
+        "C5:0.5 Eb5:0.5 G5:0.5 C6:0.5 Eb6:1 D6:1 "
+        "C6:0.5 Bb5:0.5 Ab5:0.5 G5:0.5 Ab5:1 Eb5:1 "
+        "F5:0.5 G5:0.5 Ab5:0.5 C6:0.5 F6:1 Eb6:1 "
+        "D6:1 B5:1 G5:1 R:1 "
+        "Ab5:1 C6:0.5 Eb6:0.5 D6:1 C6:1 "
+        "Bb5:1 D6:0.5 F6:0.5 Eb6:1 D6:1 "
+        "B5:0.5 C6:0.5 D6:0.5 B5:0.5 G5:1 D5:1 "
+        "C5:3 R:1"
+    )
+    roots = ["C2", "Ab1", "Bb1", "G1", "C2", "Ab1", "F1", "G1", "Ab1", "Bb1", "G1", "C2"]
+    bass = " ".join(" ".join(f"{r}:0.5 {r[:-1] + str(int(r[-1]) + 1)}:0.5" for _ in range(4)) for r in roots)
+    chords = [["C4", "Eb4", "G4"], ["Ab3", "C4", "Eb4"], ["Bb3", "D4", "F4"], ["G3", "B3", "D4"],
+              ["C4", "Eb4", "G4"], ["Ab3", "C4", "Eb4"], ["F3", "Ab3", "C4"], ["G3", "B3", "D4"],
+              ["Ab3", "C4", "Eb4"], ["Bb3", "D4", "F4"], ["G3", "B3", "D4"], ["C4", "Eb4", "G4"]]
+    harmony = arp(chords, [0, 2, 1, 2, 0, 2, 1, 2], dur=0.5)
+    l = render(parse(lead), bpm, lambda f, n: square(f, n, 0.5), 0.26, envelope=lambda n: env(n, 0.004, 0.05, 0.6, 0.03))
+    h = render(parse(harmony), bpm, lambda f, n: square(f, n, 0.125), 0.1, envelope=lambda n: env(n, 0.003, 0.04, 0.3, 0.02))
+    b = render(parse(bass), bpm, triangle, 0.5)
+    d = drums("k.hsk.hsk.hsk.ss", bpm, 12, 0.24)
+    song = mix(l, h, b, d)
+    save("immortal", np.concatenate([song, song]))
+
+
 if __name__ == "__main__":
-    asura()
-    asura_battle()
-    sky()
+    import sys
+
+    only = set(sys.argv[1:])
+    for fn in (asura, asura_battle, sky, demon_land, immortal):
+        if not only or fn.__name__ in only:
+            fn()
