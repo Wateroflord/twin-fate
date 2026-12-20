@@ -131,11 +131,15 @@ class CharacterSheet {
   /// Путь усилен на 20-м уровне.
   bool get classTier2 => heroClass != null && hasPerk('class2_$heroClass');
 
-  double _cls(String c, double t1, double t2) => heroClass != c ? 1.0 : (classTier2 ? t2 : t1);
+  /// Мастер пути — второй шаг пути на 30-м уровне.
+  bool get classTier3 => heroClass != null && hasPerk('class3_$heroClass');
+
+  double _cls(String c, double t1, double t2, double t3) =>
+      heroClass != c ? 1.0 : (classTier3 ? t3 : (classTier2 ? t2 : t1));
 
   int get maxHp {
     final base = 16 + stat(Stat.vit) * 4 + level * 3 + _eq(effHp) + _set((g) => g.hp);
-    return ((hasPerk('tough') ? base * 1.15 : base) * _cls('guard', 1.1, 1.2)).round();
+    return ((hasPerk('tough') ? base * 1.15 : base) * _cls('guard', 1.1, 1.2, 1.3)).round();
   }
 
   int get maxMp {
@@ -144,20 +148,20 @@ class CharacterSheet {
   }
 
   int get attack =>
-      ((3 + stat(Stat.str) * 2 + _eq(effAtk) + (hasPerk('grip') ? 2 : 0) + _set((g) => g.atk)) * _cls('sword', 1.12, 1.2)).round();
+      ((3 + stat(Stat.str) * 2 + _eq(effAtk) + (hasPerk('grip') ? 2 : 0) + _set((g) => g.atk)) * _cls('sword', 1.12, 1.2, 1.28)).round();
   int get defense =>
-      ((stat(Stat.vit) + _eq(effDef) + (hasPerk('stance') ? 2 : 0) + _set((g) => g.def)) * _cls('guard', 1.2, 1.3)).round();
+      ((stat(Stat.vit) + _eq(effDef) + (hasPerk('stance') ? 2 : 0) + _set((g) => g.def)) * _cls('guard', 1.2, 1.3, 1.4)).round();
   int get magicDefense => stat(Stat.ctrl) + stat(Stat.intel) ~/ 2 + _eq(effMres) + _set((g) => g.mres);
   int get magicPower =>
-      ((stat(Stat.intel) * 2 + _eq(effMagic) + (hasPerk('focus') ? 3 : 0) + _set((g) => g.magic)) * _cls('mage', 1.12, 1.2)).round();
+      ((stat(Stat.intel) * 2 + _eq(effMagic) + (hasPerk('focus') ? 3 : 0) + _set((g) => g.magic)) * _cls('mage', 1.12, 1.2, 1.3)).round();
 
   /// Ловкость в бою (Ловкач быстрее).
-  int get battleAgi => (stat(Stat.agi) * _cls('rogue', 1.25, 1.35)).round();
+  int get battleAgi => (stat(Stat.agi) * _cls('rogue', 1.25, 1.35, 1.5)).round();
 
   /// Сколько маны стоит заклинание этому персонажу.
   int costOf(Spell s) {
     var cut = (hasPerk('thrift') ? 1 : 0) + (hasSet('set_scholar') ? 1 : 0);
-    if (heroClass == 'mage') cut += classTier2 ? 2 : 1;
+    if (heroClass == 'mage') cut += classTier3 ? 3 : (classTier2 ? 2 : 1);
     return cut == 0 ? s.mp : (s.mp - cut).clamp(1, 999);
   }
 

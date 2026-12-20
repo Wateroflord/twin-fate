@@ -575,6 +575,18 @@ const List<ItemDef> items = [
   ItemDef(id: 'stone_heart', name: 'Каменное сердце', kind: ItemKind.accessory, hp: 45, def: 3, price: 0, icon: '🪨',
       sprite: 'amulet', rarity: Rarity.epic, desc: 'Подарок каменной деревни. Тяжёлое и тёплое — как обещание.'),
 
+  // награды побочных заданий после главы 14
+  ItemDef(id: 'merc_badge', name: 'Значок наёмников', kind: ItemKind.accessory, atk: 3, def: 2, mres: 2, price: 0, icon: '🐾',
+      sprite: 'amulet', rarity: Rarity.rare, desc: 'Первый значок отряда Линии и Пурсены. На нём — то ли кошка, то ли собака.'),
+  ItemDef(id: 'lenora_brooch', name: 'Брошь из Фиттоа', kind: ItemKind.accessory, hp: 30, mres: 5, price: 0, icon: '🌾',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Брошь в виде колоса — герб старой Фиттоа. Тёплая, как дом.'),
+  ItemDef(id: 'euclid_ring', name: 'Кольцо Эвклида', kind: ItemKind.accessory, atk: 4, mp: 10, price: 0, icon: '💍',
+      sprite: 'ring', rarity: Rarity.rare, desc: 'Кольцо графского дома. Пограничная стража узнаёт его издалека.'),
+  ItemDef(id: 'necross_banner', name: 'Знамя Некросса', kind: ItemKind.accessory, atk: 5, def: 5, price: 0, icon: '🏴',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Чёрное знамя Атофе, свёрнутое до размера платка. Рыцари идут за ним в огонь.'),
+  ItemDef(id: 'timo_notes', name: 'Записи Тимо', kind: ItemKind.book, icon: '📓', sprite: 'book',
+      desc: 'Конспект студента о рунах. Читать раз в день — понемногу растёт магия.'),
+
   // легенды
   ItemDef(id: 'stag_crown', name: 'Венец Владыки', kind: ItemKind.accessory, hp: 50, mres: 8, price: 0, icon: '🦌',
       sprite: 'helmet', rarity: Rarity.legendary, desc: 'Живые ветви, сплетённые в венец. Тёплые на ощупь.'),

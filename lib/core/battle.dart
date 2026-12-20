@@ -125,6 +125,9 @@ class Combatant {
   /// Одноразовое за бой: второе дыхание, удар из засады (Ловкач), мираж (сет «Пустынник»).
   bool secondWindUsed = false;
   bool ambushUsed = false;
+
+  /// Раунд последней засады (мастер-Призрак бьёт из засады каждые 3 раунда).
+  int ambushRound = -99;
   bool mirageUsed = false;
 
   String? get weaponTrait => traitOf(sheet?.weapon);
@@ -720,8 +723,9 @@ class Battle {
         {
           final t = _target(c.target, enemySide: true);
           var mult = 1.0;
-          if (a.sheet?.heroClass == 'rogue' && !a.ambushUsed) {
+          if (a.sheet?.heroClass == 'rogue' && (!a.ambushUsed || (a.sheet!.classTier3 && round - a.ambushRound >= 3))) {
             a.ambushUsed = true;
+            a.ambushRound = round;
             mult = 2.0;
             log.add('${a.name} бьёт из засады!');
           }
@@ -980,7 +984,10 @@ class Battle {
     usage.add(UsageEvent(a.sheet?.id ?? a.key, techId: tech.id));
     final rank = tech.perk != null ? 2 : (a.sheet?.swordRank(tech.school) ?? 0);
     final bonus = 1 + 0.1 * rank;
-    _techStance = 1 + (a.hasPerk('breaker') ? 1 : 0) + (a.sheet?.heroClass == 'sword' && a.sheet!.classTier2 ? 1 : 0);
+    _techStance = 1 +
+        (a.hasPerk('breaker') ? 1 : 0) +
+        (a.sheet?.heroClass == 'sword' && a.sheet!.classTier2 ? 1 : 0) +
+        (a.sheet?.heroClass == 'sword' && a.sheet!.classTier3 ? 1 : 0);
     _techActor = a;
     try {
       _techSwitch(a, tech, cmd, bonus, rank, log);
@@ -1297,6 +1304,7 @@ class Battle {
       dmg += bonus;
     }
     if (trait == 'stagger') stance += 1;
+    if (a.sheet?.heroClass == 'sword' && a.sheet!.classTier3) stance += 1;
     if (a.agi > 0 && t.agi >= a.agi * 2) {
       dmg *= 0.5;
       notes.add('вскользь');
@@ -1318,6 +1326,7 @@ class Battle {
       counterBy = t;
       notes.add(t.counterNegate >= 1 ? 'принято на клинок' : 'смягчено стойкой');
     }
+    if (!t.isEnemy && a.isEnemy && _bastion) dmg *= 0.9;
     dmg *= _shieldMul(t, notes);
     final d = math.max(1, dmg.round());
     _applyDamage(a, t, d);
@@ -1404,6 +1413,7 @@ class Battle {
       notes.add(wm > 1 ? 'погода +' : 'погода −');
     }
     if (notes.contains('ОБЛЕДЕНЕНИЕ') || notes.contains('пар шипит')) stance += 1;
+    if (a.sheet?.heroClass == 'mage' && a.sheet!.classTier3) stance += 1;
     final mres = t.has(Status.defDown) ? t.baseMres ~/ 2 : t.baseMres;
     var dmg = math.max(1.0, base - mres);
     if (t.has(Status.guarded)) dmg *= 0.6;
@@ -1418,6 +1428,7 @@ class Battle {
       notes.add('туман');
     }
     if (group.boss && (a.sheet?.hasSet('set_dragon') ?? false)) dmg *= 1.1;
+    if (!t.isEnemy && a.isEnemy && _bastion) dmg *= 0.9;
     dmg *= _shieldMul(t, notes);
     final d = math.max(1, dmg.round());
     _applyDamage(a, t, d);
@@ -1512,11 +1523,14 @@ class Battle {
   /// Испытания: без зелий, быстро, все живы.
   List<bool> get medals => [usedItems.isEmpty, round <= parRounds, !someoneFell];
 
+  /// Мастер-Страж жив — весь отряд получает на 10% меньше урона.
+  bool get _bastion => party.any((p) => p.alive && p.sheet?.heroClass == 'guard' && p.sheet!.classTier3);
+
   /// Бессмертный встаёт, если добили не пробитым (до трёх раз).
   void _reviveCheck(Combatant t) {
     if (t.alive || !t.isEnemy || !(t.enemy?.revive ?? false) || t.has(Status.broken) || t.revives >= 3) return;
     t.revives++;
-    t.hp = (t.maxHp * 0.4).round();
+    t.hp = (t.maxHp * 0.35).round();
     _reviveLog.add('${t.name} встаёт снова — бессмертная! Добить можно только пробитую.');
   }
 

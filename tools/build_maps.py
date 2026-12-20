@@ -962,6 +962,7 @@ def sharia_woods():
     g.point("ariel_circle", 22, 10)
     g.point("circle_front", 20, 10)
     g.point("legend", 14, 24)  # легендарный монстр (по слухам)
+    g.point("merc_wagon", 8, 20)
     return save(g)
 
 
@@ -1370,6 +1371,7 @@ def tower_f1():
     g.set(21, 4, "c")
     g.point("chest_t1", 21, 4)
     g.point("secret_t1", 4, 12)     # «третья плита у западной стены»
+    g.point("lost_student", 19, 17)
     return save(g)
 
 
@@ -2134,7 +2136,8 @@ def save(g):
     if g.id not in INTERIOR_MAPS:
         g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v", "wasteland": "v", "ruins": "%",
                                 "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-", "great_forest": "G",
-                                "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";"}.get(g.id, "."))
+                                "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";", "necross": "v",
+                                "stone_forest": "v"}.get(g.id, "."))
     ground, overlay, objects = build(g)
     data = {
         "id": g.id,
@@ -2785,6 +2788,8 @@ def rikarisu():
     # глава 15: круг Орстеда, Кисирика, Бадигади, возница
     for x, y in ((5, 21), (24, 17), (22, 17), (7, 17), (5, 22)):
         g.set(x, y, "_")
+    g.thing("crystal", 4, 23)
+    g.thing("crystal", 6, 23)
     g.point("circle15", 5, 22)
     g.point("circle15_front", 5, 21)
     g.point("kishirika15", 24, 17)

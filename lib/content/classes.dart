@@ -1,4 +1,4 @@
-/// Пути героя: с 10-го уровня — Мечник, Маг, Страж или Ловкач; на 20-м путь усиливается.
+/// Пути героя: с 10-го уровня — Мечник, Маг, Страж или Ловкач; на 20-м путь усиливается, на 30-м — мастер пути.
 /// Путь — особые «таланты» героя ('class_…', 'class2_…'), очков не тратит. Сменить можно в гильдии за плату.
 library;
 
@@ -7,14 +7,28 @@ import '../core/game_state.dart';
 
 const heroClasses = ['sword', 'mage', 'guard', 'rogue'];
 
-String classTitle(String c, bool tier2) => switch (c) {
-      'sword' => tier2 ? 'Мастер клинка' : 'Мечник',
-      'mage' => tier2 ? 'Магистр' : 'Маг',
-      'guard' => tier2 ? 'Бастион' : 'Страж',
-      _ => tier2 ? 'Тень' : 'Ловкач',
-    };
+String classTitle(String c, bool tier2, [bool tier3 = false]) => tier3
+    ? switch (c) {
+        'sword' => 'Святой меча',
+        'mage' => 'Архимаг',
+        'guard' => 'Несокрушимый',
+        _ => 'Призрак',
+      }
+    : switch (c) {
+        'sword' => tier2 ? 'Мастер клинка' : 'Мечник',
+        'mage' => tier2 ? 'Магистр' : 'Маг',
+        'guard' => tier2 ? 'Бастион' : 'Страж',
+        _ => tier2 ? 'Тень' : 'Ловкач',
+      };
 
-String classDesc(String c, bool tier2) => switch (c) {
+String classDesc(String c, bool tier2, [bool tier3 = false]) => tier3
+    ? switch (c) {
+        'sword' => 'атака +28%; каждый удар сбивает стойку, приёмы — на 2 больше и перезаряжаются быстрее',
+        'mage' => 'сила магии +30%, заклинания на 3 маны дешевле и сбивают стойку',
+        'guard' => 'защита +40%, здоровье +30%; пока ты стоишь, весь отряд получает на 10% меньше урона',
+        _ => 'ловкость +50%; удар из засады — каждые 3 раунда, по оглушённым и пробитым — +50%',
+      }
+    : switch (c) {
       'sword' => tier2
           ? 'атака +20%, приёмы перезаряжаются на раунд быстрее и сбивают на 1 стойки больше'
           : 'атака +12%, приёмы меча перезаряжаются на раунд быстрее',
@@ -25,7 +39,7 @@ String classDesc(String c, bool tier2) => switch (c) {
       _ => tier2
           ? 'ловкость +35%, первый удар в бою двойной, по оглушённым и пробитым — +50%'
           : 'ловкость +25%, первый обычный удар в бою — двойной (из засады)',
-    };
+      };
 
 /// Сколько стоит сменить путь в гильдии.
 int classChangePrice(GameState s) => 300 + s.hero.level * 20;
@@ -33,11 +47,13 @@ int classChangePrice(GameState s) => 300 + s.hero.level * 20;
 Effect _setClass(String c) => custom((h) {
       final hero = h.state.hero;
       final tier2 = hero.classTier2 || hero.level >= 20;
-      hero.perks.removeWhere((p) => p.startsWith('class_') || p.startsWith('class2_'));
+      final tier3 = hero.classTier3 || (hero.level >= 30 && h.state.flag('class3_prompted'));
+      hero.perks.removeWhere((p) => p.startsWith('class_') || p.startsWith('class2_') || p.startsWith('class3_'));
       hero.perks.add('class_$c');
       if (tier2) hero.perks.add('class2_$c');
+      if (tier3) hero.perks.add('class3_$c');
       hero.clampVitals();
-      h.toast('Путь: ${classTitle(c, tier2)}.');
+      h.toast('Путь: ${classTitle(c, tier2, tier3)}.');
     });
 
 List<Choice> _classChoices({bool paid = false}) => [
@@ -75,6 +91,26 @@ final List<Scene> classScenes = [
         h.toast('Путь усилен: ${classTitle(c, true)}!');
       }),
       flag('class2_prompted'),
+    ]),
+  ]),
+  Scene('class_master', [
+    n('m0', [
+      nar('Тридцатый уровень. Однажды утром ты понимаешь: путь, который ты выбрал, больше не учит тебя. Теперь ты учишь его.'),
+      say('Рудеус', 'Брат, ты сейчас двигался… как мастер. Не как ученик мастера. Как сам мастер.'),
+    ], choices: [
+      ch('Сделать второй шаг пути', to: 'go'),
+    ]),
+    n('go', [nar('Тело и разум — одно. Ты чувствуешь, как путь становится твоим.')], fx: [
+      custom((h) {
+        final hero = h.state.hero;
+        final c = hero.heroClass;
+        if (c == null) return;
+        hero.perks.add('class2_$c');
+        hero.perks.add('class3_$c');
+        hero.clampVitals();
+        h.toast('Мастер пути: ${classTitle(c, true, true)}! ${classDesc(c, true, true)}');
+      }),
+      flag('class3_prompted'),
     ]),
   ]),
   Scene('class_change', [

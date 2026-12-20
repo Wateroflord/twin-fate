@@ -18,6 +18,7 @@ import 'scenes_ch12.dart';
 import 'scenes_ch13.dart';
 import 'scenes_ch14.dart';
 import 'scenes_ch15.dart';
+import 'side_quests15.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -402,6 +403,7 @@ final List<Scene> sceneList = [
   ...ch13Scenes,
   ...ch14Scenes,
   ...ch15Scenes,
+  ...sideQuest15Scenes,
   ...interludeScenes,
   ...legendScenes,
   buildHomeUpgrades(),

@@ -231,6 +231,32 @@ const List<QuestDef> quests = [
       id: 'fam_lilia_cloth', title: 'Голубая ткань', giver: 'Лилия',
       desc: 'Лилия заказала ткань у торговки на рынке Шарии. Забери заказ.',
       type: QuestType.talk, target: 'lilia_cloth', xp: 60),
+  // побочные задания после главы 14 (с выбором)
+  QuestDef(
+      id: 'sq_merc', title: 'Первый контракт', giver: 'Линия',
+      desc: 'Линия и Пурсена открыли в Шарии отряд наёмников. Первый клиент — купец, чей обоз грабят в лесу у Шарии. '
+          'Обоз стоит у западного края леса.',
+      type: QuestType.talk, target: 'merc_contract', xp: 900),
+  QuestDef(
+      id: 'sq_refugees', title: 'Беженцы Фиттоа', giver: 'Маркиза Ленора',
+      desc: 'В Арсе живут беженцы из Фиттоа — в сараях у южных ворот. Маркиза Ленора просит помочь найти им дома.',
+      type: QuestType.talk, target: 'refugees_housed', xp: 1200),
+  QuestDef(
+      id: 'sq_bridge', title: 'Дезертиры на тракте', giver: 'Граф Эвклид',
+      desc: 'Дезертиры Дариуса берут «плату за проезд» на тракте к Арсу, у поворота за лагерем. Разгони их.',
+      type: QuestType.kill, target: 'remnant_knight', count: 3, money: 1500, xp: 1100),
+  QuestDef(
+      id: 'sq_student', title: 'Пропавший студент', giver: 'Учитель',
+      desc: 'Студент Тимо ушёл в Забытую башню магов и не вернулся. Учитель думает, что он на первом этаже.',
+      type: QuestType.talk, target: 'lost_student', xp: 900),
+  QuestDef(
+      id: 'sq_stone', title: 'Каменные ящеры', giver: 'Старейшина каменной деревни',
+      desc: 'Каменные ящеры подходят к деревне всё ближе. Старейшина просит прогнать четверых.',
+      type: QuestType.kill, target: 'stone_lizard', count: 4, xp: 1300),
+  QuestDef(
+      id: 'sq_moore', title: 'Казна Некросса', giver: 'Мур',
+      desc: 'Налётчики-демоны украли казну Некросса, пока Атофе «тренировалась». Мур просит вернуть — победи троих налётчиков.',
+      type: QuestType.kill, target: 'demon_raider', count: 3, xp: 1300),
 ];
 
 final Map<String, QuestDef> questById = {for (final q in quests) q.id: q};

@@ -14,6 +14,7 @@ import 'scenes_ch6.dart' show hasPassage;
 import 'scenes_side.dart' show nightVariant;
 import 'scenes_ch13.dart' show orstedTasksDone;
 import 'scenes_ch14.dart' show arsTasksDone, perugiusFavor;
+import 'side_quests15.dart' show offerable;
 import 'legends.dart';
 import 'scenes_home.dart' show guests, guestToday;
 
@@ -1291,6 +1292,9 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => s.flag('ariel14_plan') && !s.flag('asura_departed'),
             mark: (s) => !s.flag('perugius14_done') || !s.flag('asura_departed'),
             talk: [const Talk('sky_circle')]),
+        NpcDef(id: 'merc_wagon', name: 'Купец Бёрк', sprite: 'merchant', point: 'merc_wagon',
+            when: (s) => s.quests['sq_merc']?.status == 'active' && !s.flag('talked_merc_contract'), mark: always(),
+            talk: [const Talk('sq_merc_wagon')]),
       ],
       triggers: [
         TriggerDef(area: 'clearing_area', scene: 'orsted13_fight',
@@ -1356,6 +1360,8 @@ final Map<String, MapDef> mapDefs = {
         SpawnDef(id: 'legend_knight', point: 'legend_spot', group: 'legend_knight', sprite: 'char:skeleton', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_knight')),
         const SpawnDef(id: 'road_wolves14', point: 'camp', group: 'snow_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
+        SpawnDef(id: 'road_deserters', point: 'knight_spot', group: 'darius_remnants', sprite: 'char:guard', wander: 1,
+            respawnDays: 1, when: (s) => s.quests['sq_bridge']?.status == 'active' && !isQuestReady(s, 'sq_bridge')),
       ],
       triggers: [
         TriggerDef(area: 'ambush_area', scene: 'road_ambush14',
@@ -1394,6 +1400,11 @@ final Map<String, MapDef> mapDefs = {
               Talk('noble_done', hasFlag('noble_c_tried')),
               const Talk('noble14_c'),
             ]),
+        NpcDef(id: 'euclid_after', name: 'Граф Эвклид', sprite: 'noble_m', point: 'noble1', when: hasFlag('banquet14_done'),
+            mark: (s) => offerable('sq_bridge', always())(s) || isQuestReady(s, 'sq_bridge'), talk: [const Talk('euclid_after')]),
+        NpcDef(id: 'lenora_after', name: 'Маркиза Ленора', sprite: 'townswoman', point: 'noble2', when: hasFlag('banquet14_done'),
+            mark: (s) => offerable('sq_refugees', always())(s) || isQuestReady(s, 'sq_refugees'),
+            talk: [const Talk('lenora_after')]),
         NpcDef(id: 'ars_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('ars_bard')]),
         NpcDef(id: 'ars_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 2,
             talk: [Talk('ars_townsman2', hasFlag('banquet14_done')), const Talk('ars_townsman')]),
@@ -1443,7 +1454,11 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'hall_noble_b', name: 'Знать', sprite: 'noble_m', point: 'noble_b',
             when: (s) => s.flag('night14_done'), talk: [const Talk('noble_done')]),
         NpcDef(id: 'ariel_throne', name: 'Ариэль', sprite: 'ariel', point: 'throne', when: hasFlag('banquet14_done'),
-            talk: [const Talk('ariel14_after')]),
+            mark: (s) => s.flag('refugees_ask_ariel') && !s.flag('talked_refugees_housed'),
+            talk: [
+              Talk('sq_refugees_ariel', (s) => s.flag('refugees_ask_ariel') && !s.flag('talked_refugees_housed')),
+              const Talk('ariel14_after'),
+            ]),
       ],
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'ars', toPoint: 'palace_front'),
@@ -1463,7 +1478,14 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'gate_knight2', name: 'Чёрный рыцарь', sprite: 'demon_guard', point: 'gate_knight2',
             talk: [Talk('necross_knight_ok', hasFlag('necross_gate_done')), const Talk('necross_gate')]),
         NpcDef(id: 'moore15', name: 'Мур', sprite: 'demon_guard', point: 'moore', when: hasFlag('necross_gate_done'),
-            mark: (s) => !s.flag('moore15_done'), talk: [const Talk('moore15')]),
+            mark: (s) =>
+                !s.flag('moore15_done') || offerable('sq_moore', hasFlag('atofe_ally'))(s) || isQuestReady(s, 'sq_moore'),
+            talk: [
+              Talk('sq_moore_done', questReady('sq_moore')),
+              Talk('moore15', noFlag('moore15_done')),
+              Talk('sq_moore_offer', offerable('sq_moore', hasFlag('atofe_ally'))),
+              const Talk('moore_hall'),
+            ]),
       ],
       objects: [
         const ObjDef(id: 'secret_necross', point: 'secret_necross', kind: ObjKind.chest, secret: true,
@@ -1511,8 +1533,13 @@ final Map<String, MapDef> mapDefs = {
       battleBg: 'waste',
       npcs: [
         NpcDef(id: 'stone_elder15', name: 'Старейшина каменной деревни', sprite: 'demon_elder', point: 'elder15',
-            mark: (s) => s.chapter >= 15 && !s.flag('stone_raid_done'),
+            mark: (s) =>
+                (s.chapter >= 15 && !s.flag('stone_raid_done')) ||
+                offerable('sq_stone', hasFlag('ruijerd15_done'))(s) ||
+                isQuestReady(s, 'sq_stone'),
             talk: [
+              Talk('sq_stone_done', questReady('sq_stone')),
+              Talk('sq_stone_offer', offerable('sq_stone', hasFlag('ruijerd15_done'))),
               Talk('stone_elder_after', hasFlag('stone_raid_done')),
               Talk('stone_elder15', chapterAtLeast(15)),
               const Talk('demon_talk'),
@@ -1615,6 +1642,12 @@ final Map<String, MapDef> mapDefs = {
         name: 'Забытая башня магов · этаж ${f.$1}',
         battleBg: 'cave',
         indoor: true,
+        npcs: [
+          if (f.$2 == 'f1')
+            NpcDef(id: 'lost_student', name: 'Студент Тимо', sprite: 'kid_b', point: 'lost_student',
+                when: (s) => s.quests['sq_student']?.status == 'active' && !s.flag('talked_lost_student'), mark: always(),
+                talk: [const Talk('sq_student_found')]),
+        ],
         objects: [
           for (final el in const ['fire', 'water', 'wind'])
             ObjDef(id: 'rune_${f.$2}_$el', point: 'rune_$el', kind: ObjKind.generic, talk: [Talk('rune_${f.$2}_$el')]),
@@ -1920,14 +1953,22 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'uni_student1', name: 'Студентка', sprite: 'villager_f', point: 'student1', wander: 2, talk: [const Talk('classmate_a')]),
         NpcDef(id: 'uni_student2', name: 'Студент', sprite: 'adv_m', point: 'student2', wander: 2, talk: [const Talk('classmate_b')]),
         NpcDef(id: 'linia', name: 'Линия', sprite: 'linia', point: 'linia_spot', when: chapterAtLeast(10),
-            mark: (s) => (s.flag('enrolled') && !s.flag('linia_beaten')) || (ranoaYearOpen(s) && !s.flag('linia_debt_done')),
+            mark: (s) =>
+                (s.flag('enrolled') && !s.flag('linia_beaten')) ||
+                (ranoaYearOpen(s) && !s.flag('linia_debt_done')) ||
+                offerable('sq_merc', hasFlag('ch14_done'))(s) ||
+                isQuestReady(s, 'sq_merc'),
             talk: [
+              Talk('sq_merc_done', questReady('sq_merc')),
+              Talk('sq_merc_offer', offerable('sq_merc', hasFlag('ch14_done'))),
               Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')),
               Talk('linia_debt', (s) => ranoaYearOpen(s) && !s.flag('linia_debt_done')),
               const Talk('linia_talk'),
             ]),
         NpcDef(id: 'pursena', name: 'Пурсена', sprite: 'pursena', point: 'pursena_spot', when: chapterAtLeast(10),
             talk: [
+              Talk('sq_merc_done', questReady('sq_merc')),
+              Talk('sq_merc_offer', offerable('sq_merc', hasFlag('ch14_done'))),
               Talk('linia_bully', (s) => s.flag('enrolled') && !s.flag('linia_beaten')),
               Talk('linia_debt', (s) => ranoaYearOpen(s) && !s.flag('linia_debt_done')),
               const Talk('pursena_talk'),
@@ -1995,7 +2036,9 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'uni_teacher', name: 'Учитель', sprite: 'clerk', point: 'teacher',
             mark: (s) => s.flag('enrolled') && s.flagValue('lesson_day') != s.day + 1,
             talk: [
+              Talk('sq_student_done', questReady('sq_student')),
               Talk('uni_lesson', (s) => s.flag('enrolled') && s.flagValue('lesson_day') != s.day + 1),
+              Talk('sq_student_offer', offerable('sq_student', hasFlag('ch14_done'))),
               Talk('lesson_done_today', hasFlag('enrolled')),
               const Talk('classmate_a'),
             ]),

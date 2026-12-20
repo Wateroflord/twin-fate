@@ -248,7 +248,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
                 child: Text(
                   s.hero.heroClass == null
                       ? 'Путь героя: не выбран. Выбор бесплатный.'
-                      : 'Путь героя: ${classTitle(s.hero.heroClass!, s.hero.classTier2)}. Сменить — ${formatMoney(classChangePrice(s))}.',
+                      : 'Путь героя: ${classTitle(s.hero.heroClass!, s.hero.classTier2, s.hero.classTier3)}. Сменить — ${formatMoney(classChangePrice(s))}.',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),

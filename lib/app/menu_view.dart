@@ -299,7 +299,7 @@ class _MenuViewState extends State<MenuView> {
               Text('Боевая аура: −${(c.aura * 100).round()}% урона', style: const TextStyle(fontSize: 12, color: Pal.good)),
             if (c.silentTalent) const Text('Чутьё к магии без слов', style: TextStyle(fontSize: 12, color: Pal.good)),
             if (c.heroClass != null)
-              Text('Путь: ${classTitle(c.heroClass!, c.classTier2)} — ${classDesc(c.heroClass!, c.classTier2)}',
+              Text('Путь: ${classTitle(c.heroClass!, c.classTier2, c.classTier3)} — ${classDesc(c.heroClass!, c.classTier2, c.classTier3)}',
                   style: const TextStyle(fontSize: 12, color: Pal.gold)),
             if (c.id == 'hero' && c.heroClass == null)
               Text(c.level >= 10 ? 'Путь можно выбрать после ближайшего боя.' : 'На 10-м уровне откроется выбор пути.',

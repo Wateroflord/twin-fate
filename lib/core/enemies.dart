@@ -1042,7 +1042,7 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.earth}, desc: 'Гвардия Атофе. Не думает — бьёт. И гордится этим.'),
   EnemyDef(
-      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2800, atk: 60, def: 28, mres: 22, agi: 34,
+      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2300, atk: 60, def: 28, mres: 22, agi: 34,
       xp: 5200, money: 2500, pattern: [
         EnemyMove('Удар с плеча', MoveKind.hit, mult: 1.7),
         EnemyMove('Хохот', MoveKind.howl),
@@ -1052,6 +1052,21 @@ const List<EnemyDef> enemies = [
       revive: true, weak: {MagicElement.earth}, resist: {MagicElement.fire},
       desc: 'Бессмертная Королева Демонов. Убить её нельзя — она встаёт снова. Но если добить её пробитой, '
           'она признает поражение.'),
+  EnemyDef(
+      id: 'remnant_knight', name: 'Дезертир Дариуса', sprite: 'char:guard', hp: 420, atk: 40, def: 22, mres: 14, agi: 24,
+      xp: 420, money: 140, pattern: [
+        EnemyMove('Удар', MoveKind.hit, mult: 1.3),
+        EnemyMove('Щит', MoveKind.guard),
+        EnemyMove('Подлый удар', MoveKind.stunHit, mult: 1.0),
+      ],
+      desc: 'Рыцари Дариуса, оставшиеся без хозяина. Теперь грабят тех, кого раньше «охраняли».'),
+  EnemyDef(
+      id: 'woods_robber', name: 'Лесной разбойник', sprite: 'char:bandit', hp: 380, atk: 38, def: 18, mres: 12, agi: 30,
+      xp: 360, money: 120, pattern: [
+        EnemyMove('Дубинка', MoveKind.hit, mult: 1.3),
+        EnemyMove('Подсечка', MoveKind.stunHit, mult: 0.9),
+      ],
+      desc: 'Грабят обозы в лесу у Шарии. Смелые, пока не встретят кого-то смелее.'),
   EnemyDef(
       id: 'stone_lizard', name: 'Каменный ящер', sprite: 'mob:lizard2', hp: 520, atk: 44, def: 30, mres: 14, agi: 18,
       xp: 600, money: 120, pattern: [
@@ -1502,6 +1517,8 @@ const List<EncounterGroup> encounterGroups = [
   // глава 15
   EncounterGroup('black_knights', ['black_knight', 'black_knight'], bg: 'waste'),
   EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('woods_robbers', ['woods_robber', 'woods_robber', 'woods_robber'], bg: 'forest'),
+  EncounterGroup('darius_remnants', ['remnant_knight', 'remnant_knight', 'remnant_knight'], bg: 'road'),
   EncounterGroup('stone_lizards', ['stone_lizard', 'stone_lizard'], bg: 'waste'),
   EncounterGroup('stone_raid', ['demon_raider', 'stone_drake', 'demon_raider'], bg: 'waste', canFlee: false, boss: true,
       music: 'boss'),

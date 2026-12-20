@@ -2460,4 +2460,145 @@ void main() {
     expect(c.state.objective, contains('Бихейрил'));
     c.godMode = false;
   });
+
+  test('побочные задания после главы 14: выборы и награды', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(15);
+    while (c.state.hero.level < GameController.expectedLevel(15)) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.godMode = true;
+    void fightGroup(String g) {
+      c.startBattleDev(g);
+      fight(c);
+      while (c.mode == Mode.dialogue || c.mode == Mode.battle) {
+        play(c);
+      }
+    }
+
+    // наёмники Линии и Пурсены
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'linia'));
+    play(c, prefer: ['Пойдём. Где обоз']);
+    expect(c.state.quests['sq_merc']?.status, 'active');
+    c.teleport('sharia_woods', 'entry');
+    c.interactNpc(npc('sharia_woods', 'merc_wagon'));
+    play(c, prefer: ['Драться', 'Всё — отряду']);
+    expect(c.state.flag('merc_generous'), isTrue);
+    c.teleport('sharia', 'entry');
+    c.interactNpc(npc('sharia', 'linia'));
+    play(c);
+    expect(c.state.quests['sq_merc']?.status, 'done');
+    expect(c.state.has('merc_badge'), isTrue);
+
+    // беженцы Фиттоа: через Ариэль
+    c.teleport('ars', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.interactNpc(npc('ars', 'lenora_after'));
+    play(c, prefer: ['О чём вы', 'Попросить Ариэль']);
+    expect(c.state.flag('refugees_ask_ariel'), isTrue);
+    c.teleport('ars_palace', 'entry');
+    c.interactNpc(npc('ars_palace', 'ariel_throne'));
+    play(c);
+    expect(c.state.flag('talked_refugees_housed'), isTrue);
+    c.teleport('ars', 'entry');
+    c.interactNpc(npc('ars', 'lenora_after'));
+    play(c, prefer: ['Беженцы устроены']);
+    expect(c.state.quests['sq_refugees']?.status, 'done');
+
+    // дезертиры на тракте: милосердие
+    c.interactNpc(npc('ars', 'euclid_after'));
+    play(c, prefer: ['Что случилось']);
+    expect(c.state.quests['sq_bridge']?.status, 'active');
+    fightGroup('darius_remnants');
+    c.interactNpc(npc('ars', 'euclid_after'));
+    play(c, prefer: ['Дезертиры разогнаны', 'Дать шанс']);
+    expect(c.state.quests['sq_bridge']?.status, 'done');
+    expect(c.state.has('euclid_ring'), isTrue);
+    expect(c.state.flag('deserters_mercy'), isTrue);
+
+    // пропавший студент: правда
+    c.teleport('uni_hall', 'entry');
+    c.state.setFlag('lesson_day', c.state.day + 1);
+    c.interactNpc(npc('uni_hall', 'uni_teacher'));
+    play(c, prefer: ['Найдём']);
+    expect(c.state.quests['sq_student']?.status, 'active');
+    c.teleport('tower_f1', 'entry');
+    c.interactNpc(npc('tower_f1', 'lost_student'));
+    play(c, prefer: ['Скажем правду']);
+    c.teleport('uni_hall', 'entry');
+    final rings = c.state.count('mana_ring');
+    c.interactNpc(npc('uni_hall', 'uni_teacher'));
+    play(c);
+    expect(c.state.quests['sq_student']?.status, 'done');
+    expect(c.state.count('mana_ring'), rings + 1);
+
+    // каменные ящеры: отказ от платы
+    c.state.setFlag('ruijerd15_done');
+    c.state.setFlag('stone_raid_done');
+    c.teleport('stone_forest', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.interactNpc(npc('stone_forest', 'stone_elder15'));
+    play(c, prefer: ['Прогоним']);
+    fightGroup('stone_lizards');
+    fightGroup('stone_lizards');
+    final money = c.state.money;
+    c.interactNpc(npc('stone_forest', 'stone_elder15'));
+    play(c, prefer: ['Оставьте себе']);
+    expect(c.state.quests['sq_stone']?.status, 'done');
+    expect(c.state.flag('stone_refused_pay'), isTrue);
+    expect(c.state.money, money);
+
+    // казна Некросса: всё рыцарям
+    for (final f in ['necross_gate_done', 'moore15_done', 'atofe_ally']) {
+      c.state.setFlag(f);
+    }
+    c.teleport('necross', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.interactNpc(npc('necross', 'moore15'));
+    play(c, prefer: ['Вернём']);
+    fightGroup('demon_raiders');
+    fightGroup('demon_raiders');
+    c.interactNpc(npc('necross', 'moore15'));
+    play(c, prefer: ['Всё — рыцарям']);
+    expect(c.state.quests['sq_moore']?.status, 'done');
+    expect(c.state.has('necross_banner'), isTrue);
+    c.godMode = false;
+  });
+
+  test('мастер пути на 30-м уровне: сцена после боя', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(14);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.hero.perks.addAll(['class_sword', 'class2_sword']);
+    c.state.setFlag('class_prompted');
+    c.state.setFlag('class2_prompted');
+    while (c.state.hero.level < 30) {
+      c.devLevelUp();
+    }
+    c.godMode = true;
+    c.startBattleDev('wolves2');
+    fight(c);
+    final seen = play(c);
+    expect(seen.join(' '), contains('Тридцатый уровень'));
+    expect(c.state.hero.classTier3, isTrue);
+    expect(c.state.flag('class3_prompted'), isTrue);
+    c.godMode = false;
+  });
 }

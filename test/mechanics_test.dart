@@ -179,6 +179,58 @@ void main() {
     expect(h.costOf(spell), lessThan(spell.mp));
   });
 
+  test('мастер пути (30-й уровень): третий шаг сильнее второго, у стража — щит для всего отряда', () {
+    final h = _hero()..level = 30;
+    h.perks.addAll(['class_sword', 'class2_sword']);
+    final atk2 = h.attack;
+    h.perks.add('class3_sword');
+    expect(h.classTier3, isTrue);
+    expect(h.attack, greaterThan(atk2));
+    h.perks
+      ..clear()
+      ..addAll(['class_mage', 'class2_mage', 'class3_mage']);
+    final spell = spellById['fireball']!;
+    expect(h.costOf(spell), spell.mp - 3 < 1 ? 1 : spell.mp - 3);
+    h.perks
+      ..clear()
+      ..addAll(['class_rogue', 'class2_rogue']);
+    final agi2 = h.battleAgi;
+    h.perks.add('class3_rogue');
+    expect(h.battleAgi, greaterThan(agi2));
+
+    // Несокрушимый: отряд получает меньше урона, пока он жив
+    int hitTaken(bool bastion) {
+      final g = _hero()..level = 30;
+      g.perks.addAll(['class_guard', 'class2_guard', if (bastion) 'class3_guard']);
+      g.restore();
+      final b = Battle(group: groupById['atofe']!, partySheets: [g, _rudeus()], items: {});
+      for (final p in b.party) {
+        p.hp = 99999;
+      }
+      for (var i = 0; i < 3 && b.outcome == BattleOutcome.ongoing; i++) {
+        b.resolveRound({'p:hero': const DefendCmd(), 'p:rudeus': const DefendCmd()});
+      }
+      return b.party.fold<int>(0, (a, p) => a + 99999 - p.hp);
+    }
+
+    final plain = hitTaken(false);
+    final shielded = hitTaken(true);
+    expect(shielded, lessThan(plain));
+
+    // Призрак бьёт из засады снова на 4-м раунде
+    final rogue = _hero()..level = 30;
+    rogue.perks.addAll(['class_rogue', 'class2_rogue', 'class3_rogue']);
+    rogue.restore();
+    final b = Battle(group: groupById['atofe']!, partySheets: [rogue], items: {});
+    var ambushes = 0;
+    for (var i = 0; i < 4 && b.outcome == BattleOutcome.ongoing; i++) {
+      b.party.first.hp = 99999;
+      final log = b.resolveRound({'p:hero': const AttackCmd('e:0')});
+      ambushes += log.where((l) => l.contains('из засады')).length;
+    }
+    expect(ambushes, 2);
+  });
+
   test('порядок ходов: по ловкости, отброшенные — в конце', () {
     final b = Battle(group: groupById['wolves2']!, partySheets: [_hero(), _rudeus()], items: {});
     final order = b.turnOrder();
@@ -251,7 +303,7 @@ void main() {
     final log = b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const DefendCmd()});
     expect(atofe.alive, isTrue, reason: 'добили не пробитой — встаёт');
     expect(atofe.revives, 1);
-    expect(atofe.hp, (atofe.maxHp * 0.4).round());
+    expect(atofe.hp, (atofe.maxHp * 0.35).round());
     expect(log.join('\n'), contains('встаёт снова'));
     // пробитую — добить можно
     atofe.hp = 1;

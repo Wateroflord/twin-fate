@@ -2196,7 +2196,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (lethalLoss) _defeat();
     notifyListeners();
     checkBeats();
-    // путь героя: выбор на 10-м уровне, усиление на 20-м
+    // путь героя: выбор на 10-м уровне, усиление на 20-м, мастер на 30-м
     if (_scene == null && !lethalLoss) {
       final h = state.hero;
       if (h.level >= 10 && h.heroClass == null && !state.flag('class_prompted')) {
@@ -2204,6 +2204,9 @@ class GameController extends ChangeNotifier implements EffectHost {
         showHint('class');
       } else if (h.level >= 20 && h.heroClass != null && !h.classTier2 && !state.flag('class2_prompted')) {
         playScene('class_up');
+      } else if (h.level >= 30 && h.heroClass != null && !h.classTier3 && !state.flag('class3_prompted')) {
+        playScene('class_master');
+        showHint('master');
       }
     }
     autosave();
@@ -2455,6 +2458,11 @@ class GameController extends ChangeNotifier implements EffectHost {
         toast('Энциклопедия рас пополнена.');
       case 'book_magic':
         addMagicXp('hero', MagicElement.water, 10);
+      case 'timo_notes':
+        for (final e in const [MagicElement.earth, MagicElement.fire, MagicElement.wind]) {
+          if (state.hero.knows(e)) addMagicXp('hero', e, 15);
+        }
+        toast('Записи Тимо: руны складываются в голове. Немного магии.');
       default:
         toast('Ты листаешь «${def.name}».');
     }
