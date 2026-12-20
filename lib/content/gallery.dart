@@ -58,4 +58,12 @@ final galleryShots = <GalleryShot>[
   GalleryShot('g_banquet', 'Наследница', 'Банкет в Арсе. Книга сказала всё. Асура опускается на колени перед Ариэль.', 'manor',
       [('noble_girl', 0.18, 'right'), ('hero', 0.34, 'right'), ('ariel', 0.5, 'down'), ('rudeus', 0.66, 'left'), ('luke', 0.82, 'left')],
       (s) => s.flag('banquet14_done')),
+  GalleryShot('g_kishirika', 'Императрица и король', 'Рикарис. Кисирика требует еды, Бадигади хохочет так, что дрожат прилавки.', 'waste',
+      [('kishirika', 0.25, 'right'), ('demon_m', 0.42, 'right'), ('hero', 0.62, 'left'), ('rudeus', 0.78, 'left')],
+      (s) => s.flag('kishirika15_done')),
+  GalleryShot('g_atofe', 'Бессмертная Королева', 'Некросс. Атофе сидит на полу тронного зала и хохочет: её победили по-честному.', 'manor',
+      [('demon_guard', 0.16, 'right'), ('demon_f', 0.38, 'right'), ('hero', 0.6, 'left'), ('rudeus', 0.78, 'left')],
+      (s) => s.flag('atofe_ally')),
+  GalleryShot('g_ruijerd15', 'Те же глаза', 'Каменный лес. Спустя годы — тот же воин, то же копьё. «Вы выросли».', 'waste',
+      [('ruijerd', 0.3, 'right'), ('hero', 0.55, 'left'), ('rudeus', 0.72, 'left')], (s) => s.flag('ruijerd15_done')),
 ];
