@@ -1101,7 +1101,7 @@ const List<EnemyDef> enemies = [
       guardedBy: {'cave_spider'}, weak: {MagicElement.fire},
       desc: 'Хозяйка Пещеры Сокаса. Пока рядом её дети, она прячется за ними. Огонь — лучший друг.'),
   EnemyDef(
-      id: 'gal_farion', name: 'Галл Фарион, бывший Бог Меча', sprite: 'boss:boss_samurai', hp: 2600, atk: 74, def: 26, mres: 22, agi: 60,
+      id: 'gal_farion', name: 'Галл Фарион, бывший Бог Меча', sprite: 'boss:boss_samurai', hp: 2400, atk: 66, def: 26, mres: 22, agi: 56,
       xp: 6000, money: 0, pattern: [
         EnemyMove('Клинок света', MoveKind.hit, mult: 1.8),
         EnemyMove('Стойка', MoveKind.guard),
