@@ -462,7 +462,8 @@ final List<Scene> ch14Scenes = [
       item('isolde_charm'),
       flag('night14_done'),
       heal(),
-      objective('Глава 14: утро. Банкет в большом зале дворца (правая дверь). Решается судьба трона.'),
+      objective('Глава 14: утро. Банкет в большом зале дворца. Решается судьба трона.'),
+      goTo('ars_palace', 'hall_entry'),
       then('banquet14'),
     ]),
     n('lost', [

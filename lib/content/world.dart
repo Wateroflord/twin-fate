@@ -13,7 +13,7 @@ import 'scenes_ch4.dart' show erisReady;
 import 'scenes_ch6.dart' show hasPassage;
 import 'scenes_side.dart' show nightVariant;
 import 'scenes_ch13.dart' show orstedTasksDone;
-import 'scenes_ch14.dart' show arsTasksDone;
+import 'scenes_ch14.dart' show arsTasksDone, perugiusFavor;
 import 'legends.dart';
 import 'scenes_home.dart' show guests, guestToday;
 
@@ -1417,6 +1417,20 @@ final Map<String, MapDef> mapDefs = {
             talk: [const Talk('fitz14_talk')]),
         NpcDef(id: 'luke_room14', name: 'Люк', sprite: 'luke', point: 'luke_room', when: hasFlag('luke14_done'),
             talk: [const Talk('luke14_after')]),
+        // банкет: зал полон
+        NpcDef(id: 'darius14', name: 'Дариус', sprite: 'noble_m', point: 'darius',
+            when: (s) => s.flag('night14_done') && !s.flag('banquet14_done'), talk: [const Talk('noble_done')]),
+        NpcDef(id: 'grabel14', name: 'Грабель', sprite: 'noble_m', point: 'grabel',
+            when: (s) => s.flag('night14_done') && !s.flag('banquet14_done'), talk: [const Talk('noble_done')]),
+        NpcDef(id: 'perugius_hall', name: 'Перугиус', sprite: 'knight_gold', point: 'perugius_spot',
+            when: (s) => s.flag('night14_done') && perugiusFavor(s) >= 1 && !s.flag('banquet14_done'),
+            talk: [const Talk('perugius_after')]),
+        NpcDef(id: 'hall_noble_a', name: 'Знать', sprite: 'noble_girl', point: 'noble_a',
+            when: (s) => s.flag('night14_done'), talk: [const Talk('noble_done')]),
+        NpcDef(id: 'hall_noble_b', name: 'Знать', sprite: 'noble_m', point: 'noble_b',
+            when: (s) => s.flag('night14_done'), talk: [const Talk('noble_done')]),
+        NpcDef(id: 'ariel_throne', name: 'Ариэль', sprite: 'ariel', point: 'throne', when: hasFlag('banquet14_done'),
+            talk: [const Talk('ariel14_after')]),
       ],
       warps: [
         const WarpDef(at: 'exit_l', toMap: 'ars', toPoint: 'palace_front'),
