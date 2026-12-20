@@ -177,6 +177,12 @@ class Combatant {
 const bossPar = <String, int>{
   'manatite_hydra': 14,
   'atofe': 12,
+  'alexander': 12,
+  'gal_farion': 10,
+  'spider_queen': 10,
+  'geese_final': 8,
+  'legend_rex': 12,
+  'legend_deer': 10,
   'stone_raid': 9,
   'orsted13': 12,
   'mad_archmage': 10,

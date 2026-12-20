@@ -816,6 +816,7 @@ void main() {
       13: ['asura_assassins'],
       14: ['manor_guards', 'manor_mages', 'manor_alert', 'knights_trapped'],
       15: ['black_knights', 'stone_lizards', 'demon_raiders'],
+      16: ['forest_wolves', 'cave_spiders', 'biheiril_patrol'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
@@ -829,6 +830,7 @@ void main() {
       13: ['scorpion_blade', 'desert_cloak'],
       14: ['asura_guard_sword', 'asura_guard_mail'],
       15: ['asura_guard_sword', 'asura_guard_mail'],
+      16: ['pine_blade', 'ranger_mail'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -868,7 +870,8 @@ void main() {
       11: ['lab_guardian', 'manatite_hydra'],
       13: ['apostle_den', 'orsted_golem', 'water_guardian', 'mad_archmage'],
       14: ['arumanfi', 'knights_open', 'auber', 'legend_stag', 'legend_yeti', 'legend_worm', 'legend_knight', 'legend_lich'],
-      15: ['atofe', 'stone_raid'],
+      15: ['atofe', 'stone_raid', 'legend_rex'],
+      16: ['spider_queen', 'biheiril_army', 'gal_farion', 'alexander', 'geese_final', 'legend_deer'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -905,6 +908,7 @@ void main() {
           c.setActiveParty(['hero', 'rudeus', 'eris', 'roxy']);
         }
         if (ch == 15) c.joinParty('badigadi');
+        if (ch == 16) c.joinParty('sandor');
         if (ch == 11) {
           c.joinParty('fitz');
           c.joinParty('zanoba');
@@ -2600,5 +2604,191 @@ void main() {
     expect(c.state.hero.classTier3, isTrue);
     expect(c.state.flag('class3_prompted'), isTrue);
     c.godMode = false;
+  });
+
+  test('глава 16: Орстед, Ирель и Сандор, суперды и сокас, финальная битва, сон и эпилог', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    // глава 15 пройдена → наутро дома Орстед
+    c.devSetChapter(15);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.setFlag('ch15_done');
+    c.state.setFlag('ch15_done_day', c.state.day);
+    c.teleport('family_home', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 16);
+    expect(c.state.flag('ch16_started'), isTrue);
+
+    c.devSetChapter(16);
+    while (c.state.hero.level < GameController.expectedLevel(16)) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.godMode = true;
+
+    // Орстед
+    c.teleport('orsted_office', 'entry');
+    c.interactNpc(npc('orsted_office', 'orsted_mentor'));
+    play(c, prefer: ['А ты?']);
+    expect(c.state.flag('orsted16_done'), isTrue);
+
+    // круг → Ирель, без Сандора в лес не пускают
+    c.teleport('sharia_woods', 'circle_front');
+    c.interactObject(obj('sharia_woods', 'sky_circle'));
+    play(c, prefer: ['В Бихейрил']);
+    expect(c.state.mapId, 'irel');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    final east = mapDefs['irel']!.warps.firstWhere((w) => w.toMap == 'superd_forest');
+    expect(c.onWarp(east), isFalse);
+    c.interactNpc(npc('irel', 'sandor16'));
+    play(c, prefer: ['Кто сжёг']);
+    expect(c.state.flag('sandor_joined'), isTrue);
+    expect(c.state.characters.containsKey('sandor'), isTrue);
+
+    // деревня супердов
+    c.teleport('superd_forest', 'entry');
+    c.playScene('superd_arrival');
+    play(c, prefer: ['Руйерд выходит']);
+    expect(c.state.flag('superd_met'), isTrue);
+    c.interactNpc(npc('superd_forest', 'superd_elder'));
+    play(c);
+    expect(c.state.flag('sokas_quest'), isTrue);
+
+    // пещера Сокаса: две травы, королева пауков, третья
+    c.teleport('sokas_cave', 'entry');
+    c.interactObject(obj('sokas_cave', 'sokas_1'));
+    play(c);
+    c.interactObject(obj('sokas_cave', 'sokas_2'));
+    play(c);
+    expect(c.objectAvailable(obj('sokas_cave', 'sokas_3')), isFalse, reason: 'третья — за королевой');
+    c.playScene('spider_queen_fight');
+    play(c);
+    expect(c.state.flag('spider_queen_done'), isTrue);
+    c.interactObject(obj('sokas_cave', 'sokas_3'));
+    play(c);
+    expect(c.state.count('sokas_grass'), 3);
+
+    // лечение; Гиз не знал — есть ночь на ловушки
+    c.state.setFlag('promise_superd');
+    c.teleport('superd_forest', 'entry');
+    c.interactNpc(npc('superd_forest', 'superd_elder'));
+    play(c, prefer: ['Отдать траву', 'Твоё болото']);
+    expect(c.state.flag('superd_cured'), isTrue);
+    expect(c.state.flag('superd_fight'), isTrue);
+    expect(c.state.flag('bh_trap'), isTrue);
+    expect(c.state.has('superd_charm'), isTrue);
+
+    // финальная битва
+    c.interactNpc(npc('superd_forest', 'superd_sentinel'));
+    final seen = play(c, prefer: ['Готов', 'Суперды не жгли', 'В бой', 'Бадигади выходит', 'Сразиться с Александром', 'Уходи, Гиз']);
+    expect(c.state.flag('bh_army_done'), isTrue, reason: seen.take(40).join('\n'));
+    expect(c.state.flag('gal_beaten'), isTrue);
+    expect(c.state.has('gal_sword'), isTrue);
+    expect(c.state.flag('ogre_peace'), isTrue);
+    expect(c.state.flag('ogre_badigadi'), isTrue);
+    expect(c.state.flag('atofe_came'), isTrue);
+    expect(c.state.flag('alexander_beaten'), isTrue);
+    expect(c.state.flag('geese_spared'), isTrue);
+    expect(c.state.flag('ch16_done'), isTrue);
+    expect(c.partyOverride, isNull);
+    expect(seen.any((l) => l.contains('Отец')), isTrue);
+
+    // эпилог
+    c.teleport('family_home', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.flag('epilogue_done'), isTrue);
+    expect(c.travelSpots.any((t) => t.map == 'irel'), isTrue);
+    c.godMode = false;
+  });
+
+  test('финал: если Гиз знал — армия больше и готовиться некогда; потерянный бой продолжается с того же места', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(16);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.flags.remove('hid_from_geese');
+    c.state.setFlag('told_geese');
+    for (final f in ['orsted16_done', 'sandor_joined', 'superd_met', 'sokas_quest']) {
+      c.state.setFlag(f);
+    }
+    c.joinParty('sandor');
+    c.state.addItem('sokas_grass', 3);
+    c.teleport('superd_forest', 'entry');
+    c.interactNpc(npc('superd_forest', 'superd_elder'));
+    final seen = play(c, prefer: ['Отдать траву']);
+    expect(seen.any((l) => l.contains('Он знал всё')), isTrue);
+    expect(c.state.flag('bh_ready'), isTrue);
+    expect(c.state.flag('bh_trap'), isFalse);
+    // армия уже разбита, Галл побеждён — бой продолжается с Бога Огров
+    c.state.setFlag('bh_army_done');
+    c.state.setFlag('gal_beaten');
+    c.godMode = true;
+    c.interactNpc(npc('superd_forest', 'superd_sentinel'));
+    final seen2 = play(c, prefer: ['Готов', 'Гиз обманул', 'Сразиться с Александром', 'Отдадим тебя Орстеду']);
+    expect(seen2.any((l) => l.contains('Бог Огров')), isTrue);
+    expect(seen2.any((l) => l.contains('Ты пришла')), isFalse);
+    expect(c.state.flag('geese_to_orsted'), isTrue);
+    expect(c.state.flag('ch16_done'), isTrue);
+    c.godMode = false;
+  });
+
+  test('личные задания Бадигади и Атофе, новые легенды на картах', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(16);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.joinParty('atofe');
+    c.state.setFlag('atofe_joined');
+    c.playScene('party_talk');
+    play(c, prefer: ['Бадигади (личное)']);
+    expect(c.state.flagValue('pq_badigadi'), 1);
+    c.state.addItem('demon_meat', 5);
+    c.playScene('party_talk');
+    play(c, prefer: ['Бадигади (личное)']);
+    expect(c.state.flagValue('pq_badigadi'), 2);
+    c.teleport('rikarisu', 'circle15_front');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    expect(c.state.flag('badi_feast_visit'), isTrue);
+    c.playScene('party_talk');
+    play(c, prefer: ['Бадигади (личное)']);
+    expect(c.state.has('badigadi_crown'), isTrue);
+    expect(c.state.flag('sig2_badigadi'), isTrue);
+
+    c.playScene('party_talk');
+    play(c, prefer: ['Атофе (личное)']);
+    expect(c.state.flagValue('pq_atofe'), 1);
+    c.state.bestiary['legend_rex'] = 1;
+    c.playScene('party_talk');
+    play(c, prefer: ['Атофе (личное)']);
+    expect(c.state.flagValue('pq_atofe'), 2);
+    c.teleport('necross', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.playScene('party_talk');
+    play(c, prefer: ['Атофе (личное)']);
+    expect(c.state.has('immortal_plate'), isTrue);
+
+    for (final l in legends) {
+      expect(mapDefs[l.map]!.spawns.any((sp) => sp.id == l.id), isTrue, reason: l.id);
+      expect(groupById[l.id], isNotNull, reason: l.id);
+    }
   });
 }

@@ -43,7 +43,7 @@ const memoryBosses = <(String, String, String)>[
   ('water_guardian', 'water_guardian', 'Водяной страж'),
   ('mad_archmage', 'mad_archmage', 'Безумный архимаг Кальдер'),
   ('arumanfi', 'arumanfi', 'Арманфи Светлый'),
-  ('auber', 'auber', 'Северный бог Обер Корвин'),
+  ('auber', 'auber', 'Северный император Обер Корвин'),
   ('nina_duel', 'nina', 'Нина Фарион'),
 ];
 

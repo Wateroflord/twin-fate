@@ -1467,6 +1467,129 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'hall_exit_r', toMap: 'ars', toPoint: 'palace_front'),
       ],
     ),
+    // ------------------------------------------------------------------ глава 16: Бихейрил
+    MapDef(
+      id: 'irel',
+      name: 'Ирель — второй город Бихейрила',
+      battleBg: 'forest',
+      npcs: [
+        NpcDef(id: 'sandor16', name: 'Сандор', sprite: 'captain', point: 'sandor', when: noFlag('sandor_joined'),
+            mark: always(), talk: [const Talk('sandor16')]),
+        NpcDef(id: 'irel_guard', name: 'Стражник', sprite: 'guard', point: 'gate_guard', talk: [const Talk('irel_guard')]),
+        NpcDef(id: 'irel_townsman', name: 'Горожанин Иреля', sprite: 'townsman', point: 'townsman1', wander: 3,
+            talk: [Talk('irel_townsman_after', hasFlag('bh_battle_done')), const Talk('irel_townsman')]),
+        NpcDef(id: 'irel_woman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 2,
+            talk: [Talk('irel_townsman_after', hasFlag('bh_battle_done')), const Talk('irel_woman')]),
+        NpcDef(id: 'irel_kid', name: 'Мальчик', sprite: 'kid_b', point: 'kid', wander: 3, talk: [const Talk('irel_kid')]),
+        NpcDef(id: 'irel_priest', name: 'Жрец', sprite: 'priest', point: 'priest', talk: [const Talk('irel_priest')]),
+        NpcDef(id: 'irel_market', name: 'Торговка', sprite: 'merchant', point: 'market', talk: [const Talk('irel_market')]),
+        NpcDef(id: 'irel_herbalist', name: 'Травница', sprite: 'villager_f', point: 'herbalist',
+            talk: [const Talk('irel_herbalist')]),
+      ],
+      objects: [
+        ObjDef(id: 'irel_circle', point: 'circle', kind: ObjKind.generic, talk: [const Talk('irel_circle')]),
+        ObjDef(id: 'irel_notice', point: 'notice', kind: ObjKind.sign, talk: [const Talk('irel_notice')]),
+        const ObjDef(id: 'secret_irel', point: 'secret_irel', kind: ObjKind.chest, secret: true,
+            loot: {'elixir': 2, 'spider_silk': 2}, money: 1500),
+      ],
+      warps: [
+        const WarpDef(at: 'inn_door', toMap: 'irel_inn', toPoint: 'entry'),
+        WarpDef(at: 'exit_east_zone', toMap: 'superd_forest', toPoint: 'entry', when: hasFlag('sandor_joined'),
+            blocked: 'Стражник: «В лес? Одним? Найдите сначала проводника — старик Сандор на площади знает дорогу».'),
+        for (var i = 0; i < 7; i++) WarpDef(at: 'house${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+        const WarpDef(at: 'hall_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+    MapDef(
+      id: 'irel_inn',
+      name: 'Таверна «Сосновая шишка»',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'irel_innkeeper', name: 'Трактирщик', sprite: 'innkeeper', point: 'keeper', talk: [const Talk('irel_innkeeper')]),
+        NpcDef(id: 'irel_bard', name: 'Бард', sprite: 'adv_m', point: 'bard', talk: [const Talk('irel_bard')]),
+      ],
+      objects: [
+        ObjDef(id: 'irel_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
+        ObjDef(id: 'irel_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'irel', toPoint: 'inn_front'),
+        const WarpDef(at: 'exit_r', toMap: 'irel', toPoint: 'inn_front'),
+      ],
+    ),
+    MapDef(
+      id: 'superd_forest',
+      name: 'Лес супердов',
+      battleBg: 'forest',
+      npcs: [
+        NpcDef(id: 'superd_elder', name: 'Старейшина супердов', sprite: 'ruijerd', point: 'superd_elder', when: hasFlag('superd_met'),
+            mark: (s) => !s.flag('sokas_quest') || (s.has('sokas_grass', 3) && !s.flag('superd_cured')),
+            talk: [
+              Talk('superd_elder_after', hasFlag('superd_cured')),
+              Talk('superd_elder_wait', hasFlag('sokas_quest')),
+              const Talk('superd_elder16'),
+            ]),
+        NpcDef(id: 'superd_sentinel', name: 'Дозорный суперд', sprite: 'ruijerd', point: 'front',
+            when: (s) => s.flag('bh_ready') && !s.flag('bh_battle_done'), mark: always(), talk: [const Talk('bh_battle')]),
+        NpcDef(id: 'superd_sick1', name: 'Суперд', sprite: 'ruijerd', point: 'sick1', when: hasFlag('superd_met'),
+            talk: [Talk('superd_well', hasFlag('superd_cured')), const Talk('superd_sick')]),
+        NpcDef(id: 'superd_sick2', name: 'Суперд', sprite: 'ruijerd', point: 'sick2', when: hasFlag('superd_met'),
+            talk: [Talk('superd_well', hasFlag('superd_cured')), const Talk('superd_sick')]),
+      ],
+      objects: [
+        ObjDef(id: 'superd_well_obj', point: 'well', kind: ObjKind.well, talk: [const Talk('well')]),
+        ObjDef(id: 'sokas_sign', point: 'cave_sign', kind: ObjKind.sign, talk: [const Talk('sokas_sign')]),
+        const ObjDef(id: 'secret_superd', point: 'secret_superd', kind: ObjKind.chest, secret: true,
+            loot: {'elixir': 2, 'elite_core': 1}, money: 1200),
+      ],
+      spawns: [
+        SpawnDef(id: 'legend_deer', point: 'legend_bh', group: 'legend_deer', sprite: 'mob:holy_beast', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_deer')),
+        const SpawnDef(id: 'bh_wolves1', point: 'wolves1', group: 'forest_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
+        const SpawnDef(id: 'bh_wolves2', point: 'wolves2', group: 'forest_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
+        SpawnDef(id: 'bh_patrol', point: 'geese_spot', group: 'biheiril_patrol', sprite: 'char:guard', wander: 2, respawnDays: 3,
+            when: (s) => s.flag('superd_met') && !s.flag('bh_battle_done')),
+      ],
+      triggers: [
+        TriggerDef(area: 'village_gate', scene: 'superd_arrival', when: (s) => s.chapter >= 16 && !s.flag('superd_met')),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_west_zone', toMap: 'irel', toPoint: 'from_forest'),
+        const WarpDef(at: 'cave_zone', toMap: 'sokas_cave', toPoint: 'entry'),
+        for (var i = 0; i < 3; i++) WarpDef(at: 'hut${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
+    MapDef(
+      id: 'sokas_cave',
+      name: 'Пещера Сокаса',
+      battleBg: 'cave',
+      indoor: true,
+      fog: true,
+      objects: [
+        ObjDef(id: 'sokas_1', point: 'grass1', kind: ObjKind.generic, when: (s) => s.flag('sokas_quest') && !s.flag('sokas_1'),
+            talk: [const Talk('sokas_pick_1')]),
+        ObjDef(id: 'sokas_2', point: 'grass2', kind: ObjKind.generic, when: (s) => s.flag('sokas_quest') && !s.flag('sokas_2'),
+            talk: [const Talk('sokas_pick_2')]),
+        ObjDef(id: 'sokas_3', point: 'grass3', kind: ObjKind.generic,
+            when: (s) => s.flag('sokas_quest') && s.flag('spider_queen_done') && !s.flag('sokas_3'),
+            talk: [const Talk('sokas_pick_3')]),
+        const ObjDef(id: 'chest_sokas', point: 'chest_sokas', kind: ObjKind.chest, loot: {'spider_silk': 3, 'elixir': 1}, money: 800),
+        const ObjDef(id: 'secret_sokas', point: 'secret_sokas', kind: ObjKind.chest, secret: true,
+            loot: {'mana_brew': 2, 'manatite_shard': 1}),
+      ],
+      spawns: [
+        const SpawnDef(id: 'sokas_m1', point: 'mob1', group: 'cave_spiders', sprite: 'mob:spider2', wander: 2, respawnDays: 3),
+        const SpawnDef(id: 'sokas_m2', point: 'mob2', group: 'cave_spiders', sprite: 'mob:spider2', wander: 2, respawnDays: 3),
+        const SpawnDef(id: 'sokas_m3', point: 'mob3', group: 'cave_spiders', sprite: 'mob:spider2', wander: 2, respawnDays: 3),
+      ],
+      triggers: [
+        TriggerDef(area: 'boss_area', scene: 'spider_queen_fight', when: noFlag('spider_queen_done'), once: false),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_zone', toMap: 'superd_forest', toPoint: 'from_cave'),
+      ],
+    ),
+
     // ------------------------------------------------------------------ глава 15: Демонический континент
     MapDef(
       id: 'necross',
@@ -1558,6 +1681,8 @@ final Map<String, MapDef> mapDefs = {
         const SpawnDef(id: 'stone_b1', point: 'beast1', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
         const SpawnDef(id: 'stone_b2', point: 'beast2', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
         const SpawnDef(id: 'stone_b3', point: 'beast3', group: 'demon_raiders', sprite: 'char:bandit', wander: 3, respawnDays: 2),
+        SpawnDef(id: 'legend_rex', point: 'legend', group: 'legend_rex', sprite: 'mob:trex', wander: 1, respawnDays: -1,
+            when: hasFlag('rumor_legend_rex')),
       ],
       warps: [
         const WarpDef(at: 'exit_south_zone', toMap: 'rikarisu', toPoint: 'circle15_front'),
@@ -1725,11 +1850,13 @@ final Map<String, MapDef> mapDefs = {
                 (s.flag('o_task2_done') && !s.flag('o_task3')) ||
                 (orstedTasksDone(s) && !s.flag('ch13_done')) ||
                 (s.chapter == 15 && !s.flag('orsted15_done')) ||
-                (s.flag('ch15_done') && !s.flag('orsted15_report')),
+                (s.flag('ch15_done') && !s.flag('orsted15_report') && s.chapter == 15) ||
+                (s.chapter == 16 && !s.flag('orsted16_done')),
             talk: [
               Talk('ch13_end', (s) => orstedTasksDone(s) && !s.flag('ch13_done')),
               Talk('orsted15', (s) => s.chapter == 15 && !s.flag('orsted15_done')),
-              Talk('orsted15_report', (s) => s.flag('ch15_done') && !s.flag('orsted15_report')),
+              Talk('orsted15_report', (s) => s.chapter == 15 && s.flag('ch15_done') && !s.flag('orsted15_report')),
+              Talk('orsted16', (s) => s.chapter == 16 && !s.flag('orsted16_done')),
               const Talk('orsted_mentor'),
             ]),
       ],

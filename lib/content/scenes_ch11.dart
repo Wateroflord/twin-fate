@@ -238,7 +238,7 @@ final List<Scene> ch11Scenes = [
       custom((h) => h.setActiveParty(['hero', 'rudeus', 'roxy', 'fitz', 'zanoba', 'talhand', 'paul'])),
       custom((h) => h.setMusic('revelation')),
       objective('Глава 11 пройдена! Свободная игра: Лапан, дюны, глубины лабиринта (каждый раз новые), Раноа. '
-          'Глава 12 — в следующем обновлении.'),
+          'Дальше — глава 12: круг в руинах Лапана ведёт домой, в Шарию.'),
     ]),
   ]),
   Scene('zenith_lab_talk', [

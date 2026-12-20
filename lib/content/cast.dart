@@ -105,6 +105,14 @@ const Map<String, String> speakerSprites = {
   'Старейшина каменной деревни': 'demon_elder',
   'Возница Гроб': 'demon_merchant',
   'Купец Бёрк': 'merchant',
+  'Сандор': 'captain',
+  'Александр': 'north_guard',
+  'Бог Огров Малта': 'gladiator',
+  'Старейшина супердов': 'ruijerd',
+  'Суперд': 'ruijerd',
+  'Солдат Бихейрила': 'guard',
+  'Посланник Бихейрила': 'noble_m',
+  'Горожанин Иреля': 'townsman',
   'Студент Тимо': 'kid_b',
   'Разбойник': 'bandit',
   'Демонёнок': 'demon_kid',
@@ -382,6 +390,25 @@ CharacterSheet makeAtofe() => CharacterSheet(
       armor: 'scale_armor',
     );
 
+/// Сандор — старый воин, посланный Ариэль в Бихейрил. На самом деле — Северный бог Кальман II, Алекс Рыбак.
+CharacterSheet makeSandor() => CharacterSheet(
+      id: 'sandor',
+      name: 'Сандор',
+      sprite: 'captain',
+      level: 32,
+      stats: {
+        Stat.str: 18,
+        Stat.agi: 16,
+        Stat.vit: 15,
+        Stat.intel: 6,
+        Stat.ctrl: 6,
+        Stat.cha: 9,
+      },
+      swordXp: {SwordSchool.northGod: 3200},
+      weapon: 'katana',
+      armor: 'scale_armor',
+    );
+
 /// Гислен — гостья в рассказе Эрис (в отряд не вступает).
 CharacterSheet makeGhislaine() => CharacterSheet(
       id: 'ghislaine',
@@ -415,6 +442,7 @@ const Map<String, List<Stat>> companionGrowth = {
   'sylphie': [Stat.intel, Stat.ctrl, Stat.agi],
   'badigadi': [Stat.vit, Stat.str],
   'atofe': [Stat.str, Stat.vit, Stat.agi],
+  'sandor': [Stat.agi, Stat.str, Stat.vit],
 };
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

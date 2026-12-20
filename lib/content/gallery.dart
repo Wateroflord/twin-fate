@@ -52,7 +52,7 @@ final galleryShots = <GalleryShot>[
   GalleryShot('g_sky', 'Небесная крепость', 'Перугиус испытывает гостей. Арманфи быстрее света — но не быстрее двоих.', 'manor',
       [('knight_gold', 0.22, 'right'), ('ariel', 0.45, 'left'), ('hero', 0.62, 'left'), ('rudeus', 0.78, 'left')],
       (s) => s.flag('perugius14_done')),
-  GalleryShot('g_night', 'Ночь в Арсе', 'Северный бог из-под пола, Богиня Воды у окна — и Орстед, которого никто не видел входящим.', 'city',
+  GalleryShot('g_night', 'Ночь в Арсе', 'Северный император из-под пола, Богиня Воды у окна — и Орстед, которого никто не видел входящим.', 'city',
       [('orsted', 0.2, 'right'), ('old_woman', 0.4, 'right'), ('hero', 0.62, 'left'), ('rudeus', 0.78, 'left')],
       (s) => s.flag('night14_done'), night: true),
   GalleryShot('g_banquet', 'Наследница', 'Банкет в Арсе. Книга сказала всё. Асура опускается на колени перед Ариэль.', 'manor',

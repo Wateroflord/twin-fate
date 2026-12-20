@@ -1060,6 +1060,104 @@ const List<EnemyDef> enemies = [
         EnemyMove('Подлый удар', MoveKind.stunHit, mult: 1.0),
       ],
       desc: 'Рыцари Дариуса, оставшиеся без хозяина. Теперь грабят тех, кого раньше «охраняли».'),
+  // глава 16: Бихейрил
+  EnemyDef(
+      id: 'biheiril_soldier', name: 'Солдат Бихейрила', sprite: 'char:guard', hp: 640, atk: 62, def: 30, mres: 18, agi: 26,
+      xp: 760, money: 200, pattern: [
+        EnemyMove('Копьё', MoveKind.hit, mult: 1.4),
+        EnemyMove('Строй щитов', MoveKind.guard),
+        EnemyMove('Натиск', MoveKind.stunHit, mult: 1.1),
+      ],
+      desc: 'Солдаты королевства Бихейрил. Им сказали, что суперды сожгли город. Они верят.'),
+  EnemyDef(
+      id: 'biheiril_mage', name: 'Маг Бихейрила', sprite: 'char:mage_enemy', hp: 480, atk: 30, def: 16, mres: 30, agi: 24, intel: 44,
+      xp: 700, money: 180, pattern: [
+        EnemyMove('Огненный шар', MoveKind.spell, mult: 1.3, element: MagicElement.fire),
+        EnemyMove('Ледяное копьё', MoveKind.spell, mult: 1.2, element: MagicElement.water),
+      ],
+      weak: {MagicElement.earth}, desc: 'Боевые маги Бихейрила. Бьют издалека.'),
+  EnemyDef(
+      id: 'forest_wolf', name: 'Лесной волк Бихейрила', sprite: 'mob:wolf', hp: 520, atk: 54, def: 22, mres: 14, agi: 40,
+      xp: 560, money: 60, drops: {'wolf_pelt': 1}, pattern: [
+        EnemyMove('Укус', MoveKind.hit, mult: 1.35),
+        EnemyMove('Вой', MoveKind.howl),
+      ],
+      weak: {MagicElement.fire}, desc: 'Волки лесов Бихейрила. Суперды зовут их братьями — но голодный брат кусается.'),
+  EnemyDef(
+      id: 'cave_spider', name: 'Пещерный паук', sprite: 'mob:spider2', hp: 500, atk: 52, def: 24, mres: 16, agi: 34,
+      xp: 580, money: 80, pattern: [
+        EnemyMove('Укус', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Паутина', MoveKind.stunHit, mult: 0.8),
+      ],
+      weak: {MagicElement.fire}, desc: 'Живут в темноте рядом с травой сокас. Свет их злит.'),
+  EnemyDef(
+      id: 'spider_queen', name: 'Королева пещерных пауков', sprite: 'mob:spider', hp: 2400, atk: 64, def: 28, mres: 22, agi: 30,
+      xp: 4200, money: 1500, drops: {'spider_silk': 2}, pattern: [
+        EnemyMove('Ядовитые жвала', MoveKind.poisonHit, mult: 1.5),
+        EnemyMove('Кокон', MoveKind.stunHit, mult: 1.0),
+        EnemyMove('Выводок', MoveKind.howl),
+        EnemyMove('Паутина по всем', MoveKind.hitAll, mult: 1.0),
+      ],
+      guardedBy: {'cave_spider'}, weak: {MagicElement.fire},
+      desc: 'Хозяйка Пещеры Сокаса. Пока рядом её дети, она прячется за ними. Огонь — лучший друг.'),
+  EnemyDef(
+      id: 'gal_farion', name: 'Галл Фарион, бывший Бог Меча', sprite: 'boss:boss_samurai', hp: 2600, atk: 74, def: 26, mres: 22, agi: 60,
+      xp: 6000, money: 0, pattern: [
+        EnemyMove('Клинок света', MoveKind.hit, mult: 1.8),
+        EnemyMove('Стойка', MoveKind.guard),
+        EnemyMove('Безмолвный удар', MoveKind.stunHit, mult: 1.3),
+        EnemyMove('Тысяча порезов', MoveKind.hitAll, mult: 1.1),
+      ],
+      phase2: [
+        EnemyMove('Последний свет', MoveKind.hit, mult: 2.1),
+        EnemyMove('Стойка', MoveKind.guard),
+        EnemyMove('Клинок света', MoveKind.hit, mult: 1.8),
+      ],
+      phase2Text: 'Галл Фарион отбрасывает ножны. «Покажи, чему я тебя научил, Эрис».',
+      desc: 'Бывший Бог Меча, учитель Эрис. Самый быстрый клинок, который ты видел. Пробой — единственный способ его замедлить.'),
+  EnemyDef(
+      id: 'ogre_god', name: 'Бог Огров Малта', sprite: 'boss:boss_cyclops2', hp: 6000, atk: 70, def: 40, mres: 20, agi: 18,
+      xp: 3000, money: 0, pattern: [
+        EnemyMove('Дубина', MoveKind.hit, mult: 1.6),
+        EnemyMove('Рёв огров', MoveKind.howl),
+        EnemyMove('Землетрясение', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Таран', MoveKind.stunHit, mult: 1.2),
+      ],
+      desc: 'Вождь народа огров. Его обманули: пообещали землю супердов. Победить его нельзя — только выстоять и поговорить.'),
+  EnemyDef(
+      id: 'alexander', name: 'Северный бог Кальман III Александр', sprite: 'char:north_guard', hp: 3600, atk: 76, def: 32, mres: 26, agi: 52,
+      xp: 9000, money: 4000, drops: {'king_dragon_shard': 1}, pattern: [
+        EnemyMove('Удар героя', MoveKind.hit, mult: 1.8),
+        EnemyMove('Гравитация', MoveKind.stunHit, mult: 1.2),
+        EnemyMove('Стиль Бога Севера', MoveKind.hitAll, mult: 1.15),
+        EnemyMove('Стойка', MoveKind.guard),
+      ],
+      phase2: [
+        EnemyMove('Меч Короля Драконов', MoveKind.hitAll, mult: 1.4),
+        EnemyMove('Гравитация', MoveKind.stunHit, mult: 1.3),
+        EnemyMove('Удар героя', MoveKind.hit, mult: 2.0),
+      ],
+      phase2Text: 'Александр поднимает Меч Короля Драконов. Воздух тяжелеет — колени сами подгибаются!',
+      barrier: true, phase2Weak: {MagicElement.earth}, resist: {MagicElement.wind},
+      desc: 'Северный бог, сын Кальмана II. Хочет стать величайшим героем — любой ценой. Его прикрывает аура героя: '
+          'снимается комбо близнецов или пробоем.'),
+  EnemyDef(
+      id: 'geese', name: 'Гиз', sprite: 'char:geese', hp: 1600, atk: 48, def: 18, mres: 18, agi: 70,
+      xp: 3000, money: 3000, pattern: [
+        EnemyMove('Песок в глаза', MoveKind.stunHit, mult: 0.8),
+        EnemyMove('Отравленный нож', MoveKind.poisonHit, mult: 1.2),
+        EnemyMove('Дымовая бомба', MoveKind.hitAll, mult: 0.9),
+        EnemyMove('Зелье', MoveKind.heal, mult: 0.15),
+      ],
+      guardedBy: {'geese_merc'}, desc: 'Последний апостол Человека-Бога. Не умеет ни магии, ни меча. Зато умеет всё остальное.'),
+  EnemyDef(
+      id: 'geese_merc', name: 'Наёмник Гиза', sprite: 'char:smuggler', hp: 700, atk: 58, def: 26, mres: 16, agi: 34,
+      xp: 600, money: 200, pattern: [
+        EnemyMove('Удар', MoveKind.hit, mult: 1.4),
+        EnemyMove('Прикрыть', MoveKind.guard),
+      ],
+      desc: 'Купленные Гизом бойцы. Пока они стоят, до Гиза не добраться.'),
+
   EnemyDef(
       id: 'woods_robber', name: 'Лесной разбойник', sprite: 'char:bandit', hp: 380, atk: 38, def: 18, mres: 12, agi: 30,
       xp: 360, money: 120, pattern: [
@@ -1102,6 +1200,32 @@ const List<EnemyDef> enemies = [
       ],
       guardedBy: {'stag_sapling'}, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.earth},
       desc: 'Олень с рогами из живых ветвей. Пока рядом его побеги, почти неуязвим. Боится огня.'),
+  EnemyDef(
+      id: 'legend_rex', name: 'Каменный Тиран', sprite: 'mob:trex', hp: 3400, atk: 72, def: 38, mres: 20, agi: 22,
+      xp: 5000, money: 1500, drops: {'tyrant_scale': 1}, pattern: [
+        EnemyMove('Каменные челюсти', MoveKind.hit, mult: 1.8),
+        EnemyMove('Каменная шкура', MoveKind.guard),
+        EnemyMove('Топот', MoveKind.hitAll, mult: 1.1),
+        EnemyMove('Рёв', MoveKind.howl),
+      ],
+      barrier: true, weak: {MagicElement.water}, resist: {MagicElement.earth, MagicElement.fire},
+      desc: 'Вожак всех каменных ящеров, древний, как сам лес. Шкура — сплошной камень: её снимает только комбо или пробой. '
+          'Вода размягчает.'),
+  EnemyDef(
+      id: 'legend_deer', name: 'Инеистый олень', sprite: 'mob:holy_beast', hp: 3000, atk: 66, def: 26, mres: 34, agi: 56, intel: 40,
+      xp: 5000, money: 1500, drops: {'frost_antler': 1}, pattern: [
+        EnemyMove('Ледяные рога', MoveKind.hit, mult: 1.6),
+        EnemyMove('Метель', MoveKind.spell, mult: 1.3, element: MagicElement.water),
+        EnemyMove('Иней', MoveKind.stunHit, mult: 1.0),
+      ],
+      phase2: [
+        EnemyMove('Вьюга', MoveKind.hitAll, mult: 1.3),
+        EnemyMove('Ледяные рога', MoveKind.hit, mult: 1.9),
+      ],
+      phase2Text: 'Олень встаёт на дыбы — вокруг него закручивается вьюга. Иней тает только от огня!',
+      weak: {MagicElement.earth}, resist: {MagicElement.water}, phase2Weak: {MagicElement.fire},
+      phase2Resist: {MagicElement.earth, MagicElement.water},
+      desc: 'Белый олень лесов Бихейрила. Суперды зовут его духом зимы. Во второй фазе сменяет слабость.'),
   EnemyDef(
       id: 'stag_sapling', name: 'Побег Владыки', sprite: 'mob:mushroom', hp: 260, atk: 24, def: 10, mres: 10, agi: 10,
       xp: 120, money: 0, pattern: [
@@ -1245,7 +1369,7 @@ const List<EnemyDef> enemies = [
       barrier: true, resist: {MagicElement.fire, MagicElement.wind}, weak: {MagicElement.earth},
       desc: 'Второй фамильяр Перугиуса, быстрый как свет. Его щит не пробить поодиночке — только вдвоём или сбив стойку.'),
   EnemyDef(
-      id: 'auber', name: 'Северный бог Обер Корвин', sprite: 'char:gladiator', hp: 2600, atk: 60, def: 26, mres: 24, agi: 40,
+      id: 'auber', name: 'Северный император Обер', sprite: 'char:gladiator', hp: 2600, atk: 60, def: 26, mres: 24, agi: 40,
       xp: 4200, money: 2000, drops: {'north_fang': 1}, pattern: [
         EnemyMove('Удар из-под земли', MoveKind.hit, mult: 1.6),
         EnemyMove('Ядовитый шип', MoveKind.poisonHit, mult: 1.3),
@@ -1260,7 +1384,7 @@ const List<EnemyDef> enemies = [
       phase2Text: 'Обер сбрасывает плащ и уходит под землю — видно лишь, как шевелится пол!',
       guardedBy: {'auber_shadow'},
       weak: {MagicElement.fire}, phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire},
-      desc: 'Северный бог Кальман III. Дерётся грязно: тени-двойники, яд, удары из-под земли. Пока живы тени, его не задеть. '
+      desc: 'Северный император Обер Корвин, мастер школы Бога Севера. Дерётся грязно: тени-двойники, яд, удары из-под земли. Пока живы тени, его не задеть. '
           'Когда уходит под землю — достанет только камень.'),
   EnemyDef(
       id: 'auber_shadow', name: 'Тень Обера', sprite: 'char:gladiator', hp: 280, atk: 30, def: 10, mres: 10, agi: 40,
@@ -1268,7 +1392,7 @@ const List<EnemyDef> enemies = [
         EnemyMove('Удар тени', MoveKind.hit, mult: 1.1),
         EnemyMove('Подножка', MoveKind.stunHit, mult: 0.7),
       ],
-      weak: {MagicElement.fire, MagicElement.wind}, desc: 'Двойник Северного бога. Тает от света и ветра.'),
+      weak: {MagicElement.fire, MagicElement.wind}, desc: 'Двойник Северного императора. Тает от света и ветра.'),
   EnemyDef(
       id: 'reida', name: 'Богиня Воды Рейда', sprite: 'char:old_woman', hp: 99999, atk: 58, def: 99, mres: 99, agi: 60,
       intel: 20, xp: 4800, money: 0, pattern: [
@@ -1517,6 +1641,20 @@ const List<EncounterGroup> encounterGroups = [
   // глава 15
   EncounterGroup('black_knights', ['black_knight', 'black_knight'], bg: 'waste'),
   EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'immortal'),
+  // глава 16
+  EncounterGroup('forest_wolves', ['forest_wolf', 'forest_wolf'], bg: 'forest'),
+  EncounterGroup('cave_spiders', ['cave_spider', 'cave_spider'], bg: 'cave'),
+  EncounterGroup('spider_queen', ['cave_spider', 'spider_queen', 'cave_spider'], bg: 'cave', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('biheiril_patrol', ['biheiril_soldier', 'biheiril_mage'], bg: 'forest'),
+  EncounterGroup('biheiril_army', ['biheiril_soldier', 'biheiril_mage', 'biheiril_soldier'], bg: 'forest', canFlee: false, boss: true,
+      music: 'finale'),
+  EncounterGroup('biheiril_army_big', ['biheiril_soldier', 'biheiril_mage', 'biheiril_soldier', 'biheiril_mage'], bg: 'forest',
+      canFlee: false, boss: true, music: 'finale'),
+  EncounterGroup('biheiril_army_trap', ['biheiril_mage', 'biheiril_soldier'], bg: 'forest', canFlee: false, boss: true, music: 'finale'),
+  EncounterGroup('gal_farion', ['gal_farion'], bg: 'forest', canFlee: false, boss: true, music: 'finale'),
+  EncounterGroup('ogre_god', ['ogre_god'], bg: 'forest', canFlee: false, boss: true, survive: 5, music: 'finale'),
+  EncounterGroup('alexander', ['alexander'], bg: 'forest', canFlee: false, boss: true, music: 'finale'),
+  EncounterGroup('geese_final', ['geese_merc', 'geese', 'geese_merc'], bg: 'forest', canFlee: false, boss: true, music: 'finale'),
   EncounterGroup('woods_robbers', ['woods_robber', 'woods_robber', 'woods_robber'], bg: 'forest'),
   EncounterGroup('darius_remnants', ['remnant_knight', 'remnant_knight', 'remnant_knight'], bg: 'road'),
   EncounterGroup('stone_lizards', ['stone_lizard', 'stone_lizard'], bg: 'waste'),
@@ -1529,6 +1667,8 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('legend_yeti', ['legend_yeti'], bg: 'snow', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_worm', ['legend_worm'], bg: 'desert', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_knight', ['legend_knight'], bg: 'road', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('legend_rex', ['legend_rex'], bg: 'waste', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('legend_deer', ['legend_deer'], bg: 'forest', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_lich', ['lich_crystal', 'legend_lich', 'lich_crystal'], bg: 'ruins', canFlee: false, boss: true,
       music: 'dragon'),
   EncounterGroup('crypt_bones', ['crypt_skeleton', 'crypt_skeleton'], bg: 'ruins'),

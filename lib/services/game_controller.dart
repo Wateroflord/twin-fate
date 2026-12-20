@@ -198,6 +198,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     'necross': 'demon_land',
     'necross_hall': 'manor',
     'stone_forest': 'demon_land',
+    'irel': 'village',
+    'irel_inn': 'tavern',
+    'superd_forest': 'dark_forest',
+    'sokas_cave': 'cave',
     'catacombs_f1': 'crypt',
     'catacombs_f2': 'dungeon',
     'orsted_office': 'mentor',
@@ -645,6 +649,8 @@ class GameController extends ChangeNotifier implements EffectHost {
             (id: 'rikarisu', name: 'Рикарис (Демонический континент)', map: 'rikarisu', point: 'circle15_front'),
             (id: 'necross', name: 'Некросс', map: 'necross', point: 'entry'),
             (id: 'stone_forest', name: 'Каменный лес', map: 'stone_forest', point: 'entry'),
+            (id: 'irel', name: 'Ирель (Бихейрил)', map: 'irel', point: 'entry'),
+            (id: 'superd_forest', name: 'Лес супердов', map: 'superd_forest', point: 'entry'),
           ]
         : state.chapter >= 10
         ? const [
@@ -678,6 +684,14 @@ class GameController extends ChangeNotifier implements EffectHost {
             (id: 'buena', name: 'Буэна', map: 'buena', point: 'greyrat_front'),
             (id: 'roa', name: 'Роа', map: 'roa', point: 'entry'),
           ];
+    if (state.flag('epilogue_done')) {
+      // после эпилога открыт весь мир: все города, где ты бывал
+      final seen = <String>{};
+      return [
+        for (final t in _allSpots)
+          if (state.flag('visited_${t.map}') && seen.add(t.map)) t,
+      ];
+    }
     return [
       for (final t in all)
         if (state.flag('visited_${t.map}') &&
@@ -688,6 +702,27 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   static const _demonSpots = {'rikarisu', 'necross', 'stone_forest'};
+
+  /// Все города мира — для свободной игры после эпилога.
+  static const _allSpots = [
+    (id: 'buena', name: 'Буэна', map: 'buena', point: 'greyrat_front'),
+    (id: 'roa', name: 'Роа', map: 'roa', point: 'entry'),
+    (id: 'rikarisu', name: 'Рикарис (Демонический континент)', map: 'rikarisu', point: 'circle15_front'),
+    (id: 'wind_port', name: 'Ветряной порт', map: 'wind_port', point: 'entry'),
+    (id: 'necross', name: 'Некросс', map: 'necross', point: 'entry'),
+    (id: 'stone_forest', name: 'Каменный лес', map: 'stone_forest', point: 'entry'),
+    (id: 'zant', name: 'Порт Зант', map: 'zant', point: 'entry'),
+    (id: 'doldia', name: 'Деревня Дольдиа', map: 'doldia', point: 'entry'),
+    (id: 'millishion', name: 'Миллишион', map: 'millishion', point: 'entry'),
+    (id: 'red_jaw', name: 'Красная Челюсть', map: 'red_jaw', point: 'entry'),
+    (id: 'fittoa_ruins', name: 'Лагерь Фиттоа', map: 'fittoa_ruins', point: 'entry'),
+    (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
+    (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
+    (id: 'rapan', name: 'Лапан (Бегарит)', map: 'rapan', point: 'entry'),
+    (id: 'ars', name: 'Арс (Асура)', map: 'ars', point: 'entry'),
+    (id: 'irel', name: 'Ирель (Бихейрил)', map: 'irel', point: 'entry'),
+    (id: 'superd_forest', name: 'Лес супердов', map: 'superd_forest', point: 'entry'),
+  ];
 
   static const int travelCost = 30;
 
@@ -782,6 +817,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
+    }
+    // сейвы из сборки 14: глава 15 пройдена — подсказать, где начнётся финал
+    if (state.chapter == 15 && state.flag('ch15_done') && !state.flag('ch16_started') && state.objective.contains('следующем обновлении')) {
+      state.objective = 'Финал «Бихейрил» начнётся наутро — переночуй дома в Шарии.';
     }
     // сейвы из сборки 13: глава 14 пройдена — подсказать, где начнётся глава 15
     if (state.chapter == 14 && state.flag('ch14_done') && !state.flag('ch15_started') && state.objective.contains('Свободная игра')) {
@@ -1554,6 +1593,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       'Бадигади': ('voice4', 0.7),
       'Мур': ('voice4', 0.9),
       'Гиз': ('voice2', 0.85),
+      'Сандор': ('voice4', 0.85),
+      'Александр': ('voice2', 0.95),
       'Норн': ('voice5', 1.45),
       'Гис': ('voice4', 0.85),
       'Сара': ('voice5', 1.2),
@@ -1748,7 +1789,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
   static int expectedLevel(int chapter) =>
-      const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27, 29, 31][chapter.clamp(0, 15)];
+      const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27, 29, 31, 33][chapter.clamp(0, 16)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -2683,6 +2724,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'talhand') state.characters['talhand'] = makeTalhand();
       if (id == 'badigadi') state.characters['badigadi'] = makeBadigadi();
       if (id == 'atofe') state.characters['atofe'] = makeAtofe();
+      if (id == 'sandor') state.characters['sandor'] = makeSandor();
       // новые спутники догоняют героя по уровню и сами распределяют очки
       _catchUp(id, state.hero.level - 1);
     } else if (!state.party.contains(id) && !state.reserve.contains(id)) {
@@ -3238,6 +3280,23 @@ class GameController extends ChangeNotifier implements EffectHost {
         s.setFlag('ch14_done_day', s.day);
         setHome('family_home', 'beds');
         s.day = math.max(s.day, 16 * daysPerYear + 230);
+      case 16:
+        devSetChapter(15);
+        for (final f in ['orsted15_done', 'kishirika15_done', 'kishirika15_fed', 'necross_gate_done', 'moore15_done', 'atofe_ally',
+            'stone_raid_done', 'ruijerd15_done', 'heard_biheiril', 'geese15_done', 'hid_from_geese', 'ch15_done', 'orsted15_report',
+            'ch16_started']) {
+          s.setFlag(f);
+        }
+        for (final id in const ['rikarisu15', 'necross_arrival', 'stone_arrival', 'ch16_start']) {
+          s.setFlag('beat_$id');
+        }
+        for (final v in const ['visited_rikarisu', 'visited_necross', 'visited_stone_forest']) {
+          s.setFlag(v);
+        }
+        joinParty('badigadi');
+        joinParty('ruijerd');
+        s.setFlag('ch15_done_day', s.day);
+        s.day = math.max(s.day, 16 * daysPerYear + 260);
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -3255,6 +3314,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       13 => 'Глава 13: Заноба и Клифф ждут в подвале дома — там мастерская доспеха.',
       14 => 'Глава 14: Ариэль ждёт в университете Шарии (на площади перед корпусами).',
       15 => 'Глава 15: Орстед ждёт в своём домике в лесу за восточными воротами Шарии.',
+      16 => 'Глава 16: Орстед ждёт в своём домике в лесу за восточными воротами Шарии.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

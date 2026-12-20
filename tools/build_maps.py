@@ -43,13 +43,14 @@ ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
                  "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement", "orsted_office",
-                 "port_inn", "customs", "warehouse", "sky_fortress", "ars_palace", "darius_manor", "necross_hall"}
+                 "port_inn", "customs", "warehouse", "sky_fortress", "ars_palace", "darius_manor", "necross_hall",
+                 "irel_inn"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
 # вода без травяных краёв (порт, корабль)
 SEA_MAPS = {"wind_port", "ship", "zant"}
 # тёмная лесная трава и тёмные тропы
-FOREST_MAPS = {"forest", "great_forest", "sharia_woods"}
+FOREST_MAPS = {"forest", "great_forest", "sharia_woods", "superd_forest"}
 # снежный север: снег вместо травы, тропы по снегу, лёд «I» (по нему можно ходить)
 SNOW_MAPS = {"rosenberg", "north_road"}
 
@@ -1327,9 +1328,144 @@ def stone_forest():
     g.point("exit_south", 26, 35)
     g.area("exit_south_zone", 25, 35, 3, 1)
     g.point("secret_stone", 4, 4)
+    g.point("legend", 8, 30)
     g.tree_border(2, "V", gaps_rect(25, 34, 3, 2))
     for (x, y) in gaps_rect(25, 34, 3, 2):
         g.set(x, y, ";")
+    return save(g)
+
+
+def irel():
+    """Ирель — второй город королевства Бихейрил: каменные улицы, рынок, таверна, круг Орстеда у западной стены."""
+    g = Grid("irel", 50, 36, ".")
+    g.tree_border(2, "T", gaps_rect(48, 17, 2, 2))
+    g.frame(3, 3, 44, 30, "f", gaps=gaps_rect(46, 17, 1, 2))
+    g.path([(5, 18), (49, 18)], "=", 2)
+    g.path([(25, 18), (25, 6)], "=", 2)
+    g.path([(25, 19), (25, 30)], "=", 2)
+    d = g.house(21, 4, "hall")
+    g.point("hall_door", *d)
+    g.point("hall_front", d[0], d[1] + 1)
+    d = g.house(33, 9, "inn")
+    g.point("inn_door", *d)
+    g.point("inn_front", d[0], d[1] + 1)
+    for i, (x, y, kind) in enumerate([(6, 6, "house_wood"), (12, 6, "house_round"), (38, 4, "house_wood"),
+                                      (6, 22, "house_dark"), (13, 24, "house_wood"), (34, 23, "house_round"),
+                                      (40, 24, "house_wood")]):
+        d = g.house(x, y, kind)
+        g.point(f"house{i}_door", *d)
+    for x in range(28, 37, 3):
+        g.set(x, 20, "M")
+    g.point("market", 29, 21)
+    g.point("herbalist", 35, 21)
+    for p in ((20, 17), (30, 17), (20, 21), (30, 21)):
+        g.thing("lamp_post", *p)
+    # круг Орстеда
+    g.rect(5, 13, 5, 4, ".")
+    g.thing("crystal", 5, 14)
+    g.thing("crystal", 9, 14)
+    g.point("circle", 7, 15)
+    g.point("entry", 7, 17)
+    g.set(18, 16, "y")
+    g.point("notice", 18, 16)
+    g.point("sandor", 22, 19)
+    g.point("gate_guard", 44, 16)
+    g.point("townsman1", 15, 19)
+    g.point("townswoman1", 32, 15)
+    g.point("kid", 12, 28)
+    g.point("priest", 27, 26)
+    g.point("exit_east", 49, 18)
+    g.point("from_forest", 46, 18)
+    g.area("exit_east_zone", 49, 17, 1, 2)
+    g.point("secret_irel", 44, 30)
+    return save(g)
+
+
+def irel_inn():
+    rows = [
+        "##################",
+        "#kk#nnnn#-------F#",
+        "#--------b-b-b-b-#",
+        "#-xx-----b-b-b-b-#",
+        "#-hh------mm-----#",
+        "#F--------mm-xx--#",
+        "#------------hh--#",
+        "########EE########",
+    ]
+    return save(interior("irel_inn", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
+                                            "beds": (11, 4), "stove": (1, 5), "bard": (13, 6)}))
+
+
+def superd_forest():
+    """Лес супердов: густая чаща, тропа от Иреля, деревня супердов на поляне, вход в Пещеру Сокаса."""
+    g = Grid("superd_forest", 58, 42, "G")
+    g.scatter("Y", 0.16, 4301, on=("G",))
+    g.scatter("T", 0.07, 4302, on=("G",))
+    for i, (cx, cy, r) in enumerate([(10, 8, 6), (48, 36, 6), (8, 34, 5), (30, 32, 4)]):
+        g.blob(cx, cy, r, "Y", 4310 + i)
+    g.path([(0, 30), (12, 28), (20, 22), (30, 20), (38, 14), (44, 10)], ":", 2)
+    g.path([(20, 22), (16, 32), (12, 38), (12, 41)], ":", 2)
+    # деревня супердов на поляне
+    g.blob(44, 9, 8, ".", 4320, on=("G", "Y", "T"))
+    g.rect(36, 3, 16, 12, ".")
+    for (x, y, k, name) in ((37, 4, "house_wood", "hut0"), (46, 4, "house_round", "hut1"), (38, 11, "house_wood", "hut2")):
+        d = g.house(x, y, k)
+        g.point(name + "_door", *d)
+    g.set(45, 11, "u")
+    g.point("well", 45, 11)
+    g.point("village", 44, 13)
+    g.point("superd_elder", 42, 9)
+    g.point("ruijerd16", 47, 13)
+    g.point("sick1", 40, 13)
+    g.point("sick2", 49, 10)
+    g.area("village_gate", 34, 12, 3, 5)
+    g.point("front", 33, 16)
+    g.point("geese_spot", 30, 24)
+    # пещера Сокаса — тропа уходит на юг, в скалы
+    for (x, y) in ((9, 38), (10, 39), (15, 38), (14, 39), (9, 36), (15, 36)):
+        g.set(x, y, "o")
+    g.point("cave_sign", 14, 36)
+    g.area("cave_zone", 12, 41, 2, 1)
+    g.point("from_cave", 12, 39)
+    g.point("legend_bh", 22, 8)
+    g.point("wolves1", 18, 14)
+    g.point("wolves2", 28, 28)
+    g.point("secret_superd", 54, 38)
+    g.point("entry", 2, 30)
+    g.point("exit_west", 0, 30)
+    g.area("exit_west_zone", 0, 29, 1, 3)
+    g.tree_border(2, "Y", gaps_rect(0, 29, 2, 3) | gaps_rect(12, 40, 2, 2))
+    for (x, y) in gaps_rect(0, 29, 3, 3) | gaps_rect(12, 38, 2, 4):
+        g.set(x, y, ":")
+    g.set(14, 36, "y")
+    return save(g)
+
+
+def sokas_cave():
+    """Пещера Сокаса: тёмные залы, где растёт трава сокас — лекарство для супердов. В глубине — королева пауков."""
+    g = Grid("sokas_cave", 42, 30, "V")
+    rooms = [(20, 25, 3), (10, 19, 4), (30, 18, 4), (12, 8, 4), (30, 7, 4), (21, 12, 3)]
+    for i, (cx, cy, r) in enumerate(rooms):
+        g.blob(cx, cy, r, "v", 4400 + i)
+    for a, b in [(0, 1), (0, 2), (1, 3), (2, 4), (1, 5), (5, 4)]:
+        (x1, y1, _), (x2, y2, _) = rooms[a], rooms[b]
+        g.path([(x1, y1), (x1, y2), (x2, y2)], "v", 2)
+    g.vline(20, 25, 29, "v", 2)
+    g.scatter("o", 0.04, 4410, on=("v",), open_only=True)
+    g.point("entry", 20, 27)
+    g.point("exit", 20, 29)
+    g.area("exit_zone", 20, 29, 2, 1)
+    g.point("grass1", 8, 18)
+    g.point("grass2", 32, 20)
+    g.point("grass3", 11, 7)
+    g.point("mob1", 10, 20)
+    g.point("mob2", 29, 17)
+    g.point("mob3", 21, 12)
+    g.point("boss", 30, 6)
+    g.area("boss_area", 27, 4, 7, 6)
+    g.set(33, 5, "c")
+    g.point("chest_sokas", 33, 5)
+    g.point("secret_sokas", 4, 20)
     return save(g)
 
 
@@ -3070,7 +3206,7 @@ def preview(data):
 
 
 def main():
-    maps = [necross(), necross_hall(), stone_forest(), sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [irel(), irel_inn(), superd_forest(), sokas_cave(), necross(), necross_hall(), stone_forest(), sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

@@ -19,6 +19,8 @@ import 'scenes_ch13.dart';
 import 'scenes_ch14.dart';
 import 'scenes_ch15.dart';
 import 'side_quests15.dart';
+import 'scenes_ch16.dart';
+import 'epilogue.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -143,6 +145,16 @@ final List<Beat> beats = [
   Beat('rikarisu15', 'rikarisu15', (s) => s.chapter == 15 && s.flag('orsted15_done') && s.mapId == 'rikarisu'),
   Beat('necross_arrival', 'necross_arrival', (s) => s.chapter == 15 && s.mapId == 'necross'),
   Beat('stone_arrival', 'stone_arrival', (s) => s.chapter == 15 && s.mapId == 'stone_forest'),
+  Beat('ch16_start', 'ch16_start',
+      (s) => s.chapter == 15 && s.flag('ch15_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch15_done_day'),
+      onWake: true),
+  Beat('irel_arrival', 'irel_arrival', (s) => s.chapter == 16 && s.mapId == 'irel'),
+  Beat('badi_feast', 'badi_feast', (s) => pqStage(s, 'badigadi') == 2 && s.mapId == 'rikarisu' && withUs(s, 'badigadi')),
+  Beat('atofe_trophy', 'atofe_trophy',
+      (s) => pqStage(s, 'atofe') == 2 && (s.mapId == 'necross' || s.mapId == 'necross_hall') && withUs(s, 'atofe')),
+  Beat('epilogue', 'epilogue',
+      (s) => s.chapter == 16 && s.flag('ch16_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch16_done_day'),
+      onWake: true),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -236,6 +248,22 @@ String storyHint(GameState s) {
     if (!s.flag('o_task3')) return 'Орстед ждёт в домике: последнее задание.';
     if (!s.flag('o_task3_done')) return 'Отнеси письмо Ариэль — она на кампусе университета.';
     return 'Вернись к Орстеду в его домик.';
+  }
+  if (s.chapter == 15 && s.flag('ch15_done')) return 'Ночуй дома в Шарии — утром начнётся финал (глава 16).';
+  if (s.chapter == 16 && s.flag('epilogue_done')) return 'Игра пройдена! Мир открыт: поездки, легенды, Зал воспоминаний.';
+  if (s.chapter == 16 && s.flag('ch16_done')) return 'Ночуй дома в Шарии — начнётся эпилог.';
+  if (s.chapter == 16) {
+    if (!s.flag('orsted16_done')) return 'Домик Орстеда — в лесу за восточными воротами Шарии.';
+    if (!s.flag('sandor_joined')) {
+      return s.mapId == 'irel' ? 'Сандор — старик на площади Иреля, у перекрёстка.' : 'Круг у домика Орстеда ведёт в Ирель.';
+    }
+    if (!s.flag('superd_met')) return 'Восточные ворота Иреля → лес. Деревня супердов — на северо-востоке леса.';
+    if (!s.flag('sokas_quest')) return 'Старейшина супердов — в центре деревни.';
+    if (!s.flag('superd_cured')) {
+      if (sokasFound(s) >= 3) return 'Отнеси траву сокас старейшине супердов.';
+      return 'Пещера Сокаса: тропа на юг от деревни. Травы ${sokasFound(s)}/3; третья — в логове королевы пауков.';
+    }
+    return 'Дозорный суперд у западного края деревни: армия Бихейрила.';
   }
   if (s.chapter == 14 && s.flag('ch14_done')) return 'Через пару дней дома в Шарии придут вести (глава 15): ночуй дома.';
   if (s.chapter == 15 && !s.flag('ch15_done')) {
@@ -362,6 +390,12 @@ const Map<String, ShopDef> shops = {
   'ars_armory': ShopDef('ars_armory', 'Оружейная гвардии Асуры', [
     'asura_guard_sword', 'asura_guard_mail', 'katana', 'scale_armor', 'silver_staff', 'scholar_robe', 'swift_boots',
   ]),
+  'irel_market': ShopDef('irel_market', 'Рынок Иреля', [
+    'potion', 'hi_potion', 'elixir', 'mana_brew', 'panacea', 'antidote', 'white_bread', 'honey', 'meat',
+  ]),
+  'irel_armory': ShopDef('irel_armory', 'Лавка травницы и оружейника', [
+    'pine_blade', 'ranger_mail', 'pine_staff', 'asura_guard_sword', 'asura_guard_mail', 'swift_boots',
+  ]),
   'wander_merchant': ShopDef('wander_merchant', 'Фургон странствующего торговца', [
     'hi_potion', 'elixir', 'mana_brew', 'panacea', 'tengu_fan', 'swift_boots', 'amulet_ward', 'superd_pendant',
     'champion_belt', 'cliff_amulet',
@@ -404,6 +438,8 @@ final List<Scene> sceneList = [
   ...ch14Scenes,
   ...ch15Scenes,
   ...sideQuest15Scenes,
+  ...ch16Scenes,
+  ...epilogueScenes,
   ...interludeScenes,
   ...legendScenes,
   buildHomeUpgrades(),

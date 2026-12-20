@@ -129,6 +129,11 @@ final List<Achievement> achievements = [
   Achievement('worker', 'Работяга', 'Выполнить 5 заказов дня.', (s) => s.flagValue('daily_done') >= 5, money: 300),
   Achievement('traveler', 'Путешественник', 'Побывать в 15 местах.', (s) => s.flags.keys.where((k) => k.startsWith('visited_')).length >= 15,
       money: 300),
+  Achievement('immortal', 'Бессмертную — по-честному', 'Победить Атофе в Некроссе.', (s) => s.flag('atofe_ally'), money: 1500),
+  Achievement('allies', 'Союзники', 'Собрать союзников Орстеда и пройти главу 15.', (s) => s.flag('ch15_done'), money: 1500),
+  Achievement('master', 'Мастер пути', 'Сделать второй шаг пути героя на 30-м уровне.', (s) => s.hero.classTier3, money: 1000),
+  Achievement('superd', 'Зелёные волосы', 'Спасти супердов в Бихейриле.', (s) => s.flag('ch16_done'), money: 3000),
+  Achievement('the_end', 'Конец истории', 'Пройти эпилог.', (s) => s.flag('epilogue_done'), money: 5000),
 ];
 
 final Map<String, Achievement> achievementById = {for (final a in achievements) a.id: a};

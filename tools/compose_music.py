@@ -1,5 +1,5 @@
 """Своя чиптюн-музыка: синтез в духе 8-бит, без внешних сэмплов.
-Глава 14 (Асура): asura, asura_battle, sky. Глава 15 (Демонический континент): demon_land, immortal.
+Глава 14 (Асура): asura, asura_battle, sky. Глава 15 (Демонический континент): demon_land, immortal. Финал: finale, epilogue.
 
 Запуск: python3 tools/compose_music.py  → assets/audio/music/*.ogg
 
@@ -313,10 +313,86 @@ def immortal():
     save("immortal", np.concatenate([song, song]))
 
 
+# ---------------------------------------------------------------------- финальная битва в Бихейриле
+
+def finale():
+    bpm = 168
+    lead = (
+        # A: тревожный разгон
+        "A4:0.5 A4:0.5 C5:0.5 E5:0.5 A5:1 G5:1 "
+        "F5:1 E5:0.5 D5:0.5 E5:1 A4:1 "
+        "G4:0.5 B4:0.5 D5:0.5 G5:0.5 F5:1 E5:1 "
+        "E5:1 G#5:1 B5:1.5 R:0.5 "
+        "A5:0.5 B5:0.5 C6:0.5 A5:0.5 E6:1 D6:1 "
+        "C6:0.5 B5:0.5 A5:0.5 G5:0.5 F5:1 D5:1 "
+        "E5:0.5 F5:0.5 G#5:0.5 B5:0.5 D6:1 C6:1 "
+        "B5:2 E5:1 R:1 "
+        # B: героическая тема (мажор)
+        "C5:1 E5:0.5 G5:0.5 C6:1.5 B5:0.5 "
+        "A5:1 F5:1 C6:1.5 R:0.5 "
+        "D5:1 F5:0.5 A5:0.5 D6:1.5 C6:0.5 "
+        "B5:1 G5:1 D6:1.5 R:0.5 "
+        "E6:1 D6:0.5 C6:0.5 B5:1 A5:1 "
+        "F5:1 A5:0.5 C6:0.5 D6:1 F6:1 "
+        "E6:0.5 D6:0.5 C6:0.5 B5:0.5 G#5:1 B5:1 "
+        "A5:3 R:1"
+    )
+    roots = ["A1", "F1", "G1", "E1", "A1", "F1", "E1", "E1", "C2", "F1", "D2", "G1", "C2", "F1", "E1", "A1"]
+    bass = " ".join(" ".join(f"{r}:0.5 {r[:-1] + str(int(r[-1]) + 1)}:0.5" for _ in range(4)) for r in roots)
+    chords = [["A3", "C4", "E4"], ["F3", "A3", "C4"], ["G3", "B3", "D4"], ["E3", "G#3", "B3"],
+              ["A3", "C4", "E4"], ["F3", "A3", "D4"], ["E3", "G#3", "D4"], ["E3", "G#3", "B3"],
+              ["C4", "E4", "G4"], ["F3", "A3", "C4"], ["D4", "F4", "A4"], ["G3", "B3", "D4"],
+              ["C4", "E4", "G4"], ["F3", "A3", "C4"], ["E3", "G#3", "B3"], ["A3", "C4", "E4"]]
+    harmony = arp(chords, [0, 1, 2, 1, 0, 2, 1, 2], dur=0.5)
+    l = render(parse(lead), bpm, lambda f, n: square(f, n, 0.25), 0.28, envelope=lambda n: env(n, 0.004, 0.05, 0.6, 0.03),
+               vibrato=0.003)
+    h = render(parse(harmony), bpm, lambda f, n: square(f, n, 0.125), 0.1, envelope=lambda n: env(n, 0.003, 0.04, 0.3, 0.02))
+    b = render(parse(bass), bpm, triangle, 0.5)
+    d = drums("k.hsk.hsk.hsk.ss", bpm, 16, 0.24)
+    song = mix(l, h, b, d)
+    save("finale", np.concatenate([song, song]))
+
+
+# ---------------------------------------------------------------------- эпилог: тёплая тема дома
+
+def epilogue():
+    bpm = 76
+    lead = (
+        "E5:1.5 D5:0.5 C5:1 G4:1 "
+        "A4:1.5 B4:0.5 C5:2 "
+        "D5:1 E5:0.5 F5:0.5 E5:1 C5:1 "
+        "D5:3 R:1 "
+        "E5:1.5 D5:0.5 C5:1 E5:1 "
+        "A5:1.5 G5:0.5 F5:2 "
+        "E5:1 D5:0.5 C5:0.5 D5:1 B4:1 "
+        "C5:3 R:1 "
+        "F5:1.5 E5:0.5 D5:1 C5:1 "
+        "E5:1.5 D5:0.5 C5:2 "
+        "D5:1 C5:0.5 B4:0.5 A4:1 C5:1 "
+        "B4:2 G4:2 "
+        "C5:1 E5:1 G5:1.5 F5:0.5 "
+        "E5:1 C5:1 A5:2 "
+        "G5:1 F5:0.5 E5:0.5 D5:1 G4:1 "
+        "C5:4"
+    )
+    chords = [["C4", "E4", "G4"], ["A3", "C4", "E4"], ["F3", "A3", "C4"], ["G3", "B3", "D4"],
+              ["C4", "E4", "G4"], ["F3", "A3", "C4"], ["G3", "B3", "D4"], ["C4", "E4", "G4"],
+              ["F3", "A3", "C4"], ["C4", "E4", "G4"], ["D4", "F4", "A4"], ["G3", "B3", "D4"],
+              ["C4", "E4", "G4"], ["A3", "C4", "E4"], ["G3", "B3", "D4"], ["C4", "E4", "G4"]]
+    arpeg = arp(chords, [0, 1, 2, 1, 0, 1, 2, 1], dur=0.5)
+    bass = " ".join(f"{c[0][:-1] + str(int(c[0][-1]) - 1)}:2 {c[2][:-1] + str(int(c[2][-1]) - 1)}:2" for c in chords)
+    soft = lambda n: env(n, 0.15, 0.25, 0.65, 0.35)
+    a = render(parse(arpeg), bpm, triangle, 0.24, envelope=lambda n: env(n, 0.005, 0.12, 0.35, 0.1))
+    l = render(parse(lead), bpm, lambda f, n: square(f, n, 0.125), 0.2, envelope=soft, vibrato=0.006)
+    b = render(parse(bass), bpm, triangle, 0.32, envelope=soft)
+    song = mix(a, l, b)
+    save("epilogue", np.concatenate([song, song]))
+
+
 if __name__ == "__main__":
     import sys
 
     only = set(sys.argv[1:])
-    for fn in (asura, asura_battle, sky, demon_land, immortal):
+    for fn in (asura, asura_battle, sky, demon_land, immortal, finale, epilogue):
         if not only or fn.__name__ in only:
             fn()

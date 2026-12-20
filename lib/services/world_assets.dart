@@ -86,6 +86,10 @@ class WorldAssets {
     'necross',
     'necross_hall',
     'stone_forest',
+    'irel',
+    'irel_inn',
+    'superd_forest',
+    'sokas_cave',
   ];
 
   static Future<WorldAssets> load() async {
