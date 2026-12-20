@@ -891,8 +891,11 @@ class SmokePilot {
       ctrl.forceWeather = null;
       ctrl.settings.battleSpeed = 1;
       await _playDialogues(pace: 0.5);
+      await _wait(2.5);
       ctrl.state.setFlag('orsted13_done');
       ctrl.playScene('interlude_eris');
+      await _wait(1);
+      _log('рассказ Эрис начат: ${ctrl.mode}');
       await _playDialogues(max: 300, pace: 0.5);
       hurry6.cancel();
       ctrl.godMode = false;

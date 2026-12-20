@@ -2617,6 +2617,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   @override
   void setObjective(String text) {
+    if (text == state.objective) return; // та же цель — не повторять всплывашку
     state.objective = text;
     toast('Цель: $text');
   }
