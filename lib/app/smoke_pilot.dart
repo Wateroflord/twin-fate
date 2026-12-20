@@ -828,6 +828,7 @@ class SmokePilot {
       ctrl.playScene('road_ambush14');
       await _playDialogues(pace: 0.5);
       _log('засада: ${ctrl.state.flag('ambush14_done')}');
+      ctrl.playScene('ars_arrival');
       ctrl.teleport('ars', 'entry');
       await _wait(2);
       await _playDialogues(pace: 0.5);
@@ -865,7 +866,14 @@ class SmokePilot {
       await _wait(1);
       ctrl.playScene('home_upgrades');
       await _wait(3);
-      await _playDialogues(pace: 0.5);
+      await _playDialogues(max: 4, pace: 0.6);
+      // меню улучшений возвращается к себе — закрыть его «Не сейчас»
+      final dh = ctrl.dialogue;
+      if (ctrl.mode == Mode.dialogue && dh != null) {
+        final close = dh.choices.where((c) => c.text == 'Не сейчас').firstOrNull;
+        if (close != null) ctrl.choose(close.index);
+      }
+      await _wait(1);
       ctrl.state.setFlag('beat_ars_arrival');
       ctrl.teleport('catacombs_f1', 'entry');
       await _wait(2.5);

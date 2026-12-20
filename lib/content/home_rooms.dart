@@ -40,18 +40,20 @@ String _cost((int, Map<String, int>) c) =>
 
 Scene buildHomeUpgrades() {
   final choices = <Choice>[];
+  final built = <Choice>[];
   for (final r in homeRooms) {
     for (var lv = 0; lv < r.costs.length; lv++) {
       final level = lv;
       choices.add(ch('${r.name} → ур. ${lv + 1}: ${r.effects[lv]} (${_cost(r.costs[lv])})',
           to: 'u0', hide: true, when: (s) => s.flagValue('home_${r.id}') == level, fx: [custom((h) => h.upgradeHome(r.id))]));
     }
-    choices.add(ch('✓ ${r.name}: всё построено (${r.effects.last})',
-        to: 'u0', hide: true, when: (s) => s.flagValue('home_${r.id}') >= r.costs.length));
+    // готовые комнаты — просто строкой; выбор закрывает разговор
+    built.add(ch('✓ ${r.name}: всё построено (${r.effects.last})',
+        hide: true, when: (s) => s.flagValue('home_${r.id}') >= r.costs.length));
   }
   return Scene('home_upgrades', [
     n('u0', [
       say('Лилия', 'Дом большой, господин. Если позволите — можно обустроить комнаты. Каждая будет полезна.'),
-    ], choices: [...choices, ch('Не сейчас')]),
+    ], choices: [...choices, ch('Не сейчас'), ...built]),
   ]);
 }
