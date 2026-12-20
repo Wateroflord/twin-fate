@@ -1042,7 +1042,7 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.earth}, desc: 'Гвардия Атофе. Не думает — бьёт. И гордится этим.'),
   EnemyDef(
-      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2300, atk: 66, def: 28, mres: 22, agi: 34,
+      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2400, atk: 68, def: 28, mres: 22, agi: 34,
       xp: 5200, money: 2500, pattern: [
         EnemyMove('Удар с плеча', MoveKind.hit, mult: 1.7),
         EnemyMove('Хохот', MoveKind.howl),
