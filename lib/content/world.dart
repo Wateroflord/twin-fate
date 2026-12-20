@@ -1407,7 +1407,7 @@ final Map<String, MapDef> mapDefs = {
       battleBg: 'manor',
       indoor: true,
       npcs: [
-        NpcDef(id: 'ariel_room14', name: 'Ариэль', sprite: 'ariel', point: 'ariel_room',
+        NpcDef(id: 'ariel_room14', name: 'Ариэль', sprite: 'ariel', point: 'ariel_room', when: noFlag('banquet14_done'),
             mark: (s) => arsTasksDone(s) && !s.flag('night14_done'),
             talk: [
               Talk('ariel14_room', (s) => !s.flag('night14_done')),
