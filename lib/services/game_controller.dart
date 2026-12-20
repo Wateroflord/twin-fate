@@ -772,6 +772,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
     }
+    // сейвы из сборки 12: глава 13 пройдена — подсказать, где начнётся глава 14
+    if (state.chapter == 13 && state.flag('ch13_done') && !state.flag('ch14_started') && state.objective.contains('следующем обновлении')) {
+      state.objective = 'Глава 14 «Асура» начнётся наутро — переночуй дома в Шарии.';
+    }
     _unstick();
     // старые сейвы: после катастрофы героям 10 лет (как в каноне)
     if (state.chapter >= 5 && state.day < 10 * daysPerYear + 3) state.day = 10 * daysPerYear + 3;
