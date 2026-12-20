@@ -909,6 +909,7 @@ void main() {
         }
         if (ch == 15) c.joinParty('badigadi');
         if (ch == 16) c.joinParty('sandor');
+        if (g == 'gal_farion') c.setActiveParty(['hero', 'rudeus', 'eris']); // дуэль: Эрис и близнецы
         if (ch == 11) {
           c.joinParty('fitz');
           c.joinParty('zanoba');

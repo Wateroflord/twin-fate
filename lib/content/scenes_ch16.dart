@@ -14,11 +14,11 @@ int sokasFound(GameState s) => ['sokas_1', 'sokas_2', 'sokas_3'].where(s.flag).l
 
 bool _withEris(GameState s) => s.characters.containsKey('eris');
 
-/// В бою — обязательные бойцы, остальные места — из отряда.
-Effect _override(List<String> must) => custom((h) {
+/// В бою — обязательные бойцы; если [fill], остальные места — из отряда.
+Effect _override(List<String> must, {bool fill = true}) => custom((h) {
       final s = h.state;
       final ids = <String>[for (final id in must) if (s.characters.containsKey(id)) id];
-      for (final id in [...s.party, ...s.reserve]) {
+      for (final id in fill ? [...s.party, ...s.reserve] : const <String>[]) {
         if (ids.length >= 4) break;
         if (!ids.contains(id)) ids.add(id);
       }
@@ -289,11 +289,11 @@ final List<Scene> ch16Scenes = [
     n('gal', [
       say('Эрис', 'Учитель.'),
       say('Галл Фарион', 'Я дал тебе имя Королевы Меча. Теперь проверю, не ошибся ли.'),
-      say('Эрис', '(не оборачиваясь) Не помогайте. Это мой бой. …Ну, разве что ты, — кивает она тебе. — Только не мешай.'),
-    ], fx: [_override(['eris', 'hero'])], next: 'gal_go'),
+      say('Эрис', '(не оборачиваясь) Остальные — назад. Это мой бой. …Вы двое — со мной. Как в Роа. Только не мешайте.'),
+    ], fx: [_override(['eris', 'hero', 'rudeus'], fill: false)], next: 'gal_go'),
     n('gal_noeris', [
       say('Галл Фарион', 'Эрис нет? Жаль. Тогда покажите мне вы, щенки Пола.'),
-    ], fx: [_override(['hero', 'rudeus'])], next: 'gal_go'),
+    ], fx: [_override(['hero', 'rudeus'], fill: false)], next: 'gal_go'),
     n('gal_go', [nar('Галл Фарион вынимает меч. Ты не видишь движения — только свет.')],
         battle: const BattleCall('gal_farion', win: 'gal_won', lose: 'lost')),
     n('gal_won', [
