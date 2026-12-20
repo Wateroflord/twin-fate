@@ -83,6 +83,9 @@ class WorldAssets {
     'darius_manor',
     'catacombs_f1',
     'catacombs_f2',
+    'necross',
+    'necross_hall',
+    'stone_forest',
   ];
 
   static Future<WorldAssets> load() async {

@@ -17,7 +17,8 @@ import 'package:twin_fate/content/help.dart';
 import 'package:twin_fate/content/interludes.dart';
 import 'package:twin_fate/content/legends.dart';
 import 'package:twin_fate/content/scenes_ch14.dart' show arsTasksDone, noblesWon, perugiusFavor, supporters;
-import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage;
+import 'package:twin_fate/content/scenes_ch15.dart' show allies15;
+import 'package:twin_fate/content/scenes_ch6.dart' show hasPassage, kishirikaFood;
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/character.dart';
@@ -814,6 +815,7 @@ void main() {
       12: ['tower_fire', 'tower_water', 'tower_wind', 'tower_mix'],
       13: ['asura_assassins'],
       14: ['manor_guards', 'manor_mages', 'manor_alert', 'knights_trapped'],
+      15: ['black_knights', 'stone_lizards', 'demon_raiders'],
     };
     const gear = {
       5: ['katana', 'scale_armor'],
@@ -826,6 +828,7 @@ void main() {
       12: ['scorpion_blade', 'desert_cloak'],
       13: ['scorpion_blade', 'desert_cloak'],
       14: ['asura_guard_sword', 'asura_guard_mail'],
+      15: ['asura_guard_sword', 'asura_guard_mail'],
     };
     final report = <String>[];
     final problems = <String>[];
@@ -865,6 +868,7 @@ void main() {
       11: ['lab_guardian', 'manatite_hydra'],
       13: ['apostle_den', 'orsted_golem', 'water_guardian', 'mad_archmage'],
       14: ['arumanfi', 'knights_open', 'auber', 'legend_stag', 'legend_yeti', 'legend_worm', 'legend_knight', 'legend_lich'],
+      15: ['atofe', 'stone_raid'],
     };
     for (final ch in bosses.keys) {
       for (final g in bosses[ch]!) {
@@ -900,6 +904,7 @@ void main() {
           c.joinParty('roxy');
           c.setActiveParty(['hero', 'rudeus', 'eris', 'roxy']);
         }
+        if (ch == 15) c.joinParty('badigadi');
         if (ch == 11) {
           c.joinParty('fitz');
           c.joinParty('zanoba');
@@ -2333,5 +2338,126 @@ void main() {
     for (final g in galleryShots) {
       expect(g.actors, isNotEmpty, reason: g.id);
     }
+  });
+
+  test('глава 15: Орстед, Кисирика и Бадигади, Некросс и Атофе, Каменный лес и Руйерд, Гиз', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    // глава 14 пройдена → через пару дней дома письмо Орстеда
+    c.devSetChapter(14);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.setFlag('ch14_done');
+    c.state.setFlag('ch14_done_day', c.state.day);
+    c.teleport('family_home', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 14, reason: 'на следующее утро ещё рано');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 15);
+    expect(c.state.flag('ch15_started'), isTrue);
+
+    c.devSetChapter(15);
+    while (c.state.hero.level < GameController.expectedLevel(15)) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.setActiveParty(['hero', 'rudeus', 'eris']);
+    c.godMode = true;
+
+    // Орстед: союзники
+    c.teleport('orsted_office', 'entry');
+    c.interactNpc(npc('orsted_office', 'orsted_mentor'));
+    play(c, prefer: ['Атофе послушает']);
+    expect(c.state.flag('orsted15_done'), isTrue);
+
+    // круг → Рикарис
+    c.teleport('sharia_woods', 'circle_front');
+    c.interactObject(obj('sharia_woods', 'sky_circle'));
+    play(c, prefer: ['На Демонический континент']);
+    expect(c.state.mapId, 'rikarisu');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    expect(c.state.flag('beat_rikarisu15'), isTrue);
+
+    // Кисирика и Бадигади
+    c.state.addItem(kishirikaFood.first);
+    c.interactNpc(npc('rikarisu', 'kishirika15'));
+    play(c, prefer: ['Накормить', 'Идём вместе']);
+    expect(c.state.flag('kishirika15_done'), isTrue);
+    expect(c.state.flag('kishirika15_fed'), isTrue);
+    expect(c.state.characters.containsKey('badigadi'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], contains('badigadi'));
+    expect(c.travelSpots.any((t) => t.map == 'rikarisu'), isTrue);
+
+    // Некросс: ворота, Мур, Атофе
+    c.interactNpc(npc('rikarisu', 'caravan15'));
+    play(c, prefer: ['В Некросс']);
+    expect(c.state.mapId, 'necross');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    final hall = mapDefs['necross']!.warps.firstWhere((w) => w.toMap == 'necross_hall');
+    expect(c.onWarp(hall), isFalse, reason: 'без победы над рыцарями двери заперты');
+    c.playScene('necross_gate');
+    play(c, prefer: ['Мы готовы']);
+    expect(c.state.flag('necross_gate_done'), isTrue);
+    c.interactNpc(npc('necross', 'moore15'));
+    play(c);
+    c.teleport('necross_hall', 'entry');
+    c.interactNpc(npc('necross_hall', 'atofe15'));
+    final seenA = play(c, prefer: ['Нашу', 'Сразиться с Атофе', 'Пойдём с нами']);
+    expect(c.state.bestiary.containsKey('atofe'), isTrue);
+    expect(c.state.flag('atofe_ally'), isTrue, reason: seenA.join('\n'));
+    expect(c.state.has('atofe_gauntlet'), isTrue);
+    expect(c.state.flag('atofe_joined'), isTrue);
+    expect(c.state.characters.containsKey('atofe'), isTrue);
+
+    // Каменный лес: налёт, Руйерд
+    c.teleport('rikarisu', 'circle15_front');
+    c.interactNpc(npc('rikarisu', 'caravan15'));
+    play(c, prefer: ['В Каменный лес']);
+    expect(c.state.mapId, 'stone_forest');
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.setFlag('promise_superd');
+    c.state.addItem('superd_fang');
+    c.interactNpc(npc('stone_forest', 'stone_elder15'));
+    play(c, prefer: ['Встать на защиту']);
+    expect(c.state.flag('stone_raid_done'), isTrue);
+    expect(c.state.has('stone_heart'), isTrue);
+    c.interactNpc(npc('stone_forest', 'ruijerd15'));
+    final seenR = play(c, prefer: ['Показать клык', 'Эрис рядом', 'Я обещал']);
+    expect(seenR.any((l) => l.contains('Я ждал')), isTrue, reason: 'обещание из главы 8 помнят');
+    expect(c.state.flag('ruijerd15_done'), isTrue);
+    expect([...c.state.party, ...c.state.reserve], contains('ruijerd'));
+    expect(allies15(c.state), isTrue);
+    expect(c.state.objective, contains('таверну'));
+
+    // таверна: Гиз → сон → конец главы
+    c.teleport('rik_inn', 'entry');
+    c.interactNpc(npc('rik_inn', 'geese15'));
+    play(c, prefer: ['А тебе зачем', 'Гиз»']);
+    expect(c.state.flag('hid_from_geese'), isTrue);
+    expect(c.state.flag('told_geese'), isFalse);
+    expect(c.state.flag('ch15_done'), isTrue);
+    expect(c.state.flag('suspect_geese'), isTrue);
+
+    // доклад Орстеду
+    c.teleport('orsted_office', 'entry');
+    c.interactNpc(npc('orsted_office', 'orsted_mentor'));
+    play(c);
+    expect(c.state.flag('orsted15_report'), isTrue);
+    expect(c.state.objective, contains('Бихейрил'));
+    c.godMode = false;
   });
 }

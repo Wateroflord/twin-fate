@@ -17,6 +17,7 @@ import 'scenes_ch11.dart';
 import 'scenes_ch12.dart';
 import 'scenes_ch13.dart';
 import 'scenes_ch14.dart';
+import 'scenes_ch15.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -135,6 +136,12 @@ final List<Beat> beats = [
   Beat('sky_arrival', 'sky_arrival', (s) => s.chapter == 14 && s.mapId == 'sky_fortress'),
   Beat('asura_arrival', 'asura_arrival', (s) => s.chapter == 14 && s.flag('asura_departed') && s.mapId == 'asura_road'),
   Beat('ars_arrival', 'ars_arrival', (s) => s.chapter == 14 && s.mapId == 'ars'),
+  Beat('ch15_start', 'ch15_start',
+      (s) => s.chapter == 14 && s.flag('ch14_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch14_done_day') + 1,
+      onWake: true),
+  Beat('rikarisu15', 'rikarisu15', (s) => s.chapter == 15 && s.flag('orsted15_done') && s.mapId == 'rikarisu'),
+  Beat('necross_arrival', 'necross_arrival', (s) => s.chapter == 15 && s.mapId == 'necross'),
+  Beat('stone_arrival', 'stone_arrival', (s) => s.chapter == 15 && s.mapId == 'stone_forest'),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -228,6 +235,25 @@ String storyHint(GameState s) {
     if (!s.flag('o_task3')) return 'Орстед ждёт в домике: последнее задание.';
     if (!s.flag('o_task3_done')) return 'Отнеси письмо Ариэль — она на кампусе университета.';
     return 'Вернись к Орстеду в его домик.';
+  }
+  if (s.chapter == 14 && s.flag('ch14_done')) return 'Через пару дней дома в Шарии придут вести (глава 15): ночуй дома.';
+  if (s.chapter == 15 && !s.flag('ch15_done')) {
+    if (!s.flag('orsted15_done')) return 'Домик Орстеда — в лесу за восточными воротами Шарии.';
+    if (!s.mapId.startsWith('rik') && !s.flag('kishirika15_done') && s.mapId != 'necross' && s.mapId != 'stone_forest') {
+      return 'Каменный круг у домика Орстеда ведёт в Рикарис.';
+    }
+    if (!s.flag('kishirika15_done')) return 'Кисирика — на базаре в центре Рикариса. Еда её задобрит (не обязательно).';
+    if (!s.flag('atofe_ally') || !s.flag('ruijerd15_done')) {
+      final parts = <String>[
+        if (!s.flag('necross_gate_done')) 'Некросс: ворота охраняют чёрные рыцари',
+        if (s.flag('necross_gate_done') && !s.flag('atofe_ally'))
+          'Атофе в тронном зале: сломай ей стойку и добей, пока пробита — иначе она встаёт',
+        if (!s.flag('stone_raid_done')) 'Каменный лес: деревня на северо-востоке, старейшина',
+        if (s.flag('stone_raid_done') && !s.flag('ruijerd15_done')) 'Руйерд у деревни в Каменном лесу',
+      ];
+      return '${parts.join('; ')}. Возница Гроб — у западных ворот Рикариса.';
+    }
+    return 'Таверна «Каменный котёл» в Рикарисе (восточнее центра).';
   }
   if (s.chapter == 12 && s.flag('ch12_done')) return 'Выспись дома — утром начнётся глава 13.';
   if (s.chapter == 11 && s.flag('ch11_done')) return 'Домой, в Шарию: круг в руинах Лапана ведёт в библиотеку университета.';
@@ -375,6 +401,7 @@ final List<Scene> sceneList = [
   ...ch12Scenes,
   ...ch13Scenes,
   ...ch14Scenes,
+  ...ch15Scenes,
   ...interludeScenes,
   ...legendScenes,
   buildHomeUpgrades(),

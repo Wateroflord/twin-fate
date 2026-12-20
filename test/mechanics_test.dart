@@ -237,6 +237,37 @@ void main() {
     expect(hp0 - guardian.hp, lessThan(20), reason: 'пока целы кристаллы — почти неуязвим');
   });
 
+  test('бессмертная Атофе встаёт, пока её не добьют пробитой', () {
+    final strong = _hero()..weapon = 'katana';
+    strong.stats[Stat.str] = 30;
+    strong.restore();
+    final b = Battle(group: groupById['atofe']!, partySheets: [strong, _rudeus()], items: {});
+    for (final p in b.party) {
+      p.hp = 99999;
+    }
+    final atofe = b.enemies.first;
+    expect(atofe.enemy!.revive, isTrue);
+    atofe.hp = 1;
+    final log = b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const DefendCmd()});
+    expect(atofe.alive, isTrue, reason: 'добили не пробитой — встаёт');
+    expect(atofe.revives, 1);
+    expect(atofe.hp, (atofe.maxHp * 0.4).round());
+    expect(log.join('\n'), contains('встаёт снова'));
+    // пробитую — добить можно
+    atofe.hp = 1;
+    atofe.statuses[Status.broken] = 2;
+    b.resolveRound({'p:hero': const AttackCmd('e:0'), 'p:rudeus': const DefendCmd()});
+    expect(atofe.alive, isFalse);
+    expect(b.outcome, BattleOutcome.won);
+    // больше трёх раз не встаёт
+    final b2 = Battle(group: groupById['atofe']!, partySheets: [strong], items: {});
+    final a2 = b2.enemies.first..revives = 3;
+    b2.party.first.hp = 99999;
+    a2.hp = 1;
+    b2.resolveRound({'p:hero': const AttackCmd('e:0')});
+    expect(a2.alive, isFalse);
+  });
+
   test('вторая фаза меняет слабости', () {
     final b = Battle(group: groupById['auber']!, partySheets: [_hero()], items: {});
     final auber = b.enemies.firstWhere((e) => e.enemy!.id == 'auber');

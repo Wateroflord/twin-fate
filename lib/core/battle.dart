@@ -149,6 +149,9 @@ class Combatant {
   /// Через сколько раундов вернётся снятый барьер (0 — не возвращается сейчас).
   int barrierBack = 0;
 
+  /// Сколько раз бессмертный уже вставал.
+  int revives = 0;
+
   /// Слабости и сопротивления с учётом второй фазы.
   Set<MagicElement> get weakSet =>
       phased && (enemy?.phase2Weak.isNotEmpty ?? false) ? enemy!.phase2Weak : (enemy?.weak ?? const {});
@@ -170,6 +173,8 @@ class Combatant {
 /// Испытание «быстро»: за сколько раундов уложиться (по умолчанию 8).
 const bossPar = <String, int>{
   'manatite_hydra': 14,
+  'atofe': 12,
+  'stone_raid': 9,
   'orsted13': 12,
   'mad_archmage': 10,
   'water_guardian': 12,
@@ -520,6 +525,17 @@ class Battle {
   }
 
   /// Сбить стойку врага на [n]. На нуле — пробой.
+  void _flushRevive(List<String> log) {
+    if (_reviveLog.isEmpty) return;
+    for (final l in _reviveLog) {
+      log.add(l);
+    }
+    for (final e in enemies.where((e) => e.alive && e.revives > 0 && (e.enemy?.revive ?? false))) {
+      _fx(log, FxKind.status, target: e.key, anim: 'heal', text: 'встаёт!', big: true);
+    }
+    _reviveLog.clear();
+  }
+
   /// Загадки боссов: барьер и защита кристаллов.
   double _shieldMul(Combatant t, List<String> notes) {
     if (!t.isEnemy) return 1;
@@ -630,6 +646,7 @@ class Battle {
           _partyTurn(a, cmd, log);
         }
       }
+      _flushRevive(log);
       _checkOutcome();
     }
 
@@ -638,10 +655,12 @@ class Battle {
       if (outcome != BattleOutcome.ongoing) break;
       if (!c.actor.alive) continue;
       _castSpell(c.actor, c.cmd, log);
+      _flushRevive(log);
       _checkOutcome();
     }
 
     if (outcome == BattleOutcome.ongoing) _endOfRound(log);
+    _flushRevive(log);
     _checkOutcome();
     if (outcome == BattleOutcome.ongoing && (_twin('hero')?.alive ?? false) && (_twin('rudeus')?.alive ?? false)) _link(6);
     if (outcome == BattleOutcome.ongoing && group.survive > 0 && round >= group.survive) {
@@ -1482,6 +1501,7 @@ class Battle {
 
   /// Для испытаний: кто-то из отряда падал без сил.
   bool someoneFell = false;
+  final List<String> _reviveLog = [];
 
   /// Испытания есть только у настоящих боссов (не «продержись», не тренировка).
   bool get hasMedals => group.boss && group.survive == 0 && !group.nonLethal;
@@ -1492,6 +1512,14 @@ class Battle {
   /// Испытания: без зелий, быстро, все живы.
   List<bool> get medals => [usedItems.isEmpty, round <= parRounds, !someoneFell];
 
+  /// Бессмертный встаёт, если добили не пробитым (до трёх раз).
+  void _reviveCheck(Combatant t) {
+    if (t.alive || !t.isEnemy || !(t.enemy?.revive ?? false) || t.has(Status.broken) || t.revives >= 3) return;
+    t.revives++;
+    t.hp = (t.maxHp * 0.4).round();
+    _reviveLog.add('${t.name} встаёт снова — бессмертная! Добить можно только пробитую.');
+  }
+
   void _applyDamage(Combatant a, Combatant t, int d) {
     t.hp = math.max(0, t.hp - d);
     if (!t.alive && !t.isEnemy && t.bond >= 2 && !t.stoodFast && !group.nonLethal) {
@@ -1500,6 +1528,7 @@ class Battle {
       _stood.add(t);
     }
     if (!t.alive && !t.isEnemy) someoneFell = true;
+    _reviveCheck(t);
     if (t.alive && !t.isEnemy && !t.secondWindUsed && t.hasPerk('second_wind') && t.hp * 4 < t.maxHp) {
       t.secondWindUsed = true;
       t.hp = math.min(t.maxHp, t.hp + (t.maxHp * 0.3).round());
@@ -1540,6 +1569,7 @@ class Battle {
         final t = targets.first;
         final d = math.max(1, petPower - t.baseDef ~/ 3);
         t.hp = math.max(0, t.hp - d);
+        _reviveCheck(t);
         log.add('$petName кусает ${t.name}: $d урона.');
         _fx(log, FxKind.hit, target: t.key, amount: d, anim: 'claw', text: petName);
         if (!t.alive) {
@@ -1553,6 +1583,7 @@ class Battle {
       if (c.has(Status.burning)) {
         final d = math.max(2, (c.maxHp * 0.08).round());
         c.hp = math.max(0, c.hp - d);
+        _reviveCheck(c);
         log.add('${c.name} горит: $d урона.');
         _fx(log, FxKind.hit, target: c.key, amount: d, anim: 'fire', text: 'горит');
         if (!c.alive) {
@@ -1564,6 +1595,7 @@ class Battle {
       if (c.alive && c.has(Status.poisoned)) {
         final d = math.max(2, (c.maxHp * 0.06).round());
         c.hp = math.max(0, c.hp - d);
+        _reviveCheck(c);
         log.add('${c.name}: яд, $d урона.');
         _fx(log, FxKind.hit, target: c.key, amount: d, anim: 'smoke', text: 'яд');
         if (!c.alive) {

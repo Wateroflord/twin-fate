@@ -502,6 +502,14 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'rik_demon2', name: 'Демоница', sprite: 'demon_f', point: 'demon2', wander: 3, talk: [const Talk('demon_talk2')]),
         NpcDef(id: 'rik_demon3', name: 'Демон', sprite: 'lion_boy', point: 'demon3', wander: 2, talk: [const Talk('demon_talk')]),
         NpcDef(id: 'rik_elder', name: 'Старейшина', sprite: 'demon_elder', point: 'elder', talk: [const Talk('rik_elder')]),
+        NpcDef(id: 'kishirika15', name: 'Кисирика', sprite: 'kishirika', point: 'kishirika15',
+            when: (s) => s.chapter >= 15 && s.flag('orsted15_done'), mark: (s) => !s.flag('kishirika15_done'),
+            talk: [Talk('kishirika15', noFlag('kishirika15_done')), const Talk('kishirika15_after')]),
+        NpcDef(id: 'badigadi15', name: 'Бадигади', sprite: 'demon_m', point: 'badigadi15',
+            when: (s) => s.chapter >= 15 && s.flag('orsted15_done') && !s.flag('kishirika15_done'),
+            talk: [const Talk('kishirika15')]),
+        NpcDef(id: 'caravan15', name: 'Возница Гроб', sprite: 'demon_merchant', point: 'caravan15',
+            when: hasFlag('kishirika15_done'), talk: [const Talk('caravan15')]),
         NpcDef(id: 'rik_tengu', name: 'Демон', sprite: 'tengu', point: 'tengu', wander: 2, talk: [const Talk('rik_tengu')]),
         NpcDef(id: 'rik_smith', name: 'Кузнец Горр', sprite: 'gladiator', point: 'smith', facing: 'left',
             talk: [const Talk('rik_smith')]),
@@ -526,6 +534,8 @@ final Map<String, MapDef> mapDefs = {
       objects: [
         ObjDef(id: 'rik_well', point: 'well', kind: ObjKind.well, talk: [const Talk('well')]),
         ObjDef(id: 'rik_sign', point: 'guild_sign', kind: ObjKind.sign, talk: [const Talk('sign_guild')]),
+        ObjDef(id: 'rik_circle15', point: 'circle15', kind: ObjKind.generic, when: hasFlag('orsted15_done'),
+            talk: [const Talk('rik_circle15')]),
       ],
       warps: [
         const WarpDef(at: 'exit_west_zone', toMap: 'wasteland', toPoint: 'from_rik'),
@@ -564,6 +574,9 @@ final Map<String, MapDef> mapDefs = {
       npcs: [
         NpcDef(id: 'rik_innkeeper', name: 'Хозяйка таверны', sprite: 'demon_f', point: 'keeper', talk: [const Talk('rik_innkeeper')]),
         NpcDef(id: 'rik_gambler', name: 'Картёжник Зак', sprite: 'tengu', point: 'cards', talk: [const Talk('rik_gambler')]),
+        NpcDef(id: 'geese15', name: 'Гиз', sprite: 'geese', point: 'geese15',
+            when: (s) => s.chapter >= 15 && s.flag('atofe_ally') && s.flag('ruijerd15_done'), mark: noFlag('geese15_done'),
+            talk: [Talk('geese15', noFlag('geese15_done')), const Talk('geese15_after')]),
       ],
       objects: [
         ObjDef(id: 'rik_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_inn')]),
@@ -1439,6 +1452,91 @@ final Map<String, MapDef> mapDefs = {
         const WarpDef(at: 'hall_exit_r', toMap: 'ars', toPoint: 'palace_front'),
       ],
     ),
+    // ------------------------------------------------------------------ глава 15: Демонический континент
+    MapDef(
+      id: 'necross',
+      name: 'Некросс — замок Атофе',
+      battleBg: 'waste',
+      npcs: [
+        NpcDef(id: 'gate_knight1', name: 'Чёрный рыцарь', sprite: 'demon_guard', point: 'gate_knight1',
+            talk: [Talk('necross_knight_ok', hasFlag('necross_gate_done')), const Talk('necross_gate')]),
+        NpcDef(id: 'gate_knight2', name: 'Чёрный рыцарь', sprite: 'demon_guard', point: 'gate_knight2',
+            talk: [Talk('necross_knight_ok', hasFlag('necross_gate_done')), const Talk('necross_gate')]),
+        NpcDef(id: 'moore15', name: 'Мур', sprite: 'demon_guard', point: 'moore', when: hasFlag('necross_gate_done'),
+            mark: (s) => !s.flag('moore15_done'), talk: [const Talk('moore15')]),
+      ],
+      objects: [
+        const ObjDef(id: 'secret_necross', point: 'secret_necross', kind: ObjKind.chest, secret: true,
+            loot: {'elixir': 2, 'manatite_shard': 2}, money: 1200),
+      ],
+      spawns: [
+        const SpawnDef(id: 'necross_k1', point: 'knight_yard1', group: 'black_knights', sprite: 'char:demon_guard', wander: 2,
+            respawnDays: 3),
+        const SpawnDef(id: 'necross_k2', point: 'knight_yard2', group: 'black_knights', sprite: 'char:demon_guard', wander: 2,
+            respawnDays: 3),
+        const SpawnDef(id: 'necross_w1', point: 'wild1', group: 'demon_raiders', sprite: 'char:bandit', wander: 3, respawnDays: 2),
+        const SpawnDef(id: 'necross_w2', point: 'wild2', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
+      ],
+      triggers: [
+        TriggerDef(area: 'gate_zone', scene: 'necross_gate', when: noFlag('necross_gate_done'), once: false),
+      ],
+      warps: [
+        WarpDef(at: 'hall_door', toMap: 'necross_hall', toPoint: 'entry', when: hasFlag('necross_gate_done'),
+            blocked: 'Двери тронного зала заперты.'),
+        const WarpDef(at: 'exit_south_zone', toMap: 'rikarisu', toPoint: 'circle15_front'),
+      ],
+    ),
+    MapDef(
+      id: 'necross_hall',
+      name: 'Тронный зал Некросса',
+      battleBg: 'manor',
+      indoor: true,
+      npcs: [
+        NpcDef(id: 'atofe15', name: 'Атофе', sprite: 'demon_f', point: 'atofe', when: noFlag('atofe_joined'),
+            mark: noFlag('atofe_ally'), talk: [Talk('atofe_after', hasFlag('atofe_ally')), const Talk('atofe15')]),
+        NpcDef(id: 'moore_hall', name: 'Мур', sprite: 'demon_guard', point: 'moore_hall', talk: [const Talk('moore_hall')]),
+        NpcDef(id: 'hall_knight_l', name: 'Чёрный рыцарь', sprite: 'demon_guard', point: 'knight_l',
+            talk: [const Talk('necross_knight_ok')]),
+        NpcDef(id: 'hall_knight_r', name: 'Чёрный рыцарь', sprite: 'demon_guard', point: 'knight_r',
+            talk: [const Talk('necross_knight_ok')]),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_l', toMap: 'necross', toPoint: 'hall_front'),
+        const WarpDef(at: 'exit_r', toMap: 'necross', toPoint: 'hall_front'),
+      ],
+    ),
+    MapDef(
+      id: 'stone_forest',
+      name: 'Каменный лес',
+      battleBg: 'waste',
+      npcs: [
+        NpcDef(id: 'stone_elder15', name: 'Старейшина каменной деревни', sprite: 'demon_elder', point: 'elder15',
+            mark: (s) => s.chapter >= 15 && !s.flag('stone_raid_done'),
+            talk: [
+              Talk('stone_elder_after', hasFlag('stone_raid_done')),
+              Talk('stone_elder15', chapterAtLeast(15)),
+              const Talk('demon_talk'),
+            ]),
+        NpcDef(id: 'stone_kid', name: 'Демонёнок', sprite: 'demon_kid', point: 'village', wander: 2,
+            talk: [const Talk('stone_kid')]),
+        NpcDef(id: 'ruijerd15', name: 'Руйерд', sprite: 'ruijerd', point: 'ruijerd15',
+            when: (s) => s.flag('stone_raid_done') && !s.flag('ruijerd15_done'), mark: always(),
+            talk: [const Talk('ruijerd15')]),
+      ],
+      objects: [
+        const ObjDef(id: 'secret_stone', point: 'secret_stone', kind: ObjKind.chest, secret: true,
+            loot: {'mana_water': 3, 'crystal_shard': 3}, money: 900),
+      ],
+      spawns: [
+        const SpawnDef(id: 'stone_b1', point: 'beast1', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
+        const SpawnDef(id: 'stone_b2', point: 'beast2', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
+        const SpawnDef(id: 'stone_b3', point: 'beast3', group: 'demon_raiders', sprite: 'char:bandit', wander: 3, respawnDays: 2),
+      ],
+      warps: [
+        const WarpDef(at: 'exit_south_zone', toMap: 'rikarisu', toPoint: 'circle15_front'),
+        for (var i = 0; i < 2; i++) WarpDef(at: 'hut${i}_door', toMap: '', toPoint: '', when: _never, blockedScene: 'locked'),
+      ],
+    ),
     MapDef(
       id: 'darius_manor',
       name: 'Подвал особняка Дариуса',
@@ -1592,9 +1690,13 @@ final Map<String, MapDef> mapDefs = {
                 (s.flag('o_task1_done') && !s.flag('o_task2')) ||
                 (s.flag('o_task2_won') && !s.flag('o_task2_done')) ||
                 (s.flag('o_task2_done') && !s.flag('o_task3')) ||
-                (orstedTasksDone(s) && !s.flag('ch13_done')),
+                (orstedTasksDone(s) && !s.flag('ch13_done')) ||
+                (s.chapter == 15 && !s.flag('orsted15_done')) ||
+                (s.flag('ch15_done') && !s.flag('orsted15_report')),
             talk: [
               Talk('ch13_end', (s) => orstedTasksDone(s) && !s.flag('ch13_done')),
+              Talk('orsted15', (s) => s.chapter == 15 && !s.flag('orsted15_done')),
+              Talk('orsted15_report', (s) => s.flag('ch15_done') && !s.flag('orsted15_report')),
               const Talk('orsted_mentor'),
             ]),
       ],

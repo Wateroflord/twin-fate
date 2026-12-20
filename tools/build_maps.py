@@ -43,7 +43,7 @@ ALL = set(' .,":=~BwGTYtofXDLOuydMCSg#-+mKEbkcxhnqFpvVr*^;_%I')
 INTERIOR_MAPS = {"greyrat_house", "buena_store", "buena_elder", "guild", "roa_inn", "manor", "rik_guild", "rik_inn",
                  "zant_inn", "doldia_jail", "millis_tavern", "refugee_hq", "house_roa", "house_millis", "rosen_inn",
                  "rosen_guild", "uni_hall", "dorm", "uni_library", "rapan_tavern", "family_home", "family_basement", "orsted_office",
-                 "port_inn", "customs", "warehouse", "sky_fortress", "ars_palace", "darius_manor"}
+                 "port_inn", "customs", "warehouse", "sky_fortress", "ars_palace", "darius_manor", "necross_hall"}
 # Демонический континент: деревья мёртвые, камни крупные
 DEMON_MAPS = {"wasteland", "rikarisu", "ruins", "desert", "wind_port", "red_jaw", "rapan", "begaritt_dunes"}
 # вода без травяных краёв (порт, корабль)
@@ -1228,6 +1228,107 @@ def catacombs_f2():
     g.point("chest_lich", 17, 20)
     g.point("mob1", 8, 16)
     g.point("mob2", 26, 16)
+    return save(g)
+
+
+# ---------------------------------------------------------------------- глава 15: Демонический континент
+
+def necross():
+    """Некросс — замок Бессмертной Королевы Демонов Атофе на скалах: двор, чёрные рыцари, вход в тронный зал."""
+    g = Grid("necross", 46, 34, "v")
+    g.tree_border(2, "V", gaps_rect(22, 32, 2, 2))
+    g.scatter("o", 0.04, 4101, on=("v",), open_only=True)
+    g.scatter("Y", 0.02, 4102, on=("v",), open_only=True)
+    # крепостная стена с воротами
+    g.hline(3, 42, 13, "S")
+    g.set(22, 13, "g")
+    g.set(23, 13, "g")
+    g.rect(3, 3, 40, 10, "=")
+    d = g.house(19, 3, "hall")
+    g.point("hall_door", *d)
+    g.point("hall_front", d[0], d[1] + 1)
+    for p in ((10, 6), (35, 6), (10, 10), (35, 10)):
+        g.thing("statue", *p)
+    for p in ((16, 11), (29, 11)):
+        g.thing("lamp_post", *p)
+    g.path([(22, 33), (22, 14)], ";", 2)
+    g.rect(14, 18, 18, 8, ";")
+    for p in ((15, 19), (30, 19), (15, 24), (30, 24)):
+        g.thing("barrel", *p)
+    g.point("entry", 22, 30)
+    g.point("exit_south", 22, 33)
+    g.area("exit_south_zone", 22, 33, 2, 1)
+    g.area("gate_zone", 21, 14, 3, 1)
+    g.point("gate_back", 22, 17)
+    g.point("gate_knight1", 20, 14)
+    g.point("gate_knight2", 25, 14)
+    g.point("moore", 26, 11)
+    g.point("badigadi_spot", 18, 20)
+    g.point("knight_yard1", 16, 22)
+    g.point("knight_yard2", 28, 22)
+    g.point("wild1", 8, 26)
+    g.point("wild2", 38, 27)
+    g.point("secret_necross", 40, 4)
+    return save(g)
+
+
+def necross_hall():
+    """Тронный зал Атофе: тёмный камень, красный ковёр, трон на возвышении."""
+    w, h = 26, 14
+    rows = []
+    for y in range(h):
+        r = ["#"] * w
+        if 0 < y < h - 1:
+            for x in range(1, w - 1):
+                r[x] = "+"
+            for x in range(11, 15):
+                r[x] = "m"
+            if y == 1:
+                r[1] = r[2] = r[23] = r[24] = "k"
+            if y in (3, 7, 10):
+                r[3] = r[22] = "p"
+        rows.append("".join(r))
+    last = ["#"] * w
+    last[12] = last[13] = "E"
+    rows[-1] = "".join(last)
+    return save(interior("necross_hall", rows, {
+        "entry": (12, 11), "exit_l": (12, 13), "exit_r": (13, 13),
+        "atofe": (12, 2), "moore_hall": (16, 3), "knight_l": (8, 5), "knight_r": (17, 5), "badigadi_hall": (9, 8),
+    }, {"duel_area": (8, 4, 10, 6)}))
+
+
+def stone_forest():
+    """Каменный лес на юге Демонического континента: окаменевшие деревья, деревня демонов, Руйерд."""
+    g = Grid("stone_forest", 54, 36, "v")
+    g.scatter("o", 0.14, 4201, on=("v",))
+    g.scatter("Y", 0.05, 4202, on=("v",), open_only=True)
+    g.scatter(";", 0.05, 4203, on=("v",))
+    g.path([(26, 35), (26, 26), (16, 20), (14, 10), (26, 6), (40, 12), (42, 24), (26, 26)], ";", 2)
+    for (x, y) in gaps_rect(24, 33, 5, 3):
+        g.set(x, y, ";")
+    # деревня демонов
+    g.rect(30, 3, 20, 12, "v")
+    for (x, y, k) in ((32, 4, "house_dark"), (42, 4, "house_dark")):
+        d = g.house(x, y, k)
+        g.point("hut%d_door" % (0 if x == 32 else 1), *d)
+    g.prefab("fountain", 38, 11, 2, 2, "O")
+    g.thing("cart", 46, 12)
+    g.point("village", 39, 13)
+    g.point("elder15", 36, 12)
+    g.point("ruijerd15", 41, 9)
+    g.area("village_area", 30, 10, 20, 5)
+    g.point("raid1", 34, 16)
+    g.point("raid2", 44, 16)
+    g.point("beast1", 12, 24)
+    g.point("beast2", 10, 12)
+    g.point("beast3", 44, 26)
+    g.point("entry", 26, 32)
+    g.point("exit_south", 26, 35)
+    g.area("exit_south_zone", 25, 35, 3, 1)
+    g.point("secret_stone", 4, 4)
+    g.tree_border(2, "V", gaps_rect(25, 34, 3, 2))
+    for (x, y) in gaps_rect(25, 34, 3, 2):
+        g.set(x, y, ";")
     return save(g)
 
 
@@ -2681,6 +2782,14 @@ def rikarisu():
     for p in ((22, 20), (30, 20)):
         g.thing("lamp_post", *p)
     g.point("arena_master", 26, 20)
+    # глава 15: круг Орстеда, Кисирика, Бадигади, возница
+    for x, y in ((5, 21), (24, 17), (22, 17), (7, 17), (5, 22)):
+        g.set(x, y, "_")
+    g.point("circle15", 5, 22)
+    g.point("circle15_front", 5, 21)
+    g.point("kishirika15", 24, 17)
+    g.point("badigadi15", 22, 17)
+    g.point("caravan15", 7, 17)
     return save(g)
 
 
@@ -2717,7 +2826,7 @@ def rik_inn():
         "########EE########",
     ]
     return save(interior("rik_inn", rows, {"entry": (8, 6), "exit_l": (8, 7), "exit_r": (9, 7), "keeper": (6, 2),
-                                           "beds": (11, 4), "stove": (1, 5), "cards": (13, 6)}))
+                                           "beds": (11, 4), "stove": (1, 5), "cards": (13, 6), "geese15": (4, 5)}))
 
 
 # ------------------------------------------------------------------ руины супердов (подземелье)
@@ -2956,7 +3065,7 @@ def preview(data):
 
 
 def main():
-    maps = [sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = [necross(), necross_hall(), stone_forest(), sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),

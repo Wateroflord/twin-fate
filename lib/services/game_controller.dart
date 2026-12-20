@@ -195,6 +195,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     'ars': 'asura',
     'ars_palace': 'asura',
     'darius_manor': 'crypt',
+    'necross': 'curse',
+    'necross_hall': 'manor',
+    'stone_forest': 'lost_village',
     'catacombs_f1': 'crypt',
     'catacombs_f2': 'dungeon',
     'orsted_office': 'mentor',
@@ -639,6 +642,9 @@ class GameController extends ChangeNotifier implements EffectHost {
             (id: 'sharia', name: 'Шария (Раноа)', map: 'sharia', point: 'entry'),
             (id: 'rosenberg', name: 'Розенберг', map: 'rosenberg', point: 'entry'),
             (id: 'ars', name: 'Арс (Асура)', map: 'ars', point: 'entry'),
+            (id: 'rikarisu', name: 'Рикарис (Демонический континент)', map: 'rikarisu', point: 'circle15_front'),
+            (id: 'necross', name: 'Некросс', map: 'necross', point: 'entry'),
+            (id: 'stone_forest', name: 'Каменный лес', map: 'stone_forest', point: 'entry'),
           ]
         : state.chapter >= 10
         ? const [
@@ -674,9 +680,14 @@ class GameController extends ChangeNotifier implements EffectHost {
           ];
     return [
       for (final t in all)
-        if (state.flag('visited_${t.map}') && (t.map != 'ars' || state.flag('ch14_done'))) t,
+        if (state.flag('visited_${t.map}') &&
+            (t.map != 'ars' || state.flag('ch14_done')) &&
+            (state.chapter < 11 || !_demonSpots.contains(t.map) || state.flag('kishirika15_done')))
+          t,
     ];
   }
+
+  static const _demonSpots = {'rikarisu', 'necross', 'stone_forest'};
 
   static const int travelCost = 30;
 
@@ -771,6 +782,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
+    }
+    // сейвы из сборки 13: глава 14 пройдена — подсказать, где начнётся глава 15
+    if (state.chapter == 14 && state.flag('ch14_done') && !state.flag('ch15_started') && state.objective.contains('Свободная игра')) {
+      state.objective = 'Глава 15 «Демонический континент» начнётся наутро — переночуй дома в Шарии.';
+      if (state.day <= state.flagValue('ch14_done_day') + 1) state.setFlag('ch14_done_day', state.day - 2);
     }
     // сейвы из сборки 12: глава 13 пройдена — подсказать, где начнётся глава 14
     if (state.chapter == 13 && state.flag('ch13_done') && !state.flag('ch14_started') && state.objective.contains('следующем обновлении')) {
@@ -1534,6 +1550,10 @@ class GameController extends ChangeNotifier implements EffectHost {
       'Рокси': ('voice3', 1.15),
       'Гислен': ('voice4', 1.0),
       'Кисирика': ('voice6', 1.35),
+      'Атофе': ('voice3', 0.95),
+      'Бадигади': ('voice4', 0.7),
+      'Мур': ('voice4', 0.9),
+      'Гиз': ('voice2', 0.85),
       'Норн': ('voice5', 1.45),
       'Гис': ('voice4', 0.85),
       'Сара': ('voice5', 1.2),
@@ -1728,7 +1748,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Какой уровень героя ожидает глава (для ровной прокачки).
   static int expectedLevel(int chapter) =>
-      const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27, 29][chapter.clamp(0, 14)];
+      const [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 25, 27, 29, 31][chapter.clamp(0, 15)];
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
@@ -1835,6 +1855,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (b.party.any((p) => p.back) && state.chapter >= 2) showHint('rows');
     if (b.weather != 'clear') showHint('weather');
     if (b.hasMedals && state.chapter >= 2) showHint('medals');
+    if (b.enemies.any((e) => e.enemy?.revive ?? false)) showHint('revive');
     joystick = Offset.zero;
     notifyListeners();
   }
@@ -2652,6 +2673,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id == 'paul') state.characters['paul'] = makePaul();
       if (id == 'roxy') state.characters['roxy'] = makeRoxy();
       if (id == 'talhand') state.characters['talhand'] = makeTalhand();
+      if (id == 'badigadi') state.characters['badigadi'] = makeBadigadi();
+      if (id == 'atofe') state.characters['atofe'] = makeAtofe();
       // новые спутники догоняют героя по уровню и сами распределяют очки
       _catchUp(id, state.hero.level - 1);
     } else if (!state.party.contains(id) && !state.reserve.contains(id)) {
@@ -3193,6 +3216,20 @@ class GameController extends ChangeNotifier implements EffectHost {
           e.restore();
         }
         s.day = math.max(s.day, 16 * daysPerYear + 200);
+      case 15:
+        devSetChapter(14);
+        for (final f in ['ariel14_plan', 'perugius14_done', 'asura_departed', 'ghislaine14_met', 'ambush14_done', 'ars_arrived',
+            'luke14_done', 'ledger_done', 'banquet14_done', 'ch14_done', 'ch15_started']) {
+          s.setFlag(f);
+        }
+        s.setFlag('nobles_tried', 3);
+        for (final id in const ['sky_arrival', 'asura_arrival', 'ars_arrival', 'ch15_start']) {
+          s.setFlag('beat_$id');
+        }
+        s.setFlag('visited_ars');
+        s.setFlag('ch14_done_day', s.day);
+        setHome('family_home', 'beds');
+        s.day = math.max(s.day, 16 * daysPerYear + 230);
     }
     s.chapter = c;
     s.objective = switch (c) {
@@ -3209,6 +3246,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       12 => 'Шария: найди дом для семьи — риелтор у домов на юго-востоке.',
       13 => 'Глава 13: Заноба и Клифф ждут в подвале дома — там мастерская доспеха.',
       14 => 'Глава 14: Ариэль ждёт в университете Шарии (на площади перед корпусами).',
+      15 => 'Глава 15: Орстед ждёт в своём домике в лесу за восточными воротами Шарии.',
       _ => 'Гильдия авантюристов в Роа: бери задания на доске.',
     };
     toast('Глава $c, тебе ${s.ageText}');

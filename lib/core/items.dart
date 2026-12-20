@@ -569,6 +569,12 @@ const List<ItemDef> items = [
   ItemDef(id: 'paul_letter', name: 'Письмо Пола', kind: ItemKind.key, icon: '✉', sprite: 'book',
       desc: '«Если вы читаете это — значит, я вас нашёл. Или вы — меня». Неровный почерк, пятна от песка.'),
 
+  // глава 15
+  ItemDef(id: 'atofe_gauntlet', name: 'Перчатка Атофе', kind: ItemKind.accessory, atk: 6, def: 4, price: 0, icon: '🧤',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'Атофе сняла её с руки: «Носи. Кто бьёт в ней — бьёт как я!»'),
+  ItemDef(id: 'stone_heart', name: 'Каменное сердце', kind: ItemKind.accessory, hp: 45, def: 3, price: 0, icon: '🪨',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Подарок каменной деревни. Тяжёлое и тёплое — как обещание.'),
+
   // легенды
   ItemDef(id: 'stag_crown', name: 'Венец Владыки', kind: ItemKind.accessory, hp: 50, mres: 8, price: 0, icon: '🦌',
       sprite: 'helmet', rarity: Rarity.legendary, desc: 'Живые ветви, сплетённые в венец. Тёплые на ощупь.'),

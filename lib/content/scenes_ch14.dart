@@ -106,6 +106,7 @@ final List<Scene> ch14Scenes = [
       ch('Отправиться в Асуру с Ариэль', to: 'asura',
           when: (s) => s.flag('perugius14_done') && !s.flag('asura_departed'), hide: true),
       ch('В Асуру, к дороге на Арс', to: 'road', when: hasFlag('ch14_done'), hide: true),
+      ch('На Демонический континент, в Рикарис', to: 'demon', when: hasFlag('orsted15_done'), hide: true),
       ch('Отойти'),
     ]),
     n('sky', [
@@ -121,6 +122,8 @@ final List<Scene> ch14Scenes = [
       nar('Круг гудит. Свет. Запах другой травы, другого ветра. Асура.'),
     ], fx: [flag('asura_departed'), goTo('asura_road', 'entry')]),
     n('road', [nar('Руны вспыхивают. Через миг — запах асурской травы.')], fx: [goTo('asura_road', 'entry')]),
+    n('demon', [nar('Руны вспыхивают багровым. Воздух становится сухим и горячим. Чёрная земля, красное небо — Рикарис.')],
+        fx: [goTo('rikarisu', 'circle15_front')]),
   ]),
   Scene('circle_back', [
     n('b0', [nar('Круг Орстеда. Он ведёт обратно в лес у Шарии.')], choices: [
@@ -583,8 +586,8 @@ final List<Scene> ch14Scenes = [
       flag('ch14_done'),
       mood(10),
       custom((h) => h.state.setFlag('ch14_done_day', h.state.day)),
-      objective('Глава 14 пройдена! Свободная игра: Арс открыт для поездок (карта мира), Зал воспоминаний на арене, '
-          'легенды и тайники. Круг Орстеда у тракта ведёт домой.'),
+      objective('Глава 14 пройдена! Арс открыт для поездок, Зал воспоминаний на арене, легенды и тайники. '
+          'Круг Орстеда у тракта ведёт домой — через пару дней там придут вести (глава 15).'),
     ]),
   ]),
 

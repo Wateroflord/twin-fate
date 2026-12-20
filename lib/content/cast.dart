@@ -98,6 +98,13 @@ const Map<String, String> speakerSprites = {
   'Главарь': 'mage_enemy',
   'Торговец амулетами': 'mage_enemy',
   'Галл Фарион': 'monk',
+  'Атофе': 'demon_f',
+  'Мур': 'demon_guard',
+  'Бадигади': 'demon_m',
+  'Чёрный рыцарь': 'demon_guard',
+  'Старейшина каменной деревни': 'demon_elder',
+  'Возница Гроб': 'demon_merchant',
+  'Демонёнок': 'demon_kid',
   'Нина Фарион': 'adv_f',
   'Ученик Святилища': 'adv_m',
   'Летописец Ольгерд': 'priest',
@@ -335,6 +342,43 @@ CharacterSheet makeTalhand() => CharacterSheet(
       armor: 'scale_armor',
     );
 
+/// Бадигади — Бессмертный Король Демонов, старый соратник Кисирики и младший брат Атофе. Громкий смех, не умирает.
+CharacterSheet makeBadigadi() => CharacterSheet(
+      id: 'badigadi',
+      name: 'Бадигади',
+      sprite: 'demon_m',
+      level: 28,
+      stats: {
+        Stat.str: 17,
+        Stat.agi: 6,
+        Stat.vit: 20,
+        Stat.intel: 5,
+        Stat.ctrl: 4,
+        Stat.cha: 8,
+      },
+      weapon: 'cyclops_axe',
+      armor: 'scale_armor',
+    );
+
+/// Атофе — Бессмертная Королева Демонов. Проиграла близнецам и теперь «командует» ими (по её словам).
+CharacterSheet makeAtofe() => CharacterSheet(
+      id: 'atofe',
+      name: 'Атофе',
+      sprite: 'demon_f',
+      level: 29,
+      stats: {
+        Stat.str: 19,
+        Stat.agi: 10,
+        Stat.vit: 17,
+        Stat.intel: 3,
+        Stat.ctrl: 3,
+        Stat.cha: 6,
+      },
+      swordXp: {SwordSchool.northGod: 1600},
+      weapon: 'katana',
+      armor: 'scale_armor',
+    );
+
 /// Гислен — гостья в рассказе Эрис (в отряд не вступает).
 CharacterSheet makeGhislaine() => CharacterSheet(
       id: 'ghislaine',
@@ -366,6 +410,8 @@ const Map<String, List<Stat>> companionGrowth = {
   'eris': [Stat.str, Stat.agi, Stat.vit],
   'ruijerd': [Stat.agi, Stat.str, Stat.vit],
   'sylphie': [Stat.intel, Stat.ctrl, Stat.agi],
+  'badigadi': [Stat.vit, Stat.str],
+  'atofe': [Stat.str, Stat.vit, Stat.agi],
 };
 
 /// Прошлая жизнь героя (выбор в прологе) — бонусы к статам.

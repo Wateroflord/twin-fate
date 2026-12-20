@@ -65,6 +65,7 @@ class EnemyDef {
     this.guardedBy = const {},
     this.phase2Weak = const {},
     this.phase2Resist = const {},
+    this.revive = false,
   });
 
   final String id;
@@ -108,7 +109,10 @@ class EnemyDef {
   final Set<MagicElement> phase2Weak;
   final Set<MagicElement> phase2Resist;
 
-  bool get isPuzzle => barrier || guardedBy.isNotEmpty || phase2Weak.isNotEmpty;
+  /// Загадка: бессмертный — встаёт с 40% здоровья, если добивающий удар пришёлся не по пробитой стойке (до 3 раз).
+  final bool revive;
+
+  bool get isPuzzle => barrier || guardedBy.isNotEmpty || phase2Weak.isNotEmpty || revive;
 }
 
 const _bite = EnemyMove('Укус', MoveKind.hit);
@@ -1028,6 +1032,50 @@ const List<EnemyDef> enemies = [
         EnemyMove('Дымовая шашка', MoveKind.guard),
       ],
       desc: 'Пришли за Ариэль. Опоздали: письмо Орстеда пришло раньше.'),
+  // глава 15: Демонический континент
+  EnemyDef(
+      id: 'black_knight', name: 'Чёрный рыцарь', sprite: 'char:demon_guard', hp: 560, atk: 46, def: 28, mres: 18, agi: 22,
+      xp: 640, money: 180, pattern: [
+        EnemyMove('Тяжёлый удар', MoveKind.hit, mult: 1.45),
+        EnemyMove('Строй', MoveKind.guard),
+        EnemyMove('Сокрушение', MoveKind.stunHit, mult: 1.1),
+      ],
+      weak: {MagicElement.earth}, desc: 'Гвардия Атофе. Не думает — бьёт. И гордится этим.'),
+  EnemyDef(
+      id: 'atofe', name: 'Атофе, Бессмертная Королева', sprite: 'char:demon_f', hp: 2800, atk: 60, def: 28, mres: 22, agi: 34,
+      xp: 5200, money: 2500, pattern: [
+        EnemyMove('Удар с плеча', MoveKind.hit, mult: 1.7),
+        EnemyMove('Хохот', MoveKind.howl),
+        EnemyMove('Таран', MoveKind.stunHit, mult: 1.3),
+        EnemyMove('Вихрь клинка', MoveKind.hitAll, mult: 1.15),
+      ],
+      revive: true, weak: {MagicElement.earth}, resist: {MagicElement.fire},
+      desc: 'Бессмертная Королева Демонов. Убить её нельзя — она встаёт снова. Но если добить её пробитой, '
+          'она признает поражение.'),
+  EnemyDef(
+      id: 'stone_lizard', name: 'Каменный ящер', sprite: 'mob:lizard2', hp: 520, atk: 44, def: 30, mres: 14, agi: 18,
+      xp: 600, money: 120, pattern: [
+        EnemyMove('Укус', MoveKind.hit, mult: 1.4),
+        EnemyMove('Каменная шкура', MoveKind.guard),
+      ],
+      weak: {MagicElement.water}, resist: {MagicElement.earth}, desc: 'Шкура как скала. Вода её размягчает.'),
+  EnemyDef(
+      id: 'stone_drake', name: 'Каменный дрейк', sprite: 'mob:trex', hp: 900, atk: 52, def: 30, mres: 18, agi: 20,
+      xp: 1100, money: 260, pattern: [
+        EnemyMove('Рёв', MoveKind.howl),
+        EnemyMove('Хвост', MoveKind.hitAll, mult: 1.0),
+        EnemyMove('Клыки', MoveKind.hit, mult: 1.6),
+      ],
+      weak: {MagicElement.water}, resist: {MagicElement.earth, MagicElement.fire},
+      desc: 'Вожак каменных ящеров. Нападает на деревни, когда голоден.'),
+  EnemyDef(
+      id: 'demon_raider', name: 'Демон-налётчик', sprite: 'char:bandit', hp: 460, atk: 42, def: 20, mres: 14, agi: 28,
+      xp: 520, money: 160, pattern: [
+        EnemyMove('Кривой нож', MoveKind.hit, mult: 1.3),
+        EnemyMove('Яд', MoveKind.poisonHit, mult: 1.1),
+      ],
+      desc: 'Грабят деревни в Каменном лесу. Боятся только зелёных волос.'),
+
   // легенды и катакомбы
   EnemyDef(
       id: 'legend_stag', name: 'Лесной Владыка', sprite: 'mob:treant', hp: 2100, atk: 52, def: 24, mres: 26, agi: 30, intel: 30,
@@ -1451,6 +1499,13 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
   EncounterGroup('orsted_golem', ['orsted_golem'], canFlee: false, boss: true, music: 'lair'),
   EncounterGroup('asura_assassins', ['asura_assassin', 'asura_assassin', 'asura_assassin'], bg: 'academy', canFlee: false),
+  // глава 15
+  EncounterGroup('black_knights', ['black_knight', 'black_knight'], bg: 'waste'),
+  EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('stone_lizards', ['stone_lizard', 'stone_lizard'], bg: 'waste'),
+  EncounterGroup('stone_raid', ['demon_raider', 'stone_drake', 'demon_raider'], bg: 'waste', canFlee: false, boss: true,
+      music: 'boss'),
+  EncounterGroup('demon_raiders', ['demon_raider', 'demon_raider'], bg: 'waste'),
   // легенды и катакомбы
   EncounterGroup('legend_stag', ['stag_sapling', 'legend_stag', 'stag_sapling'], bg: 'forest', canFlee: false, boss: true,
       music: 'boss'),

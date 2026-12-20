@@ -48,6 +48,9 @@ const Map<String, Signature> signatures = {
   'paul': Signature('Танец трёх стилей', SigKind.multi, 'Три удара — Бог Меча, Бог Воды, Бог Севера.', mult: 0.95, hits: 3),
   'roxy': Signature('Ливень', SigKind.rain, 'Вода по всем врагам; все мокрые — дальше лёд и пар.', mult: 14),
   'talhand': Signature('Каменная крепость', SigKind.guardAll, 'Отряд под защитой, удары врагов — на гнома.'),
+  'atofe': Signature('Бессмертная ярость', SigKind.strike, 'Атофе бросается вперёд, не думая о защите. Стойка врага — в щепки.',
+      mult: 2.6),
+  'badigadi': Signature('Шесть рук', SigKind.sweep, 'Бадигади хохочет и бьёт всех врагов шестью кулаками.', mult: 1.15),
 };
 
 /// Насколько умение сильнее от дружбы: +15% за уровень.
