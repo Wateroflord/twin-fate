@@ -2762,6 +2762,7 @@ void main() {
     play(c, prefer: ['Бадигади (личное)']);
     expect(c.state.flagValue('pq_badigadi'), 2);
     c.teleport('rikarisu', 'circle15_front');
+    c.checkBeats();
     while (c.mode == Mode.dialogue) {
       play(c);
     }
@@ -2779,9 +2780,11 @@ void main() {
     play(c, prefer: ['Атофе (личное)']);
     expect(c.state.flagValue('pq_atofe'), 2);
     c.teleport('necross', 'entry');
+    c.checkBeats();
     while (c.mode == Mode.dialogue) {
       play(c);
     }
+    expect(c.state.flag('atofe_trophy_visit'), isTrue);
     c.playScene('party_talk');
     play(c, prefer: ['Атофе (личное)']);
     expect(c.state.has('immortal_plate'), isTrue);

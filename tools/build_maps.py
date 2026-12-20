@@ -1430,7 +1430,8 @@ def superd_forest():
     g.point("legend_bh", 22, 8)
     g.point("wolves1", 18, 14)
     g.point("wolves2", 28, 28)
-    g.point("secret_superd", 54, 38)
+    g.set(54, 34, ".")
+    g.point("secret_superd", 54, 34)
     g.point("entry", 2, 30)
     g.point("exit_west", 0, 30)
     g.area("exit_west_zone", 0, 29, 1, 3)
@@ -1465,7 +1466,7 @@ def sokas_cave():
     g.area("boss_area", 27, 4, 7, 6)
     g.set(33, 5, "c")
     g.point("chest_sokas", 33, 5)
-    g.point("secret_sokas", 4, 20)
+    g.point("secret_sokas", 5, 19)
     return save(g)
 
 

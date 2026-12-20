@@ -966,6 +966,66 @@ class SmokePilot {
       hurry7.cancel();
       ctrl.godMode = false;
       _log('глава 15 ок: ${ctrl.state.flag('ch15_done')}');
+
+      // глава 16: Бихейрил (финал) и эпилог
+      _log('глава 16');
+      ctrl.hintQueue.clear();
+      ctrl.devSetChapter(16);
+      ctrl.godMode = true;
+      final hurry8 = Timer.periodic(const Duration(seconds: 12), (_) {
+        final b = ctrl.battle;
+        if (b == null || b.group.survive > 0) return;
+        for (final e in b.enemies) {
+          e.hp = 1;
+        }
+      });
+      ctrl.teleport('orsted_office', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('orsted16');
+      await _playDialogues(pace: 0.45);
+      ctrl.teleport('sharia_woods', 'circle_front');
+      await _wait(1.5);
+      ctrl.playScene('sky_circle');
+      await _playDialogues(pace: 0.5, prefer: ['Бихейрил']);
+      await _wait(2.5);
+      await _playDialogues(pace: 0.5);
+      _log('Ирель: ${ctrl.state.mapId}');
+      ctrl.playScene('sandor16');
+      await _playDialogues(pace: 0.45);
+      ctrl.teleport('superd_forest', 'entry');
+      await _wait(2.5);
+      await _walk(const Offset(1, 0), 2);
+      ctrl.playScene('superd_arrival');
+      await _playDialogues(pace: 0.45, prefer: ['Руйерд выходит']);
+      ctrl.playScene('superd_elder16');
+      await _playDialogues(pace: 0.45);
+      ctrl.teleport('sokas_cave', 'entry');
+      await _wait(2.5);
+      await _walk(const Offset(0, -1), 2);
+      ctrl.playScene('spider_queen_fight');
+      await _playDialogues(max: 300, pace: 0.45);
+      for (final i in const [1, 2, 3]) {
+        ctrl.playScene('sokas_pick_$i');
+        await _playDialogues(pace: 0.4);
+      }
+      _log('сокас: ${ctrl.state.count('sokas_grass')}');
+      ctrl.teleport('superd_forest', 'entry');
+      await _wait(2);
+      ctrl.playScene('superd_elder_wait');
+      await _playDialogues(pace: 0.45, prefer: ['Отдать траву', 'Твоё болото']);
+      ctrl.playScene('bh_battle');
+      await _playDialogues(max: 600, pace: 0.45, prefer: ['Готов', 'В бой', 'Бадигади выходит', 'Сразиться', 'Уходи, Гиз']);
+      hurry8.cancel();
+      _log('глава 16 ок: ${ctrl.state.flag('ch16_done')}');
+      ctrl.teleport('family_home', 'entry');
+      await _wait(1.5);
+      ctrl.playScene('epilogue');
+      await _playDialogues(max: 200, pace: 0.5);
+      ctrl.godMode = false;
+      _log('эпилог: ${ctrl.state.flag('epilogue_done')}');
+      ctrl.openMenu('gallery');
+      await _wait(3);
+      ctrl.closeMenu();
       ctrl.openMenu('quests');
       await _wait(3);
       ctrl.closeMenu();
