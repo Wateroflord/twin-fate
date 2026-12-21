@@ -110,6 +110,10 @@ class _MenuViewState extends State<MenuView> {
                   const SizedBox(height: 6),
                   GoldButton('Настройки', dense: true, icon: Icons.settings, onTap: () => showSettingsDialog(context, ctrl)),
                   const SizedBox(height: 4),
+                  if (ctrl.canNewGamePlus) ...[
+                    GoldButton('Новая игра+', dense: true, icon: Icons.replay, onTap: () => _confirmNewGamePlus(context, ctrl)),
+                    const SizedBox(height: 4),
+                  ],
                   GoldButton('В главное меню', dense: true, icon: Icons.home, onTap: () => ctrl.toTitle()),
                 ],
               ),
@@ -123,7 +127,8 @@ class _MenuViewState extends State<MenuView> {
                     child: Row(
                       children: [
                         Text(
-                          '${ctrl.state.heroName} · ${ctrl.state.ageText} · глава ${ctrl.state.chapter} · ${ctrl.state.moneyText}',
+                          '${ctrl.state.heroName} · ${ctrl.state.ageText} · глава ${ctrl.state.chapter}'
+                          '${ctrl.ngPlus > 0 ? ' · круг+${ctrl.ngPlus}' : ''} · ${ctrl.state.moneyText}',
                           style: const TextStyle(color: Pal.dim, fontSize: 13),
                         ),
                         const Spacer(),
@@ -1229,5 +1234,34 @@ class _MenuViewState extends State<MenuView> {
         ),
       ],
     );
+  }
+}
+
+/// «Новая игра+»: спросить и предупредить про сохранение.
+Future<void> _confirmNewGamePlus(BuildContext context, GameController ctrl) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Pal.panel2,
+      title: const Text('Новая игра+'),
+      content: const SizedBox(
+        width: 420,
+        child: Text(
+          'История начнётся с самого начала, но герой сохранит уровень, таланты, путь, магию и меч, все вещи '
+          '(кроме сюжетных) и деньги. Достижения и медали останутся.\n\n'
+          'Враги станут сильнее — под твой уровень. Спутники и сюжет начнутся заново.\n\n'
+          'Автосохранение будет заменено. Чтобы не потерять пройденную игру, сначала сохранись в свободный слот.',
+          style: TextStyle(fontSize: 14, height: 1.35),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Начать новый круг')),
+      ],
+    ),
+  );
+  if (ok == true) {
+    ctrl.closeMenu();
+    ctrl.newGamePlus();
   }
 }

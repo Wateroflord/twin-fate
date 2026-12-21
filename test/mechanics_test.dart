@@ -320,6 +320,31 @@ void main() {
     expect(a2.alive, isFalse);
   });
 
+  test('Новая игра+: враги сильнее под уровень героя, опыта больше; обычная игра не меняется', () {
+    const plain = EnemyScale();
+    expect(plain.hp, 1);
+    expect(EnemyScale.newGamePlus(lap: 0, startLevel: 33, expected: 2).atk, 1);
+    final early = EnemyScale.newGamePlus(lap: 1, startLevel: 33, expected: 2);
+    final late = EnemyScale.newGamePlus(lap: 1, startLevel: 33, expected: 33);
+    expect(early.hp, greaterThan(20), reason: 'волк из главы 1 должен стать соперником 33-му уровню');
+    expect(early.atk, inInclusiveRange(6, 10));
+    expect(late.hp, inInclusiveRange(1.5, 2.5));
+    expect(late.atk, inInclusiveRange(1.5, 2.2));
+    final lap2 = EnemyScale.newGamePlus(lap: 2, startLevel: 33, expected: 33);
+    expect(lap2.hp, greaterThan(late.hp));
+    final a = Battle(group: groupById['wolves2']!, partySheets: [_hero()], items: {});
+    final b = Battle(group: groupById['wolves2']!, partySheets: [_hero()], items: {}, scale: early);
+    expect(b.enemies.first.maxHp, greaterThan(a.enemies.first.maxHp * 20));
+    expect(b.enemies.first.baseAtk, greaterThan(a.enemies.first.baseAtk * 5));
+    for (final e in b.enemies) {
+      e.hp = 0;
+    }
+    for (final e in a.enemies) {
+      e.hp = 0;
+    }
+    expect(b.xpReward, greaterThan(a.xpReward * 50));
+  });
+
   test('вторая фаза меняет слабости', () {
     final b = Battle(group: groupById['auber']!, partySheets: [_hero()], items: {});
     final auber = b.enemies.firstWhere((e) => e.enemy!.id == 'auber');

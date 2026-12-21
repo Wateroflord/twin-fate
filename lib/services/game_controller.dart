@@ -802,6 +802,103 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------------ Новая игра+
+
+  /// Номер круга «Новой игры+» (0 — обычная игра).
+  int get ngPlus => inGame ? state.flagValue('ng_plus') : 0;
+
+  /// Начать новый круг можно после эпилога.
+  bool get canNewGamePlus => inGame && state.flag('epilogue_done');
+
+  /// Уровень, которого игра ждёт от героя сейчас (в «Новой игре+» — выше обычного).
+  int get targetLevel =>
+      expectedLevel(state.chapter) + (ngPlus > 0 ? state.flagValue('ng_level') - 1 : 0);
+
+  /// Насколько враги сильнее обычного в этом круге.
+  EnemyScale get enemyScale => EnemyScale.newGamePlus(
+      lap: ngPlus, startLevel: state.flagValue('ng_level'), expected: expectedLevel(state.chapter));
+
+  /// «Новая игра+»: история с начала, но герой сохраняет уровень, умения, вещи и деньги, а враги сильнее.
+  void newGamePlus() {
+    if (!canNewGamePlus) return;
+    final old = state;
+    final oh = old.hero;
+    bool keeps(String id) {
+      final d = itemById[id];
+      return d != null && d.kind != ItemKind.key;
+    }
+
+    // снаряжение спутников возвращается в сумку
+    final bag = <String, int>{};
+    void put(String? id, [int n = 1]) {
+      if (id != null && n > 0 && keeps(id)) bag[id] = (bag[id] ?? 0) + n;
+    }
+
+    old.items.forEach(put);
+    old.storage.forEach(put);
+    for (final c in old.characters.values) {
+      if (c.id == 'hero') continue;
+      put(c.weapon);
+      put(c.armor);
+      put(c.accessory);
+    }
+    final lap = old.flagValue('ng_plus') + 1;
+    const keepFlags = ['ach_', 'medal_', 'hint_', 'tip_', 'treasure_'];
+    final flags = <String, int>{
+      for (final e in old.flags.entries)
+        if (keepFlags.any(e.key.startsWith) ||
+            e.key == 'set_treasures' ||
+            (e.key.startsWith('rune_') && itemById.containsKey(e.key.substring(5))))
+          e.key: e.value,
+    };
+    final money = old.money;
+    final upgrades = Map.of(old.upgrades);
+    final enchants = Map.of(old.enchants);
+
+    newGame(old.heroName);
+    final s = state;
+    final h = s.hero;
+    h
+      ..level = oh.level
+      ..xp = oh.xp
+      ..statPoints = oh.statPoints
+      ..perkPoints = oh.perkPoints
+      ..manaBonus = oh.manaBonus
+      ..silentTalent = oh.silentTalent
+      ..allSilent = oh.allSilent
+      ..weapon = oh.weapon != null && keeps(oh.weapon!) ? oh.weapon : null
+      ..armor = oh.armor != null && keeps(oh.armor!) ? oh.armor : null
+      ..accessory = oh.accessory != null && keeps(oh.accessory!) ? oh.accessory : null;
+    h.stats
+      ..clear()
+      ..addAll(oh.stats);
+    h.perks
+      ..clear()
+      ..addAll(oh.perks);
+    h.magicXp.addAll(oh.magicXp);
+    h.swordXp.addAll(oh.swordXp);
+    h.certs.addAll(oh.certs);
+    h.spellUses.addAll(oh.spellUses);
+    h.silent.addAll(oh.silent);
+    h.restore();
+    bag.forEach((k, v) => s.addItem(k, v));
+    s.money = money;
+    s.upgrades.addAll(upgrades);
+    s.enchants.addAll(enchants);
+    s.flags.addAll(flags);
+    s.setFlag('ng_plus', lap);
+    s.setFlag('ng_level', oh.level);
+    if (oh.heroClass != null) s.setFlag('class_prompted');
+    if (oh.classTier2) s.setFlag('class2_prompted');
+    if (oh.classTier3) s.setFlag('class3_prompted');
+    // брат не отстаёт
+    _catchUp('rudeus', h.level - 1);
+    s.characters['rudeus']?.restore();
+    toast('Новая игра+, круг $lap: враги сильнее, а ты уже не новичок.');
+    autosave();
+    notifyListeners();
+  }
+
   Future<String?> loadSlot(String slot) async {
     final text = await saves.read(slot);
     if (text == null) return 'Сейв не найден или повреждён';
@@ -1793,7 +1890,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Отстающий герой получает больше опыта, ушедший далеко вперёд — меньше.
   double get xpCatchUp {
-    final d = state.hero.level - expectedLevel(state.chapter);
+    final d = state.hero.level - targetLevel;
     if (d <= -3) return 1.6;
     if (d <= -1) return 1.25;
     if (d >= 4) return 0.6;
@@ -1867,6 +1964,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     lastCommands = const {};
     battle = Battle(
       difficulty: settings.difficulty,
+      scale: enemyScale,
       elite: elite,
       backRow: {for (final id in partyOverride ?? state.party) if (isBack(id)) id},
       rangedIds: rangedIds,
@@ -2748,7 +2846,8 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   void _catchUp(String id, int toLevel) {
     final c = state.characters[id];
-    final growth = companionGrowth[id];
+    final growth = companionGrowth[id] ??
+        (id == 'rudeus' && ngPlus > 0 ? const [Stat.intel, Stat.ctrl, Stat.intel, Stat.vit] : null);
     if (c == null || growth == null) return;
     while (c.level < toLevel) {
       gainXp(c, CharacterSheet.xpForLevel(c.level) - c.xp);
@@ -3018,6 +3117,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   String menuTab = 'hero';
 
   void openMenu([String tab = 'hero']) {
+    if (canNewGamePlus) showHint('ngplus');
     if (mode != Mode.explore) return;
     menuTab = tab;
     sound.sfx('menu', volume: 0.6);

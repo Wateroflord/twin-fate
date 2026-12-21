@@ -2796,4 +2796,137 @@ void main() {
       expect(groupById[l.id], isNotNull, reason: l.id);
     }
   });
+
+  test('Новая игра+: герой сохраняет силу и вещи, сюжет начинается заново, враги по силам', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    expect(c.canNewGamePlus, isFalse);
+    c.devSetChapter(16);
+    while (c.state.hero.level < 34) {
+      c.devLevelUp();
+    }
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      c.autoAllocate(m);
+    }
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    for (final it in ['pine_blade', 'ranger_mail']) {
+      c.state.addItem(it);
+      c.equip('hero', it);
+    }
+    c.state.hero.perks.addAll(['class_sword', 'class2_sword', 'class3_sword']);
+    c.state.addItem('elixir', 4);
+    c.state.addItem('sokas_grass'); // сюжетная вещь — не переносится
+    c.state.addItem('gal_sword');
+    c.equip('eris', 'gal_sword'); // вещи спутников вернутся в сумку
+    c.state.money = 77777;
+    c.state.setFlag('medal_atofe', 7);
+    c.state.setFlag('ach_the_end');
+    c.state.setFlag('epilogue_done');
+    final str = c.state.hero.stat(Stat.str);
+    expect(c.canNewGamePlus, isTrue);
+
+    c.newGamePlus();
+    final s = c.state;
+    expect(c.ngPlus, 1);
+    expect(s.flagValue('ng_level'), 34);
+    expect(s.chapter, 0);
+    expect(s.hero.level, 34);
+    expect(s.hero.stat(Stat.str), greaterThanOrEqualTo(str));
+    expect(s.hero.weapon, 'pine_blade');
+    expect(s.hero.classTier3, isTrue);
+    expect(s.money, 77777);
+    expect(s.count('elixir'), greaterThanOrEqualTo(4));
+    expect(s.has('sokas_grass'), isFalse);
+    expect(s.has('gal_sword'), isTrue);
+    expect(s.flag('epilogue_done'), isFalse);
+    expect(s.flag('ch16_done'), isFalse);
+    expect(s.flagValue('medal_atofe'), 7);
+    expect(s.flag('ach_the_end'), isTrue);
+    expect(s.characters.containsKey('eris'), isFalse);
+    expect(s.characters['rudeus']!.level, 33);
+    expect(c.canNewGamePlus, isFalse);
+    expect(c.enemyScale.hp, greaterThan(10));
+
+    // бои по силам: начало, середина и конец истории
+    play(c);
+    final problems = <String>[];
+    final report = <String>[];
+    void tryGroups(List<String> groups, {required bool boss}) {
+      for (final g in groups) {
+        for (final m in c.state.partySheets) {
+          m.restore();
+        }
+        c.startBattleDev(g);
+        final b = c.battle!;
+        fight(c);
+        final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
+        final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
+        report.add('NG+ гл.${c.state.chapter} $g: ${b.outcome.name}, раундов ${b.round}, здоровье ${(100 * hp / max).round()}%');
+        if (!boss && b.outcome != BattleOutcome.won) problems.add('NG+ глава ${c.state.chapter}: $g не победить');
+        if (!boss && b.round < 2) problems.add('NG+ глава ${c.state.chapter}: $g слишком слабые');
+        while (c.mode == Mode.dialogue || c.mode == Mode.battle) {
+          play(c);
+        }
+      }
+    }
+
+    c.devSetChapter(2);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    tryGroups(['wolves2'], boss: false);
+    tryGroups(['slime_king'], boss: true);
+    c.devSetChapter(9);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    spendPoints(c);
+    tryGroups(['snow_wolves', 'frost_bears'], boss: false);
+    tryGroups(['ice_spirit'], boss: true);
+    c.devSetChapter(16);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    spendPoints(c);
+    tryGroups(['forest_wolves', 'biheiril_patrol'], boss: false);
+    tryGroups(['spider_queen'], boss: true);
+    // ignore: avoid_print
+    print(report.join('\n'));
+    expect(problems, isEmpty);
+  });
+
+  test('арена: Череда боссов идёт подряд и даёт приз один раз; Зеркало — после эпилога', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(16);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.godMode = true;
+    c.playScene('arena');
+    final seen = play(c, prefer: ['Череда боссов', 'Малая череда', 'Забрать приз']);
+    expect(seen.where((l) => l.contains('Бой ') && l.contains(' из 5')).length, 4);
+    expect(c.state.flag('gauntlet_small'), isTrue);
+    expect(c.state.has('gauntlet_ribbon'), isTrue);
+    for (final b in ['slime_king', 'cyclops', 'fire_spirit', 'kraken', 'ice_spirit']) {
+      expect(c.state.bestiary.containsKey(b), isTrue, reason: b);
+    }
+    c.playScene('arena');
+    play(c, prefer: ['Череда боссов', 'Малая череда', 'Поклониться']);
+    expect(c.state.count('gauntlet_ribbon'), 1);
+
+    // Зеркало закрыто до эпилога
+    c.playScene('arena');
+    final before = play(c, prefer: ['Зеркало арены', 'Пока']);
+    expect(before.any((l) => l.contains('Зеркало арены')), isFalse);
+    expect(c.state.bestiary.containsKey('mirror_self'), isFalse);
+    c.state.setFlag('epilogue_done');
+    c.playScene('arena');
+    play(c, prefer: ['Зеркало арены', 'Забрать осколок']);
+    expect(c.state.flag('mirror_done'), isTrue);
+    expect(c.state.has('mirror_shard'), isTrue);
+    c.godMode = false;
+  });
 }

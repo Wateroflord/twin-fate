@@ -45,6 +45,19 @@ const memoryBosses = <(String, String, String)>[
   ('arumanfi', 'arumanfi', 'Арманфи Светлый'),
   ('auber', 'auber', 'Северный император Обер Корвин'),
   ('nina_duel', 'nina', 'Нина Фарион'),
+  ('atofe', 'atofe', 'Атофе'),
+  ('stone_raid', 'stone_drake', 'Каменный дрейк'),
+  ('spider_queen', 'spider_queen', 'Королева пещерных пауков'),
+  ('gal_farion', 'gal_farion', 'Галл Фарион'),
+  ('alexander', 'alexander', 'Александр'),
+  ('geese_final', 'geese', 'Гиз'),
+];
+
+/// Череда боссов: пять иллюзий подряд, без отдыха между боями. Название, с какой главы, бои, приз.
+const bossGauntlets = <(String, String, int, List<String>, int, String)>[
+  ('small', 'Малая череда', 9, ['slime_king', 'cyclops', 'fire_spirit', 'kraken', 'ice_spirit'], 3000, 'gauntlet_ribbon'),
+  ('great', 'Большая череда', 14, ['jaw_tengu', 'lab_guardian', 'manatite_hydra', 'water_guardian', 'mad_archmage'], 12000,
+      'gauntlet_crown'),
 ];
 
 Scene buildArena() {
@@ -87,6 +100,47 @@ Scene buildArena() {
     say('Распорядитель', 'Зал воспоминаний! Наши маги воссоздадут любого врага, которого ты победил. Иллюзия бьёт по-настоящему, '
         'но проигрыш ничего не стоит. Ради медалей — самое то.'),
   ], choices: [...memChoices, ch('Не сейчас')]));
+  // Череда боссов: бои идут подряд, раны и мана не восстанавливаются.
+  final gauntletChoices = <Choice>[];
+  for (final (id, title, minCh, groups, prize, reward) in bossGauntlets) {
+    gauntletChoices.add(ch('$title: 5 боссов подряд (с главы $minCh)', to: 'g_${id}_0', when: (s) => s.chapter >= minCh));
+    for (var i = 0; i < groups.length; i++) {
+      final last = i == groups.length - 1;
+      nodes.add(n('g_${id}_$i', [
+        nar(i == 0
+            ? 'Ворота закрываются за спиной. Маги арены поднимают посохи: пять иллюзий, одна за другой. Передышки не будет.'
+            : 'Туман не успевает рассеяться — из него уже выходит следующий. Бой ${i + 1} из ${groups.length}.'),
+      ], battle: BattleCall(groups[i], win: last ? 'g_${id}_win' : 'g_${id}_${i + 1}', lose: 'g_lose')));
+    }
+    nodes.add(n('g_${id}_win', [
+      say('Распорядитель', 'ПЯТЬ ИЗ ПЯТИ! Трибуны такого не видели! $title пройдена!'),
+    ], choices: [
+      ch('Забрать приз', to: 'g_${id}_first', when: noFlag('gauntlet_$id'), hide: true),
+      ch('Поклониться трибунам', to: 'g_again', when: hasFlag('gauntlet_$id'), hide: true),
+    ]));
+    nodes.add(n('g_${id}_first', [say('Распорядитель', 'Приз и памятная вещь — по праву твои.')],
+        fx: [flag('gauntlet_$id'), money(prize), item(reward), heal()]));
+  }
+  nodes.add(n('g_again', [say('Распорядитель', 'Во второй раз приз — только слава. Зато какая!')], fx: [money(500), heal()]));
+  nodes.add(n('g_lose', [say('Распорядитель', 'Череда оборвалась. Туман прощает — отдохни и попробуй с начала.')], fx: [heal()]));
+  nodes.add(n('gauntlet', [
+    say('Распорядитель', 'Череда боссов! Пять иллюзий подряд, без отдыха: раны и мана остаются. Зелья бери с собой.'),
+  ], choices: [...gauntletChoices, ch('Не сейчас')]));
+  // Отражение: бой с самим собой — после эпилога.
+  nodes.add(n('mirror', [
+    say('Распорядитель', 'Последнее, что у нас есть. Зеркало арены. Оно показывает бойцу его самого — со всей его силой. Ещё никто не победил.'),
+    nar('Маги выкатывают на песок высокое тёмное зеркало. Твоё отражение смотрит на тебя — и делает шаг наружу.'),
+  ], battle: const BattleCall('mirror_self', win: 'mirror_win', lose: 'mirror_lose')));
+  nodes.add(n('mirror_win', [
+    nar('Отражение улыбается твоей улыбкой, кивает — и рассыпается осколками. Один из них остаётся у тебя в руке.'),
+    say('Распорядитель', '…Я тридцать лет ждал, что кто-то это сделает. Арена твоя. Навсегда.'),
+  ], choices: [
+    ch('Забрать осколок', to: 'mirror_first', when: noFlag('mirror_done'), hide: true),
+    ch('Поклониться зеркалу', when: hasFlag('mirror_done'), hide: true),
+  ]));
+  nodes.add(n('mirror_first', [nar('Осколок тёплый. В нём всё ещё кто-то улыбается.')],
+      fx: [flag('mirror_done'), item('mirror_shard'), money(20000)]));
+  nodes.add(n('mirror_lose', [say('Распорядитель', 'Себя победить труднее всего. Зеркало подождёт.')]));
   nodes.add(n('mw', [say('Распорядитель', 'Блестяще! Иллюзия рассеялась. Медали записаны.')]));
   nodes.add(n('ml', [say('Распорядитель', 'Иллюзия взяла верх. Ничего, туман прощает. Приходи ещё.')]));
   return Scene('arena', [
@@ -95,6 +149,8 @@ Scene buildArena() {
     ], choices: [
       ...choices,
       ch('Зал воспоминаний: снова сразиться с боссом (медали)', to: 'mem', when: (s) => s.chapter >= 3, hide: true),
+      ch('Череда боссов: пять подряд без отдыха', to: 'gauntlet', when: (s) => s.chapter >= 9, hide: true),
+      ch('Зеркало арены: бой с самим собой', to: 'mirror', when: hasFlag('epilogue_done'), hide: true),
       ch('Ты уже чемпион. Пройтись по трибунам под овации', when: hasFlag('arena_champion'), hide: true,
           fx: [toast('Толпа скандирует твоё имя!')]),
       ch('Пока'),

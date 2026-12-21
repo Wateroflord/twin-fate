@@ -133,6 +133,9 @@ final List<Achievement> achievements = [
   Achievement('allies', 'Союзники', 'Собрать союзников Орстеда и пройти главу 15.', (s) => s.flag('ch15_done'), money: 1500),
   Achievement('master', 'Мастер пути', 'Сделать второй шаг пути героя на 30-м уровне.', (s) => s.hero.classTier3, money: 1000),
   Achievement('superd', 'Зелёные волосы', 'Спасти супердов в Бихейриле.', (s) => s.flag('ch16_done'), money: 3000),
+  Achievement('gauntlet', 'Пять из пяти', 'Пройти Большую череду боссов на арене.', (s) => s.flag('gauntlet_great'), money: 3000),
+  Achievement('mirror', 'Сам себе соперник', 'Победить своё отражение в Зеркале арены.', (s) => s.flag('mirror_done'), money: 5000),
+  Achievement('second_lap', 'Второй круг', 'Начать «Новую игру+».', (s) => s.flagValue('ng_plus') >= 1, money: 1000),
   Achievement('the_end', 'Конец истории', 'Пройти эпилог.', (s) => s.flag('epilogue_done'), money: 5000),
 ];
 

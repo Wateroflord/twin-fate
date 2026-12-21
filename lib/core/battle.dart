@@ -59,7 +59,7 @@ class Combatant {
 
   /// Враг. [hpMul]/[atkMul] — сложность; [elite] — элитный вариант (сильнее, ценнее).
   factory Combatant.fromEnemy(EnemyDef d, int index, String suffix,
-      {double hpMul = 1, double atkMul = 1, bool elite = false}) {
+      {double hpMul = 1, double atkMul = 1, double defMul = 1, double agiMul = 1, bool elite = false}) {
     final hp = (d.hp * hpMul * (elite ? 1.8 : 1)).round();
     final name = suffix.isEmpty ? d.name : '${d.name} $suffix';
     return Combatant._(
@@ -72,9 +72,9 @@ class Combatant {
       mp: 0,
       maxMp: 0,
       baseAtk: (d.atk * atkMul * (elite ? 1.25 : 1)).round(),
-      baseDef: d.def + (elite ? 4 : 0),
-      baseMres: d.mres + (elite ? 4 : 0),
-      baseAgi: d.agi + (elite ? 3 : 0),
+      baseDef: (d.def * defMul).round() + (elite ? 4 : 0),
+      baseMres: (d.mres * defMul).round() + (elite ? 4 : 0),
+      baseAgi: (d.agi * agiMul).round() + (elite ? 3 : 0),
       magicPower: (d.intel * 2 * atkMul).round(),
       enemy: d,
     )..elite = elite;
@@ -174,9 +174,36 @@ class Combatant {
 }
 
 /// Испытание «быстро»: за сколько раундов уложиться (по умолчанию 8).
+/// Множители силы врагов (для «Новой игры+»). По умолчанию — обычная игра.
+class EnemyScale {
+  const EnemyScale({this.hp = 1, this.atk = 1, this.def = 1, this.agi = 1, this.xp = 1});
+  final double hp;
+  final double atk;
+  final double def;
+  final double agi;
+  final double xp;
+
+  /// Сила врагов для круга [lap] «Новой игры+»: глава ждёт уровень [expected], а герой начал круг на уровне [startLevel].
+  factory EnemyScale.newGamePlus({required int lap, required int startLevel, required int expected}) {
+    if (lap <= 0) return const EnemyScale();
+    final e = expected.toDouble();
+    final t = startLevel + e - 1;
+    double hpAt(double l) => l <= 33 ? 18 + 0.5 * l * l : 562.5 + 17 * (l - 33);
+    final extra = 1 + 0.1 * (lap - 1);
+    return EnemyScale(
+      hp: hpAt(t) / hpAt(e) * extra,
+      atk: (4 + 1.6 * t) / (4 + 1.6 * e) * extra,
+      def: (2 + 0.75 * t) / (2 + 0.75 * e),
+      agi: (7 + 0.7 * t) / (7 + 0.7 * e),
+      xp: (12 + 8 * t * t) / (12 + 8 * e * e),
+    );
+  }
+}
+
 const bossPar = <String, int>{
   'manatite_hydra': 14,
   'atofe': 12,
+  'mirror_self': 16,
   'alexander': 12,
   'gal_farion': 10,
   'spider_queen': 10,
@@ -305,13 +332,14 @@ class Battle {
       this.petPower = 0,
       this.armorTurns = 0,
       this.difficulty = 1,
+      this.scale = const EnemyScale(),
       this.elite = false,
       Set<String> backRow = const {},
       Set<String> rangedIds = const {},
       this.sigUpgraded = const {},
       this.weather = 'clear'})
       : party = [for (final s in partySheets) Combatant.fromSheet(s, bond: bonds[s.id] ?? 0, mood: moods[s.id])],
-        enemies = _makeEnemies(group, difficulty, elite),
+        enemies = _makeEnemies(group, difficulty, elite, scale),
         _items = Map.of(items) {
     for (final p in party) {
       p.back = backRow.contains(p.id);
@@ -338,6 +366,9 @@ class Battle {
 
   /// Сложность: 0 — лёгкая, 1 — обычная, 2 — сложная.
   final int difficulty;
+
+  /// «Новая игра+»: во сколько раз враги сильнее обычного.
+  final EnemyScale scale;
 
   /// Первый враг группы — элитный.
   final bool elite;
@@ -388,9 +419,9 @@ class Battle {
   /// Слабости врагов, которые уже открыты в этом бою (id врага → стихии).
   final Map<String, Set<MagicElement>> revealed = {};
 
-  static List<Combatant> _makeEnemies(EncounterGroup g, int difficulty, bool elite) {
-    final hpMul = const [0.8, 1.0, 1.25][difficulty.clamp(0, 2)];
-    final atkMul = const [0.85, 1.0, 1.15][difficulty.clamp(0, 2)];
+  static List<Combatant> _makeEnemies(EncounterGroup g, int difficulty, bool elite, EnemyScale scale) {
+    final hpMul = const [0.8, 1.0, 1.25][difficulty.clamp(0, 2)] * scale.hp;
+    final atkMul = const [0.85, 1.0, 1.15][difficulty.clamp(0, 2)] * scale.atk;
     final counts = <String, int>{};
     for (final id in g.enemies) {
       counts[id] = (counts[id] ?? 0) + 1;
@@ -402,7 +433,8 @@ class Battle {
       final def = enemyById[id]!;
       seen[id] = (seen[id] ?? 0) + 1;
       final suffix = counts[id]! > 1 ? String.fromCharCode(0x0410 + seen[id]! - 1) : '';
-      out.add(Combatant.fromEnemy(def, i, suffix, hpMul: hpMul, atkMul: atkMul, elite: elite && i == 0 && !g.boss));
+      out.add(Combatant.fromEnemy(def, i, suffix,
+          hpMul: hpMul, atkMul: atkMul, defMul: scale.def, agiMul: scale.agi, elite: elite && i == 0 && !g.boss));
     }
     return out;
   }
@@ -454,13 +486,13 @@ class Battle {
 
   int get xpReward {
     final base = enemies.where((e) => survived || !e.alive).fold(0.0, (a, e) => a + e.enemy!.xp * (e.elite ? 2.5 : 1));
-    return (base * (difficulty >= 2 ? 1.15 : 1.0)).round();
+    return (base * (difficulty >= 2 ? 1.15 : 1.0) * scale.xp).round();
   }
 
   int get moneyReward {
     if (group.nonLethal) return 0;
     final base = enemies.where((e) => !e.alive).fold(0.0, (a, e) => a + e.enemy!.money * (e.elite ? 2 : 1));
-    return (base * (party.any((p) => p.hasPerk('scavenger')) ? 1.25 : 1.0)).round();
+    return (base * (party.any((p) => p.hasPerk('scavenger')) ? 1.25 : 1.0) * scale.atk).round();
   }
 
   Map<String, int> get drops {

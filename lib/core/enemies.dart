@@ -1227,6 +1227,23 @@ const List<EnemyDef> enemies = [
       phase2Resist: {MagicElement.earth, MagicElement.water},
       desc: 'Белый олень лесов Бихейрила. Суперды зовут его духом зимы. Во второй фазе сменяет слабость.'),
   EnemyDef(
+      id: 'mirror_self', name: 'Отражение', sprite: 'char:hero', hp: 5200, atk: 86, def: 34, mres: 30, agi: 46, intel: 44,
+      xp: 15000, money: 0, pattern: [
+        EnemyMove('Твой удар', MoveKind.hit, mult: 1.7),
+        EnemyMove('Твоя защита', MoveKind.guard),
+        EnemyMove('Твой огонь', MoveKind.spell, mult: 1.4, element: MagicElement.fire),
+        EnemyMove('Твой размах', MoveKind.hitAll, mult: 1.15),
+      ],
+      phase2: [
+        EnemyMove('Зеркальный шквал', MoveKind.hitAll, mult: 1.35),
+        EnemyMove('Твой удар', MoveKind.hit, mult: 2.0),
+        EnemyMove('Осколки', MoveKind.stunHit, mult: 1.2),
+      ],
+      phase2Text: 'По отражению бегут трещины. Оно перестаёт повторять тебя — и начинает опережать!',
+      barrier: true, revive: true, weak: {MagicElement.earth}, phase2Weak: {MagicElement.wind}, phase2Resist: {MagicElement.earth},
+      desc: 'Ты сам — из зеркала арены. Закрыт зеркальной гладью (снимается комбо или пробоем), встаёт, если добить не пробитым, '
+          'а во второй фазе меняет слабость.'),
+  EnemyDef(
       id: 'stag_sapling', name: 'Побег Владыки', sprite: 'mob:mushroom', hp: 260, atk: 24, def: 10, mres: 10, agi: 10,
       xp: 120, money: 0, pattern: [
         EnemyMove('Хлёст', MoveKind.hit, mult: 1.0),
@@ -1667,6 +1684,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('legend_yeti', ['legend_yeti'], bg: 'snow', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_worm', ['legend_worm'], bg: 'desert', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_knight', ['legend_knight'], bg: 'road', canFlee: false, boss: true, music: 'boss'),
+  EncounterGroup('mirror_self', ['mirror_self'], bg: 'waste', canFlee: false, boss: true, music: 'finale'),
   EncounterGroup('legend_rex', ['legend_rex'], bg: 'waste', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_deer', ['legend_deer'], bg: 'forest', canFlee: false, boss: true, music: 'boss'),
   EncounterGroup('legend_lich', ['lich_crystal', 'legend_lich', 'lich_crystal'], bg: 'ruins', canFlee: false, boss: true,
