@@ -2980,6 +2980,10 @@ void main() {
       }
     }
 
+    while (c.state.hero.level < 34) {
+      c.devLevelUp();
+    }
+    spendPoints(c);
     c.godMode = true;
     c.teleport('sharia_woods', 'clearing');
     c.interactObject(obj('sharia_woods', 'abyss_crystal'));
@@ -3001,6 +3005,15 @@ void main() {
 
     // без бессмертия слабый отряд падает — и ничего не теряет
     c.godMode = false;
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.state.setFlag('abyss_camp', 10);
+    c.state.setFlag('abyss_best', 10);
+    c.teleport('sharia_woods', 'clearing');
     final money = c.state.money;
     c.interactObject(obj('sharia_woods', 'abyss_crystal'));
     descend(99, first: 'от последнего костра');
