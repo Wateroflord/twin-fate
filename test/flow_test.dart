@@ -2894,7 +2894,8 @@ void main() {
       play(c);
     }
     tryGroups(['forest_wolves', 'biheiril_patrol'], boss: false);
-    tryGroups(['spider_queen'], boss: true);
+    c.joinParty('sandor');
+    tryGroups(['spider_queen', 'alexander'], boss: true);
     // ignore: avoid_print
     print(report.join('\n'));
     expect(problems, isEmpty);

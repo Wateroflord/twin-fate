@@ -329,7 +329,7 @@ void main() {
     expect(early.hp, greaterThan(20), reason: 'волк из главы 1 должен стать соперником 33-му уровню');
     expect(early.atk, inInclusiveRange(6, 10));
     expect(late.hp, inInclusiveRange(1.5, 2.5));
-    expect(late.atk, inInclusiveRange(1.5, 2.2));
+    expect(late.atk, inInclusiveRange(1.3, 2.0));
     final lap2 = EnemyScale.newGamePlus(lap: 2, startLevel: 33, expected: 33);
     expect(lap2.hp, greaterThan(late.hp));
     final a = Battle(group: groupById['wolves2']!, partySheets: [_hero()], items: {});

@@ -190,10 +190,12 @@ class EnemyScale {
     final t = startLevel + e - 1;
     double hpAt(double l) => l <= 33 ? 18 + 0.5 * l * l : 562.5 + 17 * (l - 33);
     final extra = 1 + 0.1 * (lap - 1);
+    // выше 40-го уровня снаряжение героя уже не растёт — удары и броня врагов прибавляют медленнее
+    final soft = t <= 40 ? t : 40 + (t - 40) * 0.55;
     return EnemyScale(
       hp: hpAt(t) / hpAt(e) * extra,
-      atk: (4 + 1.6 * t) / (4 + 1.6 * e) * extra,
-      def: (2 + 0.75 * t) / (2 + 0.75 * e),
+      atk: (4 + 1.6 * soft) / (4 + 1.6 * e) * extra,
+      def: (2 + 0.75 * soft) / (2 + 0.75 * e),
       agi: (7 + 0.7 * t) / (7 + 0.7 * e),
       xp: (12 + 8 * t * t) / (12 + 8 * e * e),
     );
