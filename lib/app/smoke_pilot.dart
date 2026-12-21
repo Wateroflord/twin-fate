@@ -1045,6 +1045,12 @@ class SmokePilot {
       ctrl.playScene('arena');
       await _playDialogues(max: 200, pace: 0.45, prefer: ['Зеркало арены', 'Забрать осколок']);
       _log('зеркало: ${ctrl.state.flag('mirror_done')}');
+      // сборка 17: Бездна (один этаж) и перемотка диалогов
+      ctrl.teleport('sharia_woods', 'clearing');
+      await _wait(2.5);
+      ctrl.playScene('abyss');
+      await _playDialogues(max: 60, pace: 0.5, prefer: ['первого этажа', 'Спуститься на этаж', 'Вернуться наверх']);
+      _log('Бездна: рекорд ${ctrl.state.flagValue('abyss_best')}');
       hurry9.cancel();
       ctrl.godMode = false;
       ctrl.openMenu('hero');
@@ -1054,6 +1060,10 @@ class SmokePilot {
       final lv = ctrl.state.hero.level;
       ctrl.newGamePlus();
       await _wait(2);
+      ctrl.setFastForward(true);
+      await _wait(5);
+      _log('перемотка: ${ctrl.fastForward}');
+      ctrl.setFastForward(false);
       await _playDialogues(max: 150, pace: 0.35);
       _log('NG+: круг ${ctrl.ngPlus}, уровень ${ctrl.state.hero.level} (был $lv), глава ${ctrl.state.chapter}');
       ctrl.godMode = true;
