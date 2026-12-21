@@ -2854,6 +2854,11 @@ void main() {
     final problems = <String>[];
     final report = <String>[];
     void tryGroups(List<String> groups, {required bool boss}) {
+      // как в настоящем прохождении: к этой главе отряд дорос до ожидаемого уровня
+      while (c.state.hero.level < c.targetLevel) {
+        c.devLevelUp();
+      }
+      spendPoints(c);
       for (final g in groups) {
         for (final m in c.state.partySheets) {
           m.restore();
@@ -2882,14 +2887,12 @@ void main() {
     while (c.mode == Mode.dialogue) {
       play(c);
     }
-    spendPoints(c);
     tryGroups(['snow_wolves', 'frost_bears'], boss: false);
     tryGroups(['ice_spirit'], boss: true);
     c.devSetChapter(16);
     while (c.mode == Mode.dialogue) {
       play(c);
     }
-    spendPoints(c);
     tryGroups(['forest_wolves', 'biheiril_patrol'], boss: false);
     tryGroups(['spider_queen'], boss: true);
     // ignore: avoid_print
