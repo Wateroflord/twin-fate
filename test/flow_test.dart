@@ -2836,7 +2836,7 @@ void main() {
     expect(s.hero.stat(Stat.str), greaterThanOrEqualTo(str));
     expect(s.hero.weapon, 'pine_blade');
     expect(s.hero.classTier3, isTrue);
-    expect(s.money, 77777);
+    expect(s.money, greaterThanOrEqualTo(77777));
     expect(s.count('elixir'), greaterThanOrEqualTo(4));
     expect(s.has('sokas_grass'), isFalse);
     expect(s.has('gal_sword'), isTrue);

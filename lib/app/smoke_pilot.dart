@@ -9,6 +9,7 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart';
 
 import '../core/battle.dart';
+import '../core/magic.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
 
@@ -1026,6 +1027,45 @@ class SmokePilot {
       ctrl.openMenu('gallery');
       await _wait(3);
       ctrl.closeMenu();
+
+      // сборка 16: Череда боссов (первый бой), Зеркало арены, Новая игра+
+      ctrl.hintQueue.clear();
+      ctrl.godMode = true;
+      final hurry9 = Timer.periodic(const Duration(seconds: 10), (_) {
+        for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+          e.statuses[Status.broken] = 2;
+          e.hp = 1;
+        }
+      });
+      ctrl.teleport('rikarisu', 'circle15_front');
+      await _wait(2);
+      ctrl.playScene('arena');
+      await _playDialogues(max: 400, pace: 0.45, prefer: ['Череда боссов', 'Малая череда', 'Забрать приз', 'Поклониться']);
+      _log('череда: ${ctrl.state.flag('gauntlet_small')}');
+      ctrl.playScene('arena');
+      await _playDialogues(max: 200, pace: 0.45, prefer: ['Зеркало арены', 'Забрать осколок']);
+      _log('зеркало: ${ctrl.state.flag('mirror_done')}');
+      hurry9.cancel();
+      ctrl.godMode = false;
+      ctrl.openMenu('hero');
+      await _wait(3);
+      ctrl.closeHint();
+      ctrl.closeMenu();
+      final lv = ctrl.state.hero.level;
+      ctrl.newGamePlus();
+      await _wait(2);
+      await _playDialogues(max: 12, pace: 0.5);
+      _log('NG+: круг ${ctrl.ngPlus}, уровень ${ctrl.state.hero.level} (был $lv), глава ${ctrl.state.chapter}');
+      ctrl.godMode = true;
+      ctrl.startBattleDev('wolves2');
+      await _wait(2);
+      await _fight(logWait: 1.6, maxSteps: 14);
+      for (final e in ctrl.battle?.enemies ?? const <Combatant>[]) {
+        e.hp = 1;
+      }
+      await _fight(logWait: 1.6, maxSteps: 8);
+      ctrl.godMode = false;
+      await _playDialogues(max: 6, pace: 0.5);
       ctrl.openMenu('quests');
       await _wait(3);
       ctrl.closeMenu();
