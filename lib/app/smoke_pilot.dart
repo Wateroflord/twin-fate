@@ -1054,7 +1054,7 @@ class SmokePilot {
       final lv = ctrl.state.hero.level;
       ctrl.newGamePlus();
       await _wait(2);
-      await _playDialogues(max: 12, pace: 0.5);
+      await _playDialogues(max: 150, pace: 0.35);
       _log('NG+: круг ${ctrl.ngPlus}, уровень ${ctrl.state.hero.level} (был $lv), глава ${ctrl.state.chapter}');
       ctrl.godMode = true;
       ctrl.startBattleDev('wolves2');
