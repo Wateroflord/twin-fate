@@ -7,6 +7,7 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
+import '../content/abyss.dart';
 import '../content/achievements.dart';
 import '../content/alchemy.dart';
 import '../content/bounties.dart';
@@ -815,8 +816,15 @@ class GameController extends ChangeNotifier implements EffectHost {
       expectedLevel(state.chapter) + (ngPlus > 0 ? state.flagValue('ng_level') - 1 : 0);
 
   /// Насколько враги сильнее обычного в этом круге.
-  EnemyScale get enemyScale => EnemyScale.newGamePlus(
-      lap: ngPlus, startLevel: state.flagValue('ng_level'), expected: expectedLevel(state.chapter));
+  EnemyScale get enemyScale {
+    if (state.flag('abyss_run')) {
+      // Бездна: сила врагов зависит только от этажа
+      final f = abyssFloor(state);
+      return EnemyScale.toLevel(from: abyssGroup(f).$2, to: abyssLevel(f));
+    }
+    return EnemyScale.newGamePlus(
+        lap: ngPlus, startLevel: state.flagValue('ng_level'), expected: expectedLevel(state.chapter));
+  }
 
   /// «Новая игра+»: история с начала, но герой сохраняет уровень, умения, вещи и деньги, а враги сильнее.
   void newGamePlus() {
@@ -1675,7 +1683,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final node = _node;
     if (node == null || _line >= node.lines.length) return;
     final who = node.lines[_line].who;
-    if (who == null || !settings.voices) return;
+    if (who == null || !settings.voices || fastForward) return;
     const voices = {
       'Рудеус': ('voice2', 1.1),
       '{name}': ('voice2', 1.0),
@@ -1786,9 +1794,18 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  /// Перемотка диалога: реплики идут сами до ближайшего выбора (кнопка в окне диалога).
+  bool fastForward = false;
+
+  void setFastForward(bool on) {
+    fastForward = on;
+    notifyListeners();
+  }
+
   void _endScene() {
     _scene = null;
     _node = null;
+    if (_queue.isEmpty) fastForward = false;
     partyOverride = null; // рассказ за другого героя живёт только внутри своей сцены
     if (_queue.isEmpty) musicOverride = null;
     if (_queue.isNotEmpty) {
@@ -1962,6 +1979,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final pet = state.pet;
     final petLv = pet == null ? 0 : petLevel(state.flags, pet);
     lastCommands = const {};
+    fastForward = false;
     battle = Battle(
       difficulty: settings.difficulty,
       scale: enemyScale,

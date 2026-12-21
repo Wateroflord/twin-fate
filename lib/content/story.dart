@@ -21,6 +21,7 @@ import 'scenes_ch15.dart';
 import 'side_quests15.dart';
 import 'scenes_ch16.dart';
 import 'epilogue.dart';
+import 'abyss.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -440,6 +441,7 @@ final List<Scene> sceneList = [
   ...sideQuest15Scenes,
   ...ch16Scenes,
   ...epilogueScenes,
+  buildAbyss(),
   ...interludeScenes,
   ...legendScenes,
   buildHomeUpgrades(),

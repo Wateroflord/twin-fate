@@ -964,6 +964,9 @@ def sharia_woods():
     g.point("circle_front", 20, 10)
     g.point("legend", 14, 24)  # легендарный монстр (по слухам)
     g.point("merc_wagon", 8, 20)
+    # разлом Бездны на краю поляны
+    g.thing("crystal2", 35, 20)
+    g.point("abyss_crystal", 35, 20)
     return save(g)
 
 

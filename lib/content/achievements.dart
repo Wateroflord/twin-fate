@@ -136,6 +136,8 @@ final List<Achievement> achievements = [
   Achievement('gauntlet', 'Пять из пяти', 'Пройти Большую череду боссов на арене.', (s) => s.flag('gauntlet_great'), money: 3000),
   Achievement('mirror', 'Сам себе соперник', 'Победить своё отражение в Зеркале арены.', (s) => s.flag('mirror_done'), money: 5000),
   Achievement('second_lap', 'Второй круг', 'Начать «Новую игру+».', (s) => s.flagValue('ng_plus') >= 1, money: 1000),
+  Achievement('abyss10', 'Десять этажей', 'Пройти 10 этажей Бездны.', (s) => s.flagValue('abyss_best') >= 10, money: 2000),
+  Achievement('abyss30', 'Дно не найдено', 'Пройти 30 этажей Бездны.', (s) => s.flagValue('abyss_best') >= 30, money: 8000),
   Achievement('the_end', 'Конец истории', 'Пройти эпилог.', (s) => s.flag('epilogue_done'), money: 5000),
 ];
 

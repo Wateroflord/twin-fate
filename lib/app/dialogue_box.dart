@@ -39,6 +39,9 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
   Duration _last = Duration.zero;
   int _lastBlip = 0;
 
+  /// Сколько секунд текущая реплика уже показана целиком (для перемотки).
+  double _held = 0;
+
   /// Букв в секунду — по настройке скорости.
   double get _speed => const [28.0, 48.0, 95.0][ctrl.settings.textSpeed.clamp(0, 2)];
 
@@ -59,6 +62,17 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
   void _tick(Duration now) {
     final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
     _last = now;
+    // перемотка: реплики сменяются сами, пока не появится выбор
+    if (ctrl.fastForward) {
+      final d = ctrl.dialogue;
+      if (d == null || d.choices.isNotEmpty) return;
+      _held += dt;
+      if (_held >= 0.16) {
+        _held = 0;
+        ctrl.advance();
+      }
+      return;
+    }
     if (!_typing) return;
     setState(() {
       _shown = math.min(_text.length.toDouble(), _shown + dt * _speed);
@@ -71,6 +85,10 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
   }
 
   void _tap() {
+    if (ctrl.fastForward) {
+      ctrl.setFastForward(false);
+      return;
+    }
     if (_typing) {
       setState(() => _shown = _text.length.toDouble());
       return;
@@ -84,10 +102,13 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
     if (d == null) return const SizedBox.shrink();
     if (d.text != _text) {
       _text = d.text;
-      _shown = d.choices.isNotEmpty ? _text.length.toDouble() : 0;
+      _shown = d.choices.isNotEmpty || ctrl.fastForward ? _text.length.toDouble() : 0;
       _lastBlip = 0;
+      _held = 0;
     }
-    final visible = ctrl.settings.typewriter ? _text.substring(0, _shown.floor().clamp(0, _text.length)) : _text;
+    final visible = ctrl.settings.typewriter && !ctrl.fastForward
+        ? _text.substring(0, _shown.floor().clamp(0, _text.length))
+        : _text;
     final fullBg = d.bg != 'map';
     final hasChoices = d.choices.isNotEmpty;
     return GestureDetector(
@@ -132,6 +153,31 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                 ),
               ),
             ),
+          // перемотка диалога: до ближайшего выбора
+          Positioned(
+            left: 12,
+            top: 10,
+            child: Material(
+              color: ctrl.fastForward ? Pal.gold.withValues(alpha: 0.9) : const Color(0xAA1A1A2A),
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => ctrl.setFastForward(!ctrl.fastForward),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.fast_forward, size: 18, color: ctrl.fastForward ? const Color(0xFF1A1A2A) : Pal.gold),
+                      const SizedBox(width: 4),
+                      Text(ctrl.fastForward ? 'Стоп' : 'Перемотка',
+                          style: TextStyle(fontSize: 12, color: ctrl.fastForward ? const Color(0xFF1A1A2A) : Pal.text)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             left: 12,
             right: 12,

@@ -1305,6 +1305,8 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => s.flag('o_task2') && !s.flag('o_task2_won'), once: false),
       ],
       objects: [
+        ObjDef(id: 'abyss_crystal', point: 'abyss_crystal', kind: ObjKind.generic, when: chapterAtLeast(12),
+            talk: [const Talk('abyss')]),
         ObjDef(id: 'sky_circle', point: 'sky_circle', kind: ObjKind.generic, when: chapterAtLeast(14),
             talk: [const Talk('sky_circle')]),
         const ObjDef(id: 'secret_woods_tree', point: 'secret_tree', kind: ObjKind.chest, secret: true,

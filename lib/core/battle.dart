@@ -186,10 +186,15 @@ class EnemyScale {
   /// Сила врагов для круга [lap] «Новой игры+»: глава ждёт уровень [expected], а герой начал круг на уровне [startLevel].
   factory EnemyScale.newGamePlus({required int lap, required int startLevel, required int expected}) {
     if (lap <= 0) return const EnemyScale();
-    final e = expected.toDouble();
-    final t = startLevel + e - 1;
+    return EnemyScale.toLevel(from: expected, to: startLevel + expected - 1, extra: 1 + 0.1 * (lap - 1));
+  }
+
+  /// Враги, рассчитанные на уровень [from], становятся соперниками для уровня [to].
+  factory EnemyScale.toLevel({required int from, required int to, double extra = 1}) {
+    if (to <= from && extra == 1) return const EnemyScale();
+    final e = from.toDouble();
+    final t = math.max(to, from).toDouble();
     double hpAt(double l) => l <= 33 ? 18 + 0.5 * l * l : 562.5 + 17 * (l - 33);
-    final extra = 1 + 0.1 * (lap - 1);
     // выше 40-го уровня снаряжение героя уже не растёт — удары и броня врагов прибавляют медленнее
     final soft = t <= 40 ? t : 40 + (t - 40) * 0.55;
     return EnemyScale(

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
+import 'package:twin_fate/content/abyss.dart';
 import 'package:twin_fate/content/alchemy.dart';
 import 'package:twin_fate/content/bounties.dart';
 import 'package:twin_fate/content/collections.dart';
@@ -2932,5 +2933,122 @@ void main() {
     expect(c.state.flag('mirror_done'), isTrue);
     expect(c.state.has('mirror_shard'), isTrue);
     c.godMode = false;
+  });
+
+  test('Бездна: этажи подряд, страж и костёр на пятом, рекорд, возврат от костра; сила врагов растёт с этажом', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(13);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    expect(c.objectAvailable(obj('sharia_woods', 'abyss_crystal')), isTrue);
+    // расписание этажей: каждый пятый — страж, остальные идут по кругу
+    expect(abyssGroup(1).$1, abyssFloors[0].$1);
+    expect(abyssGroup(4).$1, abyssFloors[3].$1);
+    expect(abyssGroup(5).$1, abyssBosses[0].$1);
+    expect(abyssGroup(6).$1, abyssFloors[4].$1);
+    expect(abyssGroup(10).$1, abyssBosses[1].$1);
+    expect(abyssLevel(10), 33);
+    expect(EnemyScale.toLevel(from: 10, to: abyssLevel(2)).hp, greaterThan(1));
+    expect(EnemyScale.toLevel(from: 33, to: abyssLevel(1)).hp, 1, reason: 'слабее родного уровня враги не становятся');
+
+    // спуск: идём вниз, пока этаж не больше [until], потом — наверх
+    void descend(int until, {String first = 'первого этажа'}) {
+      for (var i = 0; i < 600 && (c.mode == Mode.dialogue || c.mode == Mode.battle); i++) {
+        if (c.mode == Mode.battle) {
+          fight(c);
+          continue;
+        }
+        final d = c.dialogue!;
+        if (d.choices.isEmpty) {
+          c.advance();
+          continue;
+        }
+        final order = abyssFloor(c.state) > until && !d.choices.any((x) => x.text.contains('первого этажа'))
+            ? const ['Вернуться наверх']
+            : [first, 'Спуститься на этаж', 'Спуститься к стражу', 'Дальше вниз'];
+        var pick = d.choices.firstWhere((x) => x.enabled);
+        for (final p in order) {
+          final m = d.choices.where((x) => x.enabled && x.text.contains(p));
+          if (m.isNotEmpty) {
+            pick = m.first;
+            break;
+          }
+        }
+        c.choose(pick.index);
+      }
+    }
+
+    c.godMode = true;
+    c.teleport('sharia_woods', 'clearing');
+    c.interactObject(obj('sharia_woods', 'abyss_crystal'));
+    descend(5);
+    expect(abyssBest(c.state), 5);
+    expect(abyssCamp(c.state), 5);
+    expect(abyssFloor(c.state), 6);
+    expect(c.state.flag('abyss_run'), isFalse);
+    expect(c.enemyScale.hp, 1, reason: 'вне Бездны враги обычные');
+    expect(c.state.bestiary.containsKey('slime_king'), isTrue, reason: 'страж пятого этажа');
+    expect(c.mode, Mode.explore);
+
+    // от костра — сразу шестой этаж и дальше до десятого: особая награда
+    c.interactObject(obj('sharia_woods', 'abyss_crystal'));
+    descend(10, first: 'от последнего костра');
+    expect(abyssBest(c.state), 10);
+    expect(abyssCamp(c.state), 10);
+    expect(c.state.has('abyss_ring'), isTrue);
+
+    // без бессмертия слабый отряд падает — и ничего не теряет
+    c.godMode = false;
+    final money = c.state.money;
+    c.interactObject(obj('sharia_woods', 'abyss_crystal'));
+    descend(99, first: 'от последнего костра');
+    expect(c.mode, Mode.explore);
+    expect(c.state.flag('abyss_run'), isFalse);
+    expect(c.state.money, greaterThanOrEqualTo(money));
+    expect(c.state.mapId, 'sharia_woods');
+    expect(abyssBest(c.state), greaterThanOrEqualTo(10));
+  });
+
+  test('Бездна по силам: отряд нужного уровня проходит этажи', () async {
+    final report = <String>[];
+    final problems = <String>[];
+    for (final (ch, floors) in const [(9, [1, 2, 3, 4]), (13, [6, 7, 8]), (16, [9, 11, 12]), (16, [5, 10])]) {
+      c.newGame('Тест', skipPrologue: true);
+      play(c);
+      c.devSetChapter(ch);
+      while (c.mode == Mode.dialogue) {
+        play(c);
+      }
+      for (final f in floors) {
+        // к этажу отряд дорос до его уровня (но не ниже уровня главы)
+        final want = math.max(GameController.expectedLevel(ch), abyssLevel(f));
+        while (c.state.hero.level < want) {
+          c.devLevelUp();
+        }
+        spendPoints(c);
+        for (final m in c.state.partySheets) {
+          m.restore();
+        }
+        c.state.setFlag('abyss_floor', f);
+        c.state.setFlag('abyss_run');
+        c.startBattleDev(abyssGroup(f).$1);
+        final b = c.battle!;
+        fight(c);
+        c.state.flags.remove('abyss_run');
+        final hp = b.party.fold<int>(0, (a, m) => a + m.hp);
+        final max = b.party.fold<int>(0, (a, m) => a + m.maxHp);
+        report.add('Бездна этаж $f (${abyssGroup(f).$1}, ур.${abyssLevel(f)}): ${b.outcome.name}, раундов ${b.round}, '
+            'здоровье ${(100 * hp / max).round()}%');
+        if (f % 5 != 0 && b.outcome != BattleOutcome.won) problems.add('этаж $f не пройти');
+        while (c.mode == Mode.dialogue || c.mode == Mode.battle) {
+          play(c);
+        }
+      }
+    }
+    // ignore: avoid_print
+    print(report.join('\n'));
+    expect(problems, isEmpty);
   });
 }
