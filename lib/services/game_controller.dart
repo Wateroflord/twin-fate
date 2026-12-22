@@ -27,6 +27,7 @@ import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
 import '../core/boss_tips.dart';
+import '../core/boss_tune.dart';
 import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/enemies.dart';
@@ -1985,16 +1986,15 @@ class GameController extends ChangeNotifier implements EffectHost {
   int bossAssist(EncounterGroup g) =>
       g.boss && !g.scriptedLoss && settings.difficulty < 2 ? math.min(3, state.flagValue('lost_${g.id}')) : 0;
 
-  void _startBattle(EncounterGroup g, {bool elite = false}) {
-    final assist = bossAssist(g);
-    if (assist > 0) toast('Вы уже знаете его приёмы: враг слабее на ${assist * 10}%.');
+  /// Собрать бой из нынешнего отряда. [tune] — сила босса (null — из таблицы настройки boss_tune.dart).
+  Battle makeBattle(EncounterGroup g, {bool elite = false, BossTune? tune}) {
     final pet = state.pet;
     final petLv = pet == null ? 0 : petLevel(state.flags, pet);
-    lastCommands = const {};
-    fastForward = false;
-    battle = Battle(
+    // в Бездне и на испытаниях сила врагов уже рассчитана под уровень
+    final t = tune ?? (state.flag('abyss_run') || state.flag('scale_to') ? const BossTune(1, 1) : tuneFor(g, state.chapter));
+    return Battle(
       difficulty: settings.difficulty,
-      scale: enemyScale.times(1 - 0.1 * bossAssist(g)),
+      scale: enemyScale.tuned(t.hp, t.atk).times(1 - 0.1 * bossAssist(g)),
       elite: elite,
       backRow: {for (final id in partyOverride ?? state.party) if (isBack(id)) id},
       rangedIds: rangedIds,
@@ -2009,6 +2009,14 @@ class GameController extends ChangeNotifier implements EffectHost {
       armorTurns: state.flag('armor_done') ? 2 + state.flagValue('armor_q').clamp(1, 3) : 0,
       weather: battleWeatherFor(g),
     );
+  }
+
+  void _startBattle(EncounterGroup g, {bool elite = false}) {
+    final assist = bossAssist(g);
+    if (assist > 0) toast('Вы уже знаете его приёмы: враг слабее на ${assist * 10}%.');
+    lastCommands = const {};
+    fastForward = false;
+    battle = makeBattle(g, elite: elite);
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
     commands.clear();

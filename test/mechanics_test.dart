@@ -3,6 +3,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cast.dart';
 import 'package:twin_fate/core/battle.dart';
+import 'package:twin_fate/core/battle_ai.dart';
+import 'package:twin_fate/core/boss_tips.dart';
+import 'package:twin_fate/core/boss_tune.dart';
 import 'package:twin_fate/core/character.dart';
 import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
@@ -378,5 +381,62 @@ void main() {
     expect(runeFits(runes[0], itemById['katana']!), isTrue);
     expect(runeFits(runes[1], itemById['katana']!), isFalse, reason: 'руна фокуса — для посохов');
     runeFlags = {};
+  });
+
+  test('контроль: врага нельзя держать без хода бесконечно, босс стоит крепче', () {
+    int skips(String group) {
+      final r = _rudeus()..level = 30;
+      gainMagicXp(r, MagicElement.water, 9000);
+      final b = Battle(group: groupById[group]!, partySheets: [_hero(), r], items: {}, scale: const EnemyScale(hp: 500, atk: 0.01));
+      var n = 0;
+      for (var i = 0; i < 9; i++) {
+        for (final p in b.party) {
+          p.mp = 999;
+          p.hp = p.maxHp;
+        }
+        final log = b.resolveRound({
+          'p:hero': const DefendCmd(),
+          'p:rudeus': SpellCmd('lightning', b.enemies.first.key, silent: true),
+        });
+        if (log.any((l) => l.startsWith(b.enemies.first.name) && l.contains('пропускает ход'))) n++;
+      }
+      return n;
+    }
+
+    expect(spellById['lightning']!.applies, Status.stunned);
+    final wolf = skips('wolf1');
+    final boss = skips('cyclops');
+    expect(wolf, inInclusiveRange(3, 5), reason: 'обычный враг теряет не больше половины ходов');
+    expect(boss, inInclusiveRange(2, 3), reason: 'босс — не больше трети');
+  });
+
+  test('таблица силы боссов: все группы существуют, множители разумные', () {
+    for (final e in bossTunes.entries) {
+      expect(groupById[e.key]?.boss, isTrue, reason: e.key);
+      expect(e.value.hp, inInclusiveRange(0.7, 4.5), reason: e.key);
+      expect(e.value.atk, inInclusiveRange(0.7, 3.0), reason: e.key);
+    }
+    final t = tuneFor(groupById['kraken']!, 6);
+    final a = Battle(group: groupById['kraken']!, partySheets: [_hero()], items: {});
+    final b = Battle(group: groupById['kraken']!, partySheets: [_hero()], items: {}, scale: const EnemyScale().tuned(t.hp, t.atk));
+    expect(b.enemies.first.maxHp, closeTo(a.enemies.first.maxHp * t.hp, 2));
+  });
+
+  test('авто-бой: лечит, бьёт по слабости и выигрывает обычные бои', () {
+    const ai = AutoBattle(useItems: true);
+    final h = _hero();
+    final r = _rudeus();
+    gainMagicXp(r, MagicElement.fire, 300);
+    final b = Battle(group: groupById['wolves3']!, partySheets: [h, r], items: {'potion': 3});
+    for (var i = 0; i < 30 && b.outcome == BattleOutcome.ongoing; i++) {
+      b.resolveRound({for (final m in b.party.where((m) => m.alive)) m.key: ai.choose(b, m)});
+    }
+    expect(b.outcome, BattleOutcome.won);
+  });
+
+  test('после поражения игра подсказывает слабости босса', () {
+    final tip = bossTip(groupById['ice_spirit']!);
+    expect(tip, isNotNull);
+    expect(tip!.length, greaterThan(20));
   });
 }

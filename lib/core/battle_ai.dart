@@ -51,7 +51,12 @@ class AutoBattle {
         return SignatureCmd(target.key);
       }
     }
-    if (b.group.boss && sheet != null && b.canArmor(m) && m.mp >= 24) return const ArmorCmd();
+    // доспех — если бой обещает быть долгим
+    if (b.group.boss && sheet != null && b.canArmor(m) && m.mp >= 24) {
+      final foesHp = foes.fold<int>(0, (a, e) => a + e.hp);
+      final perRound = b.party.where((p) => p.alive).fold<double>(0, (a, p) => a + _bestGuess(b, p, target));
+      if (b.group.survive > 0 || foesHp > perRound * 5) return const ArmorCmd();
+    }
 
     // 3. на бойца идёт тяжёлый удар, а он еле жив — защита
     if (m.hp <= (incoming[m.key] ?? 0) && _share(m) < 0.6) return const DefendCmd();
@@ -111,6 +116,15 @@ class AutoBattle {
         if (heal != null) return heal;
       }
       return const DefendCmd();
+    }
+    return best;
+  }
+
+  /// Сколько урона боец обычно наносит за ход (грубо).
+  double _bestGuess(Battle b, Combatant m, Combatant t) {
+    var best = _physical(b, m, t, 1.0);
+    for (final s in m.sheet?.knownSpells ?? const <Spell>[]) {
+      if (!s.onAllies && m.mp >= b.costOf(m, s)) best = math.max(best, _magic(b, m, s, t));
     }
     return best;
   }

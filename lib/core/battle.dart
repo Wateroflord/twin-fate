@@ -122,6 +122,9 @@ class Combatant {
   int stance = 0;
   int maxStance = 0;
 
+  /// С какого раунда врага снова можно оглушить или сковать льдом (после контроля он какое-то время стоит крепко).
+  int controlFree = 0;
+
   /// Одноразовое за бой: второе дыхание, удар из засады (Ловкач), мираж (сет «Пустынник»).
   bool secondWindUsed = false;
   bool ambushUsed = false;
@@ -191,6 +194,10 @@ class EnemyScale {
     if (lap <= 0) return const EnemyScale();
     return EnemyScale.toLevel(from: expected, to: startLevel + expected - 1, extra: 1 + 0.1 * (lap - 1));
   }
+
+  /// Настройка силы босса: здоровье в [h] раз, удары в [a] раз.
+  EnemyScale tuned(double h, double a) =>
+      h == 1 && a == 1 ? this : EnemyScale(hp: hp * h, atk: atk * a, def: def, agi: agi, xp: xp);
 
   /// Враги, рассчитанные на уровень [from], становятся соперниками для уровня [to].
   factory EnemyScale.toLevel({required int from, required int to, double extra = 1}) {
@@ -613,10 +620,25 @@ class Battle {
     _fx(log, FxKind.status, target: t.key, anim: 'explosion', text: 'барьер разбит!', big: true);
   }
 
+  /// Оглушить или сковать. Врага нельзя держать без хода бесконечно: после оглушения он ход стоит крепко, босс — два.
+  bool _control(Combatant t, Status st, List<String> log, {int turns = 1}) {
+    if (t.isEnemy) {
+      if (round < t.controlFree) {
+        log.add('${t.name} стоит крепко — оглушить снова пока нельзя.');
+        _fx(log, FxKind.status, target: t.key, text: 'стойкость', anim: 'shield');
+        return false;
+      }
+      t.controlFree = round + (group.boss ? 3 : 2);
+    }
+    t.statuses[st] = turns;
+    return true;
+  }
+
   void _stanceHit(Combatant t, int n, List<String> log) {
     if (!t.isEnemy || t.maxStance <= 0 || !t.alive || n <= 0 || t.has(Status.broken)) return;
     t.stance = math.max(0, t.stance - n);
     if (t.stance > 0) return;
+    t.controlFree = round + (group.boss ? 3 : 2);
     t.statuses[Status.broken] = 2;
     t.statuses[Status.delayed] = 1;
     _breakBarrier(t, log, 'Пробой');
@@ -1170,8 +1192,7 @@ class Battle {
           _physical(a, t, tech.mult * bonus, log, verb: 'бросает о землю');
           if (t.alive) {
             t.statuses[Status.defDown] = 2;
-            if (!group.boss) {
-              t.statuses[Status.stunned] = 1;
+            if (!group.boss && _control(t, Status.stunned, log)) {
               log.add('${t.name} оглушён и открылся!');
             } else {
               log.add('${t.name} открылся: защита падает.');
@@ -1477,7 +1498,7 @@ class Battle {
     if (t.has(Status.wet) && el == MagicElement.wind) {
       base *= 1.2;
       t.statuses.remove(Status.wet);
-      t.statuses[Status.frozen] = 1;
+      _control(t, Status.frozen, log);
       notes.add('ОБЛЕДЕНЕНИЕ');
     } else if (t.has(Status.wet) && el == MagicElement.fire) {
       base *= 0.6;
@@ -1534,7 +1555,8 @@ class Battle {
     if (!t.alive) {
       log.add(_downText(t));
       _fx(log, FxKind.down, target: t.key, anim: 'smoke');
-    } else if (apply != null) {
+    } else if (apply != null &&
+        (apply == Status.stunned || apply == Status.frozen ? _control(t, apply, log, turns: turns) : true)) {
       t.statuses[apply] = turns;
       log.add('${t.name}: ${apply.title.toLowerCase()}.');
       _fx(log, FxKind.status, target: t.key, text: apply.title.toLowerCase(), anim: 'spark');
@@ -1566,8 +1588,7 @@ class Battle {
       case MagicElement.wind:
         if (t.has(Status.wet)) {
           t.statuses.remove(Status.wet);
-          t.statuses[Status.frozen] = 1;
-          text = 'ОБЛЕДЕНЕНИЕ';
+          if (_control(t, Status.frozen, log)) text = 'ОБЛЕДЕНЕНИЕ';
         }
       case MagicElement.earth:
         t.statuses[Status.slowed] = 1;
