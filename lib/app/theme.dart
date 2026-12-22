@@ -160,7 +160,7 @@ class ItemIcon extends StatelessWidget {
         border: Border.all(color: item.rarity == Rarity.common ? const Color(0xFF3A4058) : c, width: 1.5),
       ),
       alignment: Alignment.center,
-      child: SpriteView(sheets: sheets, sprite: 'icon:${item.sprite}', size: size - 6),
+      child: SpriteView(sheets: sheets, sprite: 'icon:i_${item.id}', size: size - 6),
     );
   }
 }

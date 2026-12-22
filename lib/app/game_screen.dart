@@ -136,7 +136,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 4),
                             ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: ObjectiveHud(ctrl: ctrl)),
                             const SizedBox(height: 6),
-                            ToastLayer(ctrl: ctrl),
+                            ToastLayer(ctrl: ctrl, sheets: widget.sheets),
                           ],
                         ),
                       ),
@@ -225,7 +225,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 top: 8,
                 left: 0,
                 right: 0,
-                child: SafeArea(child: Center(child: ToastLayer(ctrl: ctrl, max: 1))),
+                child: SafeArea(child: Center(child: ToastLayer(ctrl: ctrl, sheets: widget.sheets, max: 1))),
               ),
             if (mode == Mode.explore && ctrl.chapterCard != null)
               Positioned.fill(child: ChapterCard(key: ValueKey('ch${ctrl.chapterCard}'), ctrl: ctrl, sheets: widget.sheets)),

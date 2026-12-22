@@ -101,9 +101,40 @@ class GoalView {
   final String? mapId;
 }
 
+/// Боец в отчёте о бое: уровень и доля опыта до и после.
+class ReportRow {
+  const ReportRow(this.name, this.sprite, this.levelBefore, this.xpBefore, this.levelAfter, this.xpAfter, this.alive);
+  final String name, sprite;
+  final int levelBefore, levelAfter;
+  final double xpBefore, xpAfter;
+  final bool alive;
+}
+
+/// Итоги боя для экрана победы.
+class BattleReport {
+  BattleReport({required this.outcome, required this.nonLethal, required this.boss});
+  final BattleOutcome outcome;
+  final bool nonLethal, boss;
+  int xp = 0;
+  String xpNote = '';
+  int money = 0;
+  final List<ReportRow> rows = [];
+  final Map<String, int> loot = {};
+
+  /// Испытания босса: взято ли каждое (пусто — не босс).
+  List<bool> medals = const [];
+  int rounds = 0, par = 0;
+
+  /// Остальное: выученное, задания, бестиарий, советы.
+  final List<String> notes = [];
+}
+
 class Toast {
-  Toast(this.text) : at = DateTime.now();
+  Toast(this.text, {this.item}) : at = DateTime.now();
   final String text;
+
+  /// Предмет, чью иконку показать.
+  final String? item;
   final DateTime at;
 }
 
@@ -1772,7 +1803,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         if (!objectAvailable(o)) return;
         o.loot.forEach((id, n) => state.addItem(id, n + _dogBonus));
         state.defeated['obj:${o.id}'] = o.respawnDays > 0 ? state.day + o.respawnDays : -1;
-        toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}');
+        toast('Собрано: ${o.loot.keys.map((k) => itemById[k]?.name ?? k).join(', ')}', item: o.loot.keys.firstOrNull);
         sound.sfx('bonus', volume: 0.7);
         worldVersion++;
         notifyListeners();
@@ -1786,7 +1817,7 @@ class GameController extends ChangeNotifier implements EffectHost {
           o.loot.forEach((id, n) => state.addItem(id, n + _dogBonus));
           state.defeated['obj:${o.id}'] = state.day + (o.respawnDays > 0 ? o.respawnDays : 3);
           sound.sfx('impact', volume: 0.7);
-          toast('Добыто: ${o.loot.entries.map((e) => '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}').join(', ')}');
+          toast('Добыто: ${o.loot.entries.map((e) => '${itemById[e.key]?.name ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}').join(', ')}', item: o.loot.keys.firstOrNull);
           worldVersion++;
           notifyListeners();
         }
@@ -2109,6 +2140,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   int memberIndex = 0;
   List<String> roundLog = const [];
   List<String> resultLines = const [];
+  BattleReport? report;
 
   Combatant? get currentMember {
     final b = battle;
@@ -2487,6 +2519,9 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (id != null && p.back != isBack(id)) state.setFlag('row_$id', p.back ? 2 : 1);
     }
     final lines = <String>[];
+    final rep = BattleReport(outcome: b.outcome, nonLethal: b.group.nonLethal, boss: b.group.boss);
+    double frac(CharacterSheet c) => (c.xp / CharacterSheet.xpForLevel(c.level)).clamp(0.0, 1.0);
+    final before = [for (final sh in battleSheets) (sh, sh.level, frac(sh))];
     // предметы, потраченные в бою
     b.usedItems.forEach((id, n) => state.addItem(id, -n));
     // опыт заклинаний и приёмов
@@ -2495,13 +2530,14 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (sheet == null) continue;
       if (u.spellId != null) {
         final sp = spellById[u.spellId!];
-        if (sp != null) lines.addAll(onSpellCast(sheet, sp, silentCast: u.silent, age: state.age));
+        if (sp != null) rep.notes.addAll(onSpellCast(sheet, sp, silentCast: u.silent, age: state.age));
       }
       if (u.techId != null) {
         final t = techniqueById[u.techId!];
-        if (t != null) lines.addAll(gainSwordXp(sheet, t.school, 8 + t.rank * 4));
+        if (t != null) rep.notes.addAll(gainSwordXp(sheet, t.school, 8 + t.rank * 4));
       }
     }
+    lines.addAll(rep.notes);
     if (b.outcome == BattleOutcome.won) {
       final catchUp = xpCatchUp;
       final rested = state.flagValue('rested_day') == state.day + 1 ? 1.2 : 1.0;
@@ -2510,12 +2546,18 @@ class GameController extends ChangeNotifier implements EffectHost {
       final training = state.flag('ghost_house_bought') ? 1 + 0.05 * homeLevel('training') : 1.0;
       final xpAmount = (b.xpReward * hyena * catchUp * rested * training).round();
       if (state.pet != null) {
-        final before = petLv;
         state.setFlag('petxp_${state.pet}', state.flagValue('petxp_${state.pet}') + b.enemies.length);
         final after = petLevel(state.flags, state.pet!);
-        if (after > before) lines.add('${petById[state.pet!]?.name ?? 'Питомец'}: уровень $after!');
+        if (after > petLv) {
+          final t = '${petById[state.pet!]?.name ?? 'Питомец'}: уровень $after!';
+          lines.add(t);
+          rep.notes.add(t);
+        }
       }
       lines.insert(0, 'Опыт: +$xpAmount${catchUp > 1 ? ' (догоняющий бонус)' : catchUp < 1 ? ' (враги слабы для тебя)' : ''}');
+      rep
+        ..xp = xpAmount
+        ..xpNote = catchUp > 1 ? 'догоняющий бонус' : (catchUp < 1 ? 'враги слабы для тебя' : (rested > 1 ? 'отряд отдохнул' : ''));
       for (final sh in battleSheets) {
         lines.addAll(gainXp(sh, xpAmount));
       }
@@ -2530,20 +2572,24 @@ class GameController extends ChangeNotifier implements EffectHost {
           sh.mp = (sh.mp + sh.maxMp * (5 + petLv * 2) ~/ 100).clamp(0, sh.maxMp);
         }
         lines.add('Котёнок мурчит: мана +${5 + petLv * 2}%');
+        rep.notes.add(lines.last);
       }
       if (cash > 0) {
         state.money += cash;
         lines.add('Деньги: +${formatMoney(cash)}');
+        rep.money = cash;
       }
       b.drops.forEach((id, n) {
         state.addItem(id, n);
         lines.add('Добыча: ${itemById[id]?.name ?? id}${n > 1 ? ' ×$n' : ''}');
+        rep.loot[id] = (rep.loot[id] ?? 0) + n;
       });
       if (state.partySheets.any((p) => p.hasPerk('lucky'))) {
         final extra = b.drops;
         extra.forEach((id, _) {
           state.addItem(id, 1);
           lines.add('Везение: ещё ${itemById[id]?.name ?? id}');
+          rep.loot[id] = (rep.loot[id] ?? 0) + 1;
         });
       }
       for (final eid in b.defeatedEnemyIds) {
@@ -2555,7 +2601,10 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
         final first = !state.bestiary.containsKey(eid);
         state.bestiary[eid] = (state.bestiary[eid] ?? 0) + 1;
-        if (first) lines.add('Бестиарий: ${enemyById[eid]?.name ?? eid}');
+        if (first) {
+          lines.add('Бестиарий: ${enemyById[eid]?.name ?? eid}');
+          rep.notes.add('Новое в бестиарии: ${enemyById[eid]?.name ?? eid}');
+        }
         final race = enemyById[eid]?.race;
         if (race != null) meetRace(race);
         for (final e in state.quests.entries) {
@@ -2564,6 +2613,8 @@ class GameController extends ChangeNotifier implements EffectHost {
           if (e.value.progress < def.count) {
             e.value.progress++;
             lines.add('${def.title}: ${e.value.progress}/${def.count}');
+            rep.notes.removeWhere((x) => x.startsWith('${def.title}: '));
+            rep.notes.add(lines.last);
           }
         }
       }
@@ -2575,8 +2626,17 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (elites > 0) {
         state.setFlag('elite_kills', state.flagValue('elite_kills') + elites);
         lines.add('Элитный враг повержен! Ядро элиты — в сумке.');
+        rep.notes.add(lines.last);
       }
-      if (b.hasMedals) lines.addAll(_medals(b));
+      if (b.hasMedals) {
+        final m = _medals(b);
+        lines.addAll(m);
+        rep
+          ..medals = b.medals
+          ..rounds = b.round
+          ..par = b.parRounds
+          ..notes.addAll(m.skip(1));
+      }
     } else if (b.outcome == BattleOutcome.fled) {
       graceUntil = DateTime.now().add(const Duration(seconds: 3));
       lines.add('Ты сбежал.');
@@ -2587,11 +2647,18 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (b.outcome == BattleOutcome.lost) {
         state.setFlag('lost_${b.group.id}', state.flagValue('lost_${b.group.id}') + 1);
         final tip = b.group.scriptedLoss ? null : bossTip(b.group);
-        if (tip != null) lines.add('Совет: $tip');
+        if (tip != null) {
+          lines.add('Совет: $tip');
+          rep.notes.add('Совет: $tip');
+        }
       } else if (b.outcome == BattleOutcome.won) {
         state.flags.remove('lost_${b.group.id}');
       }
     }
+    for (final (sh, lv, fr) in before) {
+      rep.rows.add(ReportRow(sh.name, sh.sprite, lv, fr, sh.level, frac(sh), b.party.any((p) => p.sheet == sh && p.alive)));
+    }
+    report = rep;
     resultLines = lines;
     battlePhase = BattlePhase.result;
     if (b.outcome == BattleOutcome.won) sound.sfx('victory');
@@ -2996,10 +3063,10 @@ class GameController extends ChangeNotifier implements EffectHost {
   // ------------------------------------------------------------------ EffectHost
 
   @override
-  void toast(String text) {
+  void toast(String text, {String? item}) {
     // показываются по два, остальные ждут своей очереди (ToastLayer); одинаковые подряд — один раз
     if (toasts.value.isNotEmpty && toasts.value.last.text == text) return;
-    final list = [...toasts.value, Toast(text)];
+    final list = [...toasts.value, Toast(text, item: item)];
     toasts.value = list.length > 10 ? list.sublist(list.length - 10) : list;
   }
 
@@ -3007,7 +3074,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void giveItem(String id, [int n = 1]) {
     state.addItem(id, n);
     final name = itemById[id]?.name ?? id;
-    toast('Получено: $name${n > 1 ? ' ×$n' : ''}');
+    toast('Получено: $name${n > 1 ? ' ×$n' : ''}', item: id);
   }
 
   @override

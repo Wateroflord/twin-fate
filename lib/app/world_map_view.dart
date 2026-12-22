@@ -262,6 +262,44 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
   }
 }
 
+/// Кусочек карты мира вокруг места — картинка для энциклопедии.
+class MapThumb extends StatelessWidget {
+  const MapThumb({super.key, required this.place, this.width = 76, this.height = 48, this.zoom = 1.5});
+  final String place;
+  final double width, height, zoom;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = placeById(place);
+    if (p == null) return SizedBox(width: width, height: height);
+    final x = (p.x * zoom - width / 2).clamp(0.0, worldMapW * zoom - width), y = (p.y * zoom - height / 2).clamp(0.0, worldMapH * zoom - height);
+    return Container(
+      width: width,
+      height: height,
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: Pal.goldDim)),
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        Positioned(
+          left: -x,
+          top: -y,
+          width: worldMapW * zoom,
+          height: worldMapH * zoom,
+          child: Image.asset('assets/images/worldmap.png', fit: BoxFit.fill, filterQuality: FilterQuality.none),
+        ),
+        Positioned(
+          left: p.x * zoom - x - 6,
+          top: p.y * zoom - y - 6,
+          child: Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFD84030), border: Border.all(color: Colors.white, width: 1.5)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
 /// Туман над неизвестным, пройденный путь и кольца вокруг героя и цели.
 class _RoutePainter extends CustomPainter {
   _RoutePainter({required this.zoom, required this.origin, required this.reveal, required this.legs, required this.goal, required this.here, required this.t});

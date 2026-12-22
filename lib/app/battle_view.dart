@@ -15,6 +15,7 @@ import '../services/game_controller.dart';
 import 'battle_stage.dart';
 import 'hint_card.dart';
 import 'theme.dart';
+import 'victory_view.dart';
 
 class BattleView extends StatefulWidget {
   const BattleView({super.key, required this.ctrl, required this.sheets});
@@ -189,6 +190,17 @@ class _BattleViewState extends State<BattleView> {
     final member = ctrl.currentMember;
     final pending = _pending;
     _autoPlay(b);
+    final report = ctrl.report;
+    return Stack(children: [
+      Positioned.fill(child: _field(b, member, pending)),
+      if (ctrl.battlePhase == BattlePhase.result && report != null)
+        Positioned.fill(
+          child: VictoryView(key: ObjectKey(report), ctrl: ctrl, sheets: widget.sheets, report: report, onDone: ctrl.battleContinue),
+        ),
+    ]);
+  }
+
+  Widget _field(Battle b, Combatant? member, _Pending? pending) {
     return ColoredBox(
       color: const Color(0xFF0B0A10),
       child: SafeArea(
@@ -240,13 +252,7 @@ class _BattleViewState extends State<BattleView> {
         }
         return _logView(ctrl.roundLog, 'Дальше', ctrl.battleContinue);
       case BattlePhase.result:
-        final title = switch (b.outcome) {
-          BattleOutcome.won => 'Победа!',
-          BattleOutcome.fled => 'Побег',
-          BattleOutcome.lost => b.group.nonLethal ? 'Поражение' : 'Поражение…',
-          BattleOutcome.ongoing => '',
-        };
-        return _logView([title, ...ctrl.resultLines], 'Продолжить', ctrl.battleContinue);
+        return const SizedBox.shrink(); // итоги — поверх всего экрана (VictoryView)
       case BattlePhase.choosing:
         if (member == null) return const SizedBox.shrink();
         if (_pending != null) {

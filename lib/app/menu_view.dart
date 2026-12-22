@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../content/cast.dart';
 import '../content/achievements.dart';
 import '../content/chapters.dart';
 import '../content/codex.dart';
@@ -265,8 +266,8 @@ class _MenuViewState extends State<MenuView> {
               Text(
                 [
                   ctrl.isBack(id) ? 'задний ряд' : 'передний ряд',
-                  if (id != 'hero') 'дружба: ${GameController.bondTitles[GameController.bondLevel(s.aff(id))]}',
-                  if (id == 'hero') 'с братом: ${GameController.bondTitles[GameController.bondLevel(s.aff('rudeus'))]}',
+                  if (id != 'hero') 'дружба: ${_bondTitle(id, GameController.bondLevel(s.aff(id)))}',
+                  if (id == 'hero' && s.characters.containsKey('rudeus')) 'с братом: ${_bondTitle('rudeus', GameController.bondLevel(s.aff('rudeus')))}',
                   if (signatures[id] != null) 'умение: ${signatures[id]!.name}',
                 ].join(' · '),
                 style: const TextStyle(fontSize: 11.5, color: Pal.dim),
@@ -940,11 +941,12 @@ class _MenuViewState extends State<MenuView> {
           padding: const EdgeInsets.all(8),
           decoration: panelBox(color: Pal.panel2, radius: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (e.kind == CodexKind.people)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(e.sprite), size: 48),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: e.sprite.startsWith('place:')
+                  ? MapThumb(place: e.sprite.substring(6))
+                  : SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(e.sprite), size: 48),
+            ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(e.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
@@ -1197,7 +1199,7 @@ class _MenuViewState extends State<MenuView> {
       ('sylphie', 'Сильфи', 'подруга'),
       ('eris', 'Эрис', 'внучка Сауроса, напарница'),
       ('ghislaine', 'Гислен', 'учительница меча'),
-      ('ruijerd', 'Руйерд', 'воин-супердия'),
+      ('ruijerd', 'Руйерд', 'воин народа супердов'),
       ('gyes', 'Гюэс', 'брат Гислен из Дольдиа'),
       ('sara', 'Сара', 'лучница «Ответной стрелы»'),
       ('fitz', 'Фитц', 'охранник принцессы Ариэль'),
@@ -1240,48 +1242,71 @@ class _MenuViewState extends State<MenuView> {
               style: const TextStyle(fontSize: 12, color: Pal.dim),
             ),
           ]),
-        for (final p in people)
-          if (s.affinity.containsKey(p.$1) || p.$1 == 'rudeus' || p.$1 == 'paul' || p.$1 == 'zenith')
-            Container(
-              margin: const EdgeInsets.only(bottom: 5),
-              padding: const EdgeInsets.all(8),
-              decoration: panelBox(color: Pal.panel2, radius: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(width: 150, child: Text('${p.$2} · ${p.$3}')),
-                      Expanded(
-                        child: Text(_hearts(s.aff(p.$1)),
-                            style: const TextStyle(color: Color(0xFFE07A8A), letterSpacing: 2)),
-                      ),
-                      Text('${s.aff(p.$1)}', style: const TextStyle(color: Pal.dim)),
-                    ],
-                  ),
-                  if (const {'rudeus', 'eris', 'ruijerd', 'sylphie'}.contains(p.$1))
-                    Text(
-                      switch (GameController.bondLevel(s.aff(p.$1))) {
-                        2 => 'В бою: +3 к атаке, +2 к защите и «плечом к плечу» — раз за бой не падает'
-                            '${p.$1 == 'rudeus' ? ' (и ты тоже)' : ''}.',
-                        1 => 'В бою: +2 к атаке и защите. С 60 — «плечом к плечу».',
-                        _ => 'С 30 — бонус в бою. Разговоры у костра и общие дела сближают.',
-                      },
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFB0E0FF)),
-                    ),
-                ],
-              ),
-            ),
+        LayoutBuilder(builder: (context, box) {
+          final cols = box.maxWidth >= 560 ? 2 : 1;
+          final w = (box.maxWidth - 6 * (cols - 1)) / cols;
+          return Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final p in people)
+              if (s.affinity.containsKey(p.$1) || p.$1 == 'rudeus' || p.$1 == 'paul' || p.$1 == 'zenith')
+                SizedBox(width: w, child: _relCard(p.$1, p.$2, p.$3)),
+          ]);
+        }),
+        const SizedBox(height: 6),
         const Text('Отношения открывают новые варианты в разговорах и меняют события.',
             style: TextStyle(fontSize: 12, color: Pal.dim)),
       ],
     );
   }
 
-  String _hearts(int v) {
-    if (v < 0) return '💔';
-    final n = (v / 10).clamp(0, 5).floor();
-    return '♥' * n + '♡' * (5 - n);
+  /// Родные не бывают «знакомыми».
+  static String _bondTitle(String id, int level) {
+    if (level == 0 && id == 'rudeus') return 'братья';
+    if (level == 0 && const {'paul', 'zenith', 'lilia', 'norn', 'aisha'}.contains(id)) return 'семья';
+    return GameController.bondTitles[level];
+  }
+
+  Widget _relCard(String id, String name, String who) {
+    final v = ctrl.state.aff(id);
+    final level = GameController.bondLevel(v);
+    final bond = const {'rudeus', 'eris', 'ruijerd', 'sylphie'}.contains(id);
+    final perk = !bond
+        ? ''
+        : switch (level) {
+            >= 2 => '+3 к атаке, +2 к защите, «плечом к плечу»${id == 'rudeus' ? ' (и у тебя)' : ''}',
+            1 => '+2 к атаке и защите. С 60 — «плечом к плечу»',
+            _ => 'с 30 — бонус в бою',
+          };
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: panelBox(color: Pal.panel2, radius: 6),
+      child: Row(children: [
+        SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(speakerSprites[name] ?? id), size: 42),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+              Text(_bondTitle(id, level), style: TextStyle(fontSize: 11.5, color: level > 0 ? Pal.gold : Pal.dim)),
+            ]),
+            Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+            const SizedBox(height: 2),
+            Row(children: [
+              if (v < 0)
+                const Icon(Icons.heart_broken, size: 15, color: Color(0xFF8A90A4))
+              else
+                for (var i = 0; i < 5; i++)
+                  Icon(i < v ~/ 10 ? Icons.favorite : Icons.favorite_border, size: 15, color: const Color(0xFFE07A8A)),
+              const SizedBox(width: 6),
+              Text('$v', style: const TextStyle(color: Pal.dim, fontSize: 11.5)),
+              if (perk.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Expanded(child: Text(perk, maxLines: 2, style: const TextStyle(fontSize: 10.5, height: 1.1, color: Color(0xFFB0E0FF)))),
+              ],
+            ]),
+          ]),
+        ),
+      ]),
+    );
   }
 
   // ------------------------------------------------------------------ сейвы

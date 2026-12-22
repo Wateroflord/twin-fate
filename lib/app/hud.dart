@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/items.dart';
 import '../services/game_controller.dart';
 import 'theme.dart';
 
@@ -264,7 +265,8 @@ class ObjectiveHud extends StatelessWidget {
 
 /// Очередь сообщений: на экране не больше [max], остальные ждут. Пока открыта карточка-подсказка — молчат.
 class ToastLayer extends StatefulWidget {
-  const ToastLayer({super.key, required this.ctrl, this.max = 2});
+  const ToastLayer({super.key, required this.ctrl, required this.sheets, this.max = 2});
+  final SpriteSheets sheets;
   final GameController ctrl;
   final int max;
 
@@ -330,7 +332,7 @@ class _ToastLayerState extends State<ToastLayer> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final t in list.take(widget.max))
-              _ToastCard(key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode), toast: t),
+              _ToastCard(key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode), toast: t, sheets: widget.sheets),
           ],
         ),
       ),
@@ -341,8 +343,9 @@ class _ToastLayerState extends State<ToastLayer> {
 
 /// Одно всплывающее сообщение: въезжает сверху, у достижений и уровней — свой значок и цвет рамки.
 class _ToastCard extends StatelessWidget {
-  const _ToastCard({super.key, required this.toast});
+  const _ToastCard({super.key, required this.toast, required this.sheets});
   final Toast toast;
+  final SpriteSheets sheets;
 
   (String, Color) get _style {
     final t = toast.text;
@@ -373,8 +376,13 @@ class _ToastCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         constraints: const BoxConstraints(maxWidth: 430),
         decoration: panelBox(radius: 6, border: border),
-        child: Text(icon.isEmpty ? toast.text : '$icon  ${toast.text}',
-            textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (itemById[toast.item] case final d?) ...[ItemIcon(sheets: sheets, item: d, size: 28), const SizedBox(width: 8)],
+          Flexible(
+            child: Text(icon.isEmpty || toast.item != null ? toast.text : '$icon  ${toast.text}',
+                textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2)),
+          ),
+        ]),
       ),
     );
   }

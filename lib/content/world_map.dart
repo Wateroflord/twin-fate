@@ -39,7 +39,7 @@ const List<MapPlace> mapPlaces = [
       'Там, где стоял Роа, — ровное поле и шатры беженцев.', when: _afterDisaster),
   MapPlace('wasteland', 'Пустошь', 586, 90, PlaceKind.road, ['wasteland'], 'Сюда вас выбросил Инцидент Телепортации.'),
   MapPlace('rikarisu', 'Рикарис', 560, 68, PlaceKind.town, ['rikarisu', 'rik_guild', 'rik_inn'], 'Город демонов внутри древнего кратера.'),
-  MapPlace('ruins', 'Руины супердов', 540, 94, PlaceKind.ruin, ['ruins'], 'Всё, что осталось от деревни народа Руиджерда.'),
+  MapPlace('ruins', 'Руины супердов', 540, 94, PlaceKind.ruin, ['ruins'], 'Всё, что осталось от деревни народа Руйерда.'),
   MapPlace('desert', 'Пустыня каравана', 502, 114, PlaceKind.road, ['desert'], 'Барханы между Рикарисом и морем.'),
   MapPlace('wind_port', 'Ветряной порт', 472, 160, PlaceKind.port, ['wind_port', 'port_inn', 'customs', 'warehouse', 'ship'],
       'Самый южный город Демонического континента.'),

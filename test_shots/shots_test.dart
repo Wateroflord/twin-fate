@@ -288,7 +288,7 @@ void main() {
 
   screen('tabs', (t) async {
     await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
-    for (final (id, n) in const [('potion', 5), ('katana', 1), ('mage_robe', 1), ('herb', 4), ('crystal_shard', 3), ('fish', 2), ('ghost_dust', 1)]) {
+    for (final (id, n) in const [('potion', 5), ('katana', 1), ('robe', 1), ('flame_blade', 1), ('archmage_robe', 1), ('roxy_hat', 1), ('herb', 4), ('crystal_shard', 3), ('fish', 2), ('ghost_dust', 1)]) {
       c.giveItem(id, n);
     }
     for (final e in ['wolf', 'goblin', 'slime', 'treant', 'boar']) {
@@ -352,6 +352,32 @@ void main() {
       await shot(t, 'map_ch$ch');
       c.closeMenu();
       await pump(t, frames: 2);
+    }
+  });
+
+  screen('victory', (t) async {
+    await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
+    c.startBattleDev('auber');
+    await pump(t, frames: 6);
+    for (final (name, boss) in const [('win', false), ('boss', true)]) {
+      final rep = BattleReport(outcome: BattleOutcome.won, nonLethal: false, boss: boss)
+        ..xp = 640
+        ..xpNote = boss ? '' : 'отряд отдохнул'
+        ..money = 260
+        ..loot.addAll({'crystal_shard': 2, 'potion': 1, 'mana_ring': 1, if (boss) 'elite_core': 1, if (boss) 'flame_blade': 1})
+        ..rounds = 7
+        ..par = 9
+        ..medals = boss ? const [true, true, false] : const []
+        ..notes.addAll(['Рудеус: «Каменное ядро» теперь без слов!', 'Големы в подвале: 2/3', 'Новое в бестиарии: Каменный голем']);
+      for (final (i, sh) in c.state.partySheets.indexed) {
+        rep.rows.add(ReportRow(sh.name, sh.sprite, sh.level, 0.3 + i * 0.15, sh.level + (i.isEven ? 1 : 0), i.isEven ? 0.4 : 0.8, i != 3));
+      }
+      c.report = rep;
+      c.battlePhase = BattlePhase.result;
+      c.toasts.value = const [];
+      c.refresh();
+      await pump(t, frames: 60);
+      await shot(t, 'victory_$name');
     }
   });
 }
