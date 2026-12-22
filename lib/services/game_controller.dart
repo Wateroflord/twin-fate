@@ -1896,6 +1896,8 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   Scene? _scene;
 
+  String? get sceneId => _scene?.id;
+
   /// Сюжетная сцена — показываем «киношные» чёрные полосы.
   bool get cinematic => mode == Mode.dialogue && _scene != null && _cinematicScenes.contains(_scene!.id);
 
@@ -1997,6 +1999,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     final list = key == _stageKey ? [...stage] : <String>[if (state.chapter >= 1) 'hero'];
     _stageKey = key;
     void put(String? sprite) {
+      if (sprite != null && sprite.startsWith('-')) {
+        list.remove(sprite.substring(1)); // ушёл со сцены
+        return;
+      }
       if (sprite != null && !sprite.startsWith('icon') && !list.contains(sprite)) list.add(sprite);
     }
 

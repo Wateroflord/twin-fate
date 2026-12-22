@@ -1,6 +1,7 @@
 // Снимки экранов без эмулятора: рисует настоящие виджеты игры и кладёт PNG в ci-out/shots.
 // Запускается в check.yml; можно выбрать экраны: --dart-define=ONLY=battle,hud
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/content/goals.dart';
 import 'package:twin_fate/content/world.dart';
+import 'package:twin_fate/core/save_codec.dart';
 import 'package:twin_fate/core/world.dart';
 import '../test/bot.dart';
 import 'package:twin_fate/app/theme.dart';
@@ -21,10 +23,11 @@ import 'package:twin_fate/services/save_service.dart';
 import 'package:twin_fate/services/world_assets.dart';
 
 class _NoSaves extends SaveService {
+  final Map<String, String> mem = {};
   @override
-  Future<void> write(String slot, String json) async {}
+  Future<void> write(String slot, String json) async => mem[slot] = json;
   @override
-  Future<String?> read(String slot) async => null;
+  Future<String?> read(String slot) async => mem[slot];
   @override
   Future<void> delete(String slot) async {}
   @override
@@ -73,6 +76,7 @@ Future<void> _fonts() async {
 void main() {
   final key = GlobalKey();
   late GameController c;
+  late _NoSaves saves;
   late Atlas atlas;
 
   Future<void> pump(WidgetTester t, {int frames = 20, int ms = 50}) async {
@@ -99,7 +103,7 @@ void main() {
     await t.runAsync(() async {
       await _fonts();
       final assets = await WorldAssets.load();
-      c = GameController(assets, _NoSaves());
+      c = GameController(assets, saves = _NoSaves());
       await c.init();
       atlas = await Atlas.load(assets.manifest, _image);
     });
@@ -486,6 +490,11 @@ void main() {
           await pump(t, frames: 10);
           await snap('урок ${c.lessonKind}');
           c.finishLesson(8);
+        case Mode.board:
+          await pump(t, frames: 10);
+          await snap('экран доски');
+          Bot(c).board(s.mapId);
+          c.closePanel();
         case Mode.spar:
           await pump(t, frames: 10);
           await snap('спарринг');
@@ -507,6 +516,41 @@ void main() {
   for (final part in const [1, 2, 3]) {
     screen('film$part', (t) => film(t, part));
   }
+
+  // Постановка сцен по всей игре: бот проходит сюжет, сцены на нарисованном фоне — снимаются.
+  screen('stages', (t) async {
+    c.newGame('Рейн');
+    final found = <(String, String, String)>[]; // сцена, сейв, описание
+    final seen = <String>{};
+    final log = StringBuffer();
+    final bot = Bot(c, fightShare: 0.3)
+      ..onScene = (c, id) {
+        if (!seen.add(id)) return;
+        final d = c.dialogue!;
+        if (d.bg == 'map') return;
+        found.add((id, encodeSave(c.state), 'гл.${c.state.chapter} $id: ${d.bg} ${c.stage}'));
+      };
+    bot.run();
+    final step = math.max(1, found.length ~/ 40);
+    for (var i = 0; i < found.length; i++) {
+      log.writeln('${i % step == 0 ? '*' : ' '} ${found[i].$3}');
+      if (i % step != 0) continue;
+      saves.mem['x'] = found[i].$2;
+      await t.runAsync(() => c.loadSlot('x'));
+      c.closeChapterCard();
+      c.playScene(found[i].$1);
+      for (var k = 0; k < 2 && (c.dialogue?.choices.isEmpty ?? false); k++) {
+        c.advance();
+      }
+      c.toasts.value = const [];
+      if (c.mode != Mode.dialogue) continue;
+      await pump(t, frames: 36);
+      await shot(t, 'stage_${(i ~/ step).toString().padLeft(2, '0')}');
+    }
+    File('ci-out/shots/stages.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(log.toString());
+  });
 }
 
 String _film = '';

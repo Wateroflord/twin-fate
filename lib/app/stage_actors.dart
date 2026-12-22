@@ -52,7 +52,7 @@ class _StageActorsState extends State<StageActors> with SingleTickerProviderStat
   }
 
   double _target(int i, int n) {
-    final mid = widget.narrow ? 0.25 : 0.5, step = math.min(widget.narrow ? 0.115 : 0.16, 0.8 / n);
+    final mid = widget.narrow ? 0.24 : 0.5, step = widget.narrow ? math.min(0.13, 0.42 / n) : math.min(0.16, 0.8 / n);
     return mid + (i - (n - 1) / 2) * step;
   }
 
@@ -98,14 +98,14 @@ class _ActorsPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final w = st.widget;
-    final base = z.height * 0.34;
+    final base = z.height * (w.narrow && w.cast.length > 3 ? 0.27 : 0.34);
     for (final e in st._on.entries) {
       final id = e.key, a = e.value;
       final sprite = id == 'baby_r' ? 'baby' : id;
       final child = _kids.contains(sprite) || (w.childish && (sprite == 'hero' || sprite == 'rudeus'));
       final nat = w.sheets.naturalSize(sprite);
       // целое число экранных точек на пиксель — без ряби
-      final k = math.max(1.0, (base * (sprite == 'baby' ? 0.66 : child ? 0.8 : 1.0) / 16).roundToDouble());
+      final k = math.max(1.0, (base * (sprite == 'baby' ? 0.66 : child ? 0.8 : 1.0) / (nat.height > 40 ? nat.height * 0.6 : nat.height > 20 ? 24 : 16)).roundToDouble());
       final h = nat.height * k, ww = nat.width * k;
       final talk = w.speaker == id;
       final hop = talk && st._talkT < 0.32 ? math.sin(st._talkT / 0.32 * math.pi) * z.height * 0.028 : 0.0;
@@ -120,7 +120,7 @@ class _ActorsPainter extends CustomPainter {
         ..isAntiAlias = false
         ..color = Color.fromRGBO(255, 255, 255, fade)
         ..colorFilter = ColorFilter.mode((w.night ? const Color(0xFF10183A) : const Color(0xFF181020)).withValues(alpha: shade), BlendMode.srcATop);
-      final dir = sprite.startsWith('mob:') || sprite.startsWith('boss:') || sprite == 'baby' ? 0 : (talk ? 0 : (a.x < (w.narrow ? 0.25 : 0.5) - 0.02 ? 8 : (a.x > (w.narrow ? 0.25 : 0.5) + 0.02 ? 4 : 0)));
+      final dir = sprite.startsWith('mob:') || sprite.startsWith('boss:') || sprite == 'baby' ? 0 : (talk ? 0 : (a.x < (w.narrow ? 0.24 : 0.5) - 0.02 ? 8 : (a.x > (w.narrow ? 0.24 : 0.5) + 0.02 ? 4 : 0)));
       w.sheets.draw(c, sprite, Rect.fromLTWH((x - ww / 2).roundToDouble(), (foot - h - hop + breath).roundToDouble(), ww, h), frame: dir, paint: paint);
     }
   }

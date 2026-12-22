@@ -74,6 +74,10 @@ class Bot {
   /// Вызывается перед каждым боем с боссом (настройка силы).
   void Function(GameController c, EncounterGroup g)? onBoss;
 
+  /// Вызывается, когда началась новая сцена.
+  void Function(GameController c, String id)? onScene;
+  String? _sc;
+
   /// Вызывается, когда началась новая глава.
   void Function(GameController c, int chapter)? onChapter;
 
@@ -186,6 +190,10 @@ class Bot {
           battle();
         case Mode.dialogue:
           final d = c.dialogue!;
+          if (c.sceneId != _sc) {
+            _sc = c.sceneId;
+            if (_sc != null) onScene?.call(c, _sc!);
+          }
           if (d.choices.isEmpty) {
             c.advance();
             continue;
@@ -307,7 +315,7 @@ class Bot {
   };
 
   void _settleWith(List<String> words) {
-    final b = Bot(c, prefer: words, fightShare: fightShare)..onBoss = onBoss;
+    final b = Bot(c, prefer: words, fightShare: fightShare)..onBoss = onBoss..onScene = onScene;
     b.settle();
     fights += b.fights;
     potions += b.potions;
