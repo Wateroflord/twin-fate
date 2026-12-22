@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../content/gallery.dart';
 import '../game/atlas.dart';
 import '../services/game_controller.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
 /// Галерея: сетка кадров. Закрытые — силуэты с вопросом.
@@ -93,30 +94,8 @@ class _ShotPainter extends CustomPainter {
   final Atlas atlas;
   final bool open;
 
-  static const _skies = {
-    'forest': [Color(0xFF2A4A3A), Color(0xFF1A3226)],
-    'yard': [Color(0xFF8AB8E8), Color(0xFFCDE6F0)],
-    'manor': [Color(0xFF3A2A2A), Color(0xFF5A4038)],
-    'waste': [Color(0xFF3A1A2A), Color(0xFFB0603A)],
-    'snow': [Color(0xFF8AA8D0), Color(0xFFE8F0FA)],
-    'academy': [Color(0xFF2A2040), Color(0xFF5A4A78)],
-    'cave': [Color(0xFF14121C), Color(0xFF2A2430)],
-    'desert': [Color(0xFF6AA0E0), Color(0xFFF0D8A0)],
-    'road': [Color(0xFF7A8AB8), Color(0xFFD8B080)],
-    'city': [Color(0xFF7A9AD0), Color(0xFFE0C8A0)],
-  };
-  static const _grounds = {
-    'forest': 'dgrass',
-    'yard': 'grass',
-    'manor': 'stone',
-    'waste': 'cave_15',
-    'snow': 'snow_15',
-    'academy': 'plank',
-    'cave': 'cave_15',
-    'desert': 'stone',
-    'road': 'dirt_15',
-    'city': 'cobble_15',
-  };
+  /// Готовые пейзажи — по одному на кадр галереи.
+  static final Map<String, Scenery> _cache = {};
 
   @override
   void paint(Canvas c, Size size) {
@@ -129,18 +108,7 @@ class _ShotPainter extends CustomPainter {
       tp.paint(c, Offset((size.width - tp.width) / 2, (size.height - tp.height) / 2));
       return;
     }
-    final horizon = size.height * 0.45;
-    final sky = _skies[g.bg] ?? _skies['yard']!;
-    c.drawRect(Rect.fromLTWH(0, 0, size.width, horizon + 2),
-        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, horizon), sky));
-    final gi = atlas.m.ground[_grounds[g.bg] ?? 'grass'] ?? 0;
-    final src = atlas.groundSrc(gi);
-    final k = (size.height / 70).clamp(1.5, 4.0);
-    for (var y = horizon; y < size.height; y += 16 * k) {
-      for (var x = 0.0; x < size.width; x += 16 * k) {
-        c.drawImageRect(atlas.ground, src, Rect.fromLTWH(x, y, 16 * k, 16 * k), atlas.px);
-      }
-    }
+    (_cache[g.id] ??= Scenery()).paint(c, size, g.bg, hour: g.night ? 23 : 12, horizon: 0.45, animate: false);
     final scale = (size.height / 34).clamp(2.0, 6.0);
     final base = size.height * 0.86;
     for (final (sprite, x, facing) in g.actors) {
@@ -151,7 +119,7 @@ class _ShotPainter extends CustomPainter {
           Paint()..color = const Color(0x55000000));
       atlas.draw(c, sprite, dst, frame: isMob ? 0 : dirIndex(facing) * 4);
     }
-    if (g.night) c.drawRect(Offset.zero & size, Paint()..color = const Color(0x55101830));
+    if (g.night) c.drawRect(Offset.zero & size, Paint()..color = const Color(0x33101830));
     // рамка-виньетка
     c.drawRect(
         Offset.zero & size,

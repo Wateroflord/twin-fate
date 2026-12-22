@@ -23,9 +23,11 @@ import '../content/cooking.dart';
 import '../content/forge.dart';
 import '../content/help.dart';
 import '../content/home_rooms.dart';
+import '../content/goals.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
+import '../core/battle_ai.dart';
 import '../core/boss_tips.dart';
 import '../core/boss_tune.dart';
 import '../core/character.dart';
@@ -82,6 +84,18 @@ class DialogueView {
 
   /// Речь на плохо знакомом языке.
   final bool foreign;
+}
+
+/// Куда сейчас ведёт стрелка: текст цели, место на этой карте (в пикселях мира), сама ли это цель или дорога к ней.
+class GoalView {
+  const GoalView({required this.key, required this.text, required this.at, required this.here, required this.where});
+  final String key;
+  final String text;
+  final Offset? at;
+  final bool here;
+
+  /// Название карты, где цель (пусто — здесь).
+  final String where;
 }
 
 class Toast {
@@ -236,9 +250,27 @@ class GameController extends ChangeNotifier implements EffectHost {
     return _mapMusic[id] ?? 'village';
   }
 
+  /// Заставка новой главы (номер) — показывается один раз, когда глава началась и герой снова на карте.
+  int? chapterCard;
+  int _cardChapter = 0;
+
+  void closeChapterCard() {
+    if (chapterCard == null) return;
+    chapterCard = null;
+    notifyListeners();
+  }
+
+  void _checkChapterCard() {
+    if (mode != Mode.explore || state.chapter <= _cardChapter) return;
+    _cardChapter = state.chapter;
+    chapterCard = state.chapter;
+    sound.sfx('secret', volume: 0.6);
+  }
+
   @override
   void notifyListeners() {
     if (inGame) {
+      _checkChapterCard();
       _checkAchievements();
       if (mode == Mode.explore) _contextTips();
     }
@@ -303,6 +335,150 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   void closeHint() {
     if (hintQueue.isNotEmpty) hintQueue.removeAt(0);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ стрелка к цели
+
+  /// Всё, к чему можно вести стрелку: цели сюжета, потом взятые задания.
+  List<(String, Goal)> get trackable {
+    if (!inGame) return const [];
+    final s = state;
+    return [
+      for (final g in storyGoals(s)) ('g:${g.map}/${g.id}', g),
+      for (final e in s.quests.entries)
+        if (e.value.status == 'active')
+          if (questById[e.key] case final q?)
+            if (questGoal(s, q) case final g?) ('q:${q.id}', g),
+    ];
+  }
+
+  /// Что игрок выбрал сам (null — вести по сюжету).
+  String? get tracked {
+    for (final k in state.flags.keys) {
+      if (k.startsWith('track:')) return k.substring(6);
+    }
+    return null;
+  }
+
+  void track(String? key) {
+    state.flags.removeWhere((k, _) => k.startsWith('track:'));
+    if (key != null) state.setFlag('track:$key');
+    _goalAt = DateTime.fromMillisecondsSinceEpoch(0);
+    notifyListeners();
+  }
+
+  GoalView? _goal;
+  DateTime _goalAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _goalMap = -1;
+
+  /// Текущая цель для стрелки, метки на мини-карте и строки сверху. Пересчитывается не чаще двух раз в секунду.
+  GoalView? get goalView {
+    if (!inGame) return null;
+    final now = DateTime.now();
+    if (_goalMap == mapVersion && now.difference(_goalAt).inMilliseconds < 500) return _goal;
+    _goalAt = now;
+    _goalMap = mapVersion;
+    return _goal = _findGoal();
+  }
+
+  GoalView? _findGoal() {
+    final all = trackable;
+    if (all.isEmpty) return null;
+    final want = tracked;
+    var pick = all.first;
+    if (want != null) {
+      final m = all.where((x) => x.$1 == want);
+      if (m.isEmpty) {
+        // выбранная цель выполнена — снова ведём по сюжету
+        state.flags.removeWhere((k, _) => k.startsWith('track:'));
+      } else {
+        pick = m.first;
+      }
+    }
+    final (key, goal) = pick;
+    final step = stepTo(state, goal);
+    if (step == null) return GoalView(key: key, text: goal.text, at: null, here: false, where: mapDefs[goal.map]?.name ?? '');
+    Offset? at;
+    final name = step.point;
+    if (name != null) {
+      final d = mapData;
+      if (d.hasPoint(name)) {
+        final p = d.point(name);
+        at = Offset(p[0] * tileSize + tileSize / 2, p[1] * tileSize + tileSize / 2);
+      } else if (d.rects[name] case final r?) {
+        at = Offset((r[0] + r[2] / 2) * tileSize, (r[1] + r[3] / 2) * tileSize);
+      }
+    }
+    return GoalView(key: key, text: goal.text, at: at, here: step.here, where: step.here ? '' : mapDefs[goal.map]?.name ?? '');
+  }
+
+  // ------------------------------------------------------------------ лечение вне боя
+
+  /// Сколько здоровья не хватает отряду (доля 0..1).
+  double get partyHurt {
+    final sh = state.partySheets;
+    final max = sh.fold<int>(0, (a, c) => a + c.maxHp);
+    return max == 0 ? 0 : 1 - sh.fold<int>(0, (a, c) => a + c.hp) / max;
+  }
+
+  /// Быстро подлечить отряд: сначала магией исцеления (за ману), потом зельями попроще.
+  void quickHeal() {
+    final sh = state.partySheets;
+    var healed = 0;
+    var mana = 0;
+    final used = <String, int>{};
+    for (var guard = 0; guard < 60; guard++) {
+      final hurt = sh.where((c) => c.hp < c.maxHp * 0.95).toList()
+        ..sort((a, b) => (a.hp / a.maxHp).compareTo(b.hp / b.maxHp));
+      if (hurt.isEmpty) break;
+      final target = hurt.first;
+      // лекарь с самым выгодным заклинанием
+      CharacterSheet? who;
+      Spell? best;
+      for (final c in sh) {
+        for (final sp in c.knownSpells) {
+          if (!sp.onAllies || sp.power <= 0 || sp.cures || sp.applies != null || c.mp < c.costOf(sp)) continue;
+          if (best == null || sp.power / c.costOf(sp) > best.power / who!.costOf(best)) {
+            best = sp;
+            who = c;
+          }
+        }
+      }
+      if (best != null && who != null) {
+        final cost = who.costOf(best);
+        who.mp -= cost;
+        mana += cost;
+        final power = best.power + who.magicPower;
+        for (final t in best.target == SpellTarget.allAllies ? sh : [target]) {
+          final before = t.hp;
+          t.hp = math.min(t.maxHp, t.hp + power);
+          healed += t.hp - before;
+        }
+        continue;
+      }
+      // магии нет — самое слабое подходящее зелье, но только тем, кому правда плохо
+      if (target.hp > target.maxHp * 0.6) break;
+      final items = [
+        for (final id in state.items.keys)
+          if (itemById[id] case final d? when d.kind == ItemKind.consumable && d.hp > 0) d,
+      ]..sort((a, b) => a.price.compareTo(b.price));
+      if (items.isEmpty) break;
+      final d = items.first;
+      final before = target.hp;
+      target.hp = math.min(target.maxHp, target.hp + d.hp);
+      healed += target.hp - before;
+      state.addItem(d.id, -1);
+      used[d.name] = (used[d.name] ?? 0) + 1;
+    }
+    if (healed == 0) {
+      toast(sh.every((c) => c.hp >= c.maxHp * 0.95) ? 'Все здоровы.' : 'Лечить нечем: нужна магия исцеления, мана или еда и зелья.');
+      return;
+    }
+    sound.sfx('heal');
+    toast('Отряд подлечен: +$healed ❤'
+        '${mana > 0 ? ' · мана −$mana' : ''}'
+        '${used.isEmpty ? '' : ' · ${used.entries.map((e) => '${e.key} ×${e.value}').join(', ')}'}');
     notifyListeners();
   }
 
@@ -785,6 +961,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     s.characters['hero'] = makeHero(s.heroName);
     s.characters['rudeus'] = makeRudeus();
     s.languages['human'] = 0;
+    _cardChapter = 0;
+    chapterCard = null;
     _state = s;
     itemPlus = s.upgrades;
     itemEnchant = s.enchants;
@@ -926,6 +1104,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     } catch (e) {
       return 'Не удалось загрузить: $e';
     }
+    _cardChapter = state.chapter;
+    chapterCard = null;
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
     }
@@ -2016,6 +2196,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (assist > 0) toast('Вы уже знаете его приёмы: враг слабее на ${assist * 10}%.');
     lastCommands = const {};
     fastForward = false;
+    if (g.boss) autoBattle = false; // боссов — своими руками
     battle = makeBattle(g, elite: elite);
     battleBg = g.bg == 'forest' ? mapDef.battleBg : g.bg;
     battlePhase = BattlePhase.choosing;
@@ -2084,6 +2265,25 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (b.revealed.isNotEmpty) showHint('weak');
     if (b.party.any((p) => p.alive && !p.isTwin && b.canSignature(p))) showHint('signature');
     if (b.round >= 2 && state.chapter >= 2) showHint('speed');
+  }
+
+  /// Авто-бой: решения за отряд принимает игра, пока игрок не выключит.
+  bool autoBattle = false;
+
+  void toggleAuto() {
+    autoBattle = !autoBattle;
+    if (autoBattle) tip('auto', 'Авто-бой: отряд дерётся сам — лечится, бьёт по слабостям. Нажми «Авто» ещё раз, чтобы командовать самому.');
+    notifyListeners();
+  }
+
+  /// Выбрать за весь отряд и начать раунд.
+  void autoStep() {
+    final b = battle;
+    if (b == null || !autoBattle) return;
+    final ai = AutoBattle(useItems: true, thriftyMana: !b.group.boss);
+    for (var i = 0; i < 8 && battlePhase == BattlePhase.choosing && currentMember != null; i++) {
+      command(ai.choose(b, currentMember!));
+    }
   }
 
   void _nextMember() {
@@ -2719,8 +2919,10 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   @override
   void toast(String text) {
+    // показываются по два, остальные ждут своей очереди (ToastLayer); одинаковые подряд — один раз
+    if (toasts.value.isNotEmpty && toasts.value.last.text == text) return;
     final list = [...toasts.value, Toast(text)];
-    toasts.value = list.length > 4 ? list.sublist(list.length - 4) : list;
+    toasts.value = list.length > 10 ? list.sublist(list.length - 10) : list;
   }
 
   @override

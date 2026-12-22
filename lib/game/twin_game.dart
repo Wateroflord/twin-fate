@@ -10,6 +10,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import '../content/pets.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
 import 'atlas.dart';
@@ -1171,7 +1172,8 @@ class TwinGame extends FlameGame {
       final pos = idx >= 0 ? _trail[idx] : Offset(s.x - (followers.length + 1) * 3 - 4, s.y + 1);
       final next = idx + 1 < _trail.length && idx >= 0 ? _trail[idx + 1] : pos;
       final dir = idx >= 0 ? _faceTowards(pos.dx, pos.dy, next.dx, next.dy) : s.facing;
-      draws.add((pos.dy - 0.2, () => _drawMob(c, 'mob:$pet', pos.dx, pos.dy, dir, _moving)));
+      final petSprite = petById[pet]?.sprite ?? 'mob:$pet';
+      draws.add((pos.dy - 0.2, () => _drawMob(c, petSprite, pos.dx, pos.dy, dir, _moving)));
     }
     for (final n in _npcs) {
       if (!cull.contains(Offset(n.x, n.y))) continue;
@@ -1227,8 +1229,80 @@ class TwinGame extends FlameGame {
     _drawSeason(c, view);
     _drawLighting(c, view);
     _drawAurora(c, view);
+    _drawGoal(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  /// Стрелка к цели: над целью — золотой ромб, а если она далеко — стрелка у ног героя и у края экрана.
+  void _drawGoal(Canvas c, Rect view) {
+    if (ctrl.mode != Mode.explore || ctrl.cinematic) return;
+    final g = ctrl.goalView;
+    final at = g?.at;
+    if (g == null || at == null) return;
+    final s = ctrl.state;
+    final me = Offset(s.x, s.y - 7);
+    final d = at - me;
+    const gold = Color(0xFFFFD24A);
+    final visible = view.deflate(10).contains(at);
+    if (visible) {
+      final bob = math.sin(_anim * 4) * 2;
+      final p = at + Offset(0, (g.here ? -26 : -14) + bob);
+      final path = Path()
+        ..moveTo(p.dx, p.dy + 6)
+        ..lineTo(p.dx + 4.5, p.dy)
+        ..lineTo(p.dx, p.dy - 6)
+        ..lineTo(p.dx - 4.5, p.dy)
+        ..close();
+      c.drawPath(path.shift(const Offset(0, 1)), Paint()..color = const Color(0x88201000));
+      c.drawPath(path, Paint()..color = gold);
+      c.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.8
+            ..color = const Color(0xFF6A4A10));
+      final k = (_anim * 0.9) % 1;
+      c.drawOval(
+          Rect.fromCenter(center: at + const Offset(0, 4), width: 10 + k * 16, height: 4 + k * 6),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = gold.withValues(alpha: 0.8 * (1 - k)));
+    }
+    if (d.distance < 40) return;
+    // стрелка-компас вокруг героя
+    final dir = d / d.distance;
+    final a = 0.75 + 0.25 * math.sin(_anim * 5);
+    void arrow(Offset o, double size) {
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(dir.direction);
+      final p = Path()
+        ..moveTo(size, 0)
+        ..lineTo(-size * 0.6, size * 0.75)
+        ..lineTo(-size * 0.2, 0)
+        ..lineTo(-size * 0.6, -size * 0.75)
+        ..close();
+      c.drawPath(
+          p,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = const Color(0xAA201000));
+      c.drawPath(p, Paint()..color = gold.withValues(alpha: a));
+      c.restore();
+    }
+
+    arrow(me + dir * (19 + math.sin(_anim * 5) * 1.5), 5);
+    if (!visible) {
+      // и у края экрана — в сторону цели
+      final r = view.deflate(14);
+      final tx = dir.dx == 0 ? double.infinity : ((dir.dx > 0 ? r.right : r.left) - me.dx) / dir.dx;
+      final ty = dir.dy == 0 ? double.infinity : ((dir.dy > 0 ? r.bottom : r.top) - me.dy) / dir.dy;
+      final t = math.min(tx, ty);
+      if (t.isFinite && t > 40) arrow(me + dir * t, 7);
+    }
   }
 
   /// Тайники: искорки, когда герой рядом (с «Чутьём на клады» — издалека).
@@ -1512,6 +1586,7 @@ class TwinGame extends FlameGame {
       text: TextSpan(
         text: _bannerText,
         style: TextStyle(
+          fontFamily: 'Roboto',
           fontSize: 20 / zoom,
           color: Color.fromRGBO(240, 226, 190, a),
           fontWeight: FontWeight.w600,

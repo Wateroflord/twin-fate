@@ -4,6 +4,9 @@ library;
 import 'package:flutter/material.dart';
 
 import '../content/achievements.dart';
+import '../content/chapters.dart';
+import '../content/codex.dart';
+import '../content/goals.dart';
 import '../content/classes.dart';
 import '../content/help.dart';
 import '../content/legends.dart';
@@ -55,6 +58,8 @@ class _MenuViewState extends State<MenuView> {
     ('perks', 'Таланты', Icons.star),
     ('items', 'Предметы', Icons.backpack),
     ('quests', 'Журнал', Icons.menu_book),
+    ('story', 'История', Icons.auto_stories),
+    ('codex', 'Кто есть кто', Icons.contact_page),
     ('map', 'Карта мира', Icons.map),
     ('ach', 'Достижения', Icons.emoji_events),
     ('col', 'Коллекции', Icons.collections_bookmark),
@@ -184,6 +189,8 @@ class _MenuViewState extends State<MenuView> {
         'perks' => _perksTab(),
         'beasts' => _beastsTab(),
         'quests' => _questsTab(),
+        'story' => _storyTab(),
+        'codex' => _codexTab(),
         'map' => _mapTab(),
         'ach' => _achTab(),
         'col' => _colTab(),
@@ -238,6 +245,14 @@ class _MenuViewState extends State<MenuView> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _section('В бою (${s.party.length} из 4)', [
         for (final id in s.party) row(id, true),
+        if (ctrl.partyHurt > 0.02)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GoldButton('Подлечить отряд', dense: true, icon: Icons.healing, onTap: () => setState(ctrl.quickHeal)),
+            ),
+          ),
         const Text(
             'Передний ряд принимает удары вблизи. Задний — недоступен для ближнего боя, пока впереди кто-то стоит, '
             'но сам бьёт вблизи на 40% слабее (магии и стрелкам — без разницы).',
@@ -710,6 +725,14 @@ class _MenuViewState extends State<MenuView> {
         _section('Цель', [
           Text(s.objective.isEmpty ? '—' : s.objective),
           if (hint.isNotEmpty) Text(hint, style: const TextStyle(color: Pal.dim, fontSize: 12)),
+          const SizedBox(height: 6),
+          for (final g in storyGoals(s)) _goalRow('g:${g.map}/${g.id}', g.text),
+          const Text('Стрелка в мире и метка на мини-карте ведут к выбранной цели.', style: TextStyle(fontSize: 11, color: Pal.dim)),
+        ]),
+        _section('Задания', [
+          if (active.isEmpty) const Text('Нет активных заданий.', style: TextStyle(color: Pal.dim)),
+          for (final e in active)
+            if (questById[e.key] != null) _questLine(questById[e.key]!, e.value),
         ]),
         _section('Как играть', [
           for (final h in helpTopics.where((h) => s.flag('hint_${h.id}') || _helpAlways.contains(h.id)))
@@ -763,11 +786,6 @@ class _MenuViewState extends State<MenuView> {
               Text('Сдать до утра у доски: ${const {'roa': 'гильдия Роа', 'rik': 'гильдия Рикариса', 'port': 'таверна Ветряного порта', 'north': 'гильдия Розенберга'}[r]}',
                   style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
             ]),
-        _section('Задания', [
-          if (active.isEmpty) const Text('Нет активных заданий.', style: TextStyle(color: Pal.dim)),
-          for (final e in active)
-            if (questById[e.key] != null) _questLine(questById[e.key]!, e.value),
-        ]),
         if (done.isNotEmpty)
           _section('Выполнено', [
             for (final e in done)
@@ -776,6 +794,103 @@ class _MenuViewState extends State<MenuView> {
           ]),
       ],
     );
+  }
+
+  /// Кнопка «Вести»: куда показывает стрелка.
+  Widget _trackButton(String key) {
+    final on = ctrl.goalView?.key == key;
+    return GestureDetector(
+      onTap: () => setState(() => ctrl.track(on ? null : key)),
+      child: Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFF4A3A18) : const Color(0xFF161C2E),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: on ? Pal.gold : const Color(0xFF3A4060)),
+        ),
+        child: Text(on ? '➤ веду' : 'Вести', style: TextStyle(fontSize: 11.5, color: on ? Pal.gold : Pal.text)),
+      ),
+    );
+  }
+
+  Widget _goalRow(String key, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: Row(children: [
+          const Text('◆ ', style: TextStyle(color: Pal.gold)),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5))),
+          _trackButton(key),
+        ]),
+      );
+
+  // ------------------------------------------------------------------ история
+
+  /// Что было раньше: пересказ глав и важные решения.
+  Widget _storyTab() {
+    final s = ctrl.state;
+    final log = chronicle(s);
+    final done = [for (final c in chapterInfos) if (c.n <= s.chapter) c].reversed.toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (done.isEmpty) const Text('История только начинается.', style: TextStyle(color: Pal.dim)),
+      for (final c in done)
+        _section('Глава ${chapterNumber(c.n)}. ${c.title}', [
+          Text(c.place, style: const TextStyle(fontSize: 11.5, color: Pal.goldDim)),
+          const SizedBox(height: 3),
+          for (final l in c.recap(s))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(l.trim(), style: const TextStyle(fontSize: 13.5, height: 1.35)),
+            ),
+          if (log.any((e) => e.$1 == c.n)) const SizedBox(height: 2),
+          for (final e in log.where((e) => e.$1 == c.n))
+            Text('✎ ${e.$2}', style: const TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFFB8C8F0), fontStyle: FontStyle.italic)),
+        ]),
+    ]);
+  }
+
+  // ------------------------------------------------------------------ справочник
+
+  CodexKind _codexKind = CodexKind.people;
+
+  Widget _codexTab() {
+    final s = ctrl.state;
+    final open = codexOpen(s);
+    final list = open.where((e) => e.kind == _codexKind).toList();
+    const names = {CodexKind.people: 'Люди', CodexKind.places: 'Места', CodexKind.words: 'Слова'};
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 6, children: [
+        for (final k in CodexKind.values)
+          ChoiceChip(
+            label: Text('${names[k]} (${open.where((e) => e.kind == k).length})'),
+            selected: _codexKind == k,
+            onSelected: (_) => setState(() => _codexKind = k),
+          ),
+      ]),
+      const SizedBox(height: 8),
+      Text('Открыто ${open.length} из ${codex.length}. Статьи появляются и дополняются по мере истории — без забегания вперёд.',
+          style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+      const SizedBox(height: 6),
+      for (final e in list)
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.all(8),
+          decoration: panelBox(color: Pal.panel2, radius: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (e.kind == CodexKind.people)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(e.sprite), size: 48),
+              ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(e.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text(e.text(s), style: const TextStyle(fontSize: 13.5, height: 1.35)),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
   }
 
   Widget _questLine(QuestDef q, QuestState st) {
@@ -790,7 +905,10 @@ class _MenuViewState extends State<MenuView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Row(children: [
+            Expanded(child: Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold))),
+            if (questGoal(s, q) case final g? when stepTo(s, g) != null) _trackButton('q:${q.id}'),
+          ]),
           Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
           Text(q.guild ? 'Сдать: в гильдии ${q.id.startsWith('d_') ? 'Рикариса' : 'Роа'}' : 'Сдать: ${q.giver}', style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
         ],

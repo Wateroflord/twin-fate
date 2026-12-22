@@ -137,7 +137,13 @@ class _MiniMapState extends State<MiniMap> {
       marks.removeWhere((m) => !seen(m));
       exits.removeWhere((e) => !seen(e));
     }
+    final gv = ctrl.goalView;
+    Offset? goal = gv?.at == null ? null : gv!.at! / tileSize.toDouble();
+    if (goal != null && fog != null && !s.explored(d.id, goal.dx.floor(), goal.dy.floor(), d.w)) goal = null;
+    final pulse = (DateTime.now().millisecondsSinceEpoch % 1000) / 1000;
     _MiniPainter painter(double cell) => _MiniPainter(
+          goal: goal,
+          pulse: pulse,
           pic: _picture(d, desert),
           cell: cell,
           hero: Offset(s.x / tileSize, (s.y - 4) / tileSize),
@@ -182,7 +188,11 @@ class _MiniMapState extends State<MiniMap> {
 
 class _MiniPainter extends CustomPainter {
   _MiniPainter(
-      {required this.pic, required this.cell, required this.hero, required this.marks, required this.exits, this.fog});
+      {required this.pic, required this.cell, required this.hero, required this.marks, required this.exits, this.fog, this.goal, this.pulse = 0});
+
+  /// Куда ведёт стрелка.
+  final Offset? goal;
+  final double pulse;
   final ui.Picture pic;
   final double cell;
   final Offset hero;
@@ -215,6 +225,21 @@ class _MiniPainter extends CustomPainter {
     final markPaint = Paint()..color = const Color(0xFFFFD040);
     for (final m in marks) {
       canvas.drawCircle(m * cell, 2.5, markPaint);
+    }
+    if (goal != null) {
+      final g = goal! * cell;
+      canvas.drawCircle(g, 3 + pulse * 5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = Color.fromRGBO(255, 220, 110, 1 - pulse));
+      final d = Path()
+        ..moveTo(g.dx, g.dy - 4)
+        ..lineTo(g.dx + 3.4, g.dy)
+        ..lineTo(g.dx, g.dy + 4)
+        ..lineTo(g.dx - 3.4, g.dy)
+        ..close();
+      canvas.drawPath(d, Paint()..color = const Color(0xFFFF9A3A));
     }
     final h = hero * cell;
     canvas.drawCircle(h, 3.2, Paint()..color = Colors.white);

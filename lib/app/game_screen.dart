@@ -10,6 +10,7 @@ import '../game/twin_game.dart';
 import '../services/game_controller.dart';
 import 'battle_view.dart';
 import 'cards_view.dart';
+import 'chapter_card.dart';
 import 'alchemy_view.dart';
 import 'contest_view.dart';
 import 'lesson_view.dart';
@@ -113,28 +114,54 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           children: [
             GameWidget(game: _game),
             if (mode == Mode.explore) ...[
-              Positioned(left: 8, top: 8, child: SafeArea(child: StatusHud(ctrl: ctrl, sheets: widget.sheets))),
+              // сверху: отряд слева, место, цель и сообщения посередине, меню и мини-карта справа — друг на друга не залезают
               Positioned(
+                left: 8,
                 right: 8,
-                top: 8,
+                top: 6,
                 child: SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  bottom: false,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Material(
-                        color: const Color(0xCC141A2E),
-                        shape: const CircleBorder(side: BorderSide(color: Pal.goldDim)),
-                        child: IconButton(
-                          onPressed: () => ctrl.openMenu(),
-                          icon: const Icon(Icons.menu, color: Pal.gold),
+                      SizedBox(
+                        width: StatusHud.width + 44,
+                        child: Align(alignment: Alignment.topLeft, child: StatusHud(ctrl: ctrl, sheets: widget.sheets)),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            InfoBar(ctrl: ctrl),
+                            const SizedBox(height: 4),
+                            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: ObjectiveHud(ctrl: ctrl)),
+                            const SizedBox(height: 6),
+                            ToastLayer(ctrl: ctrl),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      ObjectiveHud(ctrl: ctrl),
-                      if (ctrl.settings.minimap && !ctrl.mapDef.indoor) ...[
-                        const SizedBox(height: 6),
-                        MiniMap(ctrl: ctrl),
-                      ],
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 122,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Material(
+                              color: const Color(0xCC141A2E),
+                              shape: const CircleBorder(side: BorderSide(color: Pal.goldDim)),
+                              child: IconButton(
+                                onPressed: () => ctrl.openMenu(),
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.menu, color: Pal.gold),
+                              ),
+                            ),
+                            if (ctrl.settings.minimap && !ctrl.mapDef.indoor) ...[
+                              const SizedBox(height: 6),
+                              MiniMap(ctrl: ctrl),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -186,14 +213,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.armor) Appear(child: ArmorView(ctrl: ctrl)),
             if (mode == Mode.board) Appear(child: GuildBoardView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.explore && ctrl.hint != null)
-              Positioned(left: 0, right: 0, top: 90, child: SafeArea(child: HintCard(ctrl: ctrl))),
-            Positioned(
-              // в мире — ниже панели статуса и цели, в диалогах и бою — у самого верха
-              top: mode == Mode.explore ? 64 : 8,
-              left: 0,
-              right: 0,
-              child: SafeArea(child: Center(child: ToastLayer(ctrl: ctrl))),
-            ),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: const Color(0x66000000),
+                  child: SafeArea(child: Center(child: HintCard(ctrl: ctrl))),
+                ),
+              ),
+            // в диалогах и бою сообщения — у самого верха, по одному; в мире они в верхней строке
+            if (mode != Mode.explore)
+              Positioned(
+                top: 8,
+                left: 0,
+                right: 0,
+                child: SafeArea(child: Center(child: ToastLayer(ctrl: ctrl, max: 1))),
+              ),
+            if (mode == Mode.explore && ctrl.chapterCard != null)
+              Positioned.fill(child: ChapterCard(key: ValueKey('ch${ctrl.chapterCard}'), ctrl: ctrl, sheets: widget.sheets)),
           ],
         ),
       ),

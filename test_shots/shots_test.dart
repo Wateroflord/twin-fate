@@ -137,6 +137,10 @@ void main() {
   /// Герой нужной главы на карте.
   Future<void> at(WidgetTester t, int chapter, String map, String point, {int hour = 12, List<String> party = const []}) async {
     c.newGame('Рейн', skipPrologue: true);
+    for (var i = 0; i < 80 && c.mode == Mode.dialogue; i++) {
+      final d = c.dialogue!;
+      d.choices.isEmpty ? c.advance() : c.choose(d.choices.firstWhere((x) => x.enabled).index);
+    }
     c.devSetChapter(chapter);
     while (c.state.hero.level < GameController.expectedLevel(chapter)) {
       c.devLevelUp();
@@ -147,9 +151,10 @@ void main() {
     if (party.isNotEmpty) c.setActiveParty(['hero', 'rudeus', ...party].take(4).toList());
     c.healParty();
     c.state.clock = hour * 60;
-    c.toasts.value = const [];
     c.teleport(map, point);
-    await pump(t, frames: 30);
+    c.closeChapterCard();
+    c.toasts.value = const [];
+    await pump(t, frames: 60);
   }
 
   Future<void> fightRound(WidgetTester t, {int frames = 14}) async {
@@ -203,6 +208,42 @@ void main() {
     await shot(t, 'battle_army');
   });
 
+  screen('battle_menus', (t) async {
+    await at(t, 14, 'ars', 'entry', party: ['eris', 'roxy']);
+    c.startBattleDev('auber');
+    await pump(t, frames: 60);
+    await shot(t, 'battle_main');
+    await t.tap(find.text('Магия'));
+    await pump(t);
+    await shot(t, 'battle_magic');
+    await t.tap(find.text('← Назад'));
+    await pump(t);
+    await t.tap(find.text('Меч'));
+    await pump(t);
+    await shot(t, 'battle_sword');
+  });
+
+  screen('chapter_card', (t) async {
+    await at(t, 5, 'wasteland', 'arrival');
+    c.chapterCard = 5;
+    c.refresh();
+    await pump(t, frames: 50);
+    await shot(t, 'chapter_card');
+  });
+
+  screen('toasts', (t) async {
+    await at(t, 6, 'desert', 'caravan', party: ['eris', 'ruijerd']);
+    for (final p in c.state.partySheets) {
+      p.hp = p.maxHp ~/ 2;
+    }
+    c.toast('🏆 Достижение: Проверка (+2 серебра)');
+    c.giveItem('potion', 2);
+    c.addMoney(120);
+    c.refresh();
+    await pump(t, frames: 20);
+    await shot(t, 'toasts');
+  });
+
   screen('menu', (t) async {
     await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
     c.openMenu('hero');
@@ -212,5 +253,11 @@ void main() {
     c.refresh();
     await pump(t);
     await shot(t, 'menu_quests');
+    for (final tab in ['story', 'codex', 'gallery', 'team']) {
+      c.menuTab = tab;
+      c.refresh();
+      await pump(t);
+      await shot(t, 'menu_$tab');
+    }
   });
 }

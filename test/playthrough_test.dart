@@ -7,6 +7,8 @@ import 'package:twin_fate/services/world_assets.dart';
 import 'bot.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('бот проходит всю игру по стрелке', () async {
     final c = GameController(await WorldAssets.load(), NoSaves());
     c.newGame('Бот');

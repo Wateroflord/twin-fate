@@ -7,17 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../services/game_controller.dart';
+import 'chapter_card.dart' show SceneryBackdrop;
 import 'theme.dart';
 
-List<Color> _bgColors(String bg) => switch (bg) {
-      'black' => const [Color(0xFF000000), Color(0xFF0A0A12)],
-      'white' => const [Color(0xFFF4F0E6), Color(0xFFD8D0C0)],
-      'house' => const [Color(0xFF3A2818), Color(0xFF1E140C)],
-      'night' => const [Color(0xFF0A1028), Color(0xFF02040C)],
-      'village' => const [Color(0xFF4A7AB8), Color(0xFF6A9A5A)],
-      'forest' => const [Color(0xFF1E3A1E), Color(0xFF0C180C)],
-      'roa' => const [Color(0xFF5A6A8A), Color(0xFF3A3A4A)],
-      _ => const [Color(0x00000000), Color(0x00000000)],
+/// Пейзаж для сцены «не на карте»: пролог, сны, воспоминания.
+String _sceneryFor(String bg) => switch (bg) {
+      'black' => 'void',
+      'roa' => 'city',
+      _ => bg,
     };
 
 class DialogueBox extends StatefulWidget {
@@ -118,13 +115,14 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
         fit: StackFit.expand,
         children: [
           if (fullBg)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: _bgColors(d.bg),
-                ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 500),
+              child: SceneryBackdrop(
+                key: ValueKey(d.bg),
+                kind: _sceneryFor(d.bg),
+                hour: d.bg == 'night' ? 23 : 12,
+                season: ctrl.state.season,
+                horizon: 0.5,
               ),
             )
           else

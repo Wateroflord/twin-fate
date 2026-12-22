@@ -1,6 +1,8 @@
 /// Экран пошагового боя.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/battle.dart';
@@ -132,14 +134,40 @@ class _BattleViewState extends State<BattleView> {
   /// На скорости ×3 раунд, который доиграл, сам переходит к следующему выбору.
   void _autoContinue() {
     final b = ctrl.battle;
-    if (b == null || ctrl.settings.battleSpeed < 3 || ctrl.battlePhase != BattlePhase.log || ctrl.hint != null) return;
+    if (b == null || ctrl.battlePhase != BattlePhase.log || ctrl.hint != null) return;
+    if (ctrl.settings.battleSpeed < 3 && !ctrl.autoBattle) return;
     if (b.outcome != BattleOutcome.ongoing) return;
     final round = b.round;
-    Future.delayed(const Duration(milliseconds: 650), () {
+    Future.delayed(Duration(milliseconds: ctrl.autoBattle ? 350 : 650), () {
       if (!mounted) return;
       final now = ctrl.battle;
       if (now == b && now!.round == round && ctrl.battlePhase == BattlePhase.log && !_playing) ctrl.battleContinue();
     });
+  }
+
+  int _autoRound = -1;
+
+  /// Авто-бой: дать взглянуть на поле и сходить за отряд.
+  void _autoPlay(Battle b) {
+    if (!ctrl.autoBattle || ctrl.battlePhase != BattlePhase.choosing || ctrl.hint != null || _autoRound == b.round) return;
+    _autoRound = b.round;
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (!mounted || ctrl.battle != b || !ctrl.autoBattle) {
+        _autoRound = -1;
+        return;
+      }
+      setState(() {
+        _menu = _Menu.main;
+        _pending = null;
+      });
+      ctrl.autoStep();
+    });
+  }
+
+  void _toggleAuto() {
+    _autoRound = -1;
+    ctrl.toggleAuto();
+    if (ctrl.autoBattle && ctrl.battlePhase == BattlePhase.log && !_playing) _autoContinue();
   }
 
   void _cycleSpeed() {
@@ -160,6 +188,7 @@ class _BattleViewState extends State<BattleView> {
     if (b == null) return const SizedBox.shrink();
     final member = ctrl.currentMember;
     final pending = _pending;
+    _autoPlay(b);
     return ColoredBox(
       color: const Color(0xFF0B0A10),
       child: SafeArea(
@@ -191,9 +220,9 @@ class _BattleViewState extends State<BattleView> {
             ),
             _orderStrip(b),
             Container(
-              height: 104,
-              margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-              padding: const EdgeInsets.all(8),
+              height: 100,
+              margin: const EdgeInsets.fromLTRB(6, 0, 6, 5),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
               decoration: panelBox(),
               child: _bottom(b, member),
             ),
@@ -230,7 +259,7 @@ class _BattleViewState extends State<BattleView> {
             children: [
               Expanded(
                 child: Text(
-                  '${member.name}: $what — выбери цель ${_pending!.targetsAllies ? 'в отряде (справа)' : 'среди врагов (слева)'}',
+                  '${member.name}: $what\nВыбери цель: ${_pending!.targetsAllies ? 'нажми на бойца отряда справа' : 'нажми на врага'}',
                   style: const TextStyle(fontSize: 15),
                 ),
               ),
@@ -242,18 +271,40 @@ class _BattleViewState extends State<BattleView> {
     }
   }
 
-  /// Порядок ходов и шкала связи близнецов.
+  Widget _chip(String text, {bool on = false, VoidCallback? onTap, IconData? icon}) => Padding(
+        padding: const EdgeInsets.only(left: 5),
+        child: Material(
+          color: on ? const Color(0xE05A4620) : const Color(0xCC22263A),
+          borderRadius: BorderRadius.circular(5),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(5),
+            onTap: onTap,
+            child: Container(
+              height: 26,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: on ? Pal.gold : const Color(0xFF3A4060)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) Icon(icon, size: 14, color: on ? Pal.gold : Pal.dim),
+                if (icon != null) const SizedBox(width: 3),
+                Text(text, style: TextStyle(fontSize: 11.5, color: on ? Pal.gold : Pal.text)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  /// Порядок ходов лицами, погода, шкала связи близнецов, повтор, авто-бой и скорость.
   Widget _orderStrip(Battle b) {
     final order = b.turnOrder();
     final twins = b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus');
-    String short(Combatant c) {
-      final n = c.name.replaceFirst('Элитный: ', '★');
-      return n.length > 9 ? '${n.substring(0, 8)}…' : n;
-    }
-
+    final full = b.twinLink >= Battle.linkMax;
     return Container(
-      height: 24,
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      height: 28,
+      margin: const EdgeInsets.fromLTRB(6, 0, 6, 3),
       child: Row(
         children: [
           if (b.weather != 'clear')
@@ -264,59 +315,59 @@ class _BattleViewState extends State<BattleView> {
                 child: Text(Battle.weatherTitles[b.weather]!, style: const TextStyle(fontSize: 11, color: Color(0xFF9AD8FF))),
               ),
             ),
-          const Text('Ход: ', style: TextStyle(fontSize: 11, color: Pal.dim)),
+          const Text('Ходят: ', style: TextStyle(fontSize: 11, color: Pal.dim)),
           Expanded(
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
                 for (final c in order)
-                  Container(
-                    margin: const EdgeInsets.only(right: 3),
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: c.isEnemy ? const Color(0xCC5A1E22) : const Color(0xCC1E3A5A),
-                      borderRadius: BorderRadius.circular(4),
-                      border: c == ctrl.currentMember ? Border.all(color: Pal.gold) : null,
+                  Tooltip(
+                    message: c.name,
+                    child: Container(
+                      width: 28,
+                      margin: const EdgeInsets.only(right: 3),
+                      decoration: BoxDecoration(
+                        color: c.isEnemy ? const Color(0xCC5A1E22) : const Color(0xCC1E3A5A),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                            color: c == ctrl.currentMember ? Pal.gold : (c.isEnemy ? const Color(0xFF8A3A3A) : const Color(0xFF3A6A9A)),
+                            width: c == ctrl.currentMember ? 1.6 : 1),
+                      ),
+                      child: Opacity(
+                        opacity: c.has(Status.broken) || c.has(Status.delayed) || c.has(Status.stunned) || c.has(Status.frozen) ? 0.4 : 1,
+                        child: SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(c.sprite), size: 26),
+                      ),
                     ),
-                    child: Text(short(c),
-                        style: TextStyle(
-                            fontSize: 10.5,
-                            color: c.has(Status.broken) || c.has(Status.delayed) ? Pal.dim : Colors.white)),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          GestureDetector(
-            onTap: _cycleSpeed,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xCC22263A),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: ctrl.settings.battleSpeed > 1 ? Pal.gold : const Color(0xFF3A4060)),
-              ),
-              child: Text('▸ ×${ctrl.settings.battleSpeed}',
-                  style: TextStyle(fontSize: 11, color: ctrl.settings.battleSpeed > 1 ? Pal.gold : Pal.dim)),
-            ),
-          ),
           if (twins) ...[
-            const SizedBox(width: 6),
-            Text('Связь', style: TextStyle(fontSize: 11, color: b.twinLink >= Battle.linkMax ? Pal.gold : Pal.dim)),
+            Icon(Icons.people, size: 15, color: full ? Pal.gold : Pal.dim),
             const SizedBox(width: 4),
             SizedBox(
-              width: 70,
+              width: 64,
               height: 8,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(3),
                 child: LinearProgressIndicator(
                   value: b.twinLink / Battle.linkMax,
                   backgroundColor: const Color(0xFF22263A),
-                  color: b.twinLink >= Battle.linkMax ? Pal.gold : const Color(0xFF7AB8F0),
+                  color: full ? Pal.gold : const Color(0xFF7AB8F0),
                 ),
               ),
             ),
           ],
+          if (ctrl.battlePhase == BattlePhase.choosing && ctrl.canRepeat && !ctrl.autoBattle)
+            _chip('Повтор', icon: Icons.replay, onTap: () {
+              setState(() {
+                _menu = _Menu.main;
+                _pending = null;
+              });
+              ctrl.repeatLast();
+            }),
+          _chip(ctrl.autoBattle ? 'Авто ✓' : 'Авто', on: ctrl.autoBattle, icon: Icons.smart_toy_outlined, onTap: _toggleAuto),
+          _chip('×${ctrl.settings.battleSpeed}', on: ctrl.settings.battleSpeed > 1, icon: Icons.speed, onTap: _cycleSpeed),
         ],
       ),
     );
@@ -344,150 +395,321 @@ class _BattleViewState extends State<BattleView> {
     );
   }
 
-  Widget _commandMenu(Battle b, Combatant m) {
-    final sheet = m.sheet;
-    // кнопок много: тонкая полоса прокрутки снизу и затухание справа подсказывают, что можно листать
-    Widget list(List<Widget> items) => Expanded(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => const LinearGradient(
-              colors: [Colors.white, Colors.white, Color(0x40FFFFFF)],
-              stops: [0, 0.92, 1],
-            ).createShader(r),
-            child: Scrollbar(
-              controller: _cmdScroll,
-              thumbVisibility: true,
-              thickness: 3,
-              child: ListView(
-                controller: _cmdScroll,
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(bottom: 6, right: 24),
-                children: [for (final w in items) Padding(padding: const EdgeInsets.only(right: 6), child: w)],
-              ),
-            ),
-          ),
-        );
-    final header = Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Text('Ход: ${m.name}', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 10),
-          Text('❤ ${m.hp}/${m.maxHp}   ✦ ${m.mp}/${m.maxMp}', style: const TextStyle(fontSize: 12, color: Pal.dim)),
-          if (b.group.survive > 0) ...[
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text('Продержись: раунд ${b.round} из ${b.group.survive}',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFFFB070), fontWeight: FontWeight.bold)),
-            ),
-          ],
-          const Spacer(),
-          if (_menu == _Menu.main && ctrl.canRepeat)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: GoldButton('↻ Повтор', dense: true, onTap: () {
-                if (_cmdScroll.hasClients) _cmdScroll.jumpTo(0);
-                ctrl.repeatLast();
+  /// Какой школой магии ограничен список (null — все).
+  MagicElement? _school;
+
+  /// Левая колонка панели: чей ход и кнопка «назад».
+  Widget _who(Battle b, Combatant m) {
+    final back = _menu != _Menu.main
+        ? () => setState(() => _menu = _Menu.main)
+        : b.party.indexOf(m) > 0
+            ? () {
+                ctrl.commandBack();
                 setState(() {});
-              }),
-            ),
-          if (_menu != _Menu.main) GoldButton('Назад', dense: true, onTap: () => setState(() => _menu = _Menu.main)),
-          if (_menu == _Menu.main && b.party.indexOf(m) > 0)
-            GoldButton('← Пред.', dense: true, onTap: () {
-              ctrl.commandBack();
-              setState(() {});
-            }),
+              }
+            : null;
+    return SizedBox(
+      width: 104,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(m.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 14, height: 1.15)),
+          Text(b.group.survive > 0 ? 'Продержись: ${b.round}/${b.group.survive}' : '❤ ${m.hp}  ✦ ${m.mp}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: b.group.survive > 0 ? const Color(0xFFFFB070) : Pal.dim)),
+          const Spacer(),
+          if (back != null) GoldButton(_menu != _Menu.main ? '← Назад' : '← Пред.', dense: true, onTap: back),
         ],
       ),
     );
+  }
+
+  /// Кнопки в два ряда: всё видно сразу, без прокрутки (главное меню).
+  Widget _grid(List<Widget> items) {
+    final per = math.max(4, (items.length / 2).ceil());
+    Widget row(Iterable<Widget> r) => Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final w in r) Expanded(child: Padding(padding: const EdgeInsets.all(2), child: w)),
+              for (var k = r.length; k < per; k++) const Expanded(child: SizedBox()),
+            ],
+          ),
+        );
+    return Expanded(child: Column(children: [row(items.take(per)), row(items.skip(per))]));
+  }
+
+  /// Длинный список (заклинания, приёмы, предметы): два ряда, прокрутка вбок.
+  Widget _list(List<Widget> items, {double width = 172}) => Expanded(
+        child: Scrollbar(
+          controller: _cmdScroll,
+          thumbVisibility: true,
+          thickness: 3,
+          child: GridView.count(
+            controller: _cmdScroll,
+            scrollDirection: Axis.horizontal,
+            crossAxisCount: 2,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+            childAspectRatio: 40 / width,
+            padding: const EdgeInsets.only(bottom: 5),
+            children: items,
+          ),
+        ),
+      );
+
+  Widget _commandMenu(Battle b, Combatant m) {
+    final sheet = m.sheet;
     late Widget body;
     switch (_menu) {
       case _Menu.main:
         final spells = sheet?.knownSpells ?? const <Spell>[];
         final techs = sheet?.knownTechniques ?? const <Technique>[];
-        body = list([
-          GoldButton('Атака', dense: true, icon: Icons.sports_martial_arts, onTap: () => _pick(_Pending.attack())),
-          GoldButton('Магия', dense: true, icon: Icons.auto_fix_high,
-              onTap: spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
-          GoldButton('Меч', dense: true, icon: Icons.content_cut,
-              onTap: techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
+        final sig = signatures[m.id];
+        body = _grid([
+          _Cmd('Атака', Icons.sports_martial_arts, () => _pick(_Pending.attack())),
+          _Cmd('Магия', Icons.auto_fix_high, spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
+          _Cmd('Меч', Icons.content_cut, techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
           if (m.isTwin && b.partnerOf(m) != null)
-            GoldButton(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', dense: true, icon: Icons.people,
-                onTap: b.canCombo(m) ? () => setState(() => _menu = _Menu.combo) : null),
-          if (signatures[m.id] != null)
-            GoldButton(
-                b.canSignature(m) ? signatures[m.id]!.name : '${signatures[m.id]!.name} (${b.signatureWait(m)})', dense: true,
-                icon: Icons.auto_awesome, onTap: b.canSignature(m) ? () => _pickSig(signatures[m.id]!) : null),
+            _Cmd(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', Icons.people,
+                b.canCombo(m) ? () => setState(() => _menu = _Menu.combo) : null,
+                hot: b.canCombo(m)),
+          if (sig != null)
+            _Cmd(b.canSignature(m) ? sig.name : '${sig.name} (${b.signatureWait(m)})', Icons.auto_awesome,
+                b.canSignature(m) ? () => _pickSig(sig) : null,
+                hot: b.canSignature(m)),
           if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
-            GoldButton(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', dense: true,
-                icon: Icons.precision_manufacturing, onTap: b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
-          GoldButton('Защита', dense: true, icon: Icons.shield, onTap: () => _send(const DefendCmd())),
-          GoldButton('Предметы', dense: true, icon: Icons.backpack,
-              onTap: b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
-          GoldButton(m.back ? 'Вперёд' : 'В тыл', dense: true, icon: Icons.swap_horiz, onTap: () => _send(const RowCmd())),
-          GoldButton('Бежать', dense: true, icon: Icons.directions_run,
-              onTap: b.group.canFlee ? () => _send(const FleeCmd()) : null),
+            _Cmd(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', Icons.precision_manufacturing,
+                b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
+          _Cmd('Защита', Icons.shield, () => _send(const DefendCmd())),
+          _Cmd('Предметы', Icons.backpack, b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
+          _Cmd(m.back ? 'Вперёд' : 'В тыл', Icons.swap_horiz, () => _send(const RowCmd())),
+          _Cmd('Бежать', Icons.directions_run, b.group.canFlee ? () => _send(const FleeCmd()) : null),
         ]);
       case _Menu.combo:
-        body = list([
+        body = _list([
           for (final cmb in twinCombos)
-            GoldButton('${cmb.name}\n${cmb.allEnemies ? 'по всем' : cmb.onAllies ? 'на отряд' : 'по одному'}', dense: true,
-                onTap: () => _pickCombo(cmb)),
-        ]);
-      case _Menu.magic:
-        body = list([
-          for (final s in sheet!.knownSpells)
-            _SpellButton(
-              spell: s,
-              silent: sheet.canSilent(s),
-              progress: silentProgress(sheet, s),
-              enabled: m.mp >= b.costOf(m, s),
-              cost: b.costOf(m, s),
-              onTap: () => _pick(_Pending.spell(s)),
+            _Tile(
+              title: cmb.name,
+              sub: cmb.allEnemies ? 'по всем врагам' : cmb.onAllies ? 'на весь отряд' : 'по одному врагу',
+              color: Pal.gold,
+              onTap: () => _pickCombo(cmb),
             ),
-        ]);
+        ], width: 190);
+      case _Menu.magic:
+        // слабости, которые отряд уже знает, — такие заклинания подсвечены и стоят первыми
+        final weak = {
+          for (final e in b.enemies.where((e) => e.alive && e.enemy != null))
+            ...b.visibleWeak(e, known: ctrl.state.bestiary.containsKey(e.enemy!.id)),
+        };
+        final all = sheet!.knownSpells;
+        final schools = [for (final e in MagicElement.values) if (all.any((s) => s.element == e)) e];
+        final list = all.where((s) => _school == null || s.element == _school).toList()
+          ..sort((x, y) {
+            int w(Spell s) => (weak.contains(s.element) && !s.onAllies ? 0 : 1);
+            if (w(x) != w(y)) return w(x) - w(y);
+            if (x.element != y.element) return x.element.index - y.element.index;
+            return y.rank != x.rank ? y.rank - x.rank : y.power - x.power;
+          });
+        body = Expanded(
+          child: Row(children: [
+            SizedBox(
+              width: 76,
+              child: Wrap(spacing: 3, runSpacing: 3, children: [
+                _schoolChip(null, 'Все'),
+                for (final e in schools) _schoolChip(e, e.icon),
+              ]),
+            ),
+            const SizedBox(width: 4),
+            _list([
+              for (final s in list)
+                _Tile(
+                  title: s.name,
+                  cost: '${b.costOf(m, s)}✦',
+                  sub: '${_targetText(s)} · ${sheet.canSilent(s) ? '⚡ сразу' : 'вслух, в конце'}'
+                      '${sheet.canSilent(s) ? '' : ' · ${silentProgress(sheet, s)}'}',
+                  color: _elementColor(s.element),
+                  hot: weak.contains(s.element) && !s.onAllies,
+                  onTap: m.mp >= b.costOf(m, s) ? () => _pick(_Pending.spell(s)) : null,
+                ),
+            ], width: 196),
+          ]),
+        );
       case _Menu.sword:
-        body = list([
+        body = _list([
           for (final t in sheet!.knownTechniques)
-            GoldButton(
-              '${t.name}${(m.cooldowns[t.id] ?? 0) > 0 ? ' (${m.cooldowns[t.id]! - 1})' : ''}\n${t.styleTitle}',
-              dense: true,
+            _Tile(
+              title: t.name,
+              cost: (m.cooldowns[t.id] ?? 0) > 0 ? 'ждать ${m.cooldowns[t.id]! - 1}' : '',
+              sub: t.styleTitle,
+              color: const Color(0xFFE0E4F0),
               onTap: (m.cooldowns[t.id] ?? 0) > 0 ? null : () => _pick(_Pending.tech(t)),
             ),
         ]);
       case _Menu.items:
-        body = list([
+        body = _list([
           for (final id in b.battleItems)
-            GoldButton('${itemById[id]!.name} ×${b.itemsLeft(id)}', dense: true, onTap: () => _pick(_Pending.item(id))),
+            _Tile(
+              title: itemById[id]!.name,
+              cost: '×${b.itemsLeft(id)}',
+              sub: [
+                if (itemById[id]!.hp > 0) '+${itemById[id]!.hp} ❤',
+                if (itemById[id]!.mp > 0) '+${itemById[id]!.mp} ✦',
+                if (itemById[id]!.hp <= 0 && itemById[id]!.mp <= 0) itemById[id]!.desc,
+              ].join('  '),
+              color: const Color(0xFF8AD07A),
+              icon: ItemIcon(sheets: widget.sheets, item: itemById[id]!, size: 28),
+              onTap: () => _pick(_Pending.item(id)),
+            ),
         ]);
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, body]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_who(b, m), const SizedBox(width: 6), body],
+    );
   }
+
+  Widget _schoolChip(MagicElement? e, String text) {
+    final on = _school == e;
+    return GestureDetector(
+      onTap: () {
+        if (_cmdScroll.hasClients) _cmdScroll.jumpTo(0);
+        setState(() => _school = e);
+      },
+      child: Container(
+        width: 36,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFF3A4470) : const Color(0xFF161C2E),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: on ? Pal.gold : const Color(0xFF3A4060)),
+        ),
+        child: Text(text, style: const TextStyle(fontSize: 12)),
+      ),
+    );
+  }
+
+  static String _targetText(Spell s) => switch (s.target) {
+        SpellTarget.allEnemies => 'по всем',
+        SpellTarget.allAllies => 'весь отряд',
+        SpellTarget.ally => 'один свой',
+        SpellTarget.enemy => 'один',
+      };
+
+  static Color _elementColor(MagicElement e) => switch (e) {
+        MagicElement.fire => const Color(0xFFFF8A4A),
+        MagicElement.water => const Color(0xFF6AB0FF),
+        MagicElement.wind => const Color(0xFF8AF0A8),
+        MagicElement.earth => const Color(0xFFD0A870),
+        MagicElement.heal => const Color(0xFFB8F07A),
+      };
 }
 
-class _SpellButton extends StatelessWidget {
-  const _SpellButton({
-    required this.spell,
-    required this.silent,
-    required this.progress,
-    required this.enabled,
-    required this.onTap,
-    required this.cost,
-  });
-  final Spell spell;
-  final int cost;
-  final bool silent;
-  final String progress;
-  final bool enabled;
-  final VoidCallback onTap;
+/// Кнопка главного меню боя: значок и подпись, на всю ячейку.
+class _Cmd extends StatelessWidget {
+  const _Cmd(this.text, this.icon, this.onTap, {this.hot = false});
+  final String text;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  /// Готовое комбо или умение — подсвечено.
+  final bool hot;
 
   @override
   Widget build(BuildContext context) {
-    return GoldButton(
-      '${spell.name}  $cost✦\n${silent ? '⚡ без слов — сразу' : 'вслух, в конце раунда · $progress'}',
-      dense: true,
-      onTap: enabled ? onTap : null,
+    final on = onTap != null;
+    return Material(
+      color: hot ? const Color(0xFF4A3A18) : (on ? Pal.panel2 : const Color(0xFF141826)),
+      borderRadius: BorderRadius.circular(6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: hot ? Pal.gold : (on ? Pal.goldDim : const Color(0xFF2A3048)), width: hot ? 1.6 : 1),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: on ? Pal.gold : Pal.dim),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, height: 1.1, color: on ? Pal.text : Pal.dim)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Плитка заклинания, приёма или предмета: цветная полоска слева, название, цена, пояснение.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.title, required this.sub, required this.color, required this.onTap, this.cost = '', this.hot = false, this.icon});
+  final String title;
+  final String sub;
+  final String cost;
+  final Color color;
+  final bool hot;
+  final Widget? icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = onTap != null;
+    return Opacity(
+      opacity: on ? 1 : 0.5,
+      child: Material(
+        color: hot ? const Color(0xFF2E3A28) : Pal.panel2,
+        borderRadius: BorderRadius.circular(5),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(5),
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: hot ? const Color(0xFF9AE07A) : const Color(0xFF3A4468)),
+            ),
+            child: Row(children: [
+              Container(width: 4, margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 4), color: color),
+              if (icon != null) Padding(padding: const EdgeInsets.only(right: 5), child: icon),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, height: 1.15, fontWeight: FontWeight.w600)),
+                      ),
+                      if (cost.isNotEmpty) Text(cost, style: const TextStyle(fontSize: 11, color: Pal.gold)),
+                      const SizedBox(width: 5),
+                    ]),
+                    Text(hot ? 'слабость! $sub' : sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10, height: 1.15, color: hot ? const Color(0xFFB8F0A0) : Pal.dim)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

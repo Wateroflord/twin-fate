@@ -1,0 +1,857 @@
+/// Нарисованные кодом пейзажи: фон боя, заставки глав, прологи и сны.
+/// Картина рисуется в маленьком разрешении и растягивается без размытия — получается тот же пиксельный стиль, что у мира.
+/// Всё детерминировано (никакой случайности): одно и то же место всегда выглядит одинаково.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui';
+
+/// Время суток для неба: 0 — день, 1 — закат/рассвет, 2 — ночь.
+int skyPhase(double hour) => hour >= 21 || hour < 5 ? 2 : (hour >= 18 || hour < 7 ? 1 : 0);
+
+class SceneryPainter {
+  SceneryPainter(this.c, this.size, this.kind, this.phase, {this.horizon = 0.5, this.season = 1});
+  final Canvas c;
+  final Size size;
+  final String kind;
+
+  /// 0 день, 1 сумерки, 2 ночь.
+  final int phase;
+
+  /// Где линия горизонта (доля высоты).
+  final double horizon;
+
+  /// 0 весна, 1 лето, 2 осень, 3 зима — меняет траву и листву.
+  final int season;
+
+  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins'};
+  bool get _in => indoorKinds.contains(kind);
+
+  /// Трава и листва по времени года.
+  Color leaf(Color green, {bool tree = false}) => switch (season) {
+        0 => mix(green, const Color(0xFFA8E060), 0.16),
+        2 => mix(green, tree ? const Color(0xFFE07828) : const Color(0xFFC8A048), tree ? 0.72 : 0.42),
+        3 => mix(green, const Color(0xFFE8F0FA), tree ? 0.66 : 0.86),
+        _ => green,
+      };
+
+  double get w => size.width;
+  double get h => size.height;
+  double get hy => h * horizon;
+
+  /// Псевдослучайное число 0..1 по номеру.
+  static double r(int n, [int salt = 0]) {
+    var x = (n * 374761393 + salt * 668265263) & 0x7fffffff;
+    x = ((x ^ (x >> 13)) * 1274126177) & 0x7fffffff;
+    return ((x ^ (x >> 16)) & 0xffff) / 65535.0;
+  }
+
+  static Color mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
+
+  /// Оттенок слоя по времени суток.
+  Color tod(Color day) => switch (phase) {
+        2 => mix(day, const Color(0xFF0A1030), _in ? 0.28 : 0.66),
+        1 => mix(day, const Color(0xFF6A3048), _in ? 0.10 : 0.34),
+        _ => day,
+      };
+
+  Paint fill(Color col) => Paint()
+    ..color = col
+    ..isAntiAlias = false;
+
+  void rect(double x, double y, double ww, double hh, Color col) => c.drawRect(Rect.fromLTWH(x, y, ww, hh), fill(col));
+
+  void vgrad(Rect rr, List<Color> cols, [List<double>? stops]) => c.drawRect(
+      rr,
+      Paint()
+        ..isAntiAlias = false
+        ..shader = Gradient.linear(rr.topCenter, rr.bottomCenter, cols, stops));
+
+  /// Ступенчатый градиент — полосами, как в старых играх.
+  void bands(double y0, double y1, List<Color> cols, {int steps = 14}) {
+    for (var i = 0; i < steps; i++) {
+      final t = i / (steps - 1) * (cols.length - 1);
+      final k = math.min(t.floor(), cols.length - 2);
+      final a = y0 + (y1 - y0) * i / steps, b = y0 + (y1 - y0) * (i + 1) / steps;
+      rect(0, a.floorToDouble(), w, (b - a).ceilToDouble() + 1, mix(cols[k], cols[k + 1], t - k));
+    }
+  }
+
+  // ------------------------------------------------------------------ небо
+
+  void sky(List<Color> day, {bool sun = true, bool stars = true, double sunX = 0.72, double sunY = 0.3}) {
+    final cols = switch (phase) {
+      2 => const [Color(0xFF060A1E), Color(0xFF101A3E), Color(0xFF2A2A54)],
+      1 => const [Color(0xFF3A3A78), Color(0xFFC8607A), Color(0xFFFFB878)],
+      _ => day,
+    };
+    bands(0, hy + 2, cols);
+    if (phase == 2 && stars) starField(60);
+    if (sun) {
+      final p = Offset((w * sunX).roundToDouble(), (hy * (phase == 1 ? 0.72 : sunY)).roundToDouble());
+      final body = phase == 2 ? const Color(0xFFF0EAD0) : (phase == 1 ? const Color(0xFFFFE0A0) : const Color(0xFFFFF6D8));
+      final rad = (h * (phase == 2 ? 0.045 : 0.055)).roundToDouble();
+      for (var i = 3; i >= 1; i--) {
+        c.drawCircle(p, rad + i * rad * 0.7, fill(body.withValues(alpha: 0.07)));
+      }
+      c.drawCircle(p, rad, fill(body));
+      if (phase == 2) c.drawCircle(p + Offset(rad * 0.45, -rad * 0.25), rad * 0.82, fill(const Color(0xFF14204A)));
+    }
+  }
+
+  void starField(int n, {double y0 = 0, double y1 = 1, int salt = 1}) {
+    for (var i = 0; i < n; i++) {
+      final x = (r(i, salt) * w).floorToDouble(), y = (y0 + r(i, salt + 1) * (y1 - y0)) * hy;
+      final big = r(i, salt + 2) > 0.88;
+      rect(x, y.floorToDouble(), big ? 2 : 1, big ? 2 : 1, Color.fromRGBO(255, 250, 230, 0.35 + 0.6 * r(i, salt + 3)));
+    }
+  }
+
+  void cloud(double x, double y, double s, Color col) {
+    for (final (dx, dy, k) in const [(0.0, 0.0, 1.0), (-1.1, 0.25, 0.7), (1.05, 0.2, 0.75), (0.45, -0.45, 0.7), (-0.5, -0.3, 0.6)]) {
+      c.drawOval(Rect.fromCenter(center: Offset(x + dx * s, y + dy * s), width: s * 2 * k, height: s * 1.1 * k), fill(col));
+    }
+    rect(x - s * 1.7, y + s * 0.35, s * 3.5, s * 0.3, col);
+  }
+
+  void clouds(int n, {int salt = 11, double alpha = 0.75}) {
+    final col = switch (phase) { 2 => const Color(0xFF2A3560), 1 => const Color(0xFFF0A0A0), _ => const Color(0xFFFFFFFF) };
+    for (var i = 0; i < n; i++) {
+      cloud(r(i, salt) * w, hy * (0.12 + 0.5 * r(i, salt + 1)), h * (0.022 + 0.03 * r(i, salt + 2)), col.withValues(alpha: alpha));
+    }
+  }
+
+  // ------------------------------------------------------------------ дальний план
+
+  /// Горы: ломаная линия; [snow] — снежные шапки.
+  void ridge(double base, double amp, Color col, {int salt = 3, double step = 14, bool snow = false, double jag = 1}) {
+    final top = <Offset>[];
+    var i = 0;
+    for (var x = -step; x <= w + step; x += step) {
+      final v = (math.sin(x * 0.013 + salt) * 0.5 + math.sin(x * 0.031 + salt * 2.1) * 0.3 + (r(i, salt) - 0.5) * 0.9 * jag);
+      top.add(Offset(x, base - amp * (0.55 + 0.45 * v)));
+      i++;
+    }
+    final p = Path()..moveTo(-step, h);
+    for (final o in top) {
+      p.lineTo(o.dx, o.dy);
+    }
+    p
+      ..lineTo(w + step, h)
+      ..close();
+    c.drawPath(p, fill(tod(col)));
+    if (snow) {
+      final cap = tod(const Color(0xFFF4F8FF));
+      for (var k = 1; k < top.length - 1; k++) {
+        if (top[k].dy < top[k - 1].dy && top[k].dy < top[k + 1].dy) {
+          final o = top[k], l = Offset.lerp(o, top[k - 1], 0.42)!, rr = Offset.lerp(o, top[k + 1], 0.42)!;
+          c.drawPath(
+              Path()
+                ..moveTo(o.dx, o.dy)
+                ..lineTo(l.dx, l.dy)
+                ..lineTo(o.dx - 2, o.dy + (l.dy - o.dy) * 0.6)
+                ..lineTo(o.dx + 1, l.dy)
+                ..lineTo(rr.dx, rr.dy)
+                ..close(),
+              fill(cap));
+        }
+      }
+    }
+  }
+
+  /// Мягкие холмы.
+  void hills(double base, double amp, Color col, {int salt = 5, double len = 60}) {
+    final p = Path()..moveTo(0, h);
+    for (var x = 0.0; x <= w + 4; x += 4) {
+      p.lineTo(x, base - amp * (0.5 + 0.35 * math.sin(x / len + salt) + 0.15 * math.sin(x / (len * 0.37) + salt * 3)));
+    }
+    p
+      ..lineTo(w + 4, h)
+      ..close();
+    c.drawPath(p, fill(tod(col)));
+  }
+
+  /// Ёлки силуэтом.
+  void pines(double base, double hh, Color col, {int salt = 7, double gap = 0.55, bool snow = false}) {
+    final dark = tod(col), cap = tod(const Color(0xFFE8F0FA));
+    var x = -hh * 0.4;
+    var i = 0;
+    while (x < w + hh) {
+      final k = 0.7 + 0.5 * r(i, salt);
+      final th = hh * k, tw = th * 0.42;
+      final by = base + 3 * r(i, salt + 1);
+      for (var l = 0; l < 3; l++) {
+        final ly = by - th * (0.12 + l * 0.27), lw = tw * (1 - l * 0.26), lh = th * 0.38;
+        c.drawPath(
+            Path()
+              ..moveTo(x, ly - lh)
+              ..lineTo(x + lw, ly)
+              ..lineTo(x - lw, ly)
+              ..close(),
+            fill(dark));
+        if (snow) {
+          c.drawPath(
+              Path()
+                ..moveTo(x, ly - lh)
+                ..lineTo(x + lw * 0.45, ly - lh * 0.5)
+                ..lineTo(x - lw * 0.5, ly - lh * 0.45)
+                ..close(),
+              fill(cap));
+        }
+      }
+      rect(x - 1, by - th * 0.14, 2, th * 0.16, tod(mix(col, const Color(0xFF3A2414), 0.7)));
+      x += hh * gap * (0.7 + 0.7 * r(i, salt + 2));
+      i++;
+    }
+  }
+
+  /// Лиственные деревья: комья крон.
+  void broad(double base, double hh, Color col, {int salt = 9, double gap = 0.9}) {
+    final light = tod(mix(col, const Color(0xFFFFF0A0), 0.18)), dark = tod(col), trunk = tod(const Color(0xFF4A3220));
+    var x = hh * 0.2;
+    var i = 0;
+    while (x < w + hh) {
+      final k = 0.75 + 0.45 * r(i, salt), th = hh * k;
+      rect(x - th * 0.05, base - th * 0.42, math.max(2, th * 0.1), th * 0.44, trunk);
+      for (final (dx, dy, s) in const [(-0.22, -0.55, 0.26), (0.22, -0.55, 0.27), (0.0, -0.72, 0.3), (0.0, -0.5, 0.28)]) {
+        c.drawCircle(Offset(x + dx * th, base + dy * th), s * th, fill(dark));
+      }
+      c.drawCircle(Offset(x - th * 0.1, base - th * 0.8), th * 0.16, fill(light));
+      c.drawCircle(Offset(x - th * 0.28, base - th * 0.62), th * 0.11, fill(light));
+      x += hh * gap * (0.6 + 0.8 * r(i, salt + 2));
+      i++;
+    }
+  }
+
+  /// Городская линия: дома, башни, окна светятся ночью.
+  void town(double base, double hh, Color wall, Color roof, {int salt = 13, bool towers = true}) {
+    var x = -4.0;
+    var i = 0;
+    while (x < w) {
+      final ww = hh * (0.5 + 0.5 * r(i, salt)), th = hh * (0.45 + 0.4 * r(i, salt + 1));
+      final tower = towers && i % 5 == 2;
+      final bw = tower ? ww * 0.5 : ww, bh = tower ? hh * 1.35 : th;
+      final wc = tod(mix(wall, const Color(0xFF000000), 0.12 * r(i, salt + 2)));
+      rect(x, base - bh, bw, bh, wc);
+      final rc = tod(mix(roof, const Color(0xFF402020), 0.4 * r(i, salt + 3)));
+      c.drawPath(
+          Path()
+            ..moveTo(x - 2, base - bh)
+            ..lineTo(x + bw / 2, base - bh - (tower ? hh * 0.4 : hh * 0.3))
+            ..lineTo(x + bw + 2, base - bh)
+            ..close(),
+          fill(rc));
+      for (var wy = base - bh + 4; wy < base - 5; wy += 7) {
+        for (var wx = x + 3; wx < x + bw - 3; wx += 6) {
+          final on = r((wx * 7 + wy * 13).round(), salt) > (phase == 0 ? 0.9 : 0.45);
+          rect(wx, wy, 2, 3, on ? const Color(0xFFFFD27A) : tod(const Color(0xFF3A3040)));
+        }
+      }
+      x += bw + 1;
+      i++;
+    }
+  }
+
+  void castle(double cx, double base, double hh, Color stone, Color roof) {
+    void tower(double x, double tw, double th) {
+      rect(x - tw / 2, base - th, tw, th, tod(stone));
+      rect(x + tw * 0.15, base - th, tw * 0.35, th, tod(mix(stone, const Color(0xFF000000), 0.18)));
+      c.drawPath(
+          Path()
+            ..moveTo(x - tw * 0.7, base - th)
+            ..lineTo(x, base - th - tw * 1.5)
+            ..lineTo(x + tw * 0.7, base - th)
+            ..close(),
+          fill(tod(roof)));
+      rect(x - 1, base - th + 5, 2, 4, phase == 0 ? tod(const Color(0xFF30283A)) : const Color(0xFFFFD27A));
+    }
+
+    rect(cx - hh * 0.5, base - hh * 0.45, hh, hh * 0.45, tod(stone));
+    for (var i = 0; i < 9; i += 2) {
+      rect(cx - hh * 0.5 + i * hh / 9, base - hh * 0.5, hh / 9, hh * 0.06, tod(stone));
+    }
+    tower(cx - hh * 0.5, hh * 0.16, hh * 0.7);
+    tower(cx + hh * 0.5, hh * 0.16, hh * 0.66);
+    tower(cx - hh * 0.18, hh * 0.18, hh * 0.95);
+    tower(cx + hh * 0.2, hh * 0.2, hh * 1.1);
+    rect(cx - hh * 0.05, base - hh * 0.2, hh * 0.12, hh * 0.2, tod(const Color(0xFF241C20)));
+  }
+
+  /// Дымка у горизонта.
+  void mist(double y, double hh, Color col, double alpha) {
+    for (var i = 0; i < 6; i++) {
+      final k = 1 - (i - 2.5).abs() / 3;
+      rect(0, y - hh / 2 + i * hh / 6, w, hh / 6 + 1, col.withValues(alpha: alpha * k));
+    }
+  }
+
+  // ------------------------------------------------------------------ земля
+
+  /// Площадка боя: полосы земли, которые к низу становятся ближе, и пучки травы/камни.
+  void ground(Color far, Color near, {Color? tuft, int salt = 21, double density = 1, bool blades = true}) {
+    bands(hy, h, [tod(far), tod(near)], steps: 8);
+    final t = tuft ?? mix(near, const Color(0xFFFFFFFF), 0.18);
+    final n = (70 * density).round();
+    for (var i = 0; i < n; i++) {
+      final k = r(i, salt);
+      final y = hy + (h - hy) * (0.04 + 0.94 * k * k);
+      final x = (r(i, salt + 1) * w).floorToDouble();
+      final s = 1 + (y - hy) / (h - hy) * 2.2;
+      final col = tod(r(i, salt + 2) > 0.5 ? t : mix(near, const Color(0xFF000000), 0.2));
+      if (blades) {
+        for (var b = -1; b <= 1; b++) {
+          c.drawLine(Offset(x + b * s, y), Offset(x + b * s * 1.7, y - s * (b == 0 ? 2.4 : 1.7)), fill(col)..strokeWidth = 1);
+        }
+      } else {
+        c.drawOval(Rect.fromCenter(center: Offset(x, y), width: s * 3, height: s * 1.3), fill(col));
+      }
+    }
+  }
+
+  /// Тропинка от горизонта к зрителю.
+  void path(Color col, {double topX = 0.52, double topW = 0.03, double botX = 0.42, double botW = 0.42}) {
+    c.drawPath(
+        Path()
+          ..moveTo(w * (topX - topW / 2), hy)
+          ..lineTo(w * (topX + topW / 2), hy)
+          ..lineTo(w * (botX + botW / 2), h)
+          ..lineTo(w * (botX - botW / 2), h)
+          ..close(),
+        fill(tod(col)));
+    for (var i = 0; i < 26; i++) {
+      final k = r(i, 31), y = hy + (h - hy) * k;
+      final cx = w * (topX + (botX - topX) * k), ww = w * (topW + (botW - topW) * k) * 0.9;
+      c.drawOval(Rect.fromCenter(center: Offset(cx + (r(i, 32) - 0.5) * ww, y), width: 2 + 4 * k, height: 1 + 1.5 * k),
+          fill(tod(mix(col, const Color(0xFF000000), 0.18))));
+    }
+  }
+
+  /// Каменный или деревянный пол с перспективой.
+  void floor(Color a, Color b, {bool planks = false}) {
+    bands(hy, h, [tod(a), tod(mix(a, b, 0.5))], steps: 6);
+    final line = fill(tod(mix(mix(a, b, 0.5), const Color(0xFF000000), 0.2)))..strokeWidth = 1;
+    final vx = w * 0.5, vy = hy - h * 0.55;
+    for (var i = -9; i <= 9; i++) {
+      final bx = vx + i * w * 0.16;
+      final k = (hy - vy) / (h - vy);
+      c.drawLine(Offset(vx + (bx - vx) * k, hy), Offset(bx, h), line);
+    }
+    if (!planks) {
+      var y = hy + 3.0, st = 5.0;
+      while (y < h) {
+        c.drawLine(Offset(0, y.floorToDouble()), Offset(w, y.floorToDouble()), line);
+        y += st;
+        st *= 1.6;
+      }
+    }
+  }
+
+  void vignette([double a = 0.35]) {
+    vgrad(Rect.fromLTWH(0, h * 0.72, w, h * 0.28), [const Color(0x00000000), Color.fromRGBO(0, 0, 0, a)]);
+  }
+
+  // ------------------------------------------------------------------ отдельные предметы
+
+  void pillar(double x, double ww, Color col, {double top = 0, double? base}) {
+    final b = base ?? hy + (h - hy) * 0.08;
+    rect(x - ww / 2, top, ww, b - top, tod(col));
+    rect(x - ww / 2, top, ww * 0.25, b - top, tod(mix(col, const Color(0xFFFFFFFF), 0.18)));
+    rect(x + ww * 0.22, top, ww * 0.28, b - top, tod(mix(col, const Color(0xFF000000), 0.25)));
+    rect(x - ww * 0.75, b - 4, ww * 1.5, 5, tod(mix(col, const Color(0xFF000000), 0.12)));
+    if (top > 2) rect(x - ww * 0.75, top, ww * 1.5, 4, tod(mix(col, const Color(0xFFFFFFFF), 0.1)));
+  }
+
+  void window(double x, double y, double ww, double hh, {Color? light}) {
+    final l = light ?? (phase == 2 ? const Color(0xFF20306A) : phase == 1 ? const Color(0xFFFFB070) : const Color(0xFFBCE0FF));
+    rect(x - 2, y - 2, ww + 4, hh + 4, const Color(0xFF2A1C18));
+    c.drawOval(Rect.fromLTWH(x, y - ww * 0.35, ww, ww * 0.8), fill(l));
+    rect(x, y, ww, hh, l);
+    rect(x + ww / 2 - 0.5, y - ww * 0.3, 1, hh + ww * 0.3, const Color(0xFF2A1C18));
+    rect(x, y + hh * 0.45, ww, 1, const Color(0xFF2A1C18));
+    // свет на полу
+    c.drawPath(
+        Path()
+          ..moveTo(x, hy + 2)
+          ..lineTo(x + ww, hy + 2)
+          ..lineTo(x + ww * 1.9, hy + (h - hy) * 0.5)
+          ..lineTo(x + ww * 0.4, hy + (h - hy) * 0.5)
+          ..close(),
+        fill(l.withValues(alpha: 0.13)));
+  }
+
+  void torch(double x, double y) {
+    rect(x - 1, y, 2, 7, const Color(0xFF5A3A20));
+    for (final (rr, a) in const [(14.0, 0.07), (9.0, 0.12), (5.0, 0.25)]) {
+      c.drawCircle(Offset(x, y - 2), rr, fill(Color.fromRGBO(255, 160, 60, a)));
+    }
+    c.drawOval(Rect.fromCenter(center: Offset(x, y - 2), width: 4, height: 7), fill(const Color(0xFFFFB040)));
+    c.drawOval(Rect.fromCenter(center: Offset(x, y - 1), width: 2, height: 4), fill(const Color(0xFFFFF0B0)));
+  }
+
+  void banner(double x, double y, double ww, double hh, Color col) {
+    rect(x, y, ww, hh, tod(col));
+    c.drawPath(
+        Path()
+          ..moveTo(x, y + hh)
+          ..lineTo(x + ww / 2, y + hh + ww * 0.6)
+          ..lineTo(x + ww, y + hh)
+          ..close(),
+        fill(tod(col)));
+    rect(x + ww * 0.42, y + hh * 0.2, ww * 0.16, hh * 0.6, tod(const Color(0xFFE8C870)));
+    rect(x + ww * 0.25, y + hh * 0.4, ww * 0.5, hh * 0.12, tod(const Color(0xFFE8C870)));
+  }
+
+  /// Стена с кладкой до горизонта.
+  void wall(Color col, {double brick = 9}) {
+    bands(0, hy + 2, [tod(mix(col, const Color(0xFF000000), 0.35)), tod(col)], steps: 6);
+    final line = fill(tod(mix(col, const Color(0xFF000000), 0.28)));
+    var row = 0;
+    for (var y = 0.0; y < hy; y += brick) {
+      rect(0, y, w, 1, line.color);
+      for (var x = (row.isEven ? 0.0 : brick); x < w; x += brick * 2) {
+        rect(x, y, 1, brick, line.color);
+      }
+      row++;
+    }
+  }
+
+  void stalactites(Color col, {int salt = 41, double len = 0.3, bool up = false}) {
+    var x = -4.0;
+    var i = 0;
+    while (x < w) {
+      final ww = 8 + 18 * r(i, salt), l = h * len * (0.25 + 0.75 * r(i, salt + 1));
+      final p = Path();
+      if (up) {
+        p
+          ..moveTo(x, hy + 4)
+          ..lineTo(x + ww / 2, hy + 4 - l * 0.6)
+          ..lineTo(x + ww, hy + 4);
+      } else {
+        p
+          ..moveTo(x, 0)
+          ..lineTo(x + ww / 2, l)
+          ..lineTo(x + ww, 0);
+      }
+      p.close();
+      c.drawPath(p, fill(col));
+      x += ww * (0.6 + 0.7 * r(i, salt + 2));
+      i++;
+    }
+  }
+
+  void crystals(Color col, {int salt = 51, int n = 9}) {
+    for (var i = 0; i < n; i++) {
+      final x = r(i, salt) * w, y = hy + (h - hy) * 0.10 * r(i, salt + 1) + 2, hh = h * (0.05 + 0.09 * r(i, salt + 2)), ww = hh * 0.32;
+      c.drawCircle(Offset(x, y - hh * 0.5), hh * 0.9, fill(col.withValues(alpha: 0.08)));
+      c.drawPath(
+          Path()
+            ..moveTo(x, y - hh)
+            ..lineTo(x + ww, y - hh * 0.3)
+            ..lineTo(x + ww * 0.6, y)
+            ..lineTo(x - ww * 0.6, y)
+            ..lineTo(x - ww, y - hh * 0.35)
+            ..close(),
+          fill(col));
+      c.drawPath(
+          Path()
+            ..moveTo(x, y - hh)
+            ..lineTo(x - ww, y - hh * 0.35)
+            ..lineTo(x - ww * 0.6, y)
+            ..lineTo(x - ww * 0.1, y)
+            ..close(),
+          fill(mix(col, const Color(0xFFFFFFFF), 0.45)));
+    }
+  }
+
+  void shelves(Color wood) {
+    for (var x = 4.0; x < w; x += 46) {
+      rect(x, hy * 0.12, 40, hy * 0.9, tod(wood));
+      rect(x + 2, hy * 0.15, 36, hy * 0.84, tod(mix(wood, const Color(0xFF000000), 0.45)));
+      for (var s = 0; s < 5; s++) {
+        final sy = hy * (0.15 + 0.17 * s);
+        var bx = x + 3;
+        var i = 0;
+        while (bx < x + 36) {
+          final k = (x * 3 + s * 17 + i * 5).round();
+          final bw = 2 + (r(k, 61) * 3).floorToDouble(), bh = hy * (0.09 + 0.055 * r(k, 62));
+          const cols = [Color(0xFF8A2E2E), Color(0xFF2E5A8A), Color(0xFF3A7A4A), Color(0xFFB08A3A), Color(0xFF6A4A8A), Color(0xFFC8B890)];
+          if (r(k, 63) > 0.12) rect(bx, sy + hy * 0.16 - bh, bw, bh, tod(cols[(r(k, 64) * 5.99).floor()]));
+          bx += bw + 1;
+          i++;
+        }
+        rect(x + 2, sy + hy * 0.16, 36, 2, tod(wood));
+      }
+    }
+  }
+
+  void ruinsColumns(Color col) {
+    for (var i = 0; i < 7; i++) {
+      final x = w * (0.06 + 0.15 * i) + r(i, 71) * 14;
+      final broken = r(i, 72) > 0.45;
+      pillar(x, 10 + 6 * r(i, 73), col, top: broken ? hy * (0.35 + 0.4 * r(i, 74)) : hy * 0.06);
+    }
+  }
+
+  void deadTrees({int salt = 81, int n = 6, Color col = const Color(0xFF2A1A1E)}) {
+    final p = fill(tod(col))..strokeWidth = 2;
+    for (var i = 0; i < n; i++) {
+      final x = r(i, salt) * w, b = hy + 4 + r(i, salt + 1) * (h - hy) * 0.06, hh = h * (0.12 + 0.12 * r(i, salt + 2));
+      c.drawLine(Offset(x, b), Offset(x + 2, b - hh), p..strokeWidth = 3);
+      for (var k = 0; k < 4; k++) {
+        final y = b - hh * (0.4 + 0.18 * k), s = (k.isEven ? 1 : -1) * hh * (0.32 - 0.05 * k);
+        c.drawLine(Offset(x + 1, y), Offset(x + 1 + s, y - hh * 0.2), p..strokeWidth = 1.5);
+        c.drawLine(Offset(x + 1 + s * 0.6, y - hh * 0.12), Offset(x + 1 + s * 0.8, y - hh * 0.32), p..strokeWidth = 1);
+      }
+    }
+  }
+
+  void dunes() {
+    for (var k = 0; k < 3; k++) {
+      final base = hy + (k - 1) * h * 0.02, amp = h * (0.10 - 0.025 * k);
+      hills(base, amp, [const Color(0xFFE8C080), const Color(0xFFDDA860), const Color(0xFFCB9450)][k], salt: 91 + k, len: 70 - 14.0 * k);
+    }
+  }
+
+  void sea() {
+    bands(hy, h, [tod(const Color(0xFF3A6AA8)), tod(const Color(0xFF16305A))], steps: 9);
+    for (var i = 0; i < 80; i++) {
+      final k = r(i, 101), y = hy + (h - hy) * k;
+      rect(r(i, 102) * w, y.floorToDouble(), 4 + 18 * k * r(i, 103), 1, Color.fromRGBO(200, 230, 255, phase == 2 ? 0.16 : 0.34));
+    }
+  }
+
+  void deck() {
+    final y = h * 0.62;
+    rect(0, y - h * 0.09, w, 3, tod(const Color(0xFF6A4428)));
+    for (var x = 6.0; x < w; x += 26) {
+      rect(x, y - h * 0.09, 4, h * 0.10, tod(const Color(0xFF5A3820)));
+    }
+    bands(y, h, [tod(const Color(0xFF9A6A3E)), tod(const Color(0xFF6E4626))], steps: 5);
+    final line = fill(tod(const Color(0xFF4A2E18)))..strokeWidth = 1;
+    for (var i = -12; i <= 12; i++) {
+      c.drawLine(Offset(w * 0.5 + i * w * 0.07, y), Offset(w * 0.5 + i * w * 0.13, h), line);
+    }
+    // мачта с парусом
+    rect(w * 0.86, 0, 6, y, tod(const Color(0xFF5A3A22)));
+    c.drawPath(
+        Path()
+          ..moveTo(w * 0.86, h * 0.02)
+          ..lineTo(w * 0.70, h * 0.40)
+          ..lineTo(w * 0.86, h * 0.44)
+          ..close(),
+        fill(tod(const Color(0xFFE8DCC0))));
+  }
+
+  void clouds2(double y, Color col, {int salt = 111, double s = 0.09}) {
+    for (var i = 0; i < 14; i++) {
+      cloud(w * (i / 13), y + h * 0.05 * r(i, salt), h * s * (0.7 + 0.6 * r(i, salt + 1)), col);
+    }
+  }
+
+  // ------------------------------------------------------------------ сцены
+
+  void paint() {
+    switch (kind) {
+      case 'forest':
+        sky(const [Color(0xFF6AA8D8), Color(0xFFA8D8D0), Color(0xFFE0F0C8)]);
+        clouds(4);
+        hills(hy - h * 0.10, h * 0.10, const Color(0xFF7AA890), salt: 2, len: 80);
+        pines(hy - h * 0.02, h * 0.26, const Color(0xFF3E7A62), salt: 7, gap: 0.42);
+        mist(hy - h * 0.08, h * 0.16, tod(const Color(0xFFD8F0E0)), 0.25);
+        pines(hy + 3, h * 0.38, const Color(0xFF1F4A34), salt: 17, gap: 0.5, snow: season == 3);
+        ground(leaf(const Color(0xFF3E7038)), leaf(const Color(0xFF2C5228)), tuft: leaf(const Color(0xFF6AA848)), density: 1.5);
+      case 'deepforest':
+        sky(const [Color(0xFF2A5A50), Color(0xFF4A8A68), Color(0xFF9AC88A)], sun: false);
+        pines(hy - h * 0.02, h * 0.42, const Color(0xFF2E6A50), salt: 27, gap: 0.36);
+        mist(hy - h * 0.1, h * 0.22, tod(const Color(0xFFB8E8C0)), 0.2);
+        for (var i = 0; i < 7; i++) {
+          final x = w * (0.04 + 0.155 * i) + 10 * r(i, 28), ww = 9 + 9 * r(i, 29);
+          rect(x, 0, ww, hy + 6, tod(const Color(0xFF2A2018)));
+          rect(x, 0, ww * 0.3, hy + 6, tod(const Color(0xFF4A3A28)));
+          c.drawOval(Rect.fromLTWH(x - ww * 0.5, hy, ww * 2, 9), fill(tod(const Color(0xFF1E3A1E))));
+        }
+        broad(hy * 0.42, h * 0.3, const Color(0xFF16402A), salt: 30, gap: 0.45);
+        ground(const Color(0xFF2E5A34), const Color(0xFF1C3A22), tuft: const Color(0xFF5A9A4A), density: 1.8);
+      case 'field' || 'village':
+        sky(const [Color(0xFF5AA0E8), Color(0xFF9AD0F0), Color(0xFFE8F4E0)]);
+        clouds(6);
+        ridge(hy - h * 0.05, h * 0.16, const Color(0xFF8AA8C8), salt: 4, step: 22, jag: 0.6);
+        hills(hy, h * 0.10, leaf(const Color(0xFF7EB45E)), salt: 3, len: 90);
+        if (kind == 'village') town(hy - h * 0.01, h * 0.10, const Color(0xFFE8D8B0), const Color(0xFFB0503A), salt: 14, towers: false);
+        broad(hy + 2, h * 0.20, leaf(const Color(0xFF3F7A34), tree: true), salt: 9, gap: 1.5);
+        ground(leaf(const Color(0xFF74B04E)), leaf(const Color(0xFF4E8A36)), tuft: leaf(const Color(0xFFA8D870)), density: 1.4);
+      case 'yard':
+        sky(const [Color(0xFF5AA0E8), Color(0xFF9AD0F0), Color(0xFFF0F4E0)]);
+        clouds(5);
+        hills(hy - h * 0.04, h * 0.10, leaf(const Color(0xFF8AB86A)), salt: 6, len: 100);
+        broad(hy, h * 0.26, leaf(const Color(0xFF3F7A34), tree: true), salt: 19, gap: 1.1);
+        for (var x = 0.0; x < w; x += 12) {
+          rect(x, hy - h * 0.06, 5, h * 0.09, tod(const Color(0xFFB08A5A)));
+          rect(x, hy - h * 0.06, 5, 2, tod(const Color(0xFFD8B482)));
+        }
+        rect(0, hy - h * 0.035, w, 3, tod(const Color(0xFF946C42)));
+        ground(leaf(const Color(0xFF7AB452)), leaf(const Color(0xFF568E3A)), tuft: leaf(const Color(0xFFA8D870)));
+      case 'road':
+        sky(const [Color(0xFF6AA8E0), Color(0xFFB8D8E8), Color(0xFFF4E8C8)]);
+        clouds(5);
+        ridge(hy - h * 0.04, h * 0.18, const Color(0xFF8A9AB8), salt: 8, step: 18);
+        hills(hy, h * 0.08, leaf(const Color(0xFF8AB062)), salt: 9, len: 70);
+        broad(hy + 2, h * 0.16, leaf(const Color(0xFF4A8038), tree: true), salt: 29, gap: 2.0);
+        ground(leaf(const Color(0xFF86B055)), leaf(const Color(0xFF5E8A3E)), tuft: leaf(const Color(0xFFB0D878)));
+        path(const Color(0xFFC8A468));
+      case 'city' || 'roa':
+        sky(const [Color(0xFF6A9AD8), Color(0xFFB0CCE0), Color(0xFFF4E4C4)]);
+        clouds(4);
+        castle(w * 0.74, hy, h * 0.30, const Color(0xFF9AA0B4), const Color(0xFF4A5A8A));
+        town(hy, h * 0.17, const Color(0xFFD8C4A0), const Color(0xFFA85038), salt: 15);
+        town(hy + 4, h * 0.24, const Color(0xFFC4A882), const Color(0xFF8A3E30), salt: 25, towers: false);
+        floor(const Color(0xFFB0A088), const Color(0xFF8A7A64));
+      case 'manor':
+        wall(const Color(0xFF6A4848), brick: 14);
+        rect(0, hy * 0.72, w, hy * 0.3, tod(const Color(0xFF4A2C28)));
+        for (var x = 0.0; x < w; x += 22) {
+          rect(x + 2, hy * 0.76, 18, hy * 0.2, tod(const Color(0xFF5E3A32)));
+        }
+        for (var i = 0; i < 4; i++) {
+          window(w * (0.10 + 0.25 * i), hy * 0.18, w * 0.05, hy * 0.42);
+          banner(w * (0.215 + 0.25 * i), hy * 0.1, w * 0.035, hy * 0.42, const Color(0xFF8A2430));
+        }
+        floor(const Color(0xFF7A4A34), const Color(0xFF4A2A20), planks: true);
+        path(const Color(0xFF8A2430), topX: 0.5, topW: 0.10, botX: 0.5, botW: 0.5);
+      case 'house':
+        wall(const Color(0xFF8A6A48), brick: 16);
+        for (var x = 0.0; x < w; x += w / 5) {
+          rect(x, 0, 6, hy, const Color(0xFF4A3018));
+        }
+        rect(0, 0, w, 6, const Color(0xFF4A3018));
+        window(w * 0.24, hy * 0.25, w * 0.09, hy * 0.4);
+        window(w * 0.64, hy * 0.25, w * 0.09, hy * 0.4);
+        rect(w * 0.44, hy * 0.42, w * 0.12, hy * 0.6, const Color(0xFF5A4A44));
+        rect(w * 0.46, hy * 0.62, w * 0.08, hy * 0.4, const Color(0xFF1A1010));
+        for (final (rr, a) in const [(40.0, 0.06), (26.0, 0.1), (14.0, 0.18)]) {
+          c.drawCircle(Offset(w * 0.5, hy * 0.92), rr, fill(Color.fromRGBO(255, 150, 60, a)));
+        }
+        c.drawOval(Rect.fromCenter(center: Offset(w * 0.5, hy * 0.94), width: 12, height: 14), fill(const Color(0xFFFF9A30)));
+        c.drawOval(Rect.fromCenter(center: Offset(w * 0.5, hy * 0.97), width: 6, height: 8), fill(const Color(0xFFFFE890)));
+        floor(const Color(0xFF8A5E3A), const Color(0xFF5A3A22), planks: true);
+      case 'cave':
+        bands(0, hy + 2, const [Color(0xFF0C0A14), Color(0xFF241E30), Color(0xFF3A3046)]);
+        ridge(hy - h * 0.02, h * 0.24, const Color(0xFF1E1828), salt: 33, step: 12);
+        crystals(const Color(0xFF6AB0E8), n: 7);
+        stalactites(const Color(0xFF120E1A));
+        torch(w * 0.18, hy * 0.62);
+        torch(w * 0.80, hy * 0.58);
+        ground(const Color(0xFF4A4054), const Color(0xFF2A2432), tuft: const Color(0xFF6A5E76), blades: false);
+      case 'ruins':
+        bands(0, hy + 2, const [Color(0xFF101820), Color(0xFF22343A), Color(0xFF3E5A54)]);
+        starField(30);
+        ridge(hy, h * 0.14, const Color(0xFF1C2C30), salt: 35, step: 16);
+        ruinsColumns(const Color(0xFF6A7A74));
+        mist(hy - h * 0.03, h * 0.14, const Color(0xFF9AD0C0), 0.16);
+        floor(const Color(0xFF50605A), const Color(0xFF2E3A36));
+      case 'waste':
+        sky(const [Color(0xFF4A2040), Color(0xFFA04848), Color(0xFFF0A060)], sunX: 0.3, sunY: 0.55);
+        ridge(hy - h * 0.02, h * 0.26, const Color(0xFF6A3A48), salt: 37, step: 15, jag: 1.4);
+        ridge(hy + h * 0.01, h * 0.12, const Color(0xFF4A2838), salt: 38, step: 11, jag: 1.4);
+        deadTrees();
+        ground(const Color(0xFF8A5040), const Color(0xFF5A3230), tuft: const Color(0xFFB07050), blades: false);
+      case 'demon':
+        sky(const [Color(0xFF2A1840), Color(0xFF6A3068), Color(0xFFD87070)], sunX: 0.22);
+        ridge(hy - h * 0.02, h * 0.28, const Color(0xFF3A2048), salt: 39, step: 13, jag: 1.6);
+        castle(w * 0.62, hy, h * 0.34, const Color(0xFF3A3048), const Color(0xFF7A2A3A));
+        deadTrees(salt: 85);
+        ground(const Color(0xFF6A4050), const Color(0xFF3E2636), tuft: const Color(0xFF9A5A68), blades: false);
+      case 'desert':
+        sky(const [Color(0xFF4A98E8), Color(0xFF9AD0F0), Color(0xFFFFEAB8)], sunY: 0.25);
+        ridge(hy - h * 0.05, h * 0.14, const Color(0xFFD0A070), salt: 45, step: 24, jag: 0.7);
+        dunes();
+        ground(const Color(0xFFDDB068), const Color(0xFFB88440), tuft: const Color(0xFFF0D090), blades: false, density: 0.8);
+      case 'sea':
+        sky(const [Color(0xFF4A8AD0), Color(0xFF9AC8E8), Color(0xFFE0F0F0)]);
+        clouds(7);
+        sea();
+        deck();
+      case 'snow':
+        sky(const [Color(0xFF7AA0D0), Color(0xFFB8D0E8), Color(0xFFF0F4FA)]);
+        clouds(4, alpha: 0.6);
+        ridge(hy - h * 0.02, h * 0.30, const Color(0xFF7A90B8), salt: 47, step: 20, snow: true, jag: 1.2);
+        pines(hy + 3, h * 0.30, const Color(0xFF2E5A5A), salt: 48, gap: 0.6, snow: true);
+        ground(const Color(0xFFE4ECF8), const Color(0xFFB8C8E0), tuft: const Color(0xFFFFFFFF), blades: false, density: 0.8);
+      case 'ice':
+        bands(0, hy + 2, const [Color(0xFF081428), Color(0xFF1C3E6A), Color(0xFF4A8AC0)]);
+        ridge(hy, h * 0.24, const Color(0xFF24508A), salt: 53, step: 13);
+        stalactites(const Color(0xFF7AB8E8), salt: 54, len: 0.26);
+        crystals(const Color(0xFF9AE0FF), n: 12, salt: 55);
+        floor(const Color(0xFF8AC0E8), const Color(0xFF4A80B8));
+      case 'academy':
+        wall(const Color(0xFF4A3A60), brick: 12);
+        shelves(const Color(0xFF6A4428));
+        window(w * 0.47, hy * 0.18, w * 0.07, hy * 0.5);
+        floor(const Color(0xFF7A5438), const Color(0xFF4A3020), planks: true);
+      case 'canyon':
+        sky(const [Color(0xFF6A3A50), Color(0xFFD0705A), Color(0xFFFFC890)], sunX: 0.5, sunY: 0.5);
+        ridge(hy - h * 0.02, h * 0.42, const Color(0xFFA85A48), salt: 57, step: 26, jag: 1.8);
+        ridge(hy + h * 0.02, h * 0.24, const Color(0xFF7A3A34), salt: 58, step: 18, jag: 1.8);
+        for (final left in [true, false]) {
+          final p = Path()..moveTo(left ? 0 : w, 0);
+          for (var i = 0; i <= 8; i++) {
+            final y = (hy + h * 0.06) * i / 8, d = w * (0.16 - 0.07 * i / 8 + 0.04 * r(i, left ? 59 : 60));
+            p.lineTo(left ? d : w - d, y);
+          }
+          p
+            ..lineTo(left ? 0 : w, hy + h * 0.06)
+            ..close();
+          c.drawPath(p, fill(tod(const Color(0xFF5A2A2A))));
+        }
+        ground(const Color(0xFFB06A4A), const Color(0xFF7A4434), tuft: const Color(0xFFD89068), blades: false);
+      case 'sky':
+        sky(const [Color(0xFF2A6AC8), Color(0xFF7AB8F0), Color(0xFFE8F4FF)]);
+        clouds2(hy + h * 0.02, tod(const Color(0xFFE0ECF8)), s: 0.08);
+        castle(w * 0.3, hy - h * 0.02, h * 0.3, const Color(0xFFE8E4F0), const Color(0xFF5A6AA8));
+        clouds2(hy + h * 0.10, tod(const Color(0xFFFFFFFF)), salt: 115);
+        floor(const Color(0xFFD8D8E8), const Color(0xFFA0A4C0));
+      case 'night':
+        bands(0, h, const [Color(0xFF04061A), Color(0xFF0E1638), Color(0xFF242A54)], steps: 18);
+        for (var i = 0; i < 140; i++) {
+          final x = (r(i, 121) * w).floorToDouble(), y = (r(i, 122) * h * 0.8).floorToDouble();
+          rect(x, y, r(i, 123) > 0.9 ? 2 : 1, r(i, 123) > 0.9 ? 2 : 1, Color.fromRGBO(255, 250, 230, 0.3 + 0.7 * r(i, 124)));
+        }
+        // две луны-близнеца
+        for (final (x, y, rr, col) in [(0.68, 0.22, 0.07, const Color(0xFFF0E8C8)), (0.79, 0.31, 0.045, const Color(0xFFA8C8F0))]) {
+          final o = Offset(w * x, h * y);
+          for (var i = 3; i >= 1; i--) {
+            c.drawCircle(o, h * rr * (1 + i * 0.5), fill(col.withValues(alpha: 0.06)));
+          }
+          c.drawCircle(o, h * rr, fill(col));
+          c.drawCircle(o + Offset(-h * rr * 0.3, h * rr * 0.2), h * rr * 0.22, fill(mix(col, const Color(0xFF000000), 0.12)));
+        }
+        hills(h * 0.86, h * 0.12, const Color(0xFF16203A), salt: 125, len: 90);
+        hills(h * 0.95, h * 0.10, const Color(0xFF0C1226), salt: 126, len: 60);
+      case 'void':
+        // пустота между жизнями: тьма, далёкие огни и водоворот света
+        bands(0, h, const [Color(0xFF020208), Color(0xFF0A0818), Color(0xFF14102A)], steps: 12);
+        for (var i = 0; i < 90; i++) {
+          final a = i * 0.42, rad = h * (0.04 + 0.0085 * i);
+          final x = w * 0.5 + math.cos(a) * rad * 1.8, y = h * 0.42 + math.sin(a) * rad * 0.62;
+          final k = 1 - i / 90;
+          rect(x.floorToDouble(), y.floorToDouble(), k > 0.6 ? 2 : 1, k > 0.6 ? 2 : 1,
+              Color.lerp(const Color(0xFF6A4AC8), const Color(0xFFFFF0D0), k)!.withValues(alpha: 0.25 + 0.7 * k));
+        }
+        for (var i = 5; i >= 1; i--) {
+          c.drawOval(Rect.fromCenter(center: Offset(w * 0.5, h * 0.42), width: h * 0.13 * i, height: h * 0.06 * i),
+              fill(Color.fromRGBO(190, 170, 255, 0.05 + 0.02 * (5 - i))));
+        }
+      case 'white':
+        // пустое белое пространство Человека-Бога
+        bands(0, h, const [Color(0xFFF8F4EA), Color(0xFFE8E2D4), Color(0xFFCFC8BA)], steps: 14);
+        for (var i = 0; i < 9; i++) {
+          final y = h * (0.52 + 0.052 * i);
+          rect(0, y, w, 1, Color.fromRGBO(120, 110, 100, 0.05 + 0.012 * i));
+        }
+        for (var i = 4; i >= 1; i--) {
+          c.drawOval(Rect.fromCenter(center: Offset(w * 0.5, h * 0.4), width: h * 0.32 * i, height: h * 0.2 * i),
+              fill(Color.fromRGBO(255, 255, 255, 0.16)));
+        }
+      default:
+        sky(const [Color(0xFF5AA0E8), Color(0xFF9AD0F0), Color(0xFFE8F4E0)]);
+        clouds(6);
+        hills(hy, h * 0.10, const Color(0xFF7EB45E), salt: 3, len: 90);
+        broad(hy + 2, h * 0.18, const Color(0xFF3F7A34), salt: 9, gap: 1.3);
+        ground(const Color(0xFF74B04E), const Color(0xFF4E8A36), tuft: const Color(0xFFA8D870));
+    }
+  }
+
+  /// Живые детали поверх картинки: облака плывут, искры кружат, огонь дрожит. [t] — секунды.
+  void overlay(double t) {
+    switch (kind) {
+      case 'cave' || 'house' || 'manor':
+        final pts = kind == 'house' ? [Offset(w * 0.5, hy * 0.92)] : (kind == 'cave' ? [Offset(w * 0.18, hy * 0.62), Offset(w * 0.80, hy * 0.58)] : const <Offset>[]);
+        for (final p in pts) {
+          c.drawCircle(p, h * (0.10 + 0.012 * math.sin(t * 9 + p.dx) + 0.008 * math.sin(t * 23)), fill(const Color(0x14FFA040)));
+          for (var i = 0; i < 4; i++) {
+            final k = (t * 0.5 + i * 0.27) % 1;
+            rect((p.dx + math.sin(k * 7 + i) * 5).floorToDouble(), (p.dy - k * h * 0.16).floorToDouble(), 1, 1,
+                Color.fromRGBO(255, 190, 90, 0.8 * (1 - k)));
+          }
+        }
+      case 'void':
+        for (var i = 0; i < 26; i++) {
+          final a = i * 0.9 + t * (0.25 + 0.02 * (i % 5)), rad = h * (0.08 + 0.018 * i);
+          rect((w * 0.5 + math.cos(a) * rad * 1.8).floorToDouble(), (h * 0.42 + math.sin(a) * rad * 0.62).floorToDouble(), 1, 1,
+              Color.fromRGBO(230, 215, 255, 0.35 + 0.3 * math.sin(t * 2 + i)));
+        }
+      case 'white':
+        for (var i = 0; i < 14; i++) {
+          final k = (t * 0.06 + r(i, 131)) % 1;
+          rect((r(i, 132) * w).floorToDouble(), (h * (1 - k)).floorToDouble(), 1, 1, Color.fromRGBO(150, 140, 130, 0.35 * math.sin(k * math.pi)));
+        }
+      case 'night':
+        for (var i = 0; i < 18; i++) {
+          final a = 0.5 + 0.5 * math.sin(t * (1.2 + r(i, 133)) + i * 2.3);
+          rect((r(i, 134) * w).floorToDouble(), (r(i, 135) * h * 0.7).floorToDouble(), 1, 1, Color.fromRGBO(255, 255, 240, a));
+        }
+      case 'ice' || 'academy' || 'ruins':
+        for (var i = 0; i < 12; i++) {
+          final k = (t * 0.05 + r(i, 136)) % 1;
+          rect(((r(i, 137) + 0.03 * math.sin(t * 0.7 + i)) * w).floorToDouble(), (h * (1 - k * 0.8)).floorToDouble(), 1, 1,
+              Color.fromRGBO(255, 245, 210, 0.4 * math.sin(k * math.pi)));
+        }
+      case 'deepforest':
+        for (var i = 0; i < 10; i++) {
+          final k = (t * 0.07 + r(i, 138)) % 1;
+          rect(((r(i, 139) + 0.04 * math.sin(t + i)) * w).floorToDouble(), (hy + (h - hy) * 0.6 * (1 - k)).floorToDouble(), 1, 1,
+              Color.fromRGBO(220, 255, 140, 0.7 * math.sin(k * math.pi)));
+        }
+      default:
+        // облака медленно плывут
+        final col = switch (phase) { 2 => const Color(0xFF2A3560), 1 => const Color(0xFFF0A8A8), _ => const Color(0xFFFFFFFF) };
+        for (var i = 0; i < 3; i++) {
+          final s = h * (0.028 + 0.012 * i);
+          final x = ((t * (1.6 + i * 0.9) + i * w * 0.41) % (w + s * 6)) - s * 3;
+          cloud(x.floorToDouble(), (hy * (0.16 + 0.15 * i)).floorToDouble(), s, col.withValues(alpha: 0.55));
+        }
+    }
+  }
+}
+
+/// Готовый пейзаж: картинка в низком разрешении считается один раз, дальше только растягивается.
+class Scenery {
+  Image? _img;
+  String _key = '';
+
+  /// Сколько экранных точек в одном «пикселе» пейзажа.
+  static const double px = 2;
+
+  void paint(Canvas c, Size size, String kind, {double hour = 12, int season = 1, double horizon = 0.42, double t = 0, bool animate = true}) {
+    if (size.width < 4 || size.height < 4) return;
+    final low = Size((size.width / px).ceilToDouble(), (size.height / px).ceilToDouble());
+    final phase = skyPhase(hour);
+    final key = '$kind|$phase|$season|$horizon|${low.width}x${low.height}';
+    if (key != _key || _img == null) {
+      final rec = PictureRecorder();
+      final cc = Canvas(rec);
+      cc.clipRect(Offset.zero & low);
+      SceneryPainter(cc, low, kind, phase, horizon: horizon, season: season).paint();
+      final pic = rec.endRecording();
+      _img?.dispose();
+      _img = pic.toImageSync(low.width.toInt(), low.height.toInt());
+      pic.dispose();
+      _key = key;
+    }
+    c.drawImageRect(_img!, Offset.zero & low, Rect.fromLTWH(0, 0, low.width * px, low.height * px),
+        Paint()..filterQuality = FilterQuality.none);
+    if (animate) {
+      c.save();
+      c.clipRect(Offset.zero & size);
+      c.scale(px);
+      SceneryPainter(c, low, kind, phase, horizon: horizon, season: season).overlay(t);
+      c.restore();
+    }
+  }
+
+  void dispose() {
+    _img?.dispose();
+    _img = null;
+    _key = '';
+  }
+}

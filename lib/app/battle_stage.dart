@@ -11,7 +11,9 @@ import 'package:flutter/scheduler.dart';
 import '../core/battle.dart';
 import '../core/signatures.dart';
 import '../core/magic.dart';
+import '../core/enemies.dart';
 import '../services/game_controller.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
 /// Сколько длится событие (секунды).
@@ -149,6 +151,7 @@ class BattleStage extends StatefulWidget {
 
 class BattleStageState extends State<BattleStage> with SingleTickerProviderStateMixin {
   final _StageModel _m = _StageModel();
+  final Scenery _scenery = Scenery();
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   int _playedRound = -1;
@@ -175,6 +178,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
   @override
   void dispose() {
     _ticker.dispose();
+    _scenery.dispose();
     _m.dispose();
     super.dispose();
   }
@@ -348,6 +352,17 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     return math.max(1.5, (r.height / 34).floorToDouble());
   }
 
+  /// Всплывающая надпись; если рядом уже висит свежая — встаёт выше неё.
+  void _float(String text, Color color, double x, double y, {double size = 16}) {
+    var yy = y;
+    for (var guard = 0; guard < 6; guard++) {
+      final busy = _m.floats.where((f) => f.t < 0.7 && (f.x - x).abs() < 60 && (f.y - yy).abs() < 13);
+      if (busy.isEmpty) break;
+      yy -= 14;
+    }
+    _m.floats.add(_Float(text, color, x.clamp(40.0, math.max(40.0, _size.width - 40)), math.max(16.0, yy), size: size));
+  }
+
   void _begin(BattleFx e) {
     final s = _sfxFor(e);
     if (s != null) ctrl.sound.sfx(s, volume: e.kind == FxKind.hit && e.big ? 1 : 0.8);
@@ -374,7 +389,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
           _m.cutT = 0;
         } else if (e.text != null && e.actor != null) {
           final c = _center(e.actor!);
-          _m.floats.add(_Float(e.text!, const Color(0xFFFFE6A0), c.dx, c.dy - 40, size: 13));
+          _float(e.text!, const Color(0xFFFFE6A0), c.dx, c.dy - 40, size: 13);
         }
       case FxKind.hit:
       case FxKind.miss:
@@ -451,7 +466,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     if (t == null) return;
     final c = _center(t);
     if (e.kind == FxKind.miss) {
-      _m.floats.add(_Float(e.text ?? 'мимо', const Color(0xFFB0B4C0), c.dx, c.dy - 20, size: 14));
+      _float(e.text ?? 'мимо', const Color(0xFFB0B4C0), c.dx, c.dy - 20, size: 14);
       return;
     }
     if (e.anim != null) _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(t)));
@@ -460,16 +475,16 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     _m.shakeOf[t] = 1;
     if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
     final enemy = t.startsWith('e:');
-    _m.floats.add(_Float('${e.amount}', enemy ? const Color(0xFFFFF4D0) : const Color(0xFFFF7A6A), c.dx, c.dy - 18,
-        size: e.big ? 22 : 17));
-    if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12));
+    _float('${e.amount}', enemy ? const Color(0xFFFFF4D0) : const Color(0xFFFF7A6A), c.dx, c.dy - 18,
+        size: e.big ? 22 : 17);
+    if (e.text != null) _float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12);
     if (e.big && ctrl.settings.screenShake) _m.screenShake = 1;
     final finisher = _i == _finisher;
     if (e.big || finisher) {
       _hitStop = finisher ? 0.16 : 0.07;
       if (ctrl.settings.screenShake) _m.screenFlash = finisher ? 1 : 0.6;
       ctrl.sound.sfx(finisher ? 'finisher' : 'crit', volume: 0.9);
-      if (finisher) _m.floats.add(_Float('ДОБИВАНИЕ!', const Color(0xFFFFD070), c.dx, c.dy - 58, size: 15));
+      if (finisher) _float('ДОБИВАНИЕ!', const Color(0xFFFFD070), c.dx, c.dy - 58, size: 15);
     }
   }
 
@@ -521,8 +536,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
             final c = _center(t);
             _m.anims.add(_Anim('heal', c.dx, c.dy, _fxScale(t), fps: 12));
             _m.blooms.add((c, 'heal', 0));
-            if (e.amount > 0) _m.floats.add(_Float('+${e.amount}', const Color(0xFF8AF07A), c.dx, c.dy - 18, size: 17));
-            if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFF8AC8FF), c.dx, c.dy - 36, size: 12));
+            if (e.amount > 0) _float('+${e.amount}', const Color(0xFF8AF07A), c.dx, c.dy - 18, size: 17);
+            if (e.text != null) _float(e.text!, const Color(0xFF8AC8FF), c.dx, c.dy - 36, size: 12);
           }
         }
       case FxKind.status:
@@ -532,7 +547,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
         if (who != null && !instant) {
           final c = _center(who);
           if (e.anim != null) _m.anims.add(_Anim(e.anim!, c.dx, c.dy, _fxScale(who), fps: 12));
-          if (e.text != null) _m.floats.add(_Float(e.text!, const Color(0xFFE0C8FF), c.dx, c.dy - 28, size: 12));
+          if (e.text != null) _float(e.text!, const Color(0xFFE0C8FF), c.dx, c.dy - 28, size: 12);
         }
       case FxKind.down:
         if (t != null) {
@@ -555,47 +570,69 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
   // ------------------------------------------------------------------ раскладка
 
+  /// Ширина карточек отряда у правого края.
+  static const double cardW = 138;
+
   static Map<String, Rect> layout(Size size, Battle b, Atlas atlas) {
     final out = <String, Rect>{};
     final h = size.height, w = size.width;
-    final k = math.max(2.0, (h * 0.2 / 16).floorToDouble());
-    Size spriteSize(String sprite) {
+    final field = w - cardW - 10; // всё, что левее карточек
+    final en = b.enemies;
+    final n = en.length;
+    final k = h >= 212 ? 3.0 : 2.0;
+    final ek = n >= 4 ? 2.0 : k;
+    Size enemySize(String sprite) {
       if (sprite.startsWith('boss:')) {
-        final n = atlas.naturalSize(sprite);
-        final bk = math.max(2.0, (h * 0.5 / n.height).floorToDouble());
-        return Size(n.width * bk, n.height * bk);
+        final nat = atlas.naturalSize(sprite);
+        // босс крупный, но целиком на экране: шаг увеличения — половина
+        final bk = ((h * 0.62 / nat.height) * 2).floorToDouble() / 2;
+        final z = bk.clamp(1.0, 4.0);
+        return Size(nat.width * z, nat.height * z);
       }
-      if (sprite.startsWith('mob:')) return Size(32 * k, 32 * k);
+      if (sprite.startsWith('mob:')) return Size(32 * ek, 32 * ek);
       return Size(16 * k, 16 * k);
     }
 
-    // враги — слева
-    final en = b.enemies;
-    final n = en.length;
-    final rows = n >= 4 ? 2 : 1;
-    final perRow = (n / rows).ceil();
+    // враги — слева; четверо и больше — в два ряда со сдвигом
+    final two = n >= 4;
+    final per = two ? (n / 2).ceil() : n;
     for (var i = 0; i < n; i++) {
-      final row = rows == 1 ? (i % 2) : i ~/ perRow;
-      final col = rows == 1 ? i : i % perRow;
-      final cols = rows == 1 ? n : (row == 0 ? perRow : n - perRow);
-      final span = w * 0.5;
-      final x = w * 0.05 + span * (col + 0.5) / cols + (row == 1 && rows == 2 ? w * 0.03 : 0);
-      final feet = rows == 1 ? (row == 0 ? h * 0.68 : h * 0.82) : (row == 0 ? h * 0.60 : h * 0.84);
-      final s = spriteSize(en[i].sprite);
+      final row = two ? i ~/ per : 0;
+      final col = two ? i % per : i;
+      final cols = two ? (row == 0 ? per : n - per) : n;
+      final span = field * 0.62;
+      final x = field * 0.02 + span * (col + 0.5) / cols + (two && row == 1 ? span * 0.5 / per * (n.isOdd ? 0 : 0.9) : 0);
+      final feet = two ? (row == 0 ? h * 0.50 : h * 0.83) : h * (n == 1 ? 0.80 : (i.isOdd ? 0.80 : 0.70));
+      final s = enemySize(en[i].sprite);
       out[en[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
-    // отряд — справа: до двух бойцов лесенкой (подписи справа), трое-четверо — в ряд (подписи снизу)
+    // отряд — справа перед карточками: передний ряд ближе к врагам, задний дальше
     final pt = b.party;
-    final wide = pt.length >= 3;
+    const feetOf = [
+      [0.80],
+      [0.68, 0.92],
+      [0.60, 0.77, 0.94],
+      [0.54, 0.68, 0.82, 0.96],
+    ];
     for (var i = 0; i < pt.length; i++) {
-      final s = spriteSize(pt[i].sprite);
-      final f = pt.length == 1 ? 0.5 : i / (pt.length - 1);
-      final feet = wide ? h * (0.50 + 0.22 * f) : h * (0.50 + 0.36 * f);
-      // задний ряд — чуть дальше от врагов
-      final x = (wide ? w * (0.60 + 0.32 * f) : w * (0.66 + 0.04 * f)) + (pt[i].back ? w * 0.045 : 0);
+      final s = Size(16 * k, 16 * k);
+      final feet = h * feetOf[(pt.length - 1).clamp(0, 3)][i.clamp(0, 3)];
+      final x = field * (pt[i].back ? 0.90 : 0.76) + (i.isOdd ? 8 : -4);
       out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
     return out;
+  }
+
+  /// Карточки отряда столбиком у правого края.
+  static Map<String, Rect> cards(Size size, Battle b) {
+    final n = b.party.length;
+    final gap = 4.0;
+    final ch = math.min(56.0, (size.height - 8 - gap * (n - 1)) / math.max(1, n));
+    final top = (size.height - (ch * n + gap * (n - 1))) / 2;
+    return {
+      for (var i = 0; i < n; i++)
+        b.party[i].key: Rect.fromLTWH(size.width - cardW - 4, top + i * (ch + gap), cardW, ch),
+    };
   }
 
   Combatant? _hit(Offset p) {
@@ -603,6 +640,9 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     if (b == null) return null;
     Combatant? best;
     var bestD = double.infinity;
+    for (final e in cards(_size, b).entries) {
+      if (e.value.inflate(2).contains(p)) return b.byKey(e.key);
+    }
     for (final c in b.all) {
       final r = _rects[c.key];
       if (r == null) continue;
@@ -671,6 +711,10 @@ class _StagePainter extends CustomPainter {
     for (final cb in order) {
       _fighter(c, cb, b, size);
     }
+    final cardRects = BattleStageState.cards(size, b);
+    for (final p in b.party) {
+      _card(c, p, cardRects[p.key]!);
+    }
     for (final a in m.anims) {
       final src = atlas.fxSrc(a.name, (a.t * a.fps).floor());
       if (src == null) continue;
@@ -732,7 +776,7 @@ class _StagePainter extends CustomPainter {
         b.usedItems.isEmpty ? 'без зелий' : 'зелья ✗',
         b.someoneFell ? 'потеря ✗' : 'все живы',
       ];
-      _text(c, '🏅 ${parts.join(' · ')}', const Offset(8, 6), 10, const Color(0xFFE8D8A0), outline: true);
+      _text(c, '🏅 ${parts.join(' · ')}', const Offset(8, 5), 10, const Color(0xFFE8D8A0), outline: true);
     }
   }
 
@@ -842,60 +886,34 @@ class _StagePainter extends CustomPainter {
     final gold = Paint()..color = Color.fromRGBO(216, 178, 90, a);
     c.drawRect(Rect.fromLTWH(x, y, size.width, 2), gold);
     c.drawRect(Rect.fromLTWH(x, y + h - 2, size.width, 2), gold);
-    final boss = b.enemies.firstWhere((e) => e.enemy?.phase2.isNotEmpty ?? false, orElse: () => b.enemies.first);
+    // главный — тот, у кого больше всего здоровья
+    final boss = b.enemies.reduce((x, y) => y.maxHp > x.maxHp ? y : x);
     _text(c, '— ${boss.enemy?.name ?? boss.name} —', Offset(x + size.width / 2, y + 9), 22,
         Color.fromRGBO(255, 232, 170, a), bold: true, center: true, outline: true);
   }
 
   // ------------------------------------------------------------------ фон
 
+  /// Какой пейзаж рисовать: по фону боя и карте.
+  String _kind(String bg) {
+    final map = s.ctrl.state.mapId;
+    if (const {'great_forest', 'doldia', 'superd_forest'}.contains(map) && (bg == 'forest' || bg == 'field')) return 'deepforest';
+    if (const {'necross', 'stone_forest'}.contains(map) && bg == 'waste') return 'demon';
+    if (map == 'necross_hall') return 'manor';
+    if (map == 'sky_fortress') return 'sky';
+    return bg;
+  }
+
   void _background(Canvas c, Size size, String bg) {
-    final (sky, groundTile, decor) = switch (bg) {
-      'forest' => (const [Color(0xFF2A4A3A), Color(0xFF1A3226)], 'dgrass', ['pine', 'tree1', 'pine', 'tree2']),
-      'road' => (const [Color(0xFF7A8AB8), Color(0xFFD8B080)], 'dirt_15', ['tree1', 'bush', 'tree2']),
-      'yard' => (const [Color(0xFF8AB8E8), Color(0xFFCDE6F0)], 'grass', ['fence_h', 'fence_h', 'fence_h']),
-      'cave' => (const [Color(0xFF14121C), Color(0xFF2A2430)], 'cave_15', ['rock', 'crystal', 'rock2']),
-      'manor' => (const [Color(0xFF3A2A2A), Color(0xFF5A4038)], 'stone', ['statue', 'banner_red', 'plant']),
-      'city' => (const [Color(0xFF7A9AD0), Color(0xFFE0C8A0)], 'cobble_15', ['lamp_post', 'barrel', 'crate']),
-      'waste' => (const [Color(0xFF3A1A2A), Color(0xFFB0603A)], 'cave_15', ['dead_tree', 'boulder_grey', 'rock', 'boulder']),
-      'ruins' => (const [Color(0xFF0E1016), Color(0xFF2A3430)], 'stone_green', ['statue', 'rock2', 'crystal', 'boulder_grey']),
-      'desert' => (const [Color(0xFF6AA0E0), Color(0xFFF0D8A0)], 'stone', ['dead_tree', 'boulder', 'rock', 'boulder_grey']),
-      'sea' => (const [Color(0xFF243A6A), Color(0xFF6A90C0)], 'plank', ['barrel', 'crate', 'banner_red', 'barrel_big']),
-      'snow' => (const [Color(0xFF8AA8D0), Color(0xFFE8F0FA)], 'snow_15', ['pine', 'boulder_grey', 'pine', 'rock2']),
-      'ice' => (const [Color(0xFF101A33), Color(0xFF3A5A8A)], 'ice_15', ['crystal', 'rock2', 'crystal', 'boulder_grey']),
-      'academy' => (const [Color(0xFF2A2040), Color(0xFF5A4A78)], 'plank', ['bigshelf', 'statue', 'bigshelf', 'plant']),
-      'canyon' => (const [Color(0xFF6A2A2A), Color(0xFFE08A5A)], 'dirt_dark_15', ['boulder', 'dead_tree', 'rock2', 'boulder_grey']),
-      _ => (const [Color(0xFF7AAAE0), Color(0xFFCDE6F0)], 'grass', ['tree1', 'bush', 'tree2', 'bush2']),
-    };
-    final horizon = size.height * 0.26;
-    c.drawRect(Rect.fromLTWH(0, 0, size.width, horizon + 2),
-        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, horizon), sky));
-    // земля из тайлов мира, крупно
-    final gi = atlas.m.ground[groundTile] ?? 0;
-    final src = atlas.groundSrc(gi);
-    const k = 3.0;
-    for (var y = horizon; y < size.height; y += 16 * k) {
-      for (var x = 0.0; x < size.width; x += 16 * k) {
-        c.drawImageRect(atlas.ground, src, Rect.fromLTWH(x, y, 16 * k, 16 * k), atlas.px);
-      }
-    }
-    // декорации на горизонте
-    var x = -10.0;
-    var i = 0;
-    while (x < size.width + 20) {
-      final name = decor[i % decor.length];
-      final r = atlas.objectSrc(name);
-      if (r == null) break;
-      final dk = math.min(name.startsWith('fence') ? 3.0 : 2.0, (horizon * 0.95 / r.height).floorToDouble().clamp(1.0, 3.0));
-      final w = r.width * dk, h = r.height * dk;
-      c.drawImageRect(atlas.objects, r, Rect.fromLTWH(x, horizon - h + 10 * dk, w, h), atlas.px);
-      x += w * (name.startsWith('fence') ? 1 : 0.9) + (name.startsWith('fence') ? 0 : 14 + (i * 37 % 40));
-      i++;
-    }
+    final st = s.ctrl.state;
+    final warm = const {'desert', 'wasteland', 'rapan', 'begaritt_dunes', 'necross', 'stone_forest', 'rikarisu', 'red_jaw'}.contains(st.mapId);
+    s._scenery.paint(c, size, _kind(bg),
+        hour: s.ctrl.timeOfDay, season: warm ? 1 : st.season, horizon: 0.34, t: m.time, animate: s.ctrl.settings.weather);
     // лёгкое затемнение к низу, чтобы бойцы читались
     c.drawRect(
-      Rect.fromLTWH(0, horizon, size.width, size.height - horizon),
-      Paint()..shader = ui.Gradient.linear(Offset(0, horizon), Offset(0, size.height), const [Color(0x00000000), Color(0x55000000)]),
+      Rect.fromLTWH(0, size.height * 0.34, size.width, size.height * 0.66),
+      Paint()
+        ..shader = ui.Gradient.linear(Offset(0, size.height * 0.34), Offset(0, size.height), const [Color(0x00000000), Color(0x44000000)]),
     );
   }
 
@@ -1014,87 +1032,119 @@ class _StagePainter extends CustomPainter {
       atlas.draw(c, cb.sprite, r.shift(Offset(0, sink)), frame: frame, paint: paint);
     }
 
-    // имя, полоски, статусы
-    if (deadT >= 1 && cb.isEnemy) return;
+    // имя, полоска, стойка, слабости, статусы — у врагов под ногами (у отряда всё это на карточках справа)
+    if (!cb.isEnemy || deadT >= 1) return;
     final hp = (m.shownHp[cb.key] ?? cb.hp.toDouble()).clamp(0, cb.maxHp.toDouble()).toDouble();
-    if (cb.isEnemy) {
-      final w = math.max(64.0, r0.width * 0.9);
-      final x = r0.center.dx - w / 2;
-      final y = r0.bottom + 3;
-      _text(c, cb.name, Offset(r0.center.dx, y), 11, Colors.white.withValues(alpha: alpha), center: true, outline: true);
-      _bar(c, Rect.fromLTWH(x, y + 14, w, 5), hp / cb.maxHp, Pal.hp, alpha);
-      final next = cb.nextMove;
-      if (cb.alive && next != null && s.ctrl.battlePhase == BattlePhase.choosing) {
-        final eye = b.party.any((p) => p.sheet?.hasPerk('demon_eye') ?? false);
-        final after = eye ? cb.moveAt(1) : null;
-        _text(c, '⚔ ${next.name}${after != null ? '  →  ${after.name}' : ''}', Offset(r0.center.dx, r0.top - 14), 10,
-            const Color(0xFFFFE0A0), center: true, outline: true);
+    final w = (r0.width * 0.9).clamp(70.0, 130.0);
+    final x = r0.center.dx - w / 2;
+    final y = math.min(r0.bottom + 2, size.height - 36);
+    _text(c, cb.name, Offset(r0.center.dx, y), 10.5, Colors.white.withValues(alpha: alpha), center: true, outline: true, maxWidth: w + 50);
+    _bar(c, Rect.fromLTWH(x, y + 13, w, 6), hp / cb.maxHp, Pal.hp, alpha);
+    final next = cb.nextMove;
+    if (cb.alive && next != null && s.ctrl.battlePhase == BattlePhase.choosing) {
+      final eye = b.party.any((p) => p.sheet?.hasPerk('demon_eye') ?? false);
+      final after = eye ? cb.moveAt(1) : null;
+      final heavy = next.mult >= 1.5 || next.kind == MoveKind.hitAll || next.kind == MoveKind.dispel;
+      _text(c, '${_moveIcon(next)} ${next.name}${after != null ? ' → ${after.name}' : ''}', Offset(r0.center.dx, math.max(18, r0.top - 13)), 10,
+          heavy ? const Color(0xFFFF9A7A) : const Color(0xFFFFE0A0), center: true, outline: true);
+    }
+    final sy = y + 21;
+    var left = x;
+    if (cb.alive && cb.maxStance > 0) {
+      // стойка: ромбики; пустые — сбито
+      const d = 3.6;
+      for (var k = 0; k < cb.maxStance; k++) {
+        final filled = k < cb.stance;
+        final px = x + d + k * (d * 2 + 1);
+        final path = Path()
+          ..moveTo(px, sy)
+          ..lineTo(px + d, sy + d)
+          ..lineTo(px, sy + 2 * d)
+          ..lineTo(px - d, sy + d)
+          ..close();
+        c.drawPath(path, Paint()..color = (filled ? const Color(0xFFE8C870) : const Color(0x773A3A50)).withValues(alpha: alpha));
+        left = px + d + 3;
       }
-      var sy = y + 22;
-      if (cb.alive && cb.maxStance > 0) {
-        // стойка: ромбики; пустые — сбито
-        const d = 4.0;
-        final total = cb.maxStance * (d * 2 + 2) - 2;
-        var px = r0.center.dx - total / 2 + d;
-        for (var k = 0; k < cb.maxStance; k++) {
-          final filled = k < cb.stance;
-          final path = Path()
-            ..moveTo(px, sy)
-            ..lineTo(px + d, sy + d)
-            ..lineTo(px, sy + 2 * d)
-            ..lineTo(px - d, sy + d)
-            ..close();
-          c.drawPath(path, Paint()..color = (filled ? const Color(0xFFE8C870) : const Color(0x553A3A50)).withValues(alpha: alpha));
-          px += d * 2 + 2;
-        }
-        sy += 11;
+    }
+    if (cb.alive && cb.enemy != null) {
+      final known = s.ctrl.state.bestiary.containsKey(cb.enemy!.id);
+      final weak = b.visibleWeak(cb, known: known);
+      final label = weak.isNotEmpty ? 'слаб ${weak.map((e) => e.icon).join()}' : (known ? '' : 'слаб ?');
+      final icons = cb.statuses.keys.where((st) => st != Status.defending).map((st) => st.icon).take(5).join();
+      final line = [if (label.isNotEmpty) label, if (icons.isNotEmpty) icons].join('  ');
+      if (line.isNotEmpty) {
+        final beside = left < x + w * 0.62;
+        _text(c, line, Offset(beside ? left : r0.center.dx, beside ? sy - 3 : sy + 8), 9.5, const Color(0xFF9AD8FF).withValues(alpha: alpha),
+            center: !beside, outline: true);
       }
-      if (cb.alive && cb.enemy != null) {
-        final known = s.ctrl.state.bestiary.containsKey(cb.enemy!.id);
-        final weak = b.visibleWeak(cb, known: known);
-        final label = weak.isNotEmpty
-            ? 'слаб: ${weak.map((e) => e.title.toLowerCase()).join(', ')}'
-            : (known ? (cb.weakSet.isEmpty ? 'слабостей нет' : '') : 'слаб: ?');
-        if (label.isNotEmpty) {
-          _text(c, label, Offset(r0.center.dx, sy), 9, const Color(0xFF9AD8FF).withValues(alpha: alpha), center: true, outline: true);
-          sy += 11;
-        }
-      }
-      // у нижнего края сцены статусы не помещаются (их закрыла бы полоска порядка ходов) — пишем над врагом
-      final low = sy + 11 > size.height;
-      _statuses(c, cb, Offset(r0.center.dx, low ? r0.top - 27 : sy), center: true);
-    } else if (b.party.length >= 3) {
-      final w = 64.0;
-      final x = r0.center.dx - w / 2;
-      final y = r0.bottom + 2;
-      _text(c, cb.name, Offset(r0.center.dx, y), 10.5, active ? Pal.gold : Colors.white, outline: true, bold: true, center: true);
-      _bar(c, Rect.fromLTWH(x, y + 13, w, 5), hp / cb.maxHp, Pal.hp, 1);
-      if (cb.maxMp > 0) {
-        final mp = (m.shownMp[cb.key] ?? cb.mp.toDouble()).clamp(0, cb.maxMp.toDouble()).toDouble();
-        _bar(c, Rect.fromLTWH(x, y + 19, w, 4), mp / cb.maxMp, Pal.mp, 1);
-      }
-      _text(c, '${hp.round()}/${cb.maxHp}', Offset(r0.center.dx, y + 24), 9, Pal.dim, outline: true, center: true);
-    } else {
-      final x = r0.right + 6;
-      final y = r0.top + r0.height * 0.1;
-      final w = 92.0;
-      _text(c, cb.name, Offset(x, y), 12, active ? Pal.gold : Colors.white, outline: true, bold: true);
-      _bar(c, Rect.fromLTWH(x, y + 16, w, 6), hp / cb.maxHp, Pal.hp, 1);
-      _text(c, '${hp.round()}/${cb.maxHp}', Offset(x + w + 4, y + 13), 10, Pal.dim, outline: true);
-      if (cb.maxMp > 0) {
-        final mp = (m.shownMp[cb.key] ?? cb.mp.toDouble()).clamp(0, cb.maxMp.toDouble()).toDouble();
-        _bar(c, Rect.fromLTWH(x, y + 25, w, 5), mp / cb.maxMp, Pal.mp, 1);
-        _text(c, '${mp.round()}', Offset(x + w + 4, y + 21), 10, Pal.dim, outline: true);
-      }
-      _statuses(c, cb, Offset(x, y + 33));
     }
   }
 
-  void _statuses(Canvas c, Combatant cb, Offset at, {bool center = false}) {
-    if (cb.statuses.isEmpty || !cb.alive) return;
-    final txt = cb.statuses.keys.where((st) => st != Status.defending).map((st) => st.title).take(3).join(' · ');
-    if (txt.isEmpty) return;
-    _text(c, txt, at, 9.5, const Color(0xFFC8B0FF), center: center, outline: true);
+  static String _moveIcon(EnemyMove mv) => switch (mv.kind) {
+        MoveKind.hitAll => '🌪',
+        MoveKind.stunHit => '💫',
+        MoveKind.poisonHit => '☠',
+        MoveKind.howl => '📣',
+        MoveKind.heal => '✚',
+        MoveKind.guard => '🛡',
+        MoveKind.spell => mv.element?.icon ?? '✨',
+        MoveKind.dispel => '❌',
+        MoveKind.hit => mv.mult >= 1.5 ? '💥' : '⚔',
+      };
+
+  /// Карточка бойца отряда: лицо, имя, здоровье и мана с числами, статусы. Нажатие выбирает его целью.
+  void _card(Canvas c, Combatant cb, Rect r) {
+    final active = s.ctrl.currentMember?.key == cb.key;
+    final can = s.widget.targetable;
+    final targetable = can != null && can(cb);
+    final fl = m.flash[cb.key] ?? 0;
+    final sh = m.shakeOf[cb.key] ?? 0;
+    if (sh > 0) r = r.shift(Offset(math.sin(m.time * 60) * 2.5 * sh, 0));
+    if (active) r = r.shift(const Offset(-6, 0));
+    final rr = RRect.fromRectAndRadius(r, const Radius.circular(5));
+    c.drawRRect(rr, Paint()..color = Color.lerp(cb.alive ? const Color(0xD8141A2E) : const Color(0xD8241418), const Color(0xFFB03030), fl * 0.6)!);
+    final pulse = 0.65 + 0.35 * math.sin(m.time * 5);
+    c.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = active || targetable ? 2 : 1
+          ..color = targetable
+              ? const Color(0xFF8AF07A).withValues(alpha: pulse)
+              : active
+                  ? Pal.gold.withValues(alpha: pulse)
+                  : const Color(0x66D8B25A));
+    final compact = r.height < 46;
+    final fs = compact ? r.height - 8 : 38.0;
+    final face = Rect.fromLTWH(r.left + 4, r.center.dy - fs / 2, fs, fs);
+    final sprite = cb.sprite.startsWith('char:') ? cb.sprite.substring(5) : cb.sprite;
+    atlas.draw(c, atlas.faceFor(sprite), face,
+        paint: Paint()
+          ..filterQuality = FilterQuality.none
+          ..colorFilter = cb.alive ? null : const ColorFilter.mode(Color(0xAA401010), BlendMode.srcATop));
+    final x = face.right + 5, w = r.right - 6 - x;
+    var y = r.top + (compact ? 2 : 4);
+    _text(c, cb.name, Offset(x, y), 10.5, active ? Pal.gold : Colors.white, bold: true, maxWidth: w);
+    y += 13;
+    final hp = (m.shownHp[cb.key] ?? cb.hp.toDouble()).clamp(0, cb.maxHp.toDouble()).toDouble();
+    final f = hp / cb.maxHp;
+    _bar(c, Rect.fromLTWH(x, y, w, 9), f, f < 0.3 ? Color.lerp(Pal.hp, const Color(0xFFFFB040), pulse)! : Pal.hp, 1);
+    _text(c, cb.alive ? '${hp.round()}/${cb.maxHp}' : 'без сил', Offset(x + w / 2, y - 1), 8.5, Colors.white, center: true, outline: true);
+    y += 11;
+    if (cb.maxMp > 0) {
+      final mp = (m.shownMp[cb.key] ?? cb.mp.toDouble()).clamp(0, cb.maxMp.toDouble()).toDouble();
+      _bar(c, Rect.fromLTWH(x, y, w, 7), mp / cb.maxMp, Pal.mp, 1);
+      _text(c, '${mp.round()}', Offset(x + w / 2, y - 2), 8, const Color(0xFFD0E4FF), center: true, outline: true);
+      y += 9;
+    }
+    final icons = [
+      if (cb.back) '⤵',
+      for (final st in cb.statuses.keys) st.icon,
+    ].take(6).join();
+    if (icons.isNotEmpty && y + 10 <= r.bottom + 2) _text(c, icons, Offset(x, y - 1), 9, const Color(0xFFC8B0FF), outline: true);
+    if (s.ctrl.battlePhase == BattlePhase.choosing && s.ctrl.commands.containsKey(cb.key)) {
+      _text(c, '✓', Offset(r.right - 12, r.top + 2), 11, const Color(0xFF8AF07A), bold: true, outline: true);
+    }
   }
 
   void _bar(Canvas c, Rect r, double f, Color color, double alpha) {
@@ -1229,11 +1279,13 @@ class _StagePainter extends CustomPainter {
   }
 
   void _text(Canvas c, String text, Offset at, double size, Color color,
-      {bool bold = false, bool center = false, bool outline = false}) {
+      {bool bold = false, bool center = false, bool outline = false, double maxWidth = double.infinity}) {
     TextPainter tp(Paint? fg, Color? col) => TextPainter(
           text: TextSpan(
             text: text,
             style: TextStyle(
+              fontFamily: 'Roboto',
+              fontFamilyFallback: const ['Noto Color Emoji'],
               fontSize: size,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               foreground: fg,
@@ -1241,7 +1293,9 @@ class _StagePainter extends CustomPainter {
             ),
           ),
           textDirection: TextDirection.ltr,
-        )..layout();
+          maxLines: 1,
+          ellipsis: maxWidth.isFinite ? '…' : null,
+        )..layout(maxWidth: maxWidth);
     final main = tp(null, color);
     final pos = center ? Offset(at.dx - main.width / 2, at.dy) : at;
     if (outline) {

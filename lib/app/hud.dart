@@ -123,56 +123,109 @@ class ActionButton extends StatelessWidget {
   }
 }
 
+/// Отряд: лица, полоски здоровья и маны. Узкая колонка слева — не залезает на цель и сообщения.
 class StatusHud extends StatelessWidget {
   const StatusHud({super.key, required this.ctrl, required this.sheets});
   final GameController ctrl;
   final SpriteSheets sheets;
 
+  static const double width = 128;
+
   @override
   Widget build(BuildContext context) {
     final s = ctrl.state;
-    return GestureDetector(
-      onTap: () => ctrl.openMenu('hero'),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 4, 10, 6),
-        decoration: panelBox(color: const Color(0xCC141A2E), radius: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('${ctrl.placeName} · ${s.ageText} · ${s.seasonIcon} ${ctrl.isNight ? '☾' : '☀'} ${(s.clock ~/ 60).toString().padLeft(2, '0')}:${(s.clock % 60).toString().padLeft(2, '0')} · ${s.moneyText}',
-                style: const TextStyle(fontSize: 11, color: Pal.dim)),
-            const SizedBox(height: 2),
-            for (final c in s.partySheets)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SpriteView(sheets: sheets, sprite: sheets.faceFor(c.sprite), size: 22),
-                    const SizedBox(width: 4),
-                    SizedBox(
-                      width: 92,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${c.name}  ур.${c.level}', style: const TextStyle(fontSize: 11), overflow: TextOverflow.ellipsis),
-                          Bar(value: c.hp, max: c.maxHp, color: Pal.hp, height: 4),
-                          const SizedBox(height: 1),
-                          Bar(value: c.mp, max: c.maxMp, color: Pal.mp, height: 4),
-                        ],
-                      ),
+    final hurt = ctrl.partyHurt;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: () => ctrl.openMenu('hero'),
+          child: Container(
+            width: width,
+            padding: const EdgeInsets.fromLTRB(5, 3, 7, 5),
+            decoration: panelBox(color: const Color(0xCC141A2E), radius: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final c in s.partySheets)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      children: [
+                        SpriteView(sheets: sheets, sprite: sheets.faceFor(c.sprite), size: 24),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Expanded(
+                                  child: Text(c.name,
+                                      style: const TextStyle(fontSize: 10.5, height: 1.15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                                Text(c.statPoints > 0 || c.perkPoints > 0 ? '▲${c.level}' : '${c.level}',
+                                    style: TextStyle(
+                                        fontSize: 10, height: 1.15, color: c.statPoints > 0 || c.perkPoints > 0 ? Pal.gold : Pal.dim)),
+                              ]),
+                              const SizedBox(height: 1),
+                              Bar(value: c.hp, max: c.maxHp, color: c.hp * 3 < c.maxHp ? const Color(0xFFFF7A4A) : Pal.hp, height: 4),
+                              const SizedBox(height: 1),
+                              Bar(value: c.mp, max: c.maxMp, color: Pal.mp, height: 3),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-          ],
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
+        // отряд ранен — рядом появляется кнопка быстрого лечения
+        if (hurt > 0.25)
+          Padding(
+            padding: const EdgeInsets.only(left: 5),
+            child: Material(
+              color: hurt > 0.5 ? const Color(0xE07A2A2A) : const Color(0xCC1E3A2A),
+              shape: const CircleBorder(side: BorderSide(color: Pal.goldDim)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: ctrl.quickHeal,
+                child: const SizedBox(width: 38, height: 38, child: Icon(Icons.healing, size: 20, color: Color(0xFF9AF08A))),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
 
+/// Строка сверху: место, время, погода, деньги.
+class InfoBar extends StatelessWidget {
+  const InfoBar({super.key, required this.ctrl});
+  final GameController ctrl;
+
+  static const _weatherIcon = {
+    'rain': '🌧', 'storm': '⛈', 'snow': '❄', 'fog': '🌫', 'dust': '🌪', 'leaves': '🍂', 'petals': '🌸',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ctrl.state;
+    final t = '${(s.clock ~/ 60).toString().padLeft(2, '0')}:${(s.clock % 60).toString().padLeft(2, '0')}';
+    final w = ctrl.settings.weather && !ctrl.mapDef.indoor ? _weatherIcon[ctrl.weatherHere()] ?? '' : '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: const Color(0xAA0E1424), borderRadius: BorderRadius.circular(8)),
+      child: Text('${ctrl.placeName}  ·  ${ctrl.isNight ? '☾' : '☀'} $t $w  ·  ${s.seasonIcon} ${s.ageText}  ·  ${s.moneyText}',
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFFC8CCDA))),
+    );
+  }
+}
+
+/// Цель: что делать и где. Нажатие открывает журнал — там можно выбрать, куда вести стрелку.
 class ObjectiveHud extends StatelessWidget {
   const ObjectiveHud({super.key, required this.ctrl});
   final GameController ctrl;
@@ -180,22 +233,40 @@ class ObjectiveHud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = ctrl.state.objective;
-    if (o.isEmpty) return const SizedBox.shrink();
+    final g = ctrl.goalView;
+    if (o.isEmpty && g == null) return const SizedBox.shrink();
     return GestureDetector(
       onTap: () => ctrl.openMenu('quests'),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 320),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.fromLTRB(8, 3, 8, 4),
         decoration: panelBox(color: const Color(0xAA141A2E), radius: 6, border: const Color(0x66D8B25A)),
-        child: Text('◆ $o', style: const TextStyle(fontSize: 11, color: Pal.text), maxLines: 2, overflow: TextOverflow.ellipsis),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (g != null)
+              Text('➤ ${g.text}${g.where.isEmpty ? '' : '  (${g.where})'}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Pal.gold, fontWeight: FontWeight.w600)),
+            if (o.isNotEmpty)
+              Text(o,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: g == null ? 11.5 : 10.5, height: 1.2, color: g == null ? Pal.text : Pal.dim),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// Очередь сообщений: на экране не больше [max], остальные ждут. Пока открыта карточка-подсказка — молчат.
 class ToastLayer extends StatefulWidget {
-  const ToastLayer({super.key, required this.ctrl});
+  const ToastLayer({super.key, required this.ctrl, this.max = 2});
   final GameController ctrl;
+  final int max;
 
   @override
   State<ToastLayer> createState() => _ToastLayerState();
@@ -204,15 +275,13 @@ class ToastLayer extends StatefulWidget {
 class _ToastLayerState extends State<ToastLayer> {
   Timer? _timer;
 
+  /// Когда сообщение появилось на экране.
+  final Map<Toast, DateTime> _since = {};
+
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      final now = DateTime.now();
-      final list = widget.ctrl.toasts.value;
-      final keep = list.where((t) => now.difference(t.at).inMilliseconds < 3600).toList();
-      if (keep.length != list.length) widget.ctrl.toasts.value = keep;
-    });
+    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) => _step());
   }
 
   @override
@@ -221,15 +290,47 @@ class _ToastLayerState extends State<ToastLayer> {
     super.dispose();
   }
 
+  void _step() {
+    if (!mounted) return;
+    final list = widget.ctrl.toasts.value;
+    if (list.isEmpty) {
+      _since.clear();
+      return;
+    }
+    if (widget.ctrl.hint != null || widget.ctrl.chapterCard != null) return;
+    final now = DateTime.now();
+    // длинная очередь идёт быстрее
+    final life = list.length > 5 ? 1500 : list.length > 3 ? 2100 : 3000;
+    var changed = false;
+    for (final t in list.take(widget.max)) {
+      _since.putIfAbsent(t, () {
+        changed = true;
+        return now;
+      });
+    }
+    final keep = [
+      for (final t in list)
+        if (_since[t] == null || now.difference(_since[t]!).inMilliseconds < life + t.text.length * 12) t,
+    ];
+    if (keep.length != list.length) {
+      _since.removeWhere((t, _) => !keep.contains(t));
+      widget.ctrl.toasts.value = keep;
+    } else if (changed) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.ctrl.hint != null || widget.ctrl.chapterCard != null) return const SizedBox.shrink();
     return IgnorePointer(
       child: ValueListenableBuilder<List<Toast>>(
         valueListenable: widget.ctrl.toasts,
         builder: (context, list, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final t in list) _ToastCard(key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode), toast: t),
+            for (final t in list.take(widget.max))
+              _ToastCard(key: ValueKey(t.at.microsecondsSinceEpoch ^ t.text.hashCode), toast: t),
           ],
         ),
       ),
@@ -245,6 +346,8 @@ class _ToastCard extends StatelessWidget {
 
   (String, Color) get _style {
     final t = toast.text;
+    // у сообщения уже есть свой значок
+    if (t.isNotEmpty && t.runes.first > 0x2190) return ('', t.startsWith('🏆') ? Pal.gold : Pal.goldDim);
     if (t.contains('Достижение')) return ('🏆', Pal.gold);
     if (t.contains('уровень') || t.contains('Уровень')) return ('⭐', const Color(0xFF8AD0FF));
     if (t.contains('Настрой')) return ('💙', const Color(0xFF6A9AE8));
@@ -267,11 +370,11 @@ class _ToastCard extends StatelessWidget {
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        constraints: const BoxConstraints(maxWidth: 460),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        constraints: const BoxConstraints(maxWidth: 430),
         decoration: panelBox(radius: 6, border: border),
         child: Text(icon.isEmpty ? toast.text : '$icon  ${toast.text}',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+            textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.2)),
       ),
     );
   }

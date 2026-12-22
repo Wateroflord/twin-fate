@@ -2,15 +2,16 @@
 library;
 
 enum MagicElement {
-  fire('Огонь', 'огня'),
-  water('Вода', 'воды'),
-  wind('Ветер', 'ветра'),
-  earth('Земля', 'земли'),
-  heal('Исцеление', 'исцеления');
+  fire('Огонь', 'огня', '🔥'),
+  water('Вода', 'воды', '💧'),
+  wind('Ветер', 'ветра', '🌀'),
+  earth('Земля', 'земли', '⛰'),
+  heal('Исцеление', 'исцеления', '✚');
 
-  const MagicElement(this.title, this.genitive);
+  const MagicElement(this.title, this.genitive, this.icon);
   final String title;
   final String genitive;
+  final String icon;
 
   static MagicElement? byName(String n) {
     for (final e in values) {
@@ -21,34 +22,37 @@ enum MagicElement {
 }
 
 enum Status {
-  wet('Мокрый'),
-  burning('Горит'),
-  slowed('Увяз'),
-  frozen('Обледенел'),
-  blinded('Ослеплён'),
-  stunned('Оглушён'),
-  defDown('Открылся'),
-  atkUp('В ярости'),
-  guarded('Под защитой'),
-  counter('Стойка Воды'),
-  defending('Защита'),
-  poisoned('Отравлен'),
-  armored('В доспехе'),
+  wet('Мокрый', '💧'),
+  burning('Горит', '🔥'),
+  slowed('Увяз', '🐌'),
+  frozen('Обледенел', '❄'),
+  blinded('Ослеплён', '🙈'),
+  stunned('Оглушён', '💫'),
+  defDown('Открылся', '⬇'),
+  atkUp('В ярости', '⚔'),
+  guarded('Под защитой', '🛡'),
+  counter('Стойка Воды', '🌊'),
+  defending('Защита', '🛡'),
+  poisoned('Отравлен', '☠'),
+  armored('В доспехе', '🤖'),
 
   /// Стойка врага сбита: пропускает ход и получает больше урона.
-  broken('Пробит'),
+  broken('Пробит', '💥'),
 
   /// Ходит последним в этом раунде.
-  delayed('Отброшен'),
+  delayed('Отброшен', '⏳'),
 
   /// Притягивает удары врагов в ближнем бою.
-  taunting('Вызов'),
+  taunting('Вызов', '📣'),
 
   /// Барьер босса: гасит большую часть урона, снимается комбо или пробоем.
-  barrier('Барьер');
+  barrier('Барьер', '🔮');
 
-  const Status(this.title);
+  const Status(this.title, this.icon);
   final String title;
+
+  /// Значок для карточек боя.
+  final String icon;
 }
 
 enum SpellTarget { enemy, allEnemies, ally, allAllies }
