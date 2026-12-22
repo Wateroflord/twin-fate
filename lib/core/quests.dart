@@ -158,7 +158,7 @@ const List<QuestDef> quests = [
       desc: 'Бабушка Минитоны кашляет. Принеси 4 пучка лечебной травы из Великого леса.',
       type: QuestType.collect, target: 'herb', count: 4, money: 60, xp: 120, rewardItems: {'nut': 3, 'honey': 1}),
   QuestDef(
-      id: 'b_bears', title: 'Медведи у тропы', giver: 'Гис',
+      id: 'b_bears', title: 'Медведи у тропы', giver: 'Гюэс',
       desc: 'Сезон дождей гонит медведей к деревне. Прогони 3 лесных медведей в Великом лесу.',
       type: QuestType.kill, target: 'forest_bear', count: 3, money: 250, xp: 220, rewardItems: {'bear_pelt': 2}),
   // --- Буэна: рыбак

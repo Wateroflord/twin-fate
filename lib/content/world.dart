@@ -875,7 +875,7 @@ final Map<String, MapDef> mapDefs = {
       npcs: [
         NpcDef(id: 'gustav', name: 'Густав', sprite: 'doldia_chief', point: 'chief',
             mark: (s) => s.flag('beast_stolen') && !s.flag('beast_saved'), talk: [const Talk('doldia_chief')]),
-        NpcDef(id: 'gyes', name: 'Гис', sprite: 'gyes', point: 'gyes', mark: questReady('b_bears'),
+        NpcDef(id: 'gyes', name: 'Гюэс', sprite: 'gyes', point: 'gyes', mark: questReady('b_bears'),
             talk: [const Talk('doldia_gyes')]),
         NpcDef(id: 'minitona', name: 'Минитона', sprite: 'beast_girl', point: 'minitona', wander: 2,
             mark: (s) => !s.quests.containsKey('b_herbs') || isQuestReady(s, 'b_herbs'), talk: [const Talk('doldia_minitona')]),

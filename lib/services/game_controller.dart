@@ -1914,7 +1914,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       'Сандор': ('voice4', 0.85),
       'Александр': ('voice2', 0.95),
       'Норн': ('voice5', 1.45),
-      'Гис': ('voice4', 0.85),
+      'Гюэс': ('voice4', 0.85),
       'Сара': ('voice5', 1.2),
       'Сюзанна': ('voice3', 1.0),
       'Фитц': ('voice5', 1.25),
@@ -3437,7 +3437,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     // Руйерд по вечерам учит языку демонов
     if (state.party.contains('ruijerd')) learnLanguage('demon', 6);
-    // в Дольдиа по вечерам Гис учит языку зверей
+    // в Дольдиа по вечерам Гюэс учит языку зверей
     if (state.chapter >= 7 && state.mapId.startsWith('doldia')) learnLanguage('beast', 6);
     state.flags.remove('read_today');
     _justWoke = true;

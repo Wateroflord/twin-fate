@@ -69,7 +69,9 @@ final List<CodexEntry> codex = [
           'С тех пор защищает детей и ищет способ вернуть супердам доброе имя.')),
   CodexEntry(CodexKind.people, 'Кисирика', 'kishirika', _f('kishirika_done'),
       _t('Великая Императрица демонов. Выглядит как голодный ребёнок и ведёт себя так же. За еду может подарить волшебный глаз.')),
-  CodexEntry(CodexKind.people, 'Гиз', 'geese', (s) => s.flag('jailed') || s.chapter >= 8,
+  CodexEntry(CodexKind.people, 'Гюэс', 'gyes', _f('jailed'),
+      _t('Воин Дольдиа, сын вождя и брат Гислен. Попал в камеру за то, что выпил вино отца. Целую бочку.')),
+  CodexEntry(CodexKind.people, 'Гиз', 'geese', (s) => s.flag('visited_millishion') || s.chapter >= 8,
       (s) => 'Старый товарищ ваших родителей. Драться не умеет, зато умеет всё остальное: готовить, торговаться, договариваться.'
           '${s.flag('suspect_geese') || s.chapter >= 16 ? ' Человек-Бог однажды спас ему жизнь — и теперь Гиз служит ему.' : ''}'),
   CodexEntry(CodexKind.people, 'Орстед', 'orsted', _f('orsted_met'),
