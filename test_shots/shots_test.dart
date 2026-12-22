@@ -528,7 +528,7 @@ void main() {
         if (!seen.add(id)) return;
         final d = c.dialogue!;
         if (d.bg == 'map') return;
-        found.add((id, encodeSave(c.state), 'гл.${c.state.chapter} $id: ${d.bg} ${c.stage}'));
+        found.add((id, encodeSave(c.state, place: ''), 'гл.${c.state.chapter} $id: ${d.bg} ${c.stage}'));
       };
     bot.run();
     final step = math.max(1, found.length ~/ 40);
