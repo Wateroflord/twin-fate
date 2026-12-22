@@ -249,6 +249,7 @@ void main() {
     expect(c.state.flag('saved_somal'), isTrue);
     while (c.state.flagValue('paul_lessons') < 4) {
       sleepAtHome();
+      c.teleport('buena', 'greyrat_front');
       c.interactNpc(paul);
       play(c);
     }
@@ -266,7 +267,7 @@ void main() {
     play(c, prefer: ['Хочу стать']);
     expect(c.state.flag('guild_member'), isTrue);
     c.acceptQuest('g_pelts');
-    c.state.addItem('wolf_pelt', 3);
+    c.state.items['wolf_pelt'] = 3;
     final before = c.state.guildPoints;
     c.completeQuest('g_pelts');
     expect(c.state.guildPoints, greaterThan(before));
@@ -3153,6 +3154,7 @@ void main() {
       ..setFlag('fitz_met')
       ..setFlag('linia_beaten');
     c.teleport('sharia', 'entry');
+    c.checkBeats();
     play(c);
     expect(c.state.flag('mia_letter'), isTrue, reason: 'письмо Мии приходит в Шарию');
     c.interactNpc(who('sharia', 'ghost_student'));
