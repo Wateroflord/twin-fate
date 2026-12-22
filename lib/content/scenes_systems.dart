@@ -6,6 +6,8 @@ import '../core/enemies.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
 import '../core/magic.dart';
+import '../core/ranks.dart';
+import '../core/sword.dart';
 import 'arena.dart';
 import 'collections.dart';
 import 'scenes_party.dart';
@@ -59,6 +61,47 @@ const bossGauntlets = <(String, String, int, List<String>, int, String)>[
   ('great', 'Большая череда', 14, ['jaw_tengu', 'lab_guardian', 'manatite_hydra', 'water_guardian', 'mad_archmage'], 12000,
       'gauntlet_crown'),
 ];
+
+/// Готов ли герой к испытанию на следующий ранг меча: школа → новый ранг.
+Map<SwordSchool, int> swordExams(GameState s) {
+  final h = s.hero;
+  return {
+    for (final sc in SwordSchool.values)
+      if (h.swordXp[sc] case final xp? when rawRankForXp(xp) >= saintRank && rawRankForXp(xp) > (h.certs[sc.name] ?? 0))
+        sc: rawRankForXp(xp),
+  };
+}
+
+/// Испытание на ранг меча: бой с экзаменатором твоего уровня.
+Scene buildSwordExam() => Scene('sword_exam', [
+      n('x0', [
+        say('Распорядитель', 'Испытание на ранг меча. Экзаменатор дерётся ровно на твоём уровне: не сильнее, но и не слабее.'),
+      ], choices: [
+        for (final sc in SwordSchool.values)
+          ch('${sc.style}: испытание', to: 'go_${sc.name}', when: (s) => swordExams(s).containsKey(sc), hide: true),
+        ch('В другой раз'),
+      ]),
+      for (final sc in SwordSchool.values) ...[
+        n('go_${sc.name}', [nar('Экзаменатор молча кланяется и поднимает меч.')], fx: [
+          custom((h) {
+            h.state.setFlag('scale_from', 20);
+            h.state.setFlag('scale_to', h.state.hero.level < 20 ? 20 : h.state.hero.level);
+          }),
+        ], battle: BattleCall('sword_exam', win: 'won_${sc.name}', lose: 'lost')),
+        n('won_${sc.name}', [
+          say('Экзаменатор', 'Достаточно. Меч не дрожит, ноги стоят, голова холодная. Ранг твой.'),
+        ], fx: [
+          custom((h) {
+            final r = swordExams(h.state)[sc];
+            if (r == null) return;
+            h.state.hero.certs[sc.name] = r;
+            h.toast('${sc.style}: ранг «${rankName(r)}»! Новый приём ждёт в бою.');
+            h.addMoney(400 * r);
+          }),
+        ]),
+      ],
+      n('lost', [say('Экзаменатор', 'Ещё не сегодня. Приходи, когда меч станет частью руки.')], fx: [heal()]),
+    ]);
 
 Scene buildArena() {
   final nodes = <Node>[];
@@ -148,6 +191,7 @@ Scene buildArena() {
       say('Распорядитель', 'Арена! Бои по рангам, призы, слава. Проиграешь — ничего не потеряешь, кроме гордости.'),
     ], choices: [
       ...choices,
+      ch('Испытание на ранг меча', to: 'exam_go', when: (s) => swordExams(s).isNotEmpty, hide: true),
       ch('Зал воспоминаний: снова сразиться с боссом (медали)', to: 'mem', when: (s) => s.chapter >= 3, hide: true),
       ch('Череда боссов: пять подряд без отдыха', to: 'gauntlet', when: (s) => s.chapter >= 9, hide: true),
       ch('Зеркало арены: бой с самим собой', to: 'mirror', when: hasFlag('epilogue_done'), hide: true),
@@ -155,12 +199,14 @@ Scene buildArena() {
           fx: [toast('Толпа скандирует твоё имя!')]),
       ch('Пока'),
     ]),
+    n('exam_go', [nar('Распорядитель кивает на дальний круг песка.')], fx: [then('sword_exam')]),
     ...nodes,
   ]);
 }
 
 final List<Scene> systemScenes = [
   buildArena(),
+  buildSwordExam(),
 
   // ------------------------------------------------------------------ дом
   Scene('house_for_sale', [

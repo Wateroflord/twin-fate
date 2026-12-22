@@ -183,6 +183,9 @@ class EnemyScale {
   final double agi;
   final double xp;
 
+  /// Тот же множитель, но здоровье и удары ещё в [k] раз (поблажка после поражений).
+  EnemyScale times(double k) => k == 1 ? this : EnemyScale(hp: hp * k, atk: atk * k, def: def, agi: agi, xp: xp);
+
   /// Сила врагов для круга [lap] «Новой игры+»: глава ждёт уровень [expected], а герой начал круг на уровне [startLevel].
   factory EnemyScale.newGamePlus({required int lap, required int startLevel, required int expected}) {
     if (lap <= 0) return const EnemyScale();
@@ -477,6 +480,9 @@ class Battle {
   /// События последнего раунда для анимации.
   final List<BattleFx> fx = [];
   int round = 1;
+
+  /// Доля удара, которая проходит через любую броню.
+  static const double minHit = 0.12;
   BattleOutcome outcome = BattleOutcome.ongoing;
 
   Iterable<Combatant> get all => [...party, ...enemies];
@@ -774,7 +780,9 @@ class Battle {
             mult = 2.0;
             log.add('${a.name} бьёт из засады!');
           }
-          if (a.hasPerk('sword_saint')) {
+          if (_boltsWithStaff(a)) {
+            _staffBolt(a, t, mult, log);
+          } else if (a.hasPerk('sword_saint')) {
             _physical(a, t, mult * 0.6, log, verb: 'бьёт');
             if (t.alive) _physical(a, t, 0.6, log, verb: 'и ещё раз');
           } else {
@@ -926,6 +934,37 @@ class Battle {
           _magical(a, t, MagicElement.water, sig.mult * pw, log, applies: Status.wet, turns: 2);
         }
     }
+  }
+
+  /// Маг с посохом не машет им, как дубиной: обычная атака — искра маны, она бьёт от Силы магии.
+  bool _boltsWithStaff(Combatant a) {
+    final w = itemById[a.sheet?.weapon ?? ''];
+    return w != null && w.magic > w.atk && a.magicPower * 0.6 > a.baseAtk;
+  }
+
+  void _staffBolt(Combatant a, Combatant t, double mult, List<String> log) {
+    final power = a.magicPower * 0.6 * mult * (a.has(Status.armored) ? 1.3 : 1);
+    var dmg = math.max(power * minHit, power - t.baseMres * (t.has(Status.defDown) ? 0.3 : 0.6));
+    final notes = <String>[];
+    if (t.has(Status.guarded)) dmg *= 0.6;
+    if (t.has(Status.defending)) dmg *= 0.6;
+    if (t.has(Status.broken)) {
+      dmg *= 1.4 + (a.hasPerk('opportunist') ? 0.25 : 0);
+      notes.add('пробит');
+    }
+    dmg *= _shieldMul(t, notes);
+    final d = math.max(1, dmg.round());
+    _applyDamage(a, t, d);
+    log.add('${a.name} пускает искру из посоха — ${t.name}: $d урона${notes.isEmpty ? '' : ' (${notes.join(', ')})'}.');
+    _flushStood(log);
+    _fx(log, FxKind.hit, actor: a.key, target: t.key, amount: d, anim: 'spark', big: d >= t.maxHp * 0.25);
+    if (!t.alive) {
+      log.add(_downText(t));
+      _fx(log, FxKind.down, target: t.key, anim: 'smoke');
+    } else {
+      _stanceHit(t, 1, log);
+    }
+    _checkPhase(t, log);
   }
 
   void _armorOn(Combatant a, List<String> log) {
@@ -1312,7 +1351,8 @@ class Battle {
     if (t.has(Status.defDown)) def *= 0.5;
     if (pierce || trait == 'pierce') def *= 0.7;
     if (!t.isEnemy && !t.back && t.hasPerk('frontliner')) def += 3;
-    var dmg = math.max(1.0, atk - def);
+    // броня не гасит удар целиком: хотя бы малая часть проходит
+    var dmg = math.max(1.0, math.max(atk * minHit, atk - def));
     final notes = <String>[];
     if (!a.isEnemy && a.back && !a.ranged) {
       dmg *= 0.6;
@@ -1621,6 +1661,17 @@ class Battle {
   }
 
   void _endOfRound(List<String> log) {
+    if (group.scriptedLoss && round >= 4 && party.any((p) => p.alive)) {
+      // так решила судьба: враг просто заканчивает бой
+      final foe = enemies.firstWhere((e) => e.alive, orElse: () => enemies.first);
+      log.add('${foe.name}: «Достаточно».');
+      for (final p in party.where((p) => p.alive)) {
+        _fx(log, FxKind.hit, actor: foe.key, target: p.key, amount: p.hp, anim: 'slash', big: true);
+        p.hp = 0;
+      }
+      log.add('Один шаг. Один удар. Вы даже не успели понять, кто из вас упал первым.');
+      return;
+    }
     // питомец кусает первого живого врага
     if (petName != null && petPower > 0 && party.any((p) => p.alive)) {
       final targets = enemies.where((e) => e.alive).toList();

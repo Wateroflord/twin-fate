@@ -1060,6 +1060,15 @@ const List<EnemyDef> enemies = [
         EnemyMove('Подлый удар', MoveKind.stunHit, mult: 1.0),
       ],
       desc: 'Рыцари Дариуса, оставшиеся без хозяина. Теперь грабят тех, кого раньше «охраняли».'),
+  EnemyDef(
+      id: 'examiner', name: 'Экзаменатор', sprite: 'char:gladiator', hp: 900, atk: 40, def: 20, mres: 18, agi: 30,
+      xp: 900, money: 0, pattern: [
+        EnemyMove('Проверка защиты', MoveKind.hit, mult: 1.5),
+        EnemyMove('Стойка', MoveKind.guard),
+        EnemyMove('Проверка духа', MoveKind.stunHit, mult: 1.1),
+        EnemyMove('Клинок света', MoveKind.hit, mult: 1.8),
+      ],
+      desc: 'Принимает испытания на ранг меча. Дерётся ровно так, как должен уметь ты.'),
   // глава 16: Бихейрил
   EnemyDef(
       id: 'biheiril_soldier', name: 'Солдат Бихейрила', sprite: 'char:guard', hp: 600, atk: 56, def: 30, mres: 18, agi: 26,
@@ -1513,7 +1522,7 @@ final Map<String, EnemyDef> enemyById = {for (final e in enemies) e.id: e};
 /// Группа врагов для одного боя.
 class EncounterGroup {
   const EncounterGroup(this.id, this.enemies,
-      {this.bg = 'forest', this.canFlee = true, this.nonLethal = false, this.boss = false, this.survive = 0, this.music});
+      {this.bg = 'forest', this.canFlee = true, this.nonLethal = false, this.boss = false, this.survive = 0, this.scriptedLoss = false, this.music});
   final String id;
   final List<String> enemies;
   final String bg;
@@ -1521,6 +1530,9 @@ class EncounterGroup {
 
   /// Бой на выживание: продержаться столько раундов — и это победа (0 — обычный бой).
   final int survive;
+
+  /// Бой, который по сюжету не выиграть: через несколько раундов враг заканчивает его сам.
+  final bool scriptedLoss;
 
   /// Своя музыка боя (null — обычная или музыка босса).
   final String? music;
@@ -1541,7 +1553,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('boar_wolf', ['boar', 'wolf']),
   EncounterGroup('slimes', ['slime', 'slime']),
   EncounterGroup('treant', ['treant']),
-  EncounterGroup('pack_leader', ['wolf', 'pack_leader', 'wolf'], canFlee: false),
+  EncounterGroup('pack_leader', ['wolf', 'pack_leader', 'wolf'], canFlee: false, boss: true),
   EncounterGroup('bandits', ['bandit', 'bandit_mage'], bg: 'road'),
   EncounterGroup('bandit1', ['bandit'], bg: 'road'),
   EncounterGroup('goblins', ['goblin', 'goblin', 'goblin']),
@@ -1649,7 +1661,7 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('owls', ['crag_owl', 'crag_owl'], bg: 'canyon'),
   EncounterGroup('jaw_mix', ['raptor', 'crag_owl'], bg: 'canyon'),
   EncounterGroup('jaw_tengu', ['jaw_tengu'], bg: 'canyon', canFlee: false, boss: true),
-  EncounterGroup('orsted', ['orsted'], bg: 'canyon', canFlee: false, nonLethal: true, boss: true, music: 'dragon'),
+  EncounterGroup('orsted', ['orsted'], bg: 'canyon', canFlee: false, nonLethal: true, boss: true, scriptedLoss: true, music: 'dragon'),
   // глава 13
   EncounterGroup('orsted13', ['orsted13'], canFlee: false, boss: true, survive: 6, music: 'dragon'),
   EncounterGroup('apostle_den', ['apostle_merc', 'apostle_mage', 'apostle_merc'], bg: 'road', canFlee: false, boss: true),
@@ -1658,6 +1670,7 @@ const List<EncounterGroup> encounterGroups = [
   // глава 15
   EncounterGroup('black_knights', ['black_knight', 'black_knight'], bg: 'waste'),
   EncounterGroup('atofe', ['atofe'], bg: 'manor', canFlee: false, boss: true, music: 'immortal'),
+  EncounterGroup('sword_exam', ['examiner'], bg: 'yard', canFlee: false, nonLethal: true, boss: true),
   // глава 16
   EncounterGroup('forest_wolves', ['forest_wolf', 'forest_wolf'], bg: 'forest'),
   EncounterGroup('cave_spiders', ['cave_spider', 'cave_spider'], bg: 'cave'),

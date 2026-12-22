@@ -98,6 +98,12 @@ const List<Technique> techniques = [
   Technique(
       id: 'storm_slash', name: 'Рассекающий вихрь', school: SwordSchool.swordGod, rank: 3, kind: TechKind.sweep,
       mult: 1.6, cooldown: 2, desc: 'Круговой удар по всем врагам.'),
+  Technique(
+      id: 'silent_light', name: 'Безмолвный клинок света', school: SwordSchool.swordGod, rank: 4, kind: TechKind.first,
+      mult: 3.3, cooldown: 3, desc: 'Королевский ранг. Удара никто не видит — видно только, что он уже был.'),
+  Technique(
+      id: 'thousand_light', name: 'Тысяча огней', school: SwordSchool.swordGod, rank: 5, kind: TechKind.sweep,
+      mult: 2.6, cooldown: 3, desc: 'Императорский ранг. Клинок света — в каждого врага сразу.'),
   // Бог Воды
   Technique(
       id: 'flow_stance', name: 'Стойка течения', school: SwordSchool.waterGod, rank: 0, kind: TechKind.counter,
@@ -108,6 +114,12 @@ const List<Technique> techniques = [
   Technique(
       id: 'mirror_flow', name: 'Зеркальная вода', school: SwordSchool.waterGod, rank: 2, kind: TechKind.counter,
       mult: 1.8, cooldown: 1, desc: 'Полностью принимаешь удар и возвращаешь его почти вдвое сильнее.'),
+  Technique(
+      id: 'river_cut', name: 'Разрез реки', school: SwordSchool.waterGod, rank: 3, kind: TechKind.strike,
+      mult: 1.9, cooldown: 1, desc: 'Святой ранг. Удар на выдохе врага: защищаешься и бьёшь одним движением.'),
+  Technique(
+      id: 'deprive', name: 'Клинок лишения', school: SwordSchool.waterGod, rank: 4, kind: TechKind.counter,
+      mult: 2.9, cooldown: 2, desc: 'Тайна Королевского ранга: кто ударит первым, тот проиграет.'),
   // Бог Севера
   Technique(
       id: 'feint', name: 'Финт', school: SwordSchool.northGod, rank: 0, kind: TechKind.feint, mult: 0.8,
@@ -118,6 +130,12 @@ const List<Technique> techniques = [
   Technique(
       id: 'wild_rush', name: 'Безумный натиск', school: SwordSchool.northGod, rank: 2, kind: TechKind.multi,
       mult: 0.7, hits: 3, cooldown: 2, desc: 'Три непредсказуемых удара.'),
+  Technique(
+      id: 'four_paws', name: 'Стиль зверя', school: SwordSchool.northGod, rank: 3, kind: TechKind.multi,
+      mult: 0.75, hits: 4, cooldown: 2, desc: 'Святой ранг. С четверенек, снизу, сбоку — как угодно, лишь бы попасть.'),
+  Technique(
+      id: 'hero_blow', name: 'Удар героя', school: SwordSchool.northGod, rank: 4, kind: TechKind.grab,
+      mult: 2.6, cooldown: 3, desc: 'Королевский ранг. Так побеждают тех, кого победить нельзя.'),
   // уроки Орстеда (глава 13): не зависят от школы меча
   Technique(
       id: 'o_disturb', name: 'Нарушение магии', school: SwordSchool.northGod, rank: 99, kind: TechKind.disturb,

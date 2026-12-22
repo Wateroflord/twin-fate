@@ -27,6 +27,12 @@ List<String> gainXp(CharacterSheet c, int amount) {
   return msgs;
 }
 
+/// Спутники сдают экзамены сами: их ранг растёт вместе с опытом (герою нужен экзаменатор).
+void _selfCertify(CharacterSheet c, String what, int xp) {
+  final raw = rawRankForXp(xp);
+  if (raw >= saintRank && raw > (c.certs[what] ?? 0)) c.certs[what] = raw;
+}
+
 /// Опыт стихии. Изучает стихию, если она была незнакома.
 List<String> gainMagicXp(CharacterSheet c, MagicElement e, int amount) {
   final msgs = <String>[];
@@ -36,6 +42,7 @@ List<String> gainMagicXp(CharacterSheet c, MagicElement e, int amount) {
     msgs.add('${c.name} изучает магию ${e.genitive}!');
   }
   c.magicXp[e] = c.magicXp[e]! + amount;
+  if (c.id != 'hero') _selfCertify(c, e.name, c.magicXp[e]!);
   final after = c.magicRank(e);
   if (after > before && before >= 0) {
     msgs.add('${c.name}: магия ${e.genitive} — ранг «${rankName(after)}»!');
@@ -57,9 +64,16 @@ List<String> gainSwordXp(CharacterSheet c, SwordSchool s, int amount) {
     msgs.add('${c.name} начинает учить ${s.style}!');
   }
   c.swordXp[s] = c.swordXp[s]! + amount;
+  if (c.id != 'hero') _selfCertify(c, s.name, c.swordXp[s]!);
   final after = c.swordRank(s);
   if (after > before && before >= 0) {
     msgs.add('${c.name}: ${s.style} — ранг «${rankName(after)}»!');
+  }
+  final raw = rawRankForXp(c.swordXp[s]!);
+  final key = '_exam_hint_${s.name}_$raw';
+  if (c.id == 'hero' && raw >= saintRank && raw > (c.certs[s.name] ?? 0) && !c.spellUses.containsKey(key)) {
+    c.spellUses[key] = 1;
+    msgs.add('${c.name} готов к испытанию на ранг «${rankName(raw)}»: ${s.style}. Его принимают распорядители арен.');
   }
   return msgs;
 }

@@ -7,6 +7,7 @@ import '../core/game_state.dart';
 import '../core/magic.dart';
 import '../core/ranks.dart';
 import 'scenes_ch9.dart' show mood;
+import 'scenes_systems.dart' show swordExams;
 
 /// Всё, что нужно, чтобы Фитц решился раскрыть тайну.
 bool revealReady(GameState s) =>
@@ -464,9 +465,11 @@ final List<Scene> ch10Scenes = [
       ch('Круг 2: тройка третьекурсников', to: 'r2', when: (s) => s.flagValue('tourney') == 1, hide: true),
       ch('Полуфинал: ас клуба', to: 'r3', when: (s) => s.flagValue('tourney') == 2, hide: true),
       ch('Финал: Люк', to: 'r4', when: (s) => s.flagValue('tourney') == 3, hide: true),
+      ch('Испытание на ранг меча', to: 'sx', when: (s) => swordExams(s).isNotEmpty, hide: true),
       ch('Чемпион! (турнир пройден)', when: (s) => s.flagValue('tourney') >= 4, hide: true),
       ch('Пока'),
     ]),
+    n('sx', [nar('Распорядитель провожает тебя к дальней площадке.')], fx: [then('sword_exam')]),
     n('r1', [], battle: const BattleCall('duel_r1', win: 'w1', lose: 'l')),
     n('w1', [say('Распорядитель', 'Победа! Следующий круг — когда будете готовы.')], fx: [flag('tourney', 1), money(100)]),
     n('r2', [], battle: const BattleCall('duel_r2', win: 'w2', lose: 'l')),

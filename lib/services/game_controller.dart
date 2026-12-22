@@ -26,6 +26,7 @@ import '../content/home_rooms.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
+import '../core/boss_tips.dart';
 import '../core/character.dart';
 import '../core/dialogue.dart';
 import '../core/enemies.dart';
@@ -821,6 +822,10 @@ class GameController extends ChangeNotifier implements EffectHost {
       // Бездна: сила врагов зависит только от этажа
       final f = abyssFloor(state);
       return EnemyScale.toLevel(from: abyssGroup(f).$2, to: abyssLevel(f));
+    }
+    if (state.flag('scale_to')) {
+      // испытания: соперник подстраивается под заданный уровень
+      return EnemyScale.toLevel(from: math.max(1, state.flagValue('scale_from')), to: state.flagValue('scale_to'));
     }
     return EnemyScale.newGamePlus(
         lap: ngPlus, startLevel: state.flagValue('ng_level'), expected: expectedLevel(state.chapter));
@@ -1975,14 +1980,21 @@ class GameController extends ChangeNotifier implements EffectHost {
     _startBattle(g, elite: elite);
   }
 
+  /// Сколько раз подряд отряд проиграл этому боссу (не больше трёх): за каждый раз он на 10% слабее.
+  /// На «Трудном» поблажек нет.
+  int bossAssist(EncounterGroup g) =>
+      g.boss && !g.scriptedLoss && settings.difficulty < 2 ? math.min(3, state.flagValue('lost_${g.id}')) : 0;
+
   void _startBattle(EncounterGroup g, {bool elite = false}) {
+    final assist = bossAssist(g);
+    if (assist > 0) toast('Вы уже знаете его приёмы: враг слабее на ${assist * 10}%.');
     final pet = state.pet;
     final petLv = pet == null ? 0 : petLevel(state.flags, pet);
     lastCommands = const {};
     fastForward = false;
     battle = Battle(
       difficulty: settings.difficulty,
-      scale: enemyScale,
+      scale: enemyScale.times(1 - 0.1 * bossAssist(g)),
       elite: elite,
       backRow: {for (final id in partyOverride ?? state.party) if (isBack(id)) id},
       rangedIds: rangedIds,
@@ -2327,6 +2339,15 @@ class GameController extends ChangeNotifier implements EffectHost {
     } else if (b.outcome == BattleOutcome.lost && !b.group.nonLethal) {
       lines.add('Ты теряешь сознание…');
     }
+    if (b.group.boss) {
+      if (b.outcome == BattleOutcome.lost) {
+        state.setFlag('lost_${b.group.id}', state.flagValue('lost_${b.group.id}') + 1);
+        final tip = b.group.scriptedLoss ? null : bossTip(b.group);
+        if (tip != null) lines.add('Совет: $tip');
+      } else if (b.outcome == BattleOutcome.won) {
+        state.flags.remove('lost_${b.group.id}');
+      }
+    }
     resultLines = lines;
     battlePhase = BattlePhase.result;
     if (b.outcome == BattleOutcome.won) sound.sfx('victory');
@@ -2342,6 +2363,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     battle = null;
     _battleCall = null;
     _battleSpawn = null;
+    state.flags
+      ..remove('scale_to')
+      ..remove('scale_from');
     worldVersion++;
     if (call != null && _scene != null) {
       mode = Mode.dialogue;

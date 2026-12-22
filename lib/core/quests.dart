@@ -178,15 +178,15 @@ const List<QuestDef> quests = [
       rewardItems: {'silver_staff': 1}),
   // --- Гильдия Рикариса (Демонический континент)
   QuestDef(
-      id: 'd_lizards', title: 'Ящерицы у караванной тропы', guild: true, minRank: 1, repeatable: true,
+      id: 'd_lizards', title: 'Ящерицы у караванной тропы', guild: true, minRank: 0, repeatable: true,
       desc: 'Скальные ящерицы нападают на караваны в пустоши. Победи 3.',
       type: QuestType.kill, target: 'lizard', count: 3, money: 160, xp: 70, guildPoints: 18),
   QuestDef(
-      id: 'd_hyenas', title: 'Стая гиен', guild: true, minRank: 1, repeatable: true,
+      id: 'd_hyenas', title: 'Стая гиен', guild: true, minRank: 0, repeatable: true,
       desc: 'Гиены хохочут у городских ворот по ночам. Победи 4.',
       type: QuestType.kill, target: 'hyena', count: 4, money: 150, xp: 60, guildPoints: 16),
   QuestDef(
-      id: 'd_scales', title: 'Чешуя для кузнеца Горра', guild: true, minRank: 1, repeatable: true,
+      id: 'd_scales', title: 'Чешуя для кузнеца Горра', guild: true, minRank: 0, repeatable: true,
       desc: 'Горр платит за чешую скальных ящериц. Принеси 4.',
       type: QuestType.collect, target: 'lizard_scale', count: 4, money: 180, xp: 50, guildPoints: 15),
   QuestDef(
@@ -194,7 +194,7 @@ const List<QuestDef> quests = [
       desc: 'Мать ищет сына по имени Пип. Его видели у южных домов города.',
       type: QuestType.talk, target: 'lost_kid', money: 100, xp: 60, guildPoints: 25),
   QuestDef(
-      id: 'd_skulls', title: 'Огни в пустоши', guild: true, minRank: 2, repeatable: true,
+      id: 'd_skulls', title: 'Огни в пустоши', guild: true, minRank: 1, repeatable: true,
       desc: 'По ночам над пустошью летают черепа с синим огнём. Победи 3.',
       type: QuestType.kill, target: 'flying_skull', count: 3, money: 220, xp: 90, guildPoints: 22),
   QuestDef(

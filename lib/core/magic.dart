@@ -110,6 +110,16 @@ const List<Spell> spells = [
     target: SpellTarget.allEnemies, applies: Status.burning, turns: 3,
     desc: 'Огненный вихрь Святого ранга.',
     chant: 'Небо, стань пламенем, и пусть ничто не уцелеет!'),
+  Spell(
+    id: 'crimson_sun', name: 'Багровое солнце', element: MagicElement.fire, rank: 4, mp: 40, power: 78,
+    target: SpellTarget.enemy, applies: Status.burning, turns: 3,
+    desc: 'Маленькое солнце в ладони. Огромный урон одной цели, Королевский ранг.',
+    chant: 'Солнце, сойди с неба на один удар сердца!'),
+  Spell(
+    id: 'white_flame', name: 'Белое пламя', element: MagicElement.fire, rank: 5, mp: 58, power: 84,
+    target: SpellTarget.allEnemies, applies: Status.burning, turns: 3,
+    desc: 'Пламя без дыма и цвета. Императорский ранг: горит всё, даже камень.',
+    chant: 'Пусть останется только свет, и ничего, кроме света!'),
   // ---- Вода
   Spell(
     id: 'water_ball', name: 'Водяной шар', element: MagicElement.water, rank: 0, mp: 3, power: 10,
@@ -131,6 +141,16 @@ const List<Spell> spells = [
     target: SpellTarget.allEnemies, applies: Status.stunned, turns: 1,
     desc: 'Заклинание Святого ранга воды: ливень и молнии над полем боя.',
     chant: 'Облака, сгуститесь, и пусть небо обрушит гнев!'),
+  Spell(
+    id: 'lightning', name: 'Молния', element: MagicElement.water, rank: 4, mp: 42, power: 88,
+    target: SpellTarget.enemy, applies: Status.stunned, turns: 1,
+    desc: 'Всё грозовое облако — в одной молнии. Королевский ранг, гордость Рокси.',
+    chant: 'Буря, собери весь гнев в одну нить!'),
+  Spell(
+    id: 'absolute_zero', name: 'Абсолютный ноль', element: MagicElement.water, rank: 5, mp: 60, power: 72,
+    target: SpellTarget.allEnemies, applies: Status.frozen, turns: 1,
+    desc: 'Мир замирает. Императорский ранг: все враги покрываются льдом и пропускают ход.',
+    chant: 'Да остановится всё, что движется.'),
   // ---- Ветер
   Spell(
     id: 'wind_blade', name: 'Клинок ветра', element: MagicElement.wind, rank: 0, mp: 3, power: 10,
@@ -147,6 +167,21 @@ const List<Spell> spells = [
     target: SpellTarget.allEnemies,
     desc: 'Вихрь по всем врагам.',
     chant: 'Закружись, воздух, до самого неба!'),
+  Spell(
+    id: 'sky_rend', name: 'Разрыв небес', element: MagicElement.wind, rank: 3, mp: 25, power: 46,
+    target: SpellTarget.enemy, applies: Status.defDown, turns: 2,
+    desc: 'Лезвие ветра длиной в улицу. Святой ранг, защита врага падает.',
+    chant: 'Небо, раскройся под моей рукой!'),
+  Spell(
+    id: 'vacuum_blade', name: 'Вакуумный клинок', element: MagicElement.wind, rank: 4, mp: 38, power: 64,
+    target: SpellTarget.allEnemies,
+    desc: 'Воздух исчезает — и возвращается ударом. Королевский ранг, бьёт всех.',
+    chant: 'Исчезни, воздух, и вернись лезвием!'),
+  Spell(
+    id: 'heaven_storm', name: 'Гнев небес', element: MagicElement.wind, rank: 5, mp: 56, power: 82,
+    target: SpellTarget.allEnemies, applies: Status.defDown, turns: 2,
+    desc: 'Буря, которую видно из соседней страны. Императорский ранг.',
+    chant: 'Все ветра мира — ко мне!'),
   // ---- Земля
   Spell(
     id: 'stone_bullet', name: 'Каменная пуля', element: MagicElement.earth, rank: 0, mp: 4, power: 13,
@@ -168,6 +203,21 @@ const List<Spell> spells = [
     target: SpellTarget.allAllies, applies: Status.guarded, turns: 2,
     desc: 'Стена из земли прикрывает отряд: урон по вам меньше.',
     chant: 'Поднимись, земля, и укрой нас!'),
+  Spell(
+    id: 'stone_hail', name: 'Каменный град', element: MagicElement.earth, rank: 3, mp: 27, power: 38,
+    target: SpellTarget.allEnemies, applies: Status.slowed, turns: 2,
+    desc: 'Святой ранг: сотни камней падают на поле боя и придавливают врагов.',
+    chant: 'Горы, осыпьтесь на моих врагов!'),
+  Spell(
+    id: 'cannon_limit', name: 'Каменная пушка: предел', element: MagicElement.earth, rank: 4, mp: 40, power: 86,
+    target: SpellTarget.enemy,
+    desc: 'Коронный выстрел Рудеуса, доведённый до предела. Королевский ранг.',
+    chant: 'Крепче. Быстрее. Ещё быстрее!'),
+  Spell(
+    id: 'mountain_fall', name: 'Падение горы', element: MagicElement.earth, rank: 5, mp: 58, power: 80,
+    target: SpellTarget.allEnemies, applies: Status.slowed, turns: 2,
+    desc: 'Императорский ранг: небо темнеет, потому что это уже не небо.',
+    chant: 'Гора, вспомни, что ты умеешь падать!'),
   // ---- Исцеление
   Spell(
     id: 'heal', name: 'Лечение', element: MagicElement.heal, rank: 0, mp: 4, power: 16,
@@ -189,6 +239,21 @@ const List<Spell> spells = [
     target: SpellTarget.ally,
     desc: 'Почти полностью восстанавливает здоровье.',
     chant: 'Великий свет, верни этому телу целостность.'),
+  Spell(
+    id: 'saint_heal', name: 'Святое исцеление', element: MagicElement.heal, rank: 3, mp: 28, power: 46,
+    target: SpellTarget.allAllies,
+    desc: 'Святой ранг: сильно лечит весь отряд.',
+    chant: 'Пусть ни одна рана не переживёт этот свет.'),
+  Spell(
+    id: 'king_heal', name: 'Королевское исцеление', element: MagicElement.heal, rank: 4, mp: 34, power: 150,
+    target: SpellTarget.ally,
+    desc: 'Королевский ранг: возвращает почти любого с самого края.',
+    chant: 'Ещё не время. Вернись.'),
+  Spell(
+    id: 'dawn', name: 'Рассвет', element: MagicElement.heal, rank: 5, mp: 60, power: 110,
+    target: SpellTarget.allAllies,
+    desc: 'Императорский ранг: весь отряд встаёт так, будто боя и не было.',
+    chant: 'Ночь закончилась. Поднимайтесь.'),
 ];
 
 final Map<String, Spell> spellById = {for (final s in spells) s.id: s};
