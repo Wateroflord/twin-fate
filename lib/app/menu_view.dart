@@ -370,7 +370,7 @@ class _MenuViewState extends State<MenuView> {
           ]),
         ),
         SizedBox(
-          width: 300,
+          width: 366,
           child: _section('Характеристики${c.statPoints > 0 ? ' (очков: ${c.statPoints})' : ''}', [
             for (final st in Stat.values)
               Row(

@@ -295,7 +295,10 @@ void main() {
       c.state.bestiary[e] = 4;
     }
     for (final tab in ['items', 'magic', 'sword', 'perks', 'pet', 'map', 'rel', 'beasts', 'races', 'langs', 'ach', 'col', 'save']) {
-      c.openMenu(tab);
+      if (c.mode != Mode.menu) c.openMenu(tab);
+      c.toasts.value = const [];
+      c.menuTab = tab;
+      c.refresh();
       await pump(t);
       await shot(t, 'tab_$tab');
     }
@@ -325,6 +328,7 @@ void main() {
     ]) {
       open();
       c.mode = md;
+      c.toasts.value = const [];
       c.refresh();
       await pump(t, frames: 30);
       await shot(t, 'mini_$name');
