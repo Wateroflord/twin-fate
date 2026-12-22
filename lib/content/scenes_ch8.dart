@@ -113,7 +113,7 @@ final List<Scene> ch8Scenes = [
       say('Эрис', 'Что?! Почему?! Ты же… мы же…'),
       say('Руйерд', 'В Асуре супердов ненавидят. Со мной вас будут останавливать на каждой заставе. Дома вы и без меня дойдёте.', lang: 'demon'),
       say('Руйерд', 'Вы были хорошими товарищами. Лучшими за четыреста лет.', lang: 'demon'),
-    ], choices: [
+    ], fx: [custom((h) => h.setMusic('farewell'))], choices: [
       ch('Спасибо тебе. За всё', to: 'thanks', fx: [aff('ruijerd', 10)]),
       ch('Пойдём с нами! Мы скажем всем, какой ты!', to: 'come', fx: [aff('ruijerd', 6)]),
       ch('Обещаю: однажды люди перестанут бояться зелёных волос', to: 'promise', fx: [aff('ruijerd', 12), flag('promise_superd')]),
@@ -201,6 +201,7 @@ final List<Scene> ch8Scenes = [
       say('Рудеус', '…Ушла? Просто… ушла?'),
       nar('Рудеус садится на землю и долго смотрит на письмо. Ты кладёшь руку ему на плечо.'),
     ], fx: [
+      custom((h) => h.setMusic('farewell')),
       leave('eris'),
       item('eris_letter'),
       flag('eris_left'),

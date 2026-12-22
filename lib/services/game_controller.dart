@@ -158,18 +158,18 @@ class GameController extends ChangeNotifier implements EffectHost {
   // ------------------------------------------------------------------ музыка
 
   static const Map<String, String> _mapMusic = {
-    'buena': 'village',
+    'buena': 'childhood',
     'greyrat_house': 'home',
     'buena_store': 'home',
     'buena_elder': 'home',
     'forest': 'forest',
-    'road': 'road',
-    'roa': 'city',
+    'road': 'journey',
+    'roa': 'city_dance',
     'guild': 'tavern',
     'roa_inn': 'tavern',
     'manor': 'manor',
     'mine': 'cave',
-    'wasteland': 'mystic',
+    'wasteland': 'wastes',
     'rikarisu': 'city',
     'rik_guild': 'tavern',
     'rik_inn': 'tavern',
@@ -179,8 +179,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     'port_inn': 'tavern',
     'zant': 'city',
     'zant_inn': 'tavern',
-    'great_forest': 'dark_forest',
-    'doldia': 'lost_village',
+    'great_forest': 'rainwood',
+    'doldia': 'rainwood',
     'doldia_jail': 'sad',
     'slaver_den': 'dungeon',
     'millishion': 'temple',
@@ -208,16 +208,16 @@ class GameController extends ChangeNotifier implements EffectHost {
     'tower_f3': 'lair',
     'tower_top': 'mystic',
     'sky_fortress': 'sky',
-    'asura_road': 'road',
+    'asura_road': 'journey',
     'ars': 'asura',
     'ars_palace': 'asura',
     'darius_manor': 'crypt',
     'necross': 'demon_land',
     'necross_hall': 'manor',
-    'stone_forest': 'demon_land',
+    'stone_forest': 'wastes',
     'irel': 'village',
     'irel_inn': 'tavern',
-    'superd_forest': 'dark_forest',
+    'superd_forest': 'lost_village',
     'sokas_cave': 'cave',
     'catacombs_f1': 'crypt',
     'catacombs_f2': 'dungeon',
@@ -234,6 +234,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     'ship': 'boat',
   };
 
+  static const _wildMaps = {
+    'wasteland', 'desert', 'ruins', 'red_jaw', 'great_forest', 'slaver_den', 'begaritt_dunes', 'stone_forest', 'necross', 'superd_forest',
+  };
+
   String? get currentTrack {
     if (!inGame || mode == Mode.title) return 'title';
     if (mode == Mode.battle) {
@@ -242,10 +246,14 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (battlePhase == BattlePhase.result) return b.outcome == BattleOutcome.lost ? 'sad' : null;
       if (b.group.id.startsWith('arena')) return 'arena';
       if (b.group.music != null) return b.group.music;
-      return b.group.boss ? 'boss' : 'battle';
+      // в поздних главах и на диких землях — своя музыка боя
+      if (b.group.boss) return state.chapter >= 8 ? 'boss_dread' : 'boss';
+      if (_wildMaps.contains(state.mapId)) return 'battle_wild';
+      return state.chapter >= 9 ? 'battle_steel' : 'battle';
     }
     if (musicOverride != null) return musicOverride;
     final id = state.mapId;
+    if (isNight && const {'greyrat_house', 'family_home'}.contains(id)) return 'home_night';
     if (isNight && const {'buena', 'roa', 'road', 'rosenberg', 'sharia'}.contains(id)) return 'night';
     return _mapMusic[id] ?? 'village';
   }
@@ -264,7 +272,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (mode != Mode.explore || state.chapter <= _cardChapter) return;
     _cardChapter = state.chapter;
     chapterCard = state.chapter;
-    sound.sfx('secret', volume: 0.6);
+    sound.sfx('chapter_sting', volume: 0.8);
   }
 
   @override

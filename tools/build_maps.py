@@ -2301,7 +2301,7 @@ def edges(g, cat, x, y, overlay):
             continue
         if n not in PRIO or n == "water" or n == "ice" or PRIO[n] <= PRIO[c] or c == "ice":
             continue
-        if c == "dirt" and n in ("grass", "dgrass", "snow"):
+        if c == "dirt" and n in ("grass", "dgrass"):
             continue  # кромка уже в тайле дорожки
         overlay.append([x, y, GROUND[f"e_{EDGE_OF.get(n, n)}_{side}{1 + hsh(x, y, 12) % 2}"]])
         done.add(side)
@@ -2311,7 +2311,7 @@ def edges(g, cat, x, y, overlay):
             continue
         if side[0] in done or side[1] in done or at(x + dx, y) == n or at(x, y + dy) == n:
             continue
-        if c == "dirt" and n in ("grass", "dgrass", "snow"):
+        if c == "dirt" and n in ("grass", "dgrass"):
             continue
         overlay.append([x, y, GROUND[f"e_{EDGE_OF.get(n, n)}_{side}"]])
 
@@ -2365,7 +2365,7 @@ def build(g):
             elif c == "water":
                 t = "water_15" if g.id in SEA_MAPS else autotile(cat, g, x, y, "water", "water")
             elif c == "dirt":
-                t = autotile(cat, g, x, y, "dirt_snow" if g.id in SNOW_MAPS else "dirt_dark" if dark_path else "dirt", "dirt")
+                t = "dirt_snow_15" if g.id in SNOW_MAPS else autotile(cat, g, x, y, "dirt_dark" if dark_path else "dirt", "dirt")
             elif c == "ice":
                 t = autotile(cat, g, x, y, "ice", "ice")
             elif c == "snow":

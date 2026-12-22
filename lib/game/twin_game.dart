@@ -402,6 +402,11 @@ class TwinGame extends FlameGame {
       return;
     }
     if (ctrl.mode == Mode.explore) _lifeSounds(dt);
+    // стемнело или рассвело — сменить фон (сверчки вместо птиц)
+    if (_ambNight != ctrl.isNight) {
+      _ambNight = ctrl.isNight;
+      _ambientSound();
+    }
     if (ctrl.worldVersion != _loadedWorld) _rebuildActors();
     dt = math.min(dt, 0.05);
     _anim += dt;
@@ -542,6 +547,7 @@ class TwinGame extends FlameGame {
     }
   }
 
+  bool _ambNight = false;
   double _stepSound = 0;
   double _critterSound = 6;
 
@@ -554,29 +560,37 @@ class TwinGame extends FlameGame {
     return 'step_grass';
   }
 
-  /// Фон окружения: дождь, волны, река, ветер — по карте и погоде.
+  /// Фон окружения: дождь, метель, волны, сверчки, капли в пещере, гул таверны — по карте, погоде и часу.
   void _ambientSound() {
     final id = _data.id;
-    String? loop;
-    var vol = 0.45;
-    if ((_weather == _Weather.rain || _weather == _Weather.storm) && !_indoor) {
-      loop = _weather == _Weather.storm ? 'storm' : 'rain';
-      vol = 0.5;
-    } else if (const {'wind_port', 'zant', 'ship'}.contains(id)) {
-      loop = 'waves';
-      vol = 0.35;
-    } else if (const {'desert', 'wasteland', 'red_jaw'}.contains(id)) {
-      loop = 'wind_loop';
-      vol = 0.35;
-    } else if (const {'buena', 'forest', 'great_forest', 'doldia', 'millishion'}.contains(id)) {
-      loop = 'river';
-      vol = 0.18;
-    } else if (_weather == _Weather.rain && _indoor) {
-      loop = 'rain';
-      vol = 0.18;
-    }
-    if (!ctrl.settings.weather && loop == 'rain') loop = null;
+    final (loop, vol) = _ambientFor(id);
     ctrl.sound.ambient(loop, volume: vol);
+  }
+
+  static const _taverns = {
+    'roa_inn', 'rik_inn', 'port_inn', 'zant_inn', 'millis_tavern', 'guild', 'rik_guild', 'rosen_inn', 'rosen_guild', 'rapan_tavern', 'irel_inn',
+  };
+  static const _markets = {'roa', 'rikarisu', 'millishion', 'sharia', 'rapan', 'ars', 'irel', 'zant'};
+
+  (String?, double) _ambientFor(String id) {
+    if (_taverns.contains(id)) return ('crowd', 0.16);
+    if (_indoor) return _weather == _Weather.rain ? ('rain', 0.18) : (null, 0.0);
+    if (_dark || id.startsWith('catacombs') || id == 'sokas_cave' || id == 'ice_cave') return ('cave_drip', 0.4);
+    if (ctrl.settings.weather) {
+      if (_weather == _Weather.storm) return ('storm', 0.5);
+      if (_weather == _Weather.rain) return ('rain', 0.5);
+      if (_weather == _Weather.snow) return ('blizzard', _north ? 0.42 : 0.2);
+    }
+    if (const {'wind_port', 'zant', 'ship'}.contains(id)) return ('waves', 0.35);
+    if (ctrl.isNight) {
+      if (id == 'fittoa_ruins' || id == 'desert') return ('campfire', 0.35);
+      if (ctrl.sceneSeason != 3) return ('crickets', 0.22);
+      return ('blizzard', 0.14);
+    }
+    if (const {'desert', 'wasteland', 'red_jaw', 'begaritt_dunes', 'necross', 'stone_forest', 'sky_fortress'}.contains(id)) return ('wind_loop', 0.35);
+    if (_markets.contains(id)) return ('crowd', 0.12);
+    if (const {'buena', 'forest', 'great_forest', 'doldia', 'superd_forest', 'sharia_woods', 'family_yard'}.contains(id)) return ('river', 0.18);
+    return (null, 0.0);
   }
 
   /// Птицы днём на природе, утки у воды, гул в тавернах.
@@ -586,7 +600,7 @@ class TwinGame extends FlameGame {
     _critterSound = 5 + _rnd.nextDouble() * 7;
     final id = _data.id;
     final day = !ctrl.isNight;
-    if (const {'roa_inn', 'rik_inn', 'port_inn', 'zant_inn', 'millis_tavern', 'guild', 'rik_guild'}.contains(id)) {
+    if (_taverns.contains(id)) {
       ctrl.sound.sfx(_rnd.nextBool() ? 'voice' : 'voice3', volume: 0.12, rate: 0.7 + _rnd.nextDouble() * 0.6);
       return;
     }

@@ -28,6 +28,28 @@ G = MAN["ground"]
 base = Image.open(os.path.join(ART, "ground_base.png")).convert("RGBA")
 
 
+# у части снежных тайлов другой фон — квадраты на снегу; приводим к белому
+def fix_snow():
+    white = base.getpixel(((G["snow_15"] % PER) * T + 8, (G["snow_15"] // PER) * T + 8))
+    for k, i in G.items():
+        if not k.startswith("snow_t"):
+            continue
+        x0, y0 = (i % PER) * T, (i // PER) * T
+        cnt = {}
+        for y in range(T):
+            for x in range(T):
+                c = base.getpixel((x0 + x, y0 + y))
+                cnt[c] = cnt.get(c, 0) + 1
+        bg = max(cnt, key=cnt.get)
+        for y in range(T):
+            for x in range(T):
+                if base.getpixel((x0 + x, y0 + y)) == bg:
+                    base.putpixel((x0 + x, y0 + y), white)
+
+
+fix_snow()
+
+
 def tile(i):
     return base.crop(((i % PER) * T, (i // PER) * T, (i % PER + 1) * T, (i // PER + 1) * T))
 
@@ -287,6 +309,16 @@ hide = [v for k, v in G.items() if k.startswith("flower") or k in ("d_fl_red", "
 for mode in ("autumn", "winter"):
     season(ground, mode, flowers=hide).save(os.path.join(IMG, f"ground_{mode}.png"))
     o = season(objects, mode, boxes=plants)
+    if mode == "autumn":
+        # сакура осенью — рыже-красная
+        op = o.load()
+        x, y, w, h = MAN["objects"]["blossom"]
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                r, g, b, a = op[xx, yy]
+                if a and r > 190 and g < 215 and b > 110:
+                    v = (r + g + b) / 765
+                    op[xx, yy] = (int(255 * min(1, v * 1.15)), int(190 * v * v), int(90 * v * v), a)
     # у домов и мебели зелень не трогаем — возвращаем исходное
     for name, (x, y, w, h) in others.items():
         o.paste(objects.crop((x, y, x + w, y + h)), (x, y))

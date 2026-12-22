@@ -530,8 +530,7 @@ class _BattleViewState extends State<BattleView> {
                 _Tile(
                   title: s.name,
                   cost: '${b.costOf(m, s)}✦',
-                  sub: '${_targetText(s)} · ${sheet.canSilent(s) ? '⚡ сразу' : 'вслух, в конце'}'
-                      '${sheet.canSilent(s) ? '' : ' · ${silentProgress(sheet, s)}'}',
+                  sub: '${_targetText(s)} · ${sheet.canSilent(s) ? '⚡ сразу' : 'в конце хода · ${silentProgress(sheet, s)}'}',
                   color: _elementColor(s.element),
                   hot: weak.contains(s.element) && !s.onAllies,
                   onTap: m.mp >= b.costOf(m, s) ? () => _pick(_Pending.spell(s)) : null,
@@ -545,11 +544,11 @@ class _BattleViewState extends State<BattleView> {
             _Tile(
               title: t.name,
               cost: (m.cooldowns[t.id] ?? 0) > 0 ? 'ждать ${m.cooldowns[t.id]! - 1}' : '',
-              sub: t.styleTitle,
+              sub: '${t.styleTitle} · ${t.desc}',
               color: const Color(0xFFE0E4F0),
               onTap: (m.cooldowns[t.id] ?? 0) > 0 ? null : () => _pick(_Pending.tech(t)),
             ),
-        ]);
+        ], width: 230);
       case _Menu.items:
         body = _list([
           for (final id in b.battleItems)

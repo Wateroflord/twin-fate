@@ -79,8 +79,8 @@ class _MiniMapState extends State<MiniMap> {
     }
   }
 
-  ui.Picture _picture(MapData d, bool desert) {
-    final key = '${d.id}:$desert';
+  ui.Picture _picture(MapData d, bool desert, int season) {
+    final key = '${d.id}:$desert:$season';
     final cached = _cache[key];
     if (cached != null) return cached;
     final rec = ui.PictureRecorder();
@@ -92,6 +92,12 @@ class _MiniMapState extends State<MiniMap> {
         var col = _tileColor(row[x]);
         // пустыня и пустоши — песок вместо травы
         if (desert && col.toARGB32() == 0xFF5E9A48) col = const Color(0xFFB89A60);
+        // осень и зима видны и на мини-карте
+        final green = col.toARGB32() == 0xFF5E9A48, wood = col.toARGB32() == 0xFF2E5A2E;
+        if (season == 3 && green) col = const Color(0xFFDCE6F2);
+        if (season == 3 && wood) col = const Color(0xFF8AA4B8);
+        if (season == 2 && green) col = const Color(0xFFA8923E);
+        if (season == 2 && wood) col = const Color(0xFF9A5A28);
         p.color = col;
         c.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), p);
       }
@@ -144,7 +150,7 @@ class _MiniMapState extends State<MiniMap> {
     _MiniPainter painter(double cell) => _MiniPainter(
           goal: goal,
           pulse: pulse,
-          pic: _picture(d, desert),
+          pic: _picture(d, desert, ctrl.sceneSeason),
           cell: cell,
           hero: Offset(s.x / tileSize, (s.y - 4) / tileSize),
           marks: marks,
