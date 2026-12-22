@@ -14,6 +14,7 @@ import 'scenes_ch12.dart' show ch12Ready, familyMood;
 import 'scenes_ch14.dart' show arsTasksDone;
 import 'scenes_ch16.dart' show sokasFound;
 import 'scenes_ch5.dart' show deadEndQuests;
+import 'scenes_early.dart' show huntReady, roaReady, roaGuildDone;
 import 'scenes_ranoa_year.dart' show ranoaYearDone;
 import 'world.dart';
 
@@ -123,6 +124,7 @@ List<Goal> storyGoals(GameState s) {
       if (!f('lilia_done')) return [if (v('paul_lessons') < 2) (f('paul_ready') ? paul : sleep) else sleep];
       if (!f('sisters_born')) return [sleep];
       return [
+        if (huntReady()(s)) const Goal.npc('buena', 'paul_yard', 'Первая охота с Полом'),
         if (v('paul_lessons') < 4 && f('paul_ready')) paul,
         if (v('sylphie_plays') < 2 && f('sylphie_ready')) syl,
         sleep,
@@ -131,6 +133,7 @@ List<Goal> storyGoals(GameState s) {
       if (s.has('manor_pass')) return const [Goal.visit('manor', 'Поместье Бореас в Роа')];
       if (f('stayed_buena')) return [_bed(s, 'greyrat_house', 'Жить в Буэне: письмо придёт утром')];
       if (!f('guild_member')) return const [Goal.npc('guild', 'clerk', 'Записаться в гильдию')];
+      if (!roaReady(s)) return _guildGoals(s, 'guild', 'board', 'Задания гильдии: ${roaGuildDone(s)}/2');
       return [_bed(s, 'roa_inn', 'Выспаться в таверне «Сытый грифон»')];
     case 4:
       const ghis = Goal.npc('roa', 'ghislaine', 'Урок у Гислен');
@@ -342,13 +345,24 @@ List<Goal> _guildGoals(GameState s, String map, String board, String text) {
     final q = questById[e.key];
     if (q == null || !q.guild || e.value.status != 'active') continue;
     final g = questGoal(s, q);
-    if (g != null && mapDefs[g.map] != null) out.add(g);
+    // задания из далёких городов не мешают: туда сейчас нет дороги
+    if (g != null && mapDefs[g.map] != null && routeTo(s, s.mapId, g.map, openOnly: false) != null) out.add(g);
   }
   return [...out.where((g) => g.kind != GoalKind.object || g.id != board), Goal.obj(map, board, text)];
 }
 
+/// Задания, где идти надо не к собеседнику, а в особое место.
+const Map<String, Goal> _questSpots = {
+  'early_lantern': Goal.zone('north_road', 'lantern_pine', 'Старая сосна у поворота к реке'),
+  'early_ghost': Goal.obj('dorm', 'dorm_stove', 'Засада у печи (после 21:00)'),
+};
+
 /// Где выполнять задание (для стрелки): место с нужным врагом, предметом или собеседником; готовое — к заказчику.
 Goal? questGoal(GameState s, QuestDef q) {
+  if (s.quests[q.id]?.status == 'active') {
+    final spot = _questSpots[q.id];
+    if (spot != null) return spot;
+  }
   if (isQuestReady(s, q.id)) return _giver(s, q);
   switch (q.type) {
     case QuestType.kill:

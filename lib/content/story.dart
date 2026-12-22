@@ -22,6 +22,7 @@ import 'side_quests15.dart';
 import 'scenes_ch16.dart';
 import 'epilogue.dart';
 import 'abyss.dart';
+import 'scenes_early.dart';
 import 'scenes_home.dart';
 import 'classes.dart';
 import 'personal_quests.dart';
@@ -57,15 +58,16 @@ final List<Beat> beats = [
       s.chapter == 2 &&
       s.flag('sisters_born') &&
       s.flagValue('paul_lessons') >= 4 &&
+      s.flag('first_hunt') &&
       s.flagValue('sylphie_plays') >= 2 &&
       s.mapId == 'greyrat_house',
       onWake: true),
   // --- глава 4: поместье Бореас
   Beat('manor_invite', 'manor_invite', (s) =>
-      s.chapter == 3 && s.flag('to_roa') && s.flag('guild_member') && s.mapId == 'roa_inn',
+      s.chapter == 3 && s.flag('to_roa') && s.flag('guild_member') && roaReady(s) && s.mapId == 'roa_inn',
       onWake: true),
   Beat('rudeus_letter', 'rudeus_letter', (s) =>
-      s.chapter == 3 && s.flag('stayed_buena') && s.day >= 2560 && s.mapId == 'greyrat_house',
+      s.chapter == 3 && s.flag('stayed_buena') && s.day >= buenaLetterDay(s) && s.mapId == 'greyrat_house',
       onWake: true),
   Beat('manor_arrival', 'manor_arrival', (s) => s.chapter == 3 && s.mapId == 'manor'),
   Beat('philip_plot', 'philip_plot', (s) =>
@@ -156,6 +158,9 @@ final List<Beat> beats = [
   Beat('epilogue', 'epilogue',
       (s) => s.chapter == 16 && s.flag('ch16_done') && s.mapId == 'family_home' && s.day > s.flagValue('ch16_done_day'),
       onWake: true),
+  // отголоски ранних историй
+  Beat('mia_letter', 'mia_letter',
+      (s) => s.chapter == 10 && s.flag('mia_saved') && s.flag('linia_beaten') && s.mapId == 'sharia'),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
       onWake: true),
@@ -164,13 +169,16 @@ final List<Beat> beats = [
 /// Подсказка, что делать, если цель неочевидна (показывается в журнале).
 String storyHint(GameState s) {
   if (s.chapter == 3 && s.flag('to_roa') && !s.flag('guild_member')) {
-    return 'Запишись в гильдию авантюристов, потом выспись в таверне — утром за тобой придут.';
+    return 'Запишись в гильдию авантюристов — большой дом у площади Роа.';
   }
   if (s.chapter == 3 && s.flag('to_roa') && s.flag('guild_member') && !s.has('manor_pass')) {
-    return 'Выспись в таверне «Сытый грифон» — утром кое-кто придёт.';
+    if (!roaReady(s)) {
+      return 'Сделай себе имя в гильдии: выполни 2 задания с доски (${roaGuildDone(s)}/2). Шкуры, травы и кролики — в лесу и на дороге.';
+    }
+    return 'О братьях Грейрат уже говорят. Выспись в таверне «Сытый грифон» — утром кое-кто придёт.';
   }
   if (s.chapter == 3 && s.flag('stayed_buena') && !s.has('manor_pass')) {
-    final left = 2560 - s.day;
+    final left = buenaLetterDay(s) - s.day;
     return left > 0 ? 'Живи в Буэне: помогай деревне, ходи в гильдию Роа. Через $left дн. придёт письмо.' : 'Выспись дома — утром придёт письмо.';
   }
   if (s.chapter == 4 && !s.flag('plot_done')) {
@@ -425,6 +433,7 @@ const Map<String, ShopDef> shops = {
 final List<Scene> sceneList = [
   ...ch1Scenes,
   ...ch2Scenes,
+  ...earlyScenes,
   ...ch4Scenes,
   ...ch5Scenes,
   ...ch6Scenes,

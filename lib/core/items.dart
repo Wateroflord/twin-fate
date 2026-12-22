@@ -263,6 +263,15 @@ const List<ItemDef> items = [
       desc: 'Говорят, отгоняет волков. Точно не отгоняет.'),
   ItemDef(id: 'mana_ring', name: 'Кольцо маны', kind: ItemKind.accessory, mp: 10, price: 300, icon: '💍', sprite: 'ring', rarity: Rarity.rare,
       desc: '+10 к максимуму маны.'),
+  // Память о людях, которым помог (scenes_early)
+  ItemDef(id: 'tim_charm', name: 'Медяк Тима', kind: ItemKind.accessory, hp: 25, atk: 2, def: 2, price: 200, icon: '🪙', sprite: 'amulet',
+      rarity: Rarity.rare, desc: 'Продырявленный медяк на шнурке. «Долг. Возвращаю». +25 к здоровью.'),
+  ItemDef(id: 'superd_cap', name: 'Шапочка соседей', kind: ItemKind.accessory, mres: 4, mp: 8, price: 260, icon: '🧢', sprite: 'amulet',
+      rarity: Rarity.rare, desc: 'Зелёная, с белым кантом. Связана по узору, которому больше четырёхсот лет.'),
+  ItemDef(id: 'mia_bracelet', name: 'Браслет Мии', kind: ItemKind.accessory, atk: 3, hp: 15, price: 260, icon: '📿', sprite: 'ring',
+      rarity: Rarity.rare, desc: 'Перегрызенная верёвка с жёлудем. Для Дольдиа такой подарок — почти клятва.'),
+  ItemDef(id: 'storm_lantern', name: 'Фонарь Бернта', kind: ItemKind.accessory, def: 2, mres: 4, hp: 20, price: 400, icon: '🏮', sprite: 'amulet',
+      rarity: Rarity.epic, desc: 'Горел три ночи подряд. С ним метель кажется тише.'),
   // Материалы
   ItemDef(id: 'wolf_pelt', name: 'Волчья шкура', kind: ItemKind.material, price: 14, icon: '🐺', sprite: 'pelt',
       desc: 'Кожевники в Роа покупают такие.'),
@@ -330,6 +339,8 @@ const List<ItemDef> items = [
   // Демонический континент
   ItemDef(id: 'lizard_scale', name: 'Чешуя ящера', kind: ItemKind.material, price: 30, icon: '🦎', sprite: 'gem_green',
       desc: 'Твёрдая, как железо. Кузнецы Рикариса делают из неё броню.'),
+  ItemDef(id: 'hyena_pelt', name: 'Шкура гиены', kind: ItemKind.material, price: 20, icon: '🐾', sprite: 'pelt',
+      desc: 'Жёсткая снаружи, мягкая внутри. Из подшёрстка прядут тёплую нить.'),
   ItemDef(id: 'hyena_fang', name: 'Клык гиены', kind: ItemKind.material, price: 22, icon: '🦷', sprite: 'nut',
       desc: 'Острый, зазубренный.'),
   ItemDef(id: 'ghost_dust', name: 'Пыль духа', kind: ItemKind.material, price: 55, icon: '✨', sprite: 'gem_purple',
@@ -578,8 +589,6 @@ const List<ItemDef> items = [
   // глава 16
   ItemDef(id: 'sokas_grass', name: 'Трава сокас', kind: ItemKind.key, icon: '🌿', sprite: 'herb',
       desc: 'Растёт только в темноте. Лекарство от болезни, что косит супердов.'),
-  ItemDef(id: 'spider_silk', name: 'Паучий шёлк', kind: ItemKind.material, price: 120, icon: '🕸', sprite: 'pelt',
-      desc: 'Прочнее стали и легче пуха. Кузнецы платят хорошо.'),
   ItemDef(id: 'king_dragon_shard', name: 'Осколок Меча Короля Драконов', kind: ItemKind.accessory, atk: 8, def: 3, price: 0,
       icon: '🗡', sprite: 'amulet', rarity: Rarity.legendary,
       desc: 'Осколок проклятого меча Александра. Тяжёлый, как сама земля.'),

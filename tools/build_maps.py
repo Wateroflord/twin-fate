@@ -2272,7 +2272,27 @@ def build(g):
     return ground, overlay, objects
 
 
+# точки ранних историй (scenes_early): люди и места, добавленные после отрисовки карт
+STORY_POINTS = {
+    "roa": {"tim": (11, 21)},
+    "fittoa_ruins": {"tim_spot": (25, 23)},
+    "rikarisu": {"oma": (24, 11)},
+    "millishion": {"mia": (27, 22)},
+    "rosenberg": {"bernt": (24, 36)},
+    "sharia": {"ghost_student": (40, 8)},
+    "superd_forest": {"cap_baby": (46, 14)},
+}
+STORY_AREAS = {
+    "roa": {"thief_area": (10, 20, 8, 3)},
+    "north_road": {"old_pine": (19, 21, 3, 2)},
+}
+
+
 def save(g):
+    for k, (x, y) in STORY_POINTS.get(g.id, {}).items():
+        g.point(k, x, y)
+    for k, a in STORY_AREAS.get(g.id, {}).items():
+        g.area(k, *a)
     if g.id not in INTERIOR_MAPS:
         g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v", "wasteland": "v", "ruins": "%",
                                 "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-", "great_forest": "G",

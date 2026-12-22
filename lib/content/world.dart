@@ -10,8 +10,9 @@ import 'scenes_ranoa_year.dart' show ranoaYearOpen;
 import 'scenes_ch1.dart' show lessonIs;
 import 'scenes_ch2.dart' show paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
+import 'scenes_early.dart' show huntReady;
 import 'scenes_ch6.dart' show hasPassage;
-import 'scenes_side.dart' show nightVariant;
+import 'scenes_side.dart' show nightVariant, isNight;
 import 'scenes_ch13.dart' show orstedTasksDone;
 import 'scenes_ch14.dart' show arsTasksDone, perugiusFavor;
 import 'side_quests15.dart' show offerable;
@@ -108,8 +109,8 @@ final Map<String, MapDef> mapDefs = {
           point: 'yard_paul',
           facing: 'left',
           when: (s) => s.chapter == 2 || (s.chapter >= 3 && s.flag('stayed_buena')),
-          mark: paulLessonReady(),
-          talk: [Talk('paul_lesson', paulLessonReady()), const Talk('paul_idle')],
+          mark: any([paulLessonReady(), huntReady()]),
+          talk: [Talk('first_hunt', huntReady()), Talk('paul_lesson', paulLessonReady()), const Talk('paul_idle')],
         ),
         NpcDef(
           id: 'sylphie',
@@ -262,7 +263,13 @@ final Map<String, MapDef> mapDefs = {
       id: 'roa',
       name: 'Роа',
       battleBg: 'road',
+      triggers: [
+        TriggerDef(area: 'thief_area', scene: 'thief_start',
+            when: (s) => (s.chapter == 3 || s.chapter == 4) && s.flag('guild_member') && offerable('early_thief', always())(s)),
+      ],
       npcs: [
+        NpcDef(id: 'tim', name: 'Тим', sprite: 'kid_b', point: 'tim', wander: 1,
+            when: (s) => s.flag('tim_helped') && s.chapter <= 4, talk: [const Talk('tim_talk')]),
         NpcDef(id: 'gate_guard', name: 'Стражник', sprite: 'guard', point: 'guard_gate', talk: [const Talk('gate_guard')]),
         NpcDef(id: 'mansion_guard1', name: 'Стражник', sprite: 'guard', point: 'mansion_guard1', talk: [const Talk('mansion_gate')]),
         NpcDef(id: 'mansion_guard2', name: 'Стражник', sprite: 'guard', point: 'mansion_guard2', talk: [const Talk('mansion_gate')]),
@@ -494,6 +501,15 @@ final Map<String, MapDef> mapDefs = {
       name: 'Рикарис',
       battleBg: 'waste',
       npcs: [
+        NpcDef(id: 'oma', name: 'Бабушка Ома', sprite: 'demon_f', point: 'oma',
+            when: (s) => s.flag('met_ruijerd') && s.chapter <= 6,
+            mark: (s) => offerable('early_lullaby', always())(s) || questReady('early_lullaby')(s),
+            talk: [
+              Talk('lullaby_start', offerable('early_lullaby', always())),
+              Talk('lullaby_end', questReady('early_lullaby')),
+              Talk('lullaby_wait', questActive('early_lullaby')),
+              const Talk('lullaby_after'),
+            ]),
         NpcDef(id: 'rik_guard', name: 'Стражник-демон', sprite: 'demon_guard', point: 'gate_guard', talk: [const Talk('rik_guard')]),
         NpcDef(id: 'rik_demon1', name: 'Демон', sprite: 'demon_m', point: 'demon1', wander: 3, talk: [
           Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), 
@@ -941,6 +957,9 @@ final Map<String, MapDef> mapDefs = {
       name: 'Святой город Миллишион',
       battleBg: 'city',
       npcs: [
+        NpcDef(id: 'mia', name: 'Кто-то под прилавком', sprite: 'lion_boy', point: 'mia',
+            when: (s) => s.chapter == 7 && offerable('early_mia', always())(s), mark: always(),
+            talk: [const Talk('beast_kid_start')]),
         NpcDef(id: 'millis_knight1', name: 'Рыцарь храма', sprite: 'knight_gold', point: 'knight1', talk: [const Talk('millis_knight')]),
         NpcDef(id: 'millis_knight2', name: 'Рыцарь храма', sprite: 'guard', point: 'knight2', talk: [const Talk('millis_knight')]),
         NpcDef(id: 'millis_priest', name: 'Священник', sprite: 'monk', point: 'priest', talk: [const Talk('millis_priest')]),
@@ -1050,6 +1069,9 @@ final Map<String, MapDef> mapDefs = {
       name: 'Развалины Фиттоа',
       battleBg: 'field',
       npcs: [
+        NpcDef(id: 'tim_f', name: 'Тим', sprite: 'kid_b', point: 'tim_spot', when: hasFlag('tim_helped'),
+            mark: noFlag('tim_reunion'),
+            talk: [Talk('tim_fittoa', noFlag('tim_reunion')), const Talk('tim_fittoa_after')]),
         NpcDef(id: 'refugee1', name: 'Беженец', sprite: 'villager_m', point: 'refugee1', wander: 2, talk: [const Talk('refugee_talk')]),
         NpcDef(id: 'refugee2', name: 'Беженка', sprite: 'villager_f', point: 'refugee2', wander: 2, talk: [const Talk('refugee_talk2')]),
         NpcDef(id: 'refugee3', name: 'Беженец', sprite: 'townsman', point: 'refugee3', wander: 3, talk: [const Talk('refugee_talk')]),
@@ -1159,6 +1181,7 @@ final Map<String, MapDef> mapDefs = {
             wander: 2, aggro: 4),
       ],
       triggers: [
+        TriggerDef(area: 'old_pine', scene: 'lantern_pine', when: questActive('early_lantern'), once: false),
         TriggerDef(area: 'wolf_den', scene: 'wolf_den_fight', when: (s) => s.flag('arrow_met') && !s.flag('wolf_den_done')),
       ],
     ),
@@ -1168,6 +1191,13 @@ final Map<String, MapDef> mapDefs = {
       name: 'Розенберг',
       battleBg: 'snow',
       npcs: [
+        NpcDef(id: 'bernt', name: 'Старый Бернт', sprite: 'demon_elder', point: 'bernt', when: _chMin(9),
+            mark: offerable('early_lantern', _chMin(9)),
+            talk: [
+              Talk('lantern_start', offerable('early_lantern', _chMin(9))),
+              Talk('lantern_wait', questActive('early_lantern')),
+              const Talk('lantern_after'),
+            ]),
         NpcDef(id: 'rosen_guard', name: 'Стражник', sprite: 'north_guard', point: 'guard', talk: [const Talk('rosen_guard')]),
         NpcDef(id: 'rosen_townsman', name: 'Горожанин', sprite: 'villager_m', point: 'townsman1', wander: 3,
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('rosen_townsman')]),
@@ -1524,6 +1554,9 @@ final Map<String, MapDef> mapDefs = {
       name: 'Лес супердов',
       battleBg: 'forest',
       npcs: [
+        NpcDef(id: 'cap_baby', name: 'Молодой отец', sprite: 'ruijerd', point: 'cap_baby',
+            when: (s) => s.flag('superd_cured') && (s.flag('lullaby_sung') || s.flag('lullaby_alone')) && !s.flag('cap_given'),
+            mark: always(), talk: [const Talk('lullaby_superd')]),
         NpcDef(id: 'superd_elder', name: 'Старейшина супердов', sprite: 'ruijerd', point: 'superd_elder', when: hasFlag('superd_met'),
             mark: (s) => !s.flag('sokas_quest') || (s.has('sokas_grass', 3) && !s.flag('superd_cured')),
             talk: [
@@ -2056,6 +2089,10 @@ final Map<String, MapDef> mapDefs = {
       name: 'Шария',
       battleBg: 'yard',
       npcs: [
+        NpcDef(id: 'ghost_student', name: 'Бледный студент', sprite: 'clerk', point: 'ghost_student',
+            when: (s) => s.chapter >= 10 && s.flag('fitz_met') && !s.flag('talked_ghost'),
+            mark: offerable('early_ghost', hasFlag('fitz_met')),
+            talk: [Talk('ghost_start', offerable('early_ghost', hasFlag('fitz_met'))), const Talk('ghost_wait')]),
         NpcDef(id: 'sharia_townsman', name: 'Горожанин', sprite: 'townsman', point: 'townsman1', wander: 3,
             talk: [Talk('night_a', nightVariant(0)), Talk('night_b', nightVariant(1)), Talk('night_c', nightVariant(2)), const Talk('sharia_townsman')]),
         NpcDef(id: 'sharia_townswoman', name: 'Горожанка', sprite: 'townswoman', point: 'townswoman1', wander: 3,
@@ -2198,7 +2235,10 @@ final Map<String, MapDef> mapDefs = {
       ],
       objects: [
         ObjDef(id: 'dorm_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_home')]),
-        ObjDef(id: 'dorm_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
+        ObjDef(id: 'dorm_stove', point: 'stove', kind: ObjKind.generic, talk: [
+          Talk('ghost_ambush', (s) => questActive('early_ghost')(s) && isNight(s)),
+          const Talk('stove'),
+        ]),
         ObjDef(id: 'workbench', point: 'workbench', kind: ObjKind.generic, talk: [const Talk('workbench')]),
         const ObjDef(id: 'chest_dorm', point: 'chest_dorm', kind: ObjKind.chest, loot: {'hi_potion': 2, 'mana_brew': 1}, money: 200),
         const ObjDef(id: 'dorm_chest2', point: 'dorm_chest', kind: ObjKind.chest, loot: {'crystal_shard': 2, 'ghost_dust': 1}),

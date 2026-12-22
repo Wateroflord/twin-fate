@@ -235,6 +235,23 @@ void main() {
       play(c);
     }
     expect(c.state.flagValue('sylphie_plays'), 2);
+    // без первой охоты Пол про Роа не заговорит
+    c.teleport('greyrat_house', 'hero_wake');
+    sleepAtHome();
+    play(c);
+    expect(c.state.chapter, 2, reason: 'сначала охота');
+    while (!c.state.flag('first_hunt')) {
+      c.healParty();
+      c.interactNpc(paul);
+      play(c, prefer: ['Мы готовы', 'Бежать на крик', 'Какая разница']);
+    }
+    expect(c.state.flag('forest_ok'), isTrue);
+    expect(c.state.flag('saved_somal'), isTrue);
+    while (c.state.flagValue('paul_lessons') < 4) {
+      sleepAtHome();
+      c.interactNpc(paul);
+      play(c);
+    }
     c.teleport('greyrat_house', 'hero_wake');
     sleepAtHome();
     play(c, prefer: ['Поехать с Рудеусом']);
@@ -333,6 +350,15 @@ void main() {
     play(c);
     c.devSetChapter(3);
     c.state.setFlag('guild_member');
+    c.teleport('roa_inn', 'beds');
+    sleepAtHome();
+    play(c);
+    expect(c.state.has('manor_pass'), isFalse, reason: 'сначала имя в гильдии');
+    for (final (q, item, n) in const [('g_pelts', 'wolf_pelt', 3), ('g_herbs', 'herb', 5)]) {
+      c.acceptQuest(q);
+      c.state.addItem(item, n);
+      c.completeQuest(q);
+    }
     c.teleport('roa_inn', 'beds');
     sleepAtHome();
     play(c);
@@ -3063,5 +3089,80 @@ void main() {
     // ignore: avoid_print
     print(report.join('\n'));
     expect(problems, isEmpty);
+  });
+
+  test('ранние истории: воришка, песня соседей, дитя-зверолюд, фонарь, призрак и их отголоски', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    NpcDef who(String map, String id) => mapDefs[map]!.npcs.firstWhere((n) => n.id == id);
+    TriggerDef zone(String map, String scene) => mapDefs[map]!.triggers.firstWhere((t) => t.scene == scene);
+    c.devSetChapter(3);
+    c.state
+      ..setFlag('guild_member')
+      ..money = 500;
+    c.teleport('roa', 'entry');
+    c.onTrigger(zone('roa', 'thief_start'));
+    play(c, prefer: ['Догнать', 'Отдать ему']);
+    expect(c.state.flag('tim_helped'), isTrue);
+    expect(c.state.quests['early_thief']!.status, 'done');
+    expect(c.npcVisible(who('roa', 'tim')), isTrue);
+
+    c.devSetChapter(5);
+    c.state.setFlag('met_ruijerd');
+    c.teleport('rikarisu', 'entry');
+    c.interactNpc(who('rikarisu', 'oma'));
+    play(c, prefer: ['Расскажите']);
+    c.state.addItem('hyena_pelt', 3);
+    c.interactNpc(who('rikarisu', 'oma'));
+    play(c, prefer: ['Спойте']);
+    expect(c.state.quests['early_lullaby']!.status, 'done');
+    expect(c.state.has('superd_cap'), isTrue);
+
+    c.devSetChapter(7);
+    c.teleport('millishion', 'entry');
+    c.interactNpc(who('millishion', 'mia'));
+    play(c, prefer: ['Где твои', 'Спрятать']);
+    expect(c.state.flag('mia_saved'), isTrue);
+
+    c.devSetChapter(8);
+    c.teleport('fittoa_ruins', 'entry');
+    play(c);
+    c.interactNpc(who('fittoa_ruins', 'tim_f'));
+    play(c);
+    expect(c.state.has('tim_charm'), isTrue);
+
+    c.devSetChapter(9);
+    c.teleport('rosenberg', 'entry');
+    play(c);
+    c.interactNpc(who('rosenberg', 'bernt'));
+    play(c, prefer: ['Мы найдём']);
+    while (c.state.hero.level < 17) {
+      c.devLevelUp();
+    }
+    c.teleport('north_road', 'entry');
+    for (var i = 0; i < 5 && c.state.quests['early_lantern']!.status != 'done'; i++) {
+      c.healParty();
+      c.onTrigger(zone('north_road', 'lantern_pine'));
+      play(c, prefer: ['Сначала согреть']);
+    }
+    expect(c.state.has('storm_lantern'), isTrue);
+
+    c.devSetChapter(10);
+    c.state
+      ..setFlag('enrolled')
+      ..setFlag('fitz_met')
+      ..setFlag('linia_beaten');
+    c.teleport('sharia', 'entry');
+    play(c);
+    expect(c.state.flag('mia_letter'), isTrue, reason: 'письмо Мии приходит в Шарию');
+    c.interactNpc(who('sharia', 'ghost_student'));
+    play(c, prefer: ['Мы разберёмся']);
+    c.teleport('dorm', 'entry');
+    play(c);
+    c.state.clock = 22 * 60;
+    c.interactObject(mapDefs['dorm']!.objects.firstWhere((o) => o.id == 'dorm_stove'));
+    play(c, prefer: ['Молча погладить', 'Расскажем всем']);
+    expect(c.state.pets, contains('kitten'));
+    expect(c.state.quests['early_ghost']!.status, 'done');
   });
 }

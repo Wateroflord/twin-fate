@@ -2287,6 +2287,12 @@ class GameController extends ChangeNotifier implements EffectHost {
         if (sh != null) gainXp(sh, (xpAmount * 0.7).round());
       }
       final cash = state.pet == 'cat' ? (b.moneyReward * (1.25 + (petLv - 1) * 0.05)).round() : b.moneyReward;
+      if (state.pet == 'kitten') {
+        for (final sh in battleSheets) {
+          sh.mp = (sh.mp + sh.maxMp * (5 + petLv * 2) ~/ 100).clamp(0, sh.maxMp);
+        }
+        lines.add('Котёнок мурчит: мана +${5 + petLv * 2}%');
+      }
       if (cash > 0) {
         state.money += cash;
         lines.add('Деньги: +${formatMoney(cash)}');

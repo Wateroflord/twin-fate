@@ -75,6 +75,27 @@ const List<QuestDef> quests = [
       id: 'v_boar', title: 'Кабан в пшенице', giver: 'Фермер Ханс',
       desc: 'Кабан топчет западное поле. Нужен его клык как доказательство.',
       type: QuestType.collect, target: 'boar_tusk', count: 1, money: 60, xp: 30),
+  // --- Истории в дороге (scenes_early): у каждой есть отголосок в поздних главах
+  QuestDef(
+      id: 'early_thief', title: 'Рыжий воришка', giver: 'Тим',
+      desc: 'Мальчишка с рынка Роа стащил кошелёк — для больной сестры. Реши, как поступить.',
+      type: QuestType.talk, target: 'tim', xp: 40, guildPoints: 5),
+  QuestDef(
+      id: 'early_lullaby', title: 'Песня соседей', giver: 'Бабушка Ома',
+      desc: 'Старая демоница в Рикарисе помнит колыбельную супердов. Ей нужны 3 шкуры гиен из пустоши.',
+      type: QuestType.collect, target: 'hyena_pelt', count: 3, xp: 260),
+  QuestDef(
+      id: 'early_mia', title: 'Дитя под прилавком', giver: 'Мия',
+      desc: 'Маленькая девочка-зверолюд прячется на рынке Миллишиона. Выведи её из города мимо рыцарей храма.',
+      type: QuestType.talk, target: 'mia', xp: 420),
+  QuestDef(
+      id: 'early_lantern', title: 'Фонарь в метели', giver: 'Старый Бернт',
+      desc: 'Сын старого Бернта не вернулся из леса. Его капканы — у старой сосны на северной дороге, где поворот к реке.',
+      type: QuestType.talk, target: 'bernt', money: 200, xp: 620),
+  QuestDef(
+      id: 'early_ghost', title: 'Призрак общежития', giver: 'Студент',
+      desc: 'По ночам в общежитии вздыхает призрак, а утром нет молока. Устрой засаду у печи после 21:00.',
+      type: QuestType.talk, target: 'ghost', xp: 700),
   // --- Гильдия (Роа)
   QuestDef(
       id: 'g_pelts', title: 'Шкуры для кожевника', guild: true, minRank: 0, repeatable: true,

@@ -293,7 +293,7 @@ const List<EnemyDef> enemies = [
       id: 'hyena', name: 'Пустынная гиена', sprite: 'mob:hyena', hp: 36, atk: 12, def: 4, mres: 2, agi: 14, xp: 24,
       money: 10,
       pattern: [EnemyMove('Хохот', MoveKind.howl), EnemyMove('Рвёт', MoveKind.hit, mult: 1.3), EnemyMove('Рвёт', MoveKind.hit, mult: 1.3)],
-      drops: {'hyena_fang': 1}, weak: {MagicElement.fire}, desc: 'Охотится стаей. Хохочет перед атакой.'),
+      drops: {'hyena_fang': 1, 'hyena_pelt': 1}, weak: {MagicElement.fire}, desc: 'Охотится стаей. Хохочет перед атакой.'),
   EnemyDef(
       id: 'trex', name: 'Рогатый ящер', sprite: 'mob:trex', hp: 80, atk: 16, def: 9, mres: 3, agi: 6, xp: 48, money: 25,
       pattern: [
