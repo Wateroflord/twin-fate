@@ -1,0 +1,216 @@
+// Снимки экранов без эмулятора: рисует настоящие виджеты игры и кладёт PNG в ci-out/shots.
+// Запускается в check.yml; можно выбрать экраны: --dart-define=ONLY=battle,hud
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/app/game_screen.dart';
+import 'package:twin_fate/app/theme.dart';
+import 'package:twin_fate/app/title_screen.dart';
+import 'package:twin_fate/core/battle.dart';
+import 'package:twin_fate/core/battle_ai.dart';
+import 'package:twin_fate/services/game_controller.dart';
+import 'package:twin_fate/services/save_service.dart';
+import 'package:twin_fate/services/world_assets.dart';
+
+class _NoSaves extends SaveService {
+  @override
+  Future<void> write(String slot, String json) async {}
+  @override
+  Future<String?> read(String slot) async => null;
+  @override
+  Future<void> delete(String slot) async {}
+  @override
+  Future<List<SlotInfo>> list() async => const [];
+  @override
+  Future<Settings> loadSettings() async => Settings(tips: false);
+  @override
+  Future<void> saveSettings(Settings s) async {}
+}
+
+const _only = String.fromEnvironment('ONLY');
+const _size = Size(853, 394); // телефон 20:9 в горизонтальном положении
+
+Future<ui.Image> _image(String path) async {
+  final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
+  return (await codec.getNextFrame()).image;
+}
+
+Future<void> _fonts() async {
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+  final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+  final roboto = FontLoader('Roboto');
+  if (dir.existsSync()) {
+    for (final f in dir.listSync().whereType<File>()) {
+      final name = f.path.split('/').last;
+      if (name.startsWith('Roboto-') && name.endsWith('.ttf')) {
+        roboto.addFont(f.readAsBytes().then((b) => ByteData.view(b.buffer)));
+      }
+      if (name.startsWith('MaterialIcons')) {
+        final icons = FontLoader('MaterialIcons')..addFont(f.readAsBytes().then((b) => ByteData.view(b.buffer)));
+        await icons.load();
+      }
+    }
+  }
+  await roboto.load();
+  for (final p in ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf', '/usr/share/fonts/noto/NotoColorEmoji.ttf']) {
+    final f = File(p);
+    if (f.existsSync()) {
+      final e = FontLoader('Noto Color Emoji')..addFont(f.readAsBytes().then((b) => ByteData.view(b.buffer)));
+      await e.load();
+      break;
+    }
+  }
+}
+
+void main() {
+  final key = GlobalKey();
+  late GameController c;
+  late Atlas atlas;
+
+  Future<void> pump(WidgetTester t, {int frames = 20, int ms = 50}) async {
+    for (var i = 0; i < frames; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 4)));
+      await t.pump(Duration(milliseconds: ms));
+    }
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    await t.runAsync(() async {
+      final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 1.5);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      final f = File('ci-out/shots/$name.png')..createSync(recursive: true);
+      f.writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> boot(WidgetTester t, {bool title = false}) async {
+    t.view.physicalSize = _size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.runAsync(() async {
+      await _fonts();
+      final assets = await WorldAssets.load();
+      c = GameController(assets, _NoSaves());
+      await c.init();
+      atlas = await Atlas.load(assets.manifest, _image);
+    });
+    await t.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: ListenableBuilder(
+          listenable: c,
+          builder: (context, _) => DefaultTextStyle.merge(
+            style: const TextStyle(fontFamilyFallback: ['Noto Color Emoji']),
+            child: title || !c.inGame ? TitleScreen(ctrl: c, sheets: atlas) : GameScreen(ctrl: c, sheets: atlas),
+          ),
+        ),
+      ),
+    ));
+    // картинки интерфейса из ассетов
+    await t.runAsync(() async {
+      final ctx = key.currentContext!;
+      for (final a in ['assets/images/ui_frame.png', 'assets/images/ui/faceset_box.png']) {
+        await precacheImage(AssetImage(a), ctx);
+      }
+    });
+    await pump(t, frames: 4);
+  }
+
+  void screen(String name, Future<void> Function(WidgetTester t) body) {
+    if (_only.isNotEmpty && !_only.split(',').any(name.startsWith)) return;
+    testWidgets(name, (t) async {
+      await boot(t);
+      await body(t);
+      // разобрать дерево до конца теста, чтобы таймеры не жаловались
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+    });
+  }
+
+  /// Герой нужной главы на карте.
+  Future<void> at(WidgetTester t, int chapter, String map, String point, {int hour = 12, List<String> party = const []}) async {
+    c.newGame('Рейн', skipPrologue: true);
+    c.devSetChapter(chapter);
+    while (c.state.hero.level < GameController.expectedLevel(chapter)) {
+      c.devLevelUp();
+    }
+    for (final p in party) {
+      c.joinParty(p);
+    }
+    if (party.isNotEmpty) c.setActiveParty(['hero', 'rudeus', ...party].take(4).toList());
+    c.healParty();
+    c.state.clock = hour * 60;
+    c.toasts.value = const [];
+    c.teleport(map, point);
+    await pump(t, frames: 30);
+  }
+
+  Future<void> fightRound(WidgetTester t, {int frames = 14}) async {
+    final b = c.battle!;
+    for (var i = 0; i < 6 && c.battlePhase == BattlePhase.choosing; i++) {
+      c.command(const AutoBattle().choose(b, c.currentMember!));
+    }
+    await pump(t, frames: frames);
+  }
+
+  screen('title', (t) async => shot(t, 'title'));
+
+  screen('hud_buena', (t) async {
+    await at(t, 2, 'buena', 'greyrat_front');
+    await shot(t, 'hud_buena');
+  });
+
+  screen('hud_party', (t) async {
+    await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
+    await shot(t, 'hud_party');
+  });
+
+  screen('dialogue', (t) async {
+    c.newGame('Рейн');
+    await pump(t, frames: 60);
+    await shot(t, 'dialogue_prologue');
+  });
+
+  screen('battle_two', (t) async {
+    await at(t, 3, 'forest', 'entry');
+    c.startBattleDev('wolves3');
+    await pump(t);
+    await shot(t, 'battle_two');
+    await fightRound(t);
+    await shot(t, 'battle_two_hit');
+  });
+
+  screen('battle_boss', (t) async {
+    await at(t, 11, 'lab_f1', 'entry', party: ['roxy', 'paul']);
+    c.startBattleDev('manatite_hydra');
+    await pump(t);
+    await shot(t, 'battle_boss');
+    await fightRound(t);
+    await shot(t, 'battle_boss_hit');
+  });
+
+  screen('battle_army', (t) async {
+    await at(t, 16, 'superd_forest', 'entry', party: ['eris', 'roxy']);
+    c.startBattleDev('biheiril_army_big');
+    await pump(t);
+    await shot(t, 'battle_army');
+  });
+
+  screen('menu', (t) async {
+    await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
+    c.openMenu('hero');
+    await pump(t);
+    await shot(t, 'menu_hero');
+    c.menuTab = 'quests';
+    c.refresh();
+    await pump(t);
+    await shot(t, 'menu_quests');
+  });
+}

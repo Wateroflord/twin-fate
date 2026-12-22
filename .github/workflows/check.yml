@@ -39,6 +39,13 @@ jobs:
         run: |
           set -o pipefail
           flutter test --reporter expanded 2>&1 | tee ci-out/test.txt
+      - name: Снимки экранов (test_shots)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          fc-list | grep -i emoji | head -3
+          flutter test test_shots/shots_test.dart --reporter expanded --dart-define=ONLY="$(cat test_shots/ONLY 2>/dev/null)" > ci-out/shots.txt 2>&1
       - name: Report (ветка ci-check)
         if: always()
         run: |
