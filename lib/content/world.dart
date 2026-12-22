@@ -8,7 +8,7 @@ import '../core/world.dart';
 import 'bounties.dart';
 import 'scenes_ranoa_year.dart' show ranoaYearOpen;
 import 'scenes_ch1.dart' show lessonIs;
-import 'scenes_ch2.dart' show paulLessonReady;
+import 'scenes_ch2.dart' show paulLessonNo, paulLessonReady;
 import 'scenes_ch4.dart' show erisReady;
 import 'scenes_early.dart' show huntReady;
 import 'scenes_ch6.dart' show hasPassage;
@@ -112,7 +112,14 @@ final Map<String, MapDef> mapDefs = {
           facing: 'left',
           when: (s) => s.chapter == 2 || (s.chapter >= 3 && s.flag('stayed_buena')),
           mark: any([paulLessonReady(), huntReady()]),
-          talk: [Talk('first_hunt', huntReady()), Talk('paul_lesson', paulLessonReady()), const Talk('paul_idle')],
+          talk: [
+            Talk('first_hunt', huntReady()),
+            Talk('paul_lesson', paulLessonNo(0)),
+            Talk('paul_lesson2', paulLessonNo(1)),
+            Talk('paul_lesson3', paulLessonNo(2)),
+            Talk('paul_lesson4', paulLessonReady()),
+            const Talk('paul_idle'),
+          ],
         ),
         NpcDef(
           id: 'sylphie',

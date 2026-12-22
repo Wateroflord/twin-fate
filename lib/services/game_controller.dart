@@ -1451,6 +1451,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         'talhand': 'Талханд',
         'zanoba': 'Заноба',
         'paul': 'Пол',
+        'paul_kid': 'Пол',
         'orsted': 'Орстед',
         'eris': 'Эрис',
       }[sparId] ??
@@ -1458,7 +1459,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Сколько секунд соперник замахивается: чем меньше, тем сложнее.
   double get sparWindup =>
-      const {'dummy': 1.15, 'norn': 1.35, 'zanoba': 1.0, 'talhand': 0.9, 'paul': 0.7, 'eris': 0.62, 'orsted': 0.5}[sparId] ?? 1.0;
+      const {'paul_kid': 1.25, 'dummy': 1.15, 'norn': 1.35, 'zanoba': 1.0, 'talhand': 0.9, 'paul': 0.7, 'eris': 0.62, 'orsted': 0.5}[sparId] ?? 1.0;
 
   // шашки
   String checkersId = 'aisha';
@@ -1506,6 +1507,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (sparId == 'paul' && score >= 8) state.setFlag('paul_spar8');
     if (score > state.flagValue('best_spar')) state.setFlag('best_spar', score);
     sound.sfx(score >= 7 ? 'victory' : 'bonus', volume: 0.6);
+    if (sparId == 'paul_kid') {
+      notifyListeners();
+      playScene(score >= 5 ? 'paul_spar_good' : 'paul_spar_bad');
+      return;
+    }
     toast('Спарринг (${sparName}): $score из 10. Опыт меча +${score * 8 + 4}');
     notifyListeners();
   }
@@ -1927,8 +1933,61 @@ class GameController extends ChangeNotifier implements EffectHost {
   List<String> stage = const [];
   String _stageKey = '';
 
+  /// Нарисованный фон вместо карты: когда говорят те, кого рядом с героем на карте нет.
+  String? _autoBg;
+  String _autoKey = '';
+
+  /// Фон подобран по карте — значит, время суток и сезон настоящие.
+  bool get stageAuto => _autoBg != null && (_node?.bg ?? _scene?.bg) == null;
+
+  /// Какой пейзаж подходит карте для сцены.
+  static String backdropOf(String mapId, MapDef def) => switch (mapId) {
+        'greyrat_house' => 'house',
+        'buena' || 'irel' => 'village',
+        'roa' || 'sharia' => 'city',
+        'rikarisu' || 'necross' => 'demon',
+        'doldia' || 'superd_forest' => 'deepforest',
+        'dorm' || 'orsted_office' => 'academy',
+        'family_yard' => 'yard',
+        _ => def.indoor && def.battleBg == 'field' ? 'house' : def.battleBg,
+      };
+
+  bool _nearby(String sprite) {
+    if (sprite == 'hero') return true;
+    for (final id in state.party) {
+      if (state.characters[id]?.sprite == sprite) return true;
+    }
+    final d = mapData;
+    for (final n in mapDef.npcs) {
+      if (n.sprite != sprite || !npcVisible(n)) continue;
+      if (!d.hasPoint(n.point)) return true;
+      final p = d.point(n.point);
+      if ((Offset(p[0] * tileSize.toDouble(), p[1] * tileSize.toDouble()) - Offset(state.x, state.y)).distance < 14 * tileSize) return true;
+    }
+    return false;
+  }
+
+  /// Больше трети реплик сцены — у тех, кого рядом нет: сцену играем на нарисованном фоне.
+  String? _pickBackdrop(Scene sc) {
+    final key = '${sc.id}/${state.mapId}';
+    if (key == _autoKey) return _autoBg;
+    _autoKey = key;
+    var all = 0, away = 0;
+    final here = <String, bool>{};
+    for (final n in sc.nodes.values) {
+      if ((n.bg ?? sc.bg) != null) continue;
+      for (final l in n.lines) {
+        final sprite = l.sprite ?? speakerSprites[l.who];
+        if (l.who == null || sprite == null || sprite.startsWith('icon')) continue;
+        all++;
+        if (!(here[sprite] ??= _nearby(sprite))) away++;
+      }
+    }
+    return _autoBg = away > 0 && away * 3 >= all ? backdropOf(state.mapId, mapDef) : null;
+  }
+
   void _setStage(Scene sc, Node node) {
-    final bg = node.bg ?? sc.bg ?? 'map';
+    final bg = node.bg ?? sc.bg ?? _pickBackdrop(sc) ?? 'map';
     if (bg == 'map' || bg == 'black' || bg == 'birth') {
       stage = const [];
       _stageKey = '';
@@ -1962,11 +2021,11 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     _node = node;
     _line = 0;
-    _setStage(sc, node);
     for (final fx in node.fx) {
       fx(this);
     }
     if (_scene != sc) return;
+    _setStage(sc, node);
     if (node.lines.isEmpty) {
       _afterLines();
     } else {
@@ -2105,6 +2164,8 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _endScene() {
     _scene = null;
     _node = null;
+    _autoBg = null;
+    _autoKey = '';
     if (_queue.isEmpty) fastForward = false;
     partyOverride = null; // рассказ за другого героя живёт только внутри своей сцены
     if (_queue.isEmpty) musicOverride = null;
@@ -2128,7 +2189,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final sc = _scene;
     final node = _node;
     if (sc == null || node == null) return null;
-    final bg = node.bg ?? sc.bg ?? 'map';
+    final bg = node.bg ?? sc.bg ?? _autoBg ?? 'map';
     if (_line < node.lines.length) {
       final l = node.lines[_line];
       final who = l.who == null ? null : _fill(l.who!);

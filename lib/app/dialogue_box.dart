@@ -121,8 +121,8 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
               child: SceneryBackdrop(
                 key: ValueKey(d.bg),
                 kind: _sceneryFor(d.bg),
-                hour: d.bg == 'night' || d.bg == 'nursery' ? 23 : 12,
-                season: ctrl.state.season,
+                hour: d.bg == 'night' || d.bg == 'nursery' ? 23 : (ctrl.stageAuto ? ctrl.state.clock / 60 : 12),
+                season: ctrl.stageAuto ? ctrl.sceneSeason : ctrl.state.season,
                 horizon: 0.5,
               ),
             )
@@ -135,7 +135,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                 cast: ctrl.stage,
                 speaker: d.speaker == null ? null : d.sprite,
                 narrow: hasChoices,
-                night: d.bg == 'night' || d.bg == 'nursery',
+                night: d.bg == 'night' || d.bg == 'nursery' || (ctrl.stageAuto && (ctrl.state.clock < 330 || ctrl.state.clock > 1230)),
                 childish: ctrl.state.age < 12,
               ),
             ),

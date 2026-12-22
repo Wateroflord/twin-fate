@@ -123,7 +123,7 @@ class _SparViewState extends State<SparView> with SingleTickerProviderStateMixin
 
   /// Спрайт соперника.
   String get _foe => switch (ctrl.sparId) {
-        'paul' => 'char:father',
+        'paul' || 'paul_kid' => 'char:father',
         'eris' => 'char:noble_girl',
         'dummy' => 'obj:scarecrow',
         final id => 'char:$id',

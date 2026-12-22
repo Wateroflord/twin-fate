@@ -410,7 +410,7 @@ class TwinGame extends FlameGame {
     dt = math.min(dt, 0.05);
     _anim += dt;
     _fade = math.max(0, _fade - dt * 2.5);
-    _banner = math.max(0, _banner - dt);
+    if (ctrl.mode == Mode.explore) _banner = math.max(0, _banner - dt);
     final exploring = ctrl.mode == Mode.explore;
     _movePlayer(exploring ? dt : 0);
     _cineHero(dt);
@@ -1635,7 +1635,7 @@ class TwinGame extends FlameGame {
   }
 
   void _drawBanner(Canvas c, Rect view) {
-    if (_banner <= 0 || _bannerText.isEmpty) return;
+    if (_banner <= 0 || _bannerText.isEmpty || ctrl.mode != Mode.explore) return;
     final a = (_banner > 2.2 ? (2.6 - _banner) / 0.4 : math.min(1.0, _banner / 0.6)).clamp(0.0, 1.0);
     final tp = TextPainter(
       text: TextSpan(

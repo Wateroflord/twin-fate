@@ -117,6 +117,11 @@ List<String> play(GameController c, {List<String> prefer = const [], bool defens
       defensive ? defend(c) : fight(c);
       continue;
     }
+    // урок с Полом: мини-игра на парирование внутри сцены
+    if (c.mode == Mode.spar && c.sparId == 'paul_kid') {
+      c.finishSpar(prefer.contains('проиграть спарринг') ? 2 : 7);
+      continue;
+    }
     if (c.mode != Mode.dialogue) break;
     final d = c.dialogue!;
     if (d.choices.isEmpty) {

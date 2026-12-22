@@ -9,12 +9,21 @@ import 'cast.dart';
 
 Cond paulLessonReady() => (s) => s.chapter >= 2 && s.flag('paul_ready');
 
+/// Урок номер n+1 (первые три — особенные, дальше — обычные).
+Cond paulLessonNo(int n) => (s) => s.chapter >= 2 && s.flag('paul_ready') && s.flagValue('paul_lessons') == n;
+
 Effect _paulLessonDone(SwordSchool school) => custom((h) {
       h.addSwordXp('hero', school, 70);
       h.state.setFlag('paul_lessons', h.state.flagValue('paul_lessons') + 1);
       h.state.flags.remove('paul_ready');
       h.affinity('paul', 2);
     });
+
+final Effect _askSpar = custom((h) {
+  if (h.state.flagValue('paul_lessons') >= 2 && !h.state.flag('forest_ok')) {
+    h.setObjective('Победи Пола в спарринге — тогда он отпустит в лес. Или продолжай уроки.');
+  }
+});
 
 final List<Scene> ch2Scenes = [
   // ------------------------------------------------------------------ Пол и меч
@@ -59,6 +68,77 @@ final List<Scene> ch2Scenes = [
         }
       }),
     ]),
+  ]),
+
+  Scene('paul_lesson2', [
+    n('p0', [
+      say('Пол', 'Воздух ты уже победил. Сегодня против тебя — я.'),
+      say('Рудеус', '(садится на ступеньку с книжкой) Я буду считать синяки.'),
+      say('Пол', 'Смотри, откуда иду, и подставляй меч с той стороны. Отбил — сразу бей. Не жди приглашения. С чего начнёшь?'),
+    ], choices: [
+      ch('Ударить первым (Бог Меча)', to: 'go', fx: [_paulLessonDone(SwordSchool.swordGod), stat(Stat.str, 1), toast('Сила +1')]),
+      ch('Встать в глухую защиту (Бог Воды)', to: 'go', fx: [_paulLessonDone(SwordSchool.waterGod), stat(Stat.vit, 1), toast('Выносливость +1')]),
+      ch('Кинуть песком и бежать вокруг (Бог Севера)', to: 'sand', fx: [_paulLessonDone(SwordSchool.northGod), stat(Stat.agi, 1), toast('Ловкость +1')]),
+    ]),
+    n('sand', [
+      say('Пол', 'Тьфу! Кха! …Вот это я понимаю. Но теперь держись!'),
+    ], next: 'go'),
+    n('go', const [], fx: [custom((h) => h.openFamilyGame('spar', 'paul_kid'))]),
+  ]),
+  Scene('paul_spar_good', [
+    n('g', [
+      say('Пол', 'Ай! По пальцам-то за что… Нет, правильно. Так и надо.'),
+      say('Рудеус', 'Синяков: у тебя три, у папы — два. Папа, ты покраснел.'),
+      say('Пол', 'Это солнце. Всё, хватит на сегодня. Мать! Лёд есть?'),
+    ], fx: [aff('paul', 3), aff('rudeus', 2), xp(12)]),
+  ]),
+  Scene('paul_spar_bad', [
+    n('g', [
+      say('Пол', 'Синяк — это карта. Читай: вот тут ты моргнул, вот тут зевнул, а тут засмотрелся на бабочку.'),
+      say('Рудеус', 'Бабочка и правда была красивая.'),
+      say('Пол', 'Завтра будешь смотреть на меня. Я тоже ничего.'),
+    ], fx: [aff('paul', 2), aff('rudeus', 2), xp(6)]),
+  ]),
+  Scene('paul_lesson3', [
+    n('p0', [
+      nar('Пол стоит перед соломенным чучелом. В руке — обычная палка для костра.'),
+      nar('Одно движение. Чучело падает, разрезанное ровно пополам. Палка цела.'),
+      say('Рудеус', '…Это магия?'),
+      say('Пол', 'Почти. Вы, маги, выпускаете ману наружу. А мечник держит её в теле: в руке, в ноге, в клинке. Это называется боевая аура.'),
+      say('Пол', 'Я и сам не знаю, как это объяснить. Просто однажды перестаёшь бить рукой — и бьёшь собой. Давай, пробуй. Чему учимся?'),
+    ], choices: [
+      ch('Бог Меча: вложить всё в один удар', to: 'sg', fx: [_paulLessonDone(SwordSchool.swordGod), stat(Stat.str, 1), toast('Сила +1')]),
+      ch('Бог Воды: направить силу в стойку', to: 'wg', fx: [_paulLessonDone(SwordSchool.waterGod), stat(Stat.vit, 1), toast('Выносливость +1')]),
+      ch('Бог Севера: направить силу в ноги', to: 'ng', fx: [_paulLessonDone(SwordSchool.northGod), stat(Stat.agi, 1), toast('Ловкость +1')]),
+    ]),
+    n('sg', [
+      nar('К вечеру на чучеле появляется первая настоящая зарубка. Маленькая. Твоя.'),
+      say('Пол', 'Видел?! Зенит, ты видела?!'),
+    ], next: 'after'),
+    n('wg', [
+      nar('Пол толкает тебя раз, другой, третий. На десятый — ты стоишь.'),
+      say('Пол', 'О! Вот теперь ты не мальчик, а забор. Это похвала.'),
+    ], next: 'after'),
+    n('ng', [
+      nar('Ты прыгаешь — и на миг земля отпускает тебя. Приземляешься в бочку с водой.'),
+      say('Пол', 'Прыжок отличный! Над бочкой поработаем.'),
+    ], next: 'after'),
+    n('after', [
+      say('Рудеус', '(тихо) А если держать ману в теле и одновременно колдовать?.. Надо попробовать.'),
+    ], fx: [aff('rudeus', 2), sword(SwordSchool.swordGod, 30, 'rudeus'), _askSpar]),
+  ]),
+  Scene('paul_lesson4', [
+    n('p0', [
+      say('Пол', 'Разминка: два круга вокруг дома. Кто последний — моет посуду. …Почему последним опять буду я?'),
+      say('Пол', 'Ладно. Какую школу сегодня?'),
+    ], choices: [
+      ch('Бог Меча', to: 'end', fx: [_paulLessonDone(SwordSchool.swordGod), stat(Stat.str, 1), toast('Сила +1')]),
+      ch('Бог Воды', to: 'end', fx: [_paulLessonDone(SwordSchool.waterGod), stat(Stat.vit, 1), toast('Выносливость +1')]),
+      ch('Бог Севера', to: 'end', fx: [_paulLessonDone(SwordSchool.northGod), stat(Stat.agi, 1), toast('Ловкость +1')]),
+    ]),
+    n('end', [
+      nar('К вечеру руки гудят, рубаха мокрая, а меч уже почти не кажется тяжёлым.'),
+    ], fx: [sword(SwordSchool.swordGod, 30, 'rudeus'), _askSpar]),
   ]),
 
   Scene('paul_idle', [
