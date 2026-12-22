@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../services/game_controller.dart';
+import 'mini_stage.dart';
 import 'theme.dart';
 
 class ArmorView extends StatefulWidget {
@@ -137,8 +138,9 @@ class _ArmorViewState extends State<ArmorView> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final p = _parts[math.min(_part, _parts.length - 1)];
-    return Material(
-      color: const Color(0xDD000000),
+    return MiniStage(
+      ctrl: widget.ctrl,
+      kind: 'academy',
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(

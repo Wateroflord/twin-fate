@@ -325,6 +325,7 @@ void main() {
       ('spar', Mode.spar, () => c.openFamilyGame('spar', 'paul')),
       ('checkers', Mode.checkers, () => c.openFamilyGame('checkers', 'aisha')),
       ('armor', Mode.armor, c.openArmor),
+      ('fishing', Mode.fishing, () {}),
     ]) {
       open();
       c.mode = md;

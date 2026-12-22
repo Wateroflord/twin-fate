@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../services/game_controller.dart';
+import 'mini_stage.dart';
 import 'theme.dart';
 
 class LessonView extends StatefulWidget {
@@ -253,8 +254,9 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final title = '${GameController.subjectTitle(widget.ctrl.lessonSubject)}${_exam ? ' — экзамен' : ''}';
-    return Material(
-      color: const Color(0xDD000000),
+    return MiniStage(
+      ctrl: widget.ctrl,
+      kind: 'academy',
       child: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final field = (box.maxHeight - 200).clamp(70.0, 140.0);

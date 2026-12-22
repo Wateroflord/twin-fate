@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../core/items.dart';
 import '../services/game_controller.dart';
+import 'mini_stage.dart';
 import 'theme.dart';
 
 class _Card {
@@ -149,8 +150,9 @@ class _CardsViewState extends State<CardsView> {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCC000000),
+    return MiniStage(
+      ctrl: widget.ctrl,
+      kind: 'house',
       child: SafeArea(
         child: Center(
           child: Container(

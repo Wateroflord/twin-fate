@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../core/checkers.dart';
 import '../services/game_controller.dart';
+import 'mini_stage.dart';
 import 'theme.dart';
 
 class CheckersView extends StatefulWidget {
@@ -91,8 +92,9 @@ class _CheckersViewState extends State<CheckersView> {
     final moves = _myMoves;
     final targets = {for (final m in moves) if (m.path.first == _sel) m.path.last};
     final movable = {for (final m in moves) m.path.first};
-    return Material(
-      color: const Color(0xDD000000),
+    return MiniStage(
+      ctrl: widget.ctrl,
+      kind: 'house',
       child: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final side = math.min(box.maxHeight - 24, box.maxWidth * 0.55).clamp(200.0, 420.0);
