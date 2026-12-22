@@ -290,7 +290,7 @@ void main() {
   });
 
   test('карта мира: у каждой карты игры есть место, маршруты ссылаются на места', () {
-    final s = GameState();
+    final s = GameState(heroName: 'Т');
     final lost = [
       for (final m in mapDefs.keys)
         if (placeOfMap(m, s) == null) m,
