@@ -1502,24 +1502,43 @@ class GameController extends ChangeNotifier implements EffectHost {
     final forced = forceWeather;
     if (forced != null) return forced;
     final s = state;
+    final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
+    if (mapDef.indoor) return 'clear';
     if (const {'north_road', 'rosenberg'}.contains(id)) return (s.day * 7 + id.length) % 3 == 0 ? 'clear' : 'snow';
     if (id == 'mine' || id == 'ruins' || id == 'wasteland') return 'dust';
-    if (id == 'rikarisu' || id == 'slaver_den') return 'clear';
-    if (mapDef.indoor) return 'clear';
+    if (const {'slaver_den', 'sokas_cave', 'sky_fortress'}.contains(id) || id.startsWith('lab_') || id.startsWith('catacombs') || id.startsWith('tower')) {
+      return 'clear';
+    }
+    // пустыни и Демонический континент: ни снега, ни дождя — пыль или ясно
+    if (_dryMaps.contains(id)) return h % 3 == 0 ? 'dust' : 'clear';
     // сезон дождей в Великом лесу — пока Святой Зверь не спасён
     if ((id == 'great_forest' || id == 'doldia') && s.chapter == 7 && !s.flag('doldia_done')) return 'rain';
-    final h = (s.day * 2654435761 + id.length * 97) & 0x7fffffff;
-    final month = s.monthOfYear;
-    if ((month == 12 || month <= 2) && h % 3 != 0) return 'snow';
-    if (const {'rapan', 'begaritt_dunes', 'desert'}.contains(id)) return h % 3 == 0 ? 'dust' : 'clear';
+    // зимой — снег или ясный морозный день
+    if (sceneSeason == 3) return h % 3 != 0 ? 'snow' : 'clear';
     if (s.clock < 9 * 60 && h % 7 == 1) return 'fog';
     if (s.season == 1 && h % 9 == 2) return 'storm';
     if (s.season == 2 && h % 4 == 0) return 'rain';
     if (h % 5 == 0) return 'rain';
-    if (id == 'forest' || (month >= 9 && month <= 11 && h % 2 == 0)) return 'leaves';
-    if (s.season == 0 && h % 2 == 0) return 'petals';
+    if (id == 'forest' || (sceneSeason == 2 && h % 2 == 0)) return 'leaves';
+    if (sceneSeason == 0 && h % 2 == 0) return 'petals';
     return 'clear';
   }
+
+  static const _dryMaps = {
+    'desert', 'rapan', 'begaritt_dunes', 'rikarisu', 'red_jaw', 'necross', 'stone_forest',
+  };
+
+  /// Карты с настоящими временами года: осенью желтеют деревья, зимой ложится снег.
+  static const seasonalMaps = {
+    'buena', 'forest', 'road', 'roa', 'fittoa_ruins', 'sharia', 'sharia_woods', 'family_yard', 'asura_road', 'ars', 'irel', 'superd_forest',
+  };
+
+  /// Время года там, где стоит герой: на севере всегда зима, в жарких и чужих краях — всегда лето.
+  int get sceneSeason => const {'north_road', 'rosenberg'}.contains(state.mapId)
+      ? 3
+      : seasonalMaps.contains(state.mapId)
+          ? state.season
+          : 1;
 
   /// Кто куда идёт в сцене: id NPC или 'hero' → точка карты. Мир двигает их, пока идёт диалог.
   final Map<String, String> cineWalks = {};

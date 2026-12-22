@@ -130,6 +130,9 @@ class TwinGame extends FlameGame {
   double _stepDust = 0;
   _Weather _weather = _Weather.clear;
 
+  /// Время года на этой карте (какие листы картинок брать).
+  int _season = 1;
+
   final Paint _shadow = Paint()..color = const Color(0x44000000);
 
   @override
@@ -180,15 +183,17 @@ class TwinGame extends FlameGame {
     final data = _data;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
+    _season = ctrl.sceneSeason;
+    final groundSheet = atlas.groundFor(_season);
     const t = tileSize * 1.0;
     for (var y = 0; y < data.h && y < data.ground.length; y++) {
       final row = data.ground[y];
       for (var x = 0; x < data.w && x < row.length; x++) {
-        c.drawImageRect(atlas.ground, atlas.groundSrc(row[x]), Rect.fromLTWH(x * t, y * t, t, t), atlas.px);
+        c.drawImageRect(groundSheet, atlas.groundSrc(row[x]), Rect.fromLTWH(x * t, y * t, t, t), atlas.px);
       }
     }
     for (final o in data.overlay) {
-      c.drawImageRect(atlas.ground, atlas.groundSrc(o[2]), Rect.fromLTWH(o[0] * t, o[1] * t, t, t), atlas.px);
+      c.drawImageRect(groundSheet, atlas.groundSrc(o[2]), Rect.fromLTWH(o[0] * t, o[1] * t, t, t), atlas.px);
     }
     final pic = rec.endRecording();
     final img = await pic.toImage(data.w * tileSize, data.h * tileSize);
@@ -1144,6 +1149,7 @@ class TwinGame extends FlameGame {
     final dimChest = Paint()
       ..filterQuality = FilterQuality.none
       ..colorFilter = const ColorFilter.mode(Color(0x77000000), BlendMode.srcATop);
+    final objectSheet = atlas.objectsFor(_season);
     for (final o in _data.objects) {
       final src = atlas.objectSrc(o.name);
       if (src == null) continue;
@@ -1152,9 +1158,11 @@ class TwinGame extends FlameGame {
       final key = '${(o.x / tileSize).floor()},${((o.y - 1) / tileSize).floor()}';
       if (_hiddenTiles.contains(key)) continue;
       final opened = o.name == 'chest' && _openChests.contains(key);
-      draws.add((o.y.toDouble() - 0.5, () => c.drawImageRect(atlas.objects, src, dst, opened ? dimChest : atlas.px)));
+      draws.add((o.y.toDouble() - 0.5, () => c.drawImageRect(objectSheet, src, dst, opened ? dimChest : atlas.px)));
     }
     final s = ctrl.state;
+    // за ночь могло смениться время года — перерисовать землю
+    if (_season != ctrl.sceneSeason && !_loading) _reloadMap();
     final step = _moving ? (_anim * 8).floor() % 4 : 0;
     draws.add((s.y, () => _drawChar(c, s.characters['hero']?.sprite ?? 'hero', s.x, s.y, s.facing, step)));
     final followers = s.party.where((id) => id != 'hero').toList();
@@ -1568,13 +1576,13 @@ class TwinGame extends FlameGame {
   /// Оттенок времени года поверх мира (снаружи) и вспышка молнии.
   void _drawSeason(Canvas c, Rect view) {
     if (_indoor || _dark || !ctrl.settings.weather) return;
-    final tint = switch (ctrl.state.season) {
+    final tint = switch (_season) {
       0 => const Color(0x0CFF9AC8),
       1 => const Color(0x0AFFD070),
-      2 => const Color(0x16FF8A30),
-      _ => _weather == _Weather.snow ? const Color(0x22E8F0FF) : const Color(0x10A0C8FF),
+      2 => const Color(0x12FF8A30),
+      _ => const Color(0x0CA0C8FF),
     };
-    if (!_north && !const {'rapan', 'begaritt_dunes', 'desert'}.contains(_data.id)) c.drawRect(view, Paint()..color = tint);
+    if (GameController.seasonalMaps.contains(_data.id)) c.drawRect(view, Paint()..color = tint);
     if (_weather == _Weather.storm) c.drawRect(view, Paint()..color = const Color(0x22101830));
     if (_flashT > 0) c.drawRect(view, Paint()..color = Color.fromRGBO(235, 240, 255, 0.45 * _flashT));
   }

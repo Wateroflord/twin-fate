@@ -22,6 +22,10 @@ class Atlas {
     required this.icons,
     required this.ground,
     required this.objects,
+    this.groundAutumn,
+    this.groundWinter,
+    this.objectsAutumn,
+    this.objectsWinter,
   });
 
   final SpriteManifest m;
@@ -34,6 +38,13 @@ class Atlas {
   final ui.Image ground;
   final ui.Image objects;
 
+  /// Те же листы в осенних и зимних цветах (tools/build_tiles.py).
+  final ui.Image? groundAutumn, groundWinter, objectsAutumn, objectsWinter;
+
+  /// Листы земли и предметов для времени года (0 весна … 3 зима).
+  ui.Image groundFor(int season) => (season == 3 ? groundWinter : season == 2 ? groundAutumn : null) ?? ground;
+  ui.Image objectsFor(int season) => (season == 3 ? objectsWinter : season == 2 ? objectsAutumn : null) ?? objects;
+
   static Future<Atlas> load(SpriteManifest m, Future<ui.Image> Function(String path) image) async => Atlas(
         m: m,
         chars: await image('assets/images/chars.png'),
@@ -44,6 +55,10 @@ class Atlas {
         icons: await image('assets/images/icons.png'),
         ground: await image('assets/images/ground.png'),
         objects: await image('assets/images/objects.png'),
+        groundAutumn: await image('assets/images/ground_autumn.png'),
+        groundWinter: await image('assets/images/ground_winter.png'),
+        objectsAutumn: await image('assets/images/objects_autumn.png'),
+        objectsWinter: await image('assets/images/objects_winter.png'),
       );
 
   final Paint px = Paint()

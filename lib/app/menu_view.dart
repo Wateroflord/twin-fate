@@ -738,12 +738,15 @@ class _MenuViewState extends State<MenuView> {
           for (final h in helpTopics.where((h) => s.flag('hint_${h.id}') || _helpAlways.contains(h.id)))
             Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
+              child: Material(
+                type: MaterialType.transparency,
+                child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 6),
                 dense: true,
                 title: Text(h.title, style: const TextStyle(fontSize: 13.5)),
                 children: [Text(h.text, style: const TextStyle(fontSize: 12.5, color: Pal.dim, height: 1.3))],
+                ),
               ),
             ),
           const Text('Новые темы появляются, когда встречаешь механику впервые.', style: TextStyle(fontSize: 11, color: Pal.dim)),

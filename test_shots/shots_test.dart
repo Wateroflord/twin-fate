@@ -103,7 +103,8 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
+        theme: buildTheme().copyWith(
+            textTheme: buildTheme().textTheme.apply(fontFamily: 'Roboto', fontFamilyFallback: const ['Noto Color Emoji'])),
         home: ListenableBuilder(
           listenable: c,
           builder: (context, _) => DefaultTextStyle.merge(
@@ -222,6 +223,30 @@ void main() {
     await pump(t);
     await shot(t, 'battle_sword');
   });
+
+  // мир в разные времена года: карта, точка, месяц
+  for (final (map, point, month, hour, ch) in const [
+    ('buena', 'square', 10, 12, 2),
+    ('buena', 'square', 1, 12, 2),
+    ('roa', 'plaza', 6, 13, 3),
+    ('roa', 'plaza', 12, 20, 3),
+    ('rosenberg', 'market', 6, 12, 9),
+    ('sharia', 'market', 10, 17, 10),
+    ('red_jaw', 'entry', 6, 12, 8),
+    ('rikarisu', 'market', 6, 12, 5),
+    ('wind_port', 'entry', 6, 18, 6),
+    ('forest', 'clearing', 1, 8, 3),
+  ]) {
+    screen('world_${map}_$month', (t) async {
+      await at(t, ch, map, point, hour: hour);
+      while (c.state.monthOfYear != month) {
+        c.state.day++;
+      }
+      c.teleport(map, point);
+      await pump(t, frames: 60);
+      await shot(t, 'world_${map}_$month');
+    });
+  }
 
   screen('chapter_card', (t) async {
     await at(t, 5, 'wasteland', 'arrival');

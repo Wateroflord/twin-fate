@@ -888,7 +888,9 @@ class _StagePainter extends CustomPainter {
     c.drawRect(Rect.fromLTWH(x, y + h - 2, size.width, 2), gold);
     // главный — тот, у кого больше всего здоровья
     final boss = b.enemies.reduce((x, y) => y.maxHp > x.maxHp ? y : x);
-    _text(c, '— ${boss.enemy?.name ?? boss.name} —', Offset(x + size.width / 2, y + 9), 22,
+    final same = b.enemies.where((e) => e.maxHp == boss.maxHp).length;
+    final title = same > 1 ? b.enemies.map((e) => e.enemy?.name ?? e.name).toSet().join(' · ') : boss.enemy?.name ?? boss.name;
+    _text(c, '— $title —', Offset(x + size.width / 2, y + 9), 22,
         Color.fromRGBO(255, 232, 170, a), bold: true, center: true, outline: true);
   }
 
@@ -905,10 +907,8 @@ class _StagePainter extends CustomPainter {
   }
 
   void _background(Canvas c, Size size, String bg) {
-    final st = s.ctrl.state;
-    final warm = const {'desert', 'wasteland', 'rapan', 'begaritt_dunes', 'necross', 'stone_forest', 'rikarisu', 'red_jaw'}.contains(st.mapId);
     s._scenery.paint(c, size, _kind(bg),
-        hour: s.ctrl.timeOfDay, season: warm ? 1 : st.season, horizon: 0.34, t: m.time, animate: s.ctrl.settings.weather);
+        hour: s.ctrl.timeOfDay, season: s.ctrl.sceneSeason, horizon: 0.34, t: m.time, animate: s.ctrl.settings.weather);
     // лёгкое затемнение к низу, чтобы бойцы читались
     c.drawRect(
       Rect.fromLTWH(0, size.height * 0.34, size.width, size.height * 0.66),
@@ -1038,7 +1038,7 @@ class _StagePainter extends CustomPainter {
     final w = (r0.width * 0.9).clamp(70.0, 130.0);
     final x = r0.center.dx - w / 2;
     final y = math.min(r0.bottom + 2, size.height - 36);
-    _text(c, cb.name, Offset(r0.center.dx, y), 10.5, Colors.white.withValues(alpha: alpha), center: true, outline: true, maxWidth: w + 50);
+    _text(c, cb.name, Offset(r0.center.dx, y), 10.5, Colors.white.withValues(alpha: alpha), center: true, outline: true, maxWidth: w + 80);
     _bar(c, Rect.fromLTWH(x, y + 13, w, 6), hp / cb.maxHp, Pal.hp, alpha);
     final next = cb.nextMove;
     if (cb.alive && next != null && s.ctrl.battlePhase == BattlePhase.choosing) {

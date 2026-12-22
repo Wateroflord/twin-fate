@@ -2080,7 +2080,161 @@ def categories(g):
             for x in range(g.w):
                 if cat[y][x] in ("grass", "dgrass"):
                     cat[y][x] = "snow"
+    # одинокие серые плитки посреди другой земли смотрятся как дырки — закрашиваем соседней
+    for y in range(1, g.h - 1):
+        for x in range(1, g.w - 1):
+            if cat[y][x] == "stone_green":
+                near = [cat[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+                if "stone_green" not in near:
+                    good = [c for c in near if c not in ("wall", "city_wall", "cave_wall", "void", "water")]
+                    if good:
+                        cat[y][x] = Counter(good).most_common(1)[0][0]
     return cat
+
+
+# города и деревни, где у домов появляются клумбы, ящики и кусты
+TOWNS = {"buena", "roa", "rikarisu", "wind_port", "zant", "millishion", "rosenberg", "sharia", "rapan", "ars", "irel", "necross"}
+FREE = set('.,:=_;+G"')
+
+
+def walkable(g):
+    return {(x, y) for y in range(g.h) for x in range(g.w) if g.g[y][x] not in SOLID}
+
+
+def flood(cells, start):
+    seen = {start}
+    st = [start]
+    while st:
+        x, y = st.pop()
+        for c in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if c in cells and c not in seen:
+                seen.add(c)
+                st.append(c)
+    return seen
+
+
+def fill_towns(g):
+    """Пустые площади больших городов: жилые дома, скверики с деревом и лавкой, телеги, фонари."""
+    plan = {"roa": 7, "sharia": 8, "ars": 11, "millishion": 9, "rikarisu": 7, "wind_port": 6, "zant": 5, "rosenberg": 6, "rapan": 7,
+            "irel": 5}.get(g.id, 0)
+    if not plan:
+        return
+    paved = set("=_+") if g.id not in ("rosenberg", "irel") else set(".=_")
+    busy = set()
+    for x, y in g.points.values():
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                busy.add((x + dx, y + dy))
+    for x, y, w, h in g.rects.values():
+        for yy in range(y - 2, y + h + 2):
+            for xx in range(x - 2, x + w + 2):
+                busy.add((xx, yy))
+    start = tuple(g.points.get("entry") or next(iter(g.points.values())))
+    demon = g.id in DEMON_MAPS
+    homes = (["house_round", "house_dark", "house_wood", "house_orange2"] if demon else
+             ["house_orange2", "house_beige", "house_red", "house_wood", "house_orange", "house_dark"])
+    spots = []
+    for y in range(3, g.h - 9):
+        for x in range(3, g.w - 10):
+            if all(g.get(xx, yy) in paved and (xx, yy) not in busy for yy in range(y, y + 7) for xx in range(x, x + 8)):
+                spots.append((hsh(x, y, 41) % 1000, x, y))
+    spots.sort()
+    used = []
+    k = 0
+    for _, x, y in spots:
+        if k >= plan:
+            break
+        if any(abs(x - a) < 9 and abs(y - b) < 8 for a, b in used):
+            continue
+        before = [row[:] for row in g.g]
+        np, ne = len(g.prefabs), len(g.extra)
+        was = len(flood(walkable(g), start))
+        kind = k % 3
+        if kind != 1:
+            h = homes[(k + len(g.id)) % len(homes)]
+            w, hh, _, _ = HOUSES[h]
+            g.prefab(h, x + 2, y + 2, w, hh, "X")
+            for px, py in ((x + 1, y + 1 + hh), (x + 2 + w, y + hh)):
+                g.set(px, py, "C" if hsh(px, py, 42) % 2 or demon else "t")
+            g.thing("lamp_post", x + 2 + w, y + 2 + hh)
+        elif demon:
+            g.thing("cart", x + 2, y + 2, 2, 1)
+            g.set(x + 4, y + 2, "C")
+            g.set(x + 3, y + 4, "C")
+            g.thing("lamp_post", x + 5, y + 3)
+        else:
+            # скверик: трава, дерево, цветы, лавка и фонарь
+            for yy in range(y + 1, y + 6):
+                for xx in range(x + 1, x + 7):
+                    if (xx in (x + 1, x + 6)) and (yy in (y + 1, y + 5)):
+                        continue
+                    g.set(xx, yy, '"' if hsh(xx, yy, 43) % 4 == 0 else ".")
+            big = "blossom" if g.id in ("sharia", "ars", "millishion") else "bigtree"
+            g.thing(big, x + 3, y + 3, 2, 1)
+            g.set(x + 2, y + 4, "t")
+            g.thing("bench", x + 2, y + 5, 3, 1)
+            g.thing("lamp_post", x + 6, y + 4)
+        now = len(flood(walkable(g), start))
+        lost = was - now - sum(1 for yy in range(g.h) for xx in range(g.w) if before[yy][xx] not in SOLID and g.g[yy][xx] in SOLID)
+        if lost > 0:
+            g.g = before
+            del g.prefabs[np:]
+            del g.extra[ne:]
+            continue
+        used.append((x, y))
+        k += 1
+
+
+def dress_towns(g):
+    """Обжитые дворы: клумбы у фасадов, ящики и бочки у стен. Проходы, двери и точки остаются свободны."""
+    if g.id not in TOWNS:
+        return
+    busy = set()
+    for x, y in g.points.values():
+        for dy in range(-1, 2):
+            for dx in range(-1, 2):
+                busy.add((x + dx, y + dy))
+    for x, y, w, h in g.rects.values():
+        for yy in range(y - 1, y + h + 1):
+            for xx in range(x - 1, x + w + 1):
+                busy.add((xx, yy))
+    start = tuple(g.points.get("entry") or next(iter(g.points.values())))
+    cells = walkable(g)
+    if start not in cells:
+        return
+    before = flood(cells, start)
+
+    def put(x, y, ch):
+        if (x, y) in busy or g.get(x, y) not in FREE:
+            return False
+        old = g.g[y][x]
+        g.g[y][x] = ch
+        if ch in SOLID:
+            now = flood(walkable(g), start)
+            if len(now) < len(before) - put.lost - 1:
+                g.g[y][x] = old
+                return False
+            put.lost += 1
+        return True
+
+    put.lost = 0
+    green = g.id not in DEMON_MAPS and g.id not in SNOW_MAPS and g.id != "necross"
+    for kind, px, py, w, h in list(g.prefabs):
+        if kind not in HOUSES:
+            continue
+        for i in range(w):
+            r = hsh(px + i, py, 31) % 100
+            if green and r < 60:
+                put(px + i, py + h, '"')
+            elif r < 22:
+                put(px + i, py + h, "C")
+        for side in (px - 1, px + w):
+            for k in (1, 2):
+                r = hsh(side, py + h - k, 32) % 100
+                if r < 34:
+                    put(side, py + h - k, "C")
+                elif green and r < 62:
+                    put(side, py + h - k, "t")
 
 
 SAME = {
@@ -2100,6 +2254,8 @@ def autotile(cat, g, x, y, name, kind):
             continue
         if cat[ny][nx] in SAME[kind] or (kind == "dirt" and g.g[ny][nx] == "D"):
             m |= bit
+        elif kind == "dirt" and cat[ny][nx] not in ("grass", "dgrass", "snow"):
+            m |= bit  # рядом не трава — кромку нарисует слой краёв
     return f"{name}_{m}"
 
 
@@ -2115,6 +2271,82 @@ def wheat(g, x, y):
 def wall_tile(g, x, y, ch, top, face):
     below = g.get(x, y + 1)
     return face if below not in (None, ch, " ") and below not in "#SV" else top
+
+
+# кто на кого заходит на границе: больше число — сверху
+PRIO = {"water": 0, "ice": 0, "stone_green": 2, "dirt_flat": 3, "cave": 4, "cobble_dark": 5, "cobble": 6, "dirt": 6.5, "stone": 7,
+        "dgrass": 9, "grass": 9.5, "snow": 10}
+EDGE_OF = {"dirt_flat": "dirt_dark"}
+SIDES = (("n", 0, -1), ("s", 0, 1), ("w", -1, 0), ("e", 1, 0))
+
+
+def edges(g, cat, x, y, overlay):
+    """Рваные края: более «высокая» земля соседней клетки заходит на эту."""
+    c = cat[y][x]
+    if c not in PRIO:
+        return
+
+    def at(xx, yy):
+        return cat[yy][xx] if 0 <= xx < g.w and 0 <= yy < g.h else None
+
+    done = set()
+    for side, dx, dy in SIDES:
+        n = at(x + dx, y + dy)
+        if n is None or n == c:
+            continue
+        if c == "water":
+            # у берега — пена (кроме травяных берегов: у них своя кромка в тайле воды)
+            if g.id in SEA_MAPS and g.get(x, y) == "~" and n in ("cobble", "stone", "plank", "dirt", "cave", "dirt_flat"):
+                overlay.append([x, y, GROUND[f"e_foam_{side}{1 + hsh(x, y, 11) % 2}"]])
+            continue
+        if n not in PRIO or n == "water" or n == "ice" or PRIO[n] <= PRIO[c] or c == "ice":
+            continue
+        if c == "dirt" and n in ("grass", "dgrass", "snow"):
+            continue  # кромка уже в тайле дорожки
+        overlay.append([x, y, GROUND[f"e_{EDGE_OF.get(n, n)}_{side}{1 + hsh(x, y, 12) % 2}"]])
+        done.add(side)
+    for side, dx, dy in (("ne", 1, -1), ("nw", -1, -1), ("se", 1, 1), ("sw", -1, 1)):
+        n = at(x + dx, y + dy)
+        if n not in PRIO or n in ("water", "ice") or c in ("water", "ice") or n == c or PRIO[n] <= PRIO[c]:
+            continue
+        if side[0] in done or side[1] in done or at(x + dx, y) == n or at(x, y + dy) == n:
+            continue
+        if c == "dirt" and n in ("grass", "dgrass", "snow"):
+            continue
+        overlay.append([x, y, GROUND[f"e_{EDGE_OF.get(n, n)}_{side}"]])
+
+
+# мелочи на земле: вид земли → (детали, сколько на 1000 клеток)
+DETAILS = {
+    "grass": (("tall1", "tall2", "tall2", "clover", "clover", "fl_white", "fl_red", "fl_blue"), 90),
+    "dgrass": (("tall1", "tall2", "clover", "shroom", "leaf1", "leaf1", "fl_white"), 90),
+    "cobble": (("crack1", "crack2", "crack3", "crack1", "pebble1", "moss1", "moss2"), 55),
+    "cobble_dark": (("crack1", "crack2", "crack3", "pebble1", "pebble2", "moss1"), 55),
+    "stone": (("sandstone1", "sandstone2", "ripple1", "ripple2", "ripple1", "ripple2", "bones1"), 60),
+    "cave": (("pebble1", "pebble2", "pebble3", "crack2", "crack3", "bones2"), 55),
+    "dirt": (("pebble1", "pebble2", "crack3"), 35),
+    "dirt_flat": (("pebble1", "pebble2", "crack1"), 45),
+    "stone_green": (("crack1", "crack2", "moss1", "moss2", "pebble3"), 70),
+}
+RAINY = {"great_forest", "doldia"}
+
+
+def detail(g, c, ch, x, y, overlay):
+    if ch not in '.,:=_;%v+G' or c not in DETAILS or g.id in INTERIOR_MAPS:
+        return
+    names, rate = DETAILS[c]
+    if hsh(x, y, 21) % 1000 >= rate:
+        return
+    name = names[hsh(x, y, 22) % len(names)]
+    if name.startswith("bones") and g.id not in DEMON_MAPS and g.id not in ("desert", "begaritt_dunes", "red_jaw"):
+        name = "pebble1" if c != "stone" else "ripple1"
+    if g.id in ("fittoa_ruins",) and c in ("cobble", "dirt", "grass") and hsh(x, y, 23) % 3 == 0:
+        name = "ash"
+    if g.id in RAINY and hsh(x, y, 24) % 4 == 0:
+        name = "puddle"
+    if g.id in SNOW_MAPS:
+        return
+    overlay.append([x, y, GROUND["d_" + name]])
 
 
 def build(g):
@@ -2163,6 +2395,8 @@ def build(g):
                 t = f"grass_t{1 + hsh(x, y, 6) % 4}" if r < 6 else "grass"
             ground[y][x] = GROUND[t]
             # --- поверх земли
+            edges(g, cat, x, y, overlay)
+            detail(g, c, ch, x, y, overlay)
             if ch == '"':
                 overlay.append([x, y, GROUND[f"flower{1 + hsh(x, y, 3) % 4}"]])
             elif ch == "B":
@@ -2298,6 +2532,8 @@ def save(g):
                                 "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-", "great_forest": "G",
                                 "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";", "necross": "v",
                                 "stone_forest": "v"}.get(g.id, "."))
+    fill_towns(g)
+    dress_towns(g)
     ground, overlay, objects = build(g)
     data = {
         "id": g.id,
