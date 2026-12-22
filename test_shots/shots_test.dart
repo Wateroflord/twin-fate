@@ -285,4 +285,51 @@ void main() {
       await shot(t, 'menu_$tab');
     }
   });
+
+  screen('tabs', (t) async {
+    await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
+    for (final (id, n) in const [('potion', 5), ('katana', 1), ('mage_robe', 1), ('herb', 4), ('crystal_shard', 3), ('fish', 2), ('ghost_dust', 1)]) {
+      c.giveItem(id, n);
+    }
+    for (final e in ['wolf', 'goblin', 'slime', 'treant', 'boar']) {
+      c.state.bestiary[e] = 4;
+    }
+    for (final tab in ['items', 'magic', 'sword', 'perks', 'pet', 'map', 'rel', 'beasts', 'races', 'langs', 'ach', 'col', 'save']) {
+      c.openMenu(tab);
+      await pump(t);
+      await shot(t, 'tab_$tab');
+    }
+  });
+
+  screen('minis', (t) async {
+    await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
+    for (final (id, n) in const [('potion', 5), ('katana', 1), ('iron_sword', 1), ('herb', 4), ('crystal_shard', 3), ('fish', 2)]) {
+      c.giveItem(id, n);
+    }
+    for (final (name, md, open) in <(String, Mode, void Function())>[
+      ('shop', Mode.shop, () => c.openShop('roa_market')),
+      ('board', Mode.board, c.openGuildBoard),
+      ('forge', Mode.forge, c.openForge),
+      ('cooking', Mode.cooking, c.openCooking),
+      ('alchemy', Mode.alchemy, c.openAlchemy),
+      ('cards', Mode.cards, c.openCards),
+      ('archery', Mode.contest, () => c.openContest('archery')),
+      ('race', Mode.contest, () => c.openContest('race')),
+      ('snowball', Mode.contest, () => c.openContest('snowball')),
+      ('sled', Mode.contest, () => c.openContest('sled')),
+      ('lesson_mana', Mode.lesson, () => c.openLesson('mana', 'barrier')),
+      ('lesson_runes', Mode.lesson, () => c.openLesson('runes', 'lang')),
+      ('spar', Mode.spar, () => c.openFamilyGame('spar', 'paul')),
+      ('checkers', Mode.checkers, () => c.openFamilyGame('checkers', 'aisha')),
+      ('armor', Mode.armor, c.openArmor),
+    ]) {
+      open();
+      c.mode = md;
+      c.refresh();
+      await pump(t, frames: 30);
+      await shot(t, 'mini_$name');
+      c.closePanel();
+      await pump(t, frames: 4);
+    }
+  });
 }

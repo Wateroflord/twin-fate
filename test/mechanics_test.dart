@@ -383,6 +383,19 @@ void main() {
     runeFlags = {};
   });
 
+  test('снаряжение подбирается по роли: магу — посох, мечнику — клинок', () {
+    final staff = items.where((d) => d.kind == ItemKind.weapon && effMagic(d) > effAtk(d)).first;
+    final blade = items.where((d) => d.kind == ItemKind.weapon && effAtk(d) >= effMagic(d) + 3).first;
+    CharacterSheet sheet(int str, int intel) =>
+        CharacterSheet(id: 'x', name: 'X', stats: {for (final s in Stat.values) s: 5, Stat.str: str, Stat.intel: intel});
+    expect(sheet(4, 20).fit(staff) > sheet(20, 4).fit(staff), isTrue);
+    expect(sheet(20, 4).fit(blade) > sheet(4, 20).fit(blade), isTrue);
+    final m = sheet(4, 20);
+    expect(m.betterThanWorn(staff), isTrue);
+    m.weapon = staff.id;
+    expect(m.betterThanWorn(staff), isFalse);
+  });
+
   test('контроль: врага нельзя держать без хода бесконечно, босс стоит крепче', () {
     int skips(String group) {
       final r = _rudeus()..level = 30;

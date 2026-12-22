@@ -50,28 +50,45 @@ class _MenuViewState extends State<MenuView> {
 
   GameController get ctrl => widget.ctrl;
 
+  /// Вкладки по разделам: пустой id — заголовок раздела.
   static const _tabs = [
+    ('', 'Отряд', Icons.person),
     ('hero', 'Персонаж', Icons.person),
-    ('team', 'Отряд', Icons.groups_2),
+    ('team', 'Состав', Icons.groups_2),
+    ('items', 'Предметы', Icons.backpack),
     ('magic', 'Магия', Icons.auto_fix_high),
     ('sword', 'Меч', Icons.content_cut),
     ('perks', 'Таланты', Icons.star),
-    ('items', 'Предметы', Icons.backpack),
+    ('pet', 'Питомец', Icons.cruelty_free),
+    ('', 'Путь', Icons.map),
     ('quests', 'Журнал', Icons.menu_book),
-    ('story', 'История', Icons.auto_stories),
-    ('codex', 'Кто есть кто', Icons.contact_page),
     ('map', 'Карта мира', Icons.map),
+    ('rel', 'Отношения', Icons.favorite),
+    ('story', 'История', Icons.auto_stories),
+    ('', 'Мир', Icons.public),
+    ('codex', 'Кто есть кто', Icons.contact_page),
+    ('beasts', 'Бестиарий', Icons.pets),
+    ('races', 'Расы', Icons.groups),
+    ('langs', 'Языки', Icons.translate),
+    ('', 'Успехи', Icons.emoji_events),
     ('ach', 'Достижения', Icons.emoji_events),
     ('col', 'Коллекции', Icons.collections_bookmark),
     ('gallery', 'Галерея', Icons.photo_library),
-    ('pet', 'Питомец', Icons.cruelty_free),
-    ('langs', 'Языки', Icons.translate),
-    ('races', 'Расы', Icons.groups),
-    ('beasts', 'Бестиарий', Icons.pets),
-    ('rel', 'Отношения', Icons.favorite),
+    ('', 'Игра', Icons.save),
     ('save', 'Сохранение', Icons.save),
     ('dev', 'Разработчик', Icons.build),
   ];
+
+  /// Золотая точка на вкладке: есть что потратить или надеть.
+  bool _dot(String id) {
+    final party = ctrl.state.partySheets;
+    return switch (id) {
+      'hero' => party.any((c) => c.statPoints > 0),
+      'perks' => party.any((c) => c.perkPoints > 0),
+      'items' => ctrl.hasBetterGear,
+      _ => false,
+    };
+  }
 
   CharacterSheet get _sheet => ctrl.state.characters[_member] ?? ctrl.state.hero;
 
@@ -90,7 +107,13 @@ class _MenuViewState extends State<MenuView> {
                 padding: const EdgeInsets.all(6),
                 children: [
                   for (final t in _tabs)
-                    if (t.$1 != 'dev' || ctrl.settings.devMenu)
+                    if (t.$1.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 5, 0, 3),
+                        child: Text(t.$2.toUpperCase(),
+                            style: const TextStyle(fontSize: 10.5, color: Pal.dim, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+                      )
+                    else if (t.$1 != 'dev' || ctrl.settings.devMenu)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Material(
@@ -105,7 +128,13 @@ class _MenuViewState extends State<MenuView> {
                                 children: [
                                   Icon(t.$3, size: 18, color: tab == t.$1 ? Pal.gold : Pal.dim),
                                   const SizedBox(width: 8),
-                                  Flexible(child: Text(t.$2, style: const TextStyle(fontSize: 14))),
+                                  Expanded(child: Text(t.$2, style: const TextStyle(fontSize: 14))),
+                                  if (_dot(t.$1))
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(color: Pal.gold, shape: BoxShape.circle),
+                                    ),
                                 ],
                               ),
                             ),
@@ -170,7 +199,14 @@ class _MenuViewState extends State<MenuView> {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ChoiceChip(
-                label: Text(ctrl.state.characters[id]!.name),
+                label: Text(ctrl.state.characters[id]!.name +
+                    (switch (ctrl.menuTab) {
+                      'hero' => ctrl.state.characters[id]!.statPoints > 0,
+                      'perks' => ctrl.state.characters[id]!.perkPoints > 0,
+                      _ => false,
+                    }
+                        ? ' •'
+                        : '')),
                 selected: _member == id,
                 onSelected: (_) => setState(() => _member = id),
               ),
@@ -245,13 +281,15 @@ class _MenuViewState extends State<MenuView> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _section('В бою (${s.party.length} из 4)', [
         for (final id in s.party) row(id, true),
-        if (ctrl.partyHurt > 0.02)
+        if (ctrl.partyHurt > 0.02 || ctrl.hasBetterGear)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: GoldButton('Подлечить отряд', dense: true, icon: Icons.healing, onTap: () => setState(ctrl.quickHeal)),
-            ),
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              if (ctrl.partyHurt > 0.02)
+                GoldButton('Подлечить отряд', dense: true, icon: Icons.healing, onTap: () => setState(ctrl.quickHeal)),
+              if (ctrl.hasBetterGear)
+                GoldButton('Надеть лучшее', dense: true, icon: Icons.checkroom, onTap: () => setState(() => ctrl.equipBest())),
+            ]),
           ),
         const Text(
             'Передний ряд принимает удары вблизи. Задний — недоступен для ближнего боя, пока впереди кто-то стоит, '
@@ -497,7 +535,10 @@ class _MenuViewState extends State<MenuView> {
         Wrap(
           spacing: 6,
           runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (ctrl.hasBetterGear)
+              GoldButton('Надеть лучшее', dense: true, icon: Icons.checkroom, onTap: () => setState(() => ctrl.equipBest())),
             for (final f in filters)
               ChoiceChip(
                 label: Text(f.$2, style: const TextStyle(fontSize: 12.5)),
@@ -565,7 +606,21 @@ class _MenuViewState extends State<MenuView> {
     Widget pickMember(String label, void Function(String id) act) => PopupMenuButton<String>(
           color: Pal.panel2,
           onSelected: (id) => setState(() => act(id)),
-          itemBuilder: (_) => [for (final m in party) PopupMenuItem(value: m.id, child: Text(m.name))],
+          itemBuilder: (_) => [
+            for (final m in party)
+              PopupMenuItem(
+                value: m.id,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(m.name),
+                  Text(
+                    d.equippable
+                        ? compareGear(d, weapon: m.weapon, armor: m.armor, accessory: m.accessory)
+                        : '❤ ${m.hp}/${m.maxHp} · мана ${m.mp}/${m.maxMp}',
+                    style: TextStyle(fontSize: 11, color: d.equippable && m.betterThanWorn(d) ? Pal.good : Pal.dim),
+                  ),
+                ]),
+              ),
+          ],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Text(label, style: const TextStyle(color: Pal.gold)),

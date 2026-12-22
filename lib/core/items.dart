@@ -743,3 +743,18 @@ bool gearIsBetter(ItemDef d, {String? weapon, String? armor, String? accessory})
   int score(ItemDef? i) => i == null ? 0 : effAtk(i) * 2 + effDef(i) * 2 + effMres(i) + effMagic(i) * 2 + i.mp ~/ 3 + i.hp ~/ 5;
   return score(d) > score(cur);
 }
+
+/// Насколько вещь полезна бойцу: мечнику важна атака, магу — сила магии, остальным всё понемногу.
+/// [str]/[intel] — сила и интеллект владельца.
+double gearScore(ItemDef? i, {required int str, required int intel}) {
+  if (i == null) return 0;
+  final mage = intel > str * 1.3, fighter = str > intel * 1.3;
+  final wAtk = mage ? 0.5 : (fighter ? 2.2 : 1.5), wMag = fighter ? 0.4 : (mage ? 2.2 : 1.5);
+  return effAtk(i) * wAtk +
+      effMagic(i) * wMag +
+      effDef(i) * 1.8 +
+      effMres(i) * 1.2 +
+      i.mp / (fighter ? 8 : 3) +
+      i.hp / 5 +
+      (traitOf(i.id) != null ? 3 : 0);
+}

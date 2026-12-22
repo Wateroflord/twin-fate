@@ -3167,4 +3167,26 @@ void main() {
     expect(c.state.pets, contains('kitten'));
     expect(c.state.quests['early_ghost']!.status, 'done');
   });
+
+  test('«надеть лучшее» одевает отряд, не теряет вещи и гаснет, когда нечего менять', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.hero
+      ..weapon = null
+      ..armor = null
+      ..accessory = null;
+    for (final id in ['iron_sword', 'katana', 'leather_armor']) {
+      if (itemById[id] != null) c.state.addItem(id);
+    }
+    final before = c.state.items.values.fold(0, (a, b) => a + b);
+    expect(c.hasBetterGear, isTrue);
+    final done = c.equipBest(['hero']);
+    expect(done, isNotEmpty);
+    expect(c.state.hero.weapon, 'katana');
+    final worn = [c.state.hero.weapon, c.state.hero.armor, c.state.hero.accessory].whereType<String>().length;
+    expect(c.state.items.values.fold(0, (a, b) => a + b) + worn, before);
+    c.equipBest();
+    expect(c.hasBetterGear, isFalse);
+    expect(c.equipBest(), isEmpty);
+  });
 }

@@ -2825,6 +2825,54 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  /// Надеть лучшее из сумки: сначала отряд, потом резерв; каждый получает то, что подходит его роли.
+  /// Возвращает, что поменялось («Эрис: Катана»). Собранные сеты не ломает.
+  List<String> equipBest([Iterable<String>? members]) {
+    final changes = <String>[];
+    for (final id in members ?? [...state.party, ...state.reserve]) {
+      final c = state.characters[id];
+      if (c == null) continue;
+      for (final slot in const [ItemKind.weapon, ItemKind.armor, ItemKind.accessory]) {
+        final worn = c.wornIn(slot);
+        // вещь из работающего сета снимать не стоит
+        if (worn != null && c.activeSets.keys.any((g) => g.pieces.contains(worn))) continue;
+        ItemDef? best;
+        for (final e in state.items.entries) {
+          final d = itemById[e.key];
+          if (e.value <= 0 || d == null || d.kind != slot || !c.betterThanWorn(d)) continue;
+          if (best == null || c.fit(d) > c.fit(best)) best = d;
+        }
+        if (best == null) continue;
+        equip(id, best.id);
+        changes.add('${c.name}: ${best.name}');
+      }
+    }
+    if (changes.isEmpty) {
+      toast('Лучше надетого в сумке ничего нет');
+    } else {
+      sound.sfx('armor_on', volume: 0.6);
+      toast('Надето: ${changes.take(3).join(', ')}${changes.length > 3 ? ' и ещё ${changes.length - 3}' : ''}');
+    }
+    return changes;
+  }
+
+  /// В сумке лежит что-то лучше надетого (для точки на вкладке).
+  bool get hasBetterGear {
+    for (final id in state.party) {
+      final c = state.characters[id];
+      if (c == null) continue;
+      for (final e in state.items.entries) {
+        final d = itemById[e.key];
+        if (e.value > 0 && d != null && d.equippable && c.betterThanWorn(d)) {
+          final worn = c.wornIn(d.kind);
+          if (worn != null && c.activeSets.keys.any((g) => g.pieces.contains(worn))) continue;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   void unequip(String memberId, ItemKind slot) {
     final c = state.characters[memberId];
     if (c == null) return;

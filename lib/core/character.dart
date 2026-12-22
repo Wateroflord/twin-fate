@@ -273,3 +273,21 @@ class CharacterSheet {
     return c;
   }
 }
+
+/// Подбор снаряжения под бойца.
+extension GearFit on CharacterSheet {
+  String? wornIn(ItemKind slot) => switch (slot) {
+        ItemKind.weapon => weapon,
+        ItemKind.armor => armor,
+        _ => accessory,
+      };
+
+  double fit(ItemDef? d) => gearScore(d, str: stat(Stat.str), intel: stat(Stat.intel));
+
+  /// Вещь подходит этому бойцу лучше той, что надета.
+  bool betterThanWorn(ItemDef d) {
+    if (!d.equippable) return false;
+    final cur = wornIn(d.kind);
+    return cur != d.id && fit(d) > (cur == null ? 0 : fit(itemById[cur])) + 0.01;
+  }
+}

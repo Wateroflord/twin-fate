@@ -7,7 +7,7 @@ import '../core/items.dart';
 (String, bool)? gearHint(ItemDef d, List<CharacterSheet> party) {
   if (!d.equippable || party.isEmpty) return null;
   String cmp(CharacterSheet c) => compareGear(d, weapon: c.weapon, armor: c.armor, accessory: c.accessory);
-  bool better(CharacterSheet c) => gearIsBetter(d, weapon: c.weapon, armor: c.armor, accessory: c.accessory);
+  bool better(CharacterSheet c) => c.betterThanWorn(d);
   final wearing = party.where((c) => cmp(c) == 'надето').toList();
   final good = party.where(better).toList();
   if (good.isEmpty) {
