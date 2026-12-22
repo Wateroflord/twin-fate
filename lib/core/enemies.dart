@@ -189,6 +189,13 @@ const List<EnemyDef> enemies = [
       id: 'dummy', name: 'Манекен', sprite: 'mob:dummy', hp: 30, atk: 0, def: 0, mres: 0, agi: 1, xp: 2, money: 0,
       pattern: [EnemyMove('Стоит', MoveKind.guard)], desc: 'Соломенный манекен во дворе.'),
   EnemyDef(
+      id: 'straw_dummy', name: 'Соломенное чучело', sprite: 'mob:dummy', hp: 16, atk: 0, def: 3, mres: 0, agi: 1, xp: 6, money: 0,
+      pattern: [EnemyMove('Качается', MoveKind.guard)], weak: {MagicElement.fire}, desc: 'Пол набил его соломой и нарисовал усы.'),
+  EnemyDef(
+      id: 'jump_shroom', name: 'Гриб-прыгун', sprite: 'mob:mushroom', hp: 38, atk: 5, def: 5, mres: 0, agi: 12, xp: 14, money: 0,
+      pattern: [EnemyMove('Прыжок на голову', MoveKind.hit, mult: 0.8), EnemyMove('Скачет туда-сюда', MoveKind.guard)],
+      weak: {MagicElement.wind}, desc: 'Рокси привезла его в банке. Безобидный, но попробуй попади.'),
+  EnemyDef(
       id: 'paul_spar', name: 'Пол (спарринг)', sprite: 'char:father', hp: 60, atk: 7, def: 4, mres: 2, agi: 9, xp: 20,
       money: 0,
       pattern: [
@@ -1558,6 +1565,8 @@ const List<EncounterGroup> encounterGroups = [
   EncounterGroup('bandit1', ['bandit'], bg: 'road'),
   EncounterGroup('goblins', ['goblin', 'goblin', 'goblin']),
   EncounterGroup('dummy', ['dummy'], bg: 'yard', nonLethal: true),
+  EncounterGroup('roxy_straw', ['straw_dummy', 'straw_dummy', 'straw_dummy'], bg: 'yard', canFlee: false, nonLethal: true),
+  EncounterGroup('roxy_shroom', ['jump_shroom'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('paul_spar', ['paul_spar'], bg: 'yard', canFlee: false, nonLethal: true),
   EncounterGroup('bullies', ['bully', 'bully_leader', 'bully'], bg: 'field', canFlee: false, nonLethal: true),
   // лес

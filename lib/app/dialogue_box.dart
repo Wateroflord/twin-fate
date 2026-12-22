@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../services/game_controller.dart';
 import 'chapter_card.dart' show SceneryBackdrop;
+import 'stage_actors.dart';
 import 'theme.dart';
 
 /// Пейзаж для сцены «не на карте»: пролог, сны, воспоминания.
@@ -120,13 +121,24 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
               child: SceneryBackdrop(
                 key: ValueKey(d.bg),
                 kind: _sceneryFor(d.bg),
-                hour: d.bg == 'night' ? 23 : 12,
+                hour: d.bg == 'night' || d.bg == 'nursery' ? 23 : 12,
                 season: ctrl.state.season,
                 horizon: 0.5,
               ),
             )
           else
             const ColoredBox(color: Color(0x33000000)),
+          if (fullBg && ctrl.stage.isNotEmpty)
+            Positioned.fill(
+              child: StageActors(
+                sheets: sheets,
+                cast: ctrl.stage,
+                speaker: d.speaker == null ? null : d.sprite,
+                narrow: hasChoices,
+                night: d.bg == 'night' || d.bg == 'nursery',
+                childish: ctrl.state.age < 12,
+              ),
+            ),
           if (hasChoices)
             Positioned(
               right: 16,

@@ -425,7 +425,7 @@ class TwinGame extends FlameGame {
     } else {
       ctrl.actionRequested = false;
     }
-    _updateCamera();
+    _updateCamera(dt);
     _updateParticles(dt);
   }
 
@@ -951,20 +951,54 @@ class TwinGame extends FlameGame {
     }
   }
 
-  void _updateCamera() {
+  /// Крупный план в разговоре: 0 — обычный вид, 1 — камера у собеседников.
+  double _talk = 0;
+  Offset _talkAt = Offset.zero;
+  double _z = 2;
+
+  /// Куда смотреть в разговоре: между героем и тем, кто говорит (если он рядом).
+  Offset _talkFocus() {
+    final s = ctrl.state;
+    final hero = Offset(s.x, s.y - 8);
+    final who = ctrl.dialogue?.sprite;
+    if (who == null || who == 'hero') return hero;
+    _Npc? best;
+    var bd = 9 * tileSize.toDouble();
+    for (final n in _npcs) {
+      if (n.def.sprite != who) continue;
+      final d = (Offset(n.x, n.y) - hero).distance;
+      if (d < bd) (best, bd) = (n, d);
+    }
+    return best == null ? hero : Offset.lerp(hero, Offset(best.x, best.y - 8), 0.6)!;
+  }
+
+  void _updateCamera([double dt = 0]) {
     if (size.x <= 0 || size.y <= 0) return;
     final s = ctrl.state;
-    final vw = size.x / zoom, vh = size.y / zoom;
+    final close = ctrl.mode == Mode.dialogue && ctrl.dialogue?.bg == 'map';
+    if (close) {
+      final f = _talkFocus();
+      _talkAt = _talk < 0.02 ? f : Offset.lerp(_talkAt, f, 1 - math.exp(-dt * 4))!;
+    }
+    _talk = close ? math.min(1, _talk + dt * 2.4) : math.max(0, _talk - dt * 3.2);
+    final k = Curves.easeInOut.transform(_talk);
+    _z = zoom * (1 + 0.55 * k);
+    final vw = size.x / _z, vh = size.y / _z;
     final mw = _data.w * tileSize.toDouble(), mh = _data.h * tileSize.toDouble();
-    final cx = mw <= vw ? mw / 2 : s.x.clamp(vw / 2, mw - vw / 2).toDouble();
-    final cy = mh <= vh ? mh / 2 : (s.y - 6).clamp(vh / 2, mh - vh / 2).toDouble();
-    camera.viewfinder.zoom = zoom;
-    camera.viewfinder.position = Vector2(cx, cy);
+    double clampX(double x) => mw <= vw ? mw / 2 : x.clamp(vw / 2, mw - vw / 2).toDouble();
+    // окно реплики закрывает низ экрана — в разговоре лица держим выше середины
+    final low = vh * 0.24 * k;
+    double clampY(double y) => mh + low <= vh ? mh / 2 : y.clamp(vh / 2, mh - vh / 2 + low).toDouble();
+    final free = Offset(clampX(s.x), clampY(s.y - 6));
+    final talk = Offset(clampX(_talkAt.dx), clampY(_talkAt.dy + vh * 0.15));
+    final at = Offset.lerp(free, talk, k)!;
+    camera.viewfinder.zoom = _z;
+    camera.viewfinder.position = Vector2(at.dx, at.dy);
   }
 
   Rect get _view {
     final p = camera.viewfinder.position;
-    final vw = size.x / zoom, vh = size.y / zoom;
+    final vw = size.x / _z, vh = size.y / _z;
     return Rect.fromCenter(center: Offset(p.x, p.y), width: vw, height: vh);
   }
 
@@ -1609,22 +1643,22 @@ class TwinGame extends FlameGame {
         text: _bannerText,
         style: TextStyle(
           fontFamily: 'Roboto',
-          fontSize: 20 / zoom,
+          fontSize: 20 / _z,
           color: Color.fromRGBO(240, 226, 190, a),
           fontWeight: FontWeight.w600,
-          letterSpacing: 1 / zoom,
-          shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, a), blurRadius: 3 / zoom, offset: Offset(0, 1 / zoom))],
+          letterSpacing: 1 / _z,
+          shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, a), blurRadius: 3 / _z, offset: Offset(0, 1 / _z))],
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     final top = view.top + view.height * 0.34;
-    final r = Rect.fromCenter(center: Offset(view.center.dx, top + tp.height / 2), width: tp.width + 40 / zoom, height: tp.height + 10 / zoom);
-    c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(4 / zoom)), Paint()..color = Color.fromRGBO(14, 18, 32, 0.7 * a));
+    final r = Rect.fromCenter(center: Offset(view.center.dx, top + tp.height / 2), width: tp.width + 40 / _z, height: tp.height + 10 / _z);
+    c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(4 / _z)), Paint()..color = Color.fromRGBO(14, 18, 32, 0.7 * a));
     final line = Paint()
       ..color = Color.fromRGBO(216, 178, 90, a)
-      ..strokeWidth = 1 / zoom;
-    c.drawLine(Offset(r.left + 6 / zoom, r.bottom), Offset(r.right - 6 / zoom, r.bottom), line);
+      ..strokeWidth = 1 / _z;
+    c.drawLine(Offset(r.left + 6 / _z, r.bottom), Offset(r.right - 6 / _z, r.bottom), line);
     tp.paint(c, Offset(view.center.dx - tp.width / 2, top));
   }
 

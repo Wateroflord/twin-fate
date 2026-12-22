@@ -386,8 +386,16 @@ void main() {
   });
 
   // Плёнка первых минут новой игры: каждый новый экран — снимок.
-  screen('film', (t) async {
-    c.newGame('Рейн');
+  Future<void> film(WidgetTester t, int part) async {
+    if (part == 1) {
+      c.newGame('Рейн');
+    } else {
+      // начало пропускает бот
+      c.newGame('Рейн');
+      Bot(c).run(untilChapter: part);
+    }
+    c.toasts.value = const [];
+    _film = '';
     await pump(t, frames: 10);
     var n = 0;
     final log = StringBuffer();
@@ -396,7 +404,7 @@ void main() {
       if (what == last || n >= 70) return;
       last = what;
       log.writeln('$n: $what');
-      await shot(t, 'film_${n.toString().padLeft(2, '0')}');
+      await shot(t, 'film${part}_${n.toString().padLeft(2, '0')}');
       n++;
     }
 
@@ -491,10 +499,14 @@ void main() {
           c.refresh();
       }
     }
-    File('ci-out/shots/film.txt')
+    File('ci-out/shots/film$part.txt')
       ..createSync(recursive: true)
       ..writeAsStringSync(log.toString());
-  });
+  }
+
+  for (final part in const [1, 2, 3]) {
+    screen('film$part', (t) => film(t, part));
+  }
 }
 
 String _film = '';

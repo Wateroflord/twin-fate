@@ -135,7 +135,7 @@ class BattleCall {
 }
 
 class Node {
-  const Node(this.id, this.lines, {this.next, this.choices = const [], this.fx = const [], this.battle, this.bg});
+  const Node(this.id, this.lines, {this.next, this.choices = const [], this.fx = const [], this.battle, this.bg, this.cast = const []});
   final String id;
   final List<Line> lines;
 
@@ -149,6 +149,9 @@ class Node {
 
   /// Фон: black, white, house, village, night, forest, roa, map (по умолчанию — текущая карта).
   final String? bg;
+
+  /// Кто стоит на сцене, кроме говорящих (спрайты). Важно только для нарисованных фонов.
+  final List<String> cast;
 }
 
 class Scene {
@@ -169,8 +172,8 @@ Line nar(String text) => Line(null, text);
 Line me(String text, {String? emo}) => Line('{name}', text, sprite: 'hero', emo: emo);
 
 Node n(String id, List<Line> lines,
-        {String? next, List<Choice> choices = const [], List<Effect> fx = const [], BattleCall? battle, String? bg}) =>
-    Node(id, lines, next: next, choices: choices, fx: fx, battle: battle, bg: bg);
+        {String? next, List<Choice> choices = const [], List<Effect> fx = const [], BattleCall? battle, String? bg, List<String> cast = const []}) =>
+    Node(id, lines, next: next, choices: choices, fx: fx, battle: battle, bg: bg, cast: cast);
 
 Choice ch(String text, {String? to, Cond? when, String? need, List<Effect> fx = const [], bool hide = false}) =>
     Choice(text, to: to, when: when, need: need, fx: fx, hide: hide);

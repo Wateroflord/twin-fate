@@ -432,6 +432,7 @@ const Map<String, ShopDef> shops = {
 /// Все сцены игры (id не должны повторяться — это проверяет тест).
 final List<Scene> sceneList = [
   ...ch1Scenes,
+  ...ch1AfterScenes,
   ...ch2Scenes,
   ...earlyScenes,
   ...ch4Scenes,

@@ -24,7 +24,7 @@ class SceneryPainter {
   /// 0 весна, 1 лето, 2 осень, 3 зима — меняет траву и листву.
   final int season;
 
-  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins'};
+  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins', 'birth', 'nursery'};
   bool get _in => indoorKinds.contains(kind);
 
   /// Трава и листва по времени года.
@@ -741,6 +741,66 @@ class SceneryPainter {
           c.drawOval(Rect.fromCenter(center: Offset(w * 0.5, h * 0.42), width: h * 0.13 * i, height: h * 0.06 * i),
               fill(Color.fromRGBO(190, 170, 255, 0.05 + 0.02 * (5 - i))));
         }
+      case 'birth':
+        // мир глазами новорождённого: тёплый свет и огромные размытые силуэты
+        bands(0, h, const [Color(0xFFFFF2D0), Color(0xFFF6D8A4), Color(0xFFD8A878)], steps: 16);
+        for (var i = 7; i >= 1; i--) {
+          c.drawCircle(Offset(w * 0.5, h * 0.18), h * 0.09 * i, fill(Color.fromRGBO(255, 252, 232, 0.13)));
+        }
+        for (final (x, k, col, hair) in const [
+          (0.20, 1.0, Color(0xFFB87850), Color(0xFF8A3A28)),
+          (0.80, 0.92, Color(0xFFD09A68), Color(0xFFD8A850)),
+        ]) {
+          final o = Offset(w * x, h * 0.40);
+          // несколько слоёв с прозрачностью — «размытый» край
+          for (var i = 5; i >= 0; i--) {
+            final g = i * h * 0.014;
+            c.drawOval(Rect.fromCenter(center: o + Offset(0, h * 0.44), width: h * 0.86 * k + g * 2, height: h * 0.72 * k + g * 2), fill(col.withValues(alpha: 0.16)));
+            c.drawOval(Rect.fromCenter(center: o + Offset(0, -h * 0.04), width: h * 0.42 * k + g * 2, height: h * 0.44 * k + g * 2), fill(hair.withValues(alpha: 0.17)));
+            c.drawOval(Rect.fromCenter(center: o + Offset(0, h * 0.02), width: h * 0.31 * k + g, height: h * 0.33 * k + g), fill(const Color(0xFFF0C8A0).withValues(alpha: 0.15)));
+          }
+        }
+        for (var i = 0; i < 26; i++) {
+          rect((r(i, 151) * w).floorToDouble(), (r(i, 152) * h).floorToDouble(), 2, 2, const Color(0x60FFFFF0));
+        }
+      case 'nursery':
+        // детская ночью: луна в окне и две кроватки
+        bands(0, hy, const [Color(0xFF1A2040), Color(0xFF242A4E)], steps: 6);
+        for (var x = 0.0; x < w; x += w / 9) {
+          rect(x, 0, 2, hy, const Color(0xFF1C2244));
+        }
+        rect(0, 0, w, 5, const Color(0xFF12162C));
+        final wx = w * 0.5 - h * 0.17, wy = hy * 0.12, ww = h * 0.34, wh = hy * 0.62;
+        rect(wx - 3, wy - 3, ww + 6, wh + 6, const Color(0xFF4A3A3A));
+        rect(wx, wy, ww, wh, const Color(0xFF0C1434));
+        for (var i = 0; i < 22; i++) {
+          rect((wx + r(i, 161) * ww).floorToDouble(), (wy + r(i, 162) * wh).floorToDouble(), 1, 1, const Color(0xC0FFFFF0));
+        }
+        final moon = Offset(wx + ww * 0.68, wy + wh * 0.34);
+        c.drawCircle(moon, h * 0.075, fill(const Color(0x28FFF6D0)));
+        c.drawCircle(moon, h * 0.05, fill(const Color(0xFFF6EED0)));
+        c.drawCircle(moon + Offset(-h * 0.015, h * 0.008), h * 0.010, fill(const Color(0xFFDCD2B0)));
+        rect(wx + ww / 2 - 1, wy, 2, wh, const Color(0xFF4A3A3A));
+        rect(wx, wy + wh / 2 - 1, ww, 2, const Color(0xFF4A3A3A));
+        floor(const Color(0xFF3A3448), const Color(0xFF282436), planks: true);
+        // лунный свет на полу
+        final beam = Path()
+          ..moveTo(wx + 4, hy)
+          ..lineTo(wx + ww - 4, hy)
+          ..lineTo(wx + ww + h * 0.14, h)
+          ..lineTo(wx - h * 0.14, h)
+          ..close();
+        c.drawPath(beam, fill(const Color(0x226A8AD8)));
+        for (final x in [w * 0.27, w * 0.73]) {
+          final bw = h * 0.46, by = h * 0.74;
+          rect(x - bw / 2, by - h * 0.17, bw, h * 0.15, const Color(0xFF5A6AA0));
+          rect(x - bw / 2, by - h * 0.17, bw, 3, const Color(0xFFB8C4E8));
+          for (var b = 0; b <= 8; b++) {
+            rect(x - bw / 2 + b * bw / 8 - 1, by - h * 0.20, 2, h * 0.20, const Color(0xFF6A4A38));
+          }
+          rect(x - bw / 2 - 2, by - h * 0.21, bw + 4, 3, const Color(0xFF7E5A44));
+          rect(x - bw / 2 - 2, by - 3, bw + 4, 4, const Color(0xFF4A3228));
+        }
       case 'white':
         // пустое белое пространство Человека-Бога
         bands(0, h, const [Color(0xFFF8F4EA), Color(0xFFE8E2D4), Color(0xFFCFC8BA)], steps: 14);
@@ -779,6 +839,18 @@ class SceneryPainter {
           final a = i * 0.9 + t * (0.25 + 0.02 * (i % 5)), rad = h * (0.08 + 0.018 * i);
           rect((w * 0.5 + math.cos(a) * rad * 1.8).floorToDouble(), (h * 0.42 + math.sin(a) * rad * 0.62).floorToDouble(), 1, 1,
               Color.fromRGBO(230, 215, 255, 0.35 + 0.3 * math.sin(t * 2 + i)));
+        }
+      case 'birth':
+        for (var i = 0; i < 24; i++) {
+          final k = (t * 0.05 + r(i, 171)) % 1;
+          rect(((r(i, 172) + 0.03 * math.sin(t * 0.6 + i)) * w).floorToDouble(), (h * (1 - k)).floorToDouble(), 2, 2,
+              Color.fromRGBO(255, 255, 240, 0.55 * math.sin(k * math.pi)));
+        }
+      case 'nursery':
+        for (var i = 0; i < 10; i++) {
+          final k = (t * 0.04 + r(i, 173)) % 1;
+          rect((w * (0.36 + 0.28 * r(i, 174)) + 4 * math.sin(t * 0.5 + i)).floorToDouble(), (h * (0.95 - 0.6 * k)).floorToDouble(), 1, 1,
+              Color.fromRGBO(190, 210, 255, 0.6 * math.sin(k * math.pi)));
         }
       case 'white':
         for (var i = 0; i < 14; i++) {

@@ -674,6 +674,10 @@ class GameController extends ChangeNotifier implements EffectHost {
         'research' => 'Исследование круга',
         'barrier' => 'Барьер Клиффа',
         'norn_study' => 'Занятие с Норн',
+        'ch1_1' => 'Урок Рокси: водяной шар',
+        'ch1_4' => 'Урок Рокси: каменная пуля',
+        'ch1_5' => 'Урок мамы: исцеление',
+        'ch1_6' => 'Урок Рокси: буквы демонов',
         _ => s,
       };
 
@@ -699,6 +703,11 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void closeLesson() {
+    // уроки детства не повторяются: ушёл — значит, как получилось
+    if (lessonSubject.startsWith('ch1_')) {
+      finishLesson(0);
+      return;
+    }
     mode = Mode.explore;
     notifyListeners();
   }
@@ -728,6 +737,19 @@ class GameController extends ChangeNotifier implements EffectHost {
       toast('Экзамен не сдан: $score из 10 (нужно 7). Приходи завтра.');
       sound.sfx('cancel');
       notifyListeners();
+      return;
+    }
+    if (subj.startsWith('ch1_')) {
+      final k = int.parse(subj.substring(4));
+      final e = const {1: MagicElement.water, 4: MagicElement.earth, 5: MagicElement.heal}[k];
+      if (e != null) {
+        addMagicXp('hero', e, score * 5);
+      } else {
+        learnLanguage('demon', score);
+      }
+      sound.sfx(score >= 5 ? 'bonus' : 'cancel', volume: 0.7);
+      notifyListeners();
+      playScene(score >= 5 ? 'ch1_after_$k' : 'ch1_after_${k}_bad');
       return;
     }
     switch (subj) {
@@ -1900,6 +1922,35 @@ class GameController extends ChangeNotifier implements EffectHost {
     _enterNode(sc.start);
   }
 
+  /// Кто стоит на сцене при нарисованном фоне: спрайты слева направо.
+  List<String> stage = const [];
+  String _stageKey = '';
+
+  void _setStage(Scene sc, Node node) {
+    final bg = node.bg ?? sc.bg ?? 'map';
+    if (bg == 'map' || bg == 'black' || bg == 'birth') {
+      stage = const [];
+      _stageKey = '';
+      return;
+    }
+    final key = '${sc.id}/$bg';
+    final list = key == _stageKey ? [...stage] : <String>[if (state.chapter >= 1) 'hero'];
+    _stageKey = key;
+    void put(String? sprite) {
+      if (sprite != null && !sprite.startsWith('icon') && !list.contains(sprite)) list.add(sprite);
+    }
+
+    node.cast.forEach(put);
+    for (final l in node.lines) {
+      if (l.who != null) put(l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null));
+    }
+    // на сцене помещаются пятеро: лишние — те, кто дольше молчал
+    while (list.length > 5) {
+      list.removeAt(list.first == 'hero' ? 1 : 0);
+    }
+    stage = list;
+  }
+
   void _enterNode(String id) {
     final sc = _scene;
     if (sc == null) return;
@@ -1910,6 +1961,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     _node = node;
     _line = 0;
+    _setStage(sc, node);
     for (final fx in node.fx) {
       fx(this);
     }

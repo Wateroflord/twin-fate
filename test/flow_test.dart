@@ -28,6 +28,7 @@ import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/game_state.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/magic.dart';
+import 'package:twin_fate/core/ranks.dart';
 import 'package:twin_fate/core/save_codec.dart';
 import 'package:twin_fate/core/world.dart';
 import 'package:twin_fate/services/game_controller.dart';
@@ -182,12 +183,22 @@ void main() {
     // шесть уроков Рокси, между ними — сон
     final roxy = npc('greyrat_house', 'roxy');
     for (var k = 1; k <= 6; k++) {
-      sleepAtHome();
-      c.trainMana();
+      if (!c.state.flag('lesson_ready')) sleepAtHome();
+      if (k <= 2) c.trainMana();
+      final was = c.state.hero.level;
       c.interactNpc(roxy);
       play(c, prefer: ['Показать Рокси', 'Практиковаться']);
+      if (c.mode == Mode.lesson) {
+        c.finishLesson(k.isEven ? 8 : 3);
+        play(c);
+      }
+      expect(c.mode, Mode.explore, reason: 'урок $k закончился');
+      if (k == 2 || k == 3) expect(c.state.hero.xp + c.state.hero.level * 100, greaterThan(was * 100), reason: 'учебный бой даёт опыт');
       expect(c.state.flagValue('roxy_lessons'), k, reason: 'урок $k');
     }
+    // прилежному ученику хватает детства, чтобы сдать экзамен у Рокси
+    expect(rawRankForXp(c.state.hero.magicXp[MagicElement.water]!), greaterThanOrEqualTo(2));
+    expect(c.state.hero.maxMp, greaterThanOrEqualTo(30));
     // докачать воду до Высшего, чтобы сдать экзамен
     c.state.hero.magicXp[MagicElement.water] = 400;
     c.state.hero.manaBonus += 30;
