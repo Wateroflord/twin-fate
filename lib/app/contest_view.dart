@@ -2,6 +2,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -369,7 +370,7 @@ class _ContestPainter extends CustomPainter {
     final w = z.width, h = z.height;
     final ty = h * 0.50, r = h * 0.155;
     final x = w / 2 + st._target * w * 0.36;
-    for (final (o, ox, oy, k) in const [('hay', 0.12, 0.74, 3.0), ('barrel', 0.90, 0.70, 3.0), ('fence_h', 0.24, 0.66, 3.0), ('fence_h', 0.76, 0.66, 3.0)]) {
+    for (final (o, ox, oy, k) in const [('barrel_big', 0.10, 0.72, 2.6), ('barrel', 0.17, 0.74, 2.6), ('crate', 0.88, 0.70, 2.6), ('hay', 0.94, 0.62, 2.2)]) {
       _obj(c, o, w * ox, h * oy, k);
     }
     // стойка и щит
@@ -508,9 +509,11 @@ class _ContestPainter extends CustomPainter {
         final age = (st._t * 2.6 + k * 0.25 + i * 0.13) % 1;
         c.drawCircle(Offset(x - hs * 0.4 - age * 34, y - 3 - age * 10), 3 + age * 6, Paint()..color = Color.fromRGBO(222, 190, 146, (1 - age) * 0.55));
       }
-      _char(c, 'mob:horse', x, y - hop, hs, frame: 8 + step % 4);
-      _char(c, 'char:$who', x - hs * 0.03, y - hs * 0.40 - hop, hs * 0.48, frame: 8, crop: 0.78);
-      if (me) _label(c, 'ты', Offset(x, y - hs * 0.95 - hop), color: const Color(0xFFFFE07A));
+      final horse = _HorseArt.frame(i, step % 4);
+      final hw = hs * 1.25, hh = hw * 30 / 42;
+      _char(c, 'char:$who', x - hw * 0.05, y - hh * 0.50 - hop, hs * 0.56, frame: 8, crop: 0.84);
+      c.drawImageRect(horse, const Rect.fromLTWH(0, 0, 42, 30), Rect.fromLTWH(x - hw / 2, y - hh - hop, hw, hh), a.px);
+      if (me) _label(c, 'ты', Offset(x, y - hs * 1.12 - hop), color: const Color(0xFFFFE07A));
     }
     // общий ход скачки
     final bar = Rect.fromLTWH(w * 0.30, h * 0.225, w * 0.40, 6);
@@ -538,7 +541,7 @@ class _ContestPainter extends CustomPainter {
       final o = _ContestViewState._drift(i, z), r = _ContestViewState._driftR(i, z);
       if (st._pop == i) {
         final up = (math.min(st._popAge / 0.14, 1.0) * math.min(math.max(st._popT, 0) / 0.12, 1.0)).clamp(0.0, 1.0);
-        final kh = r * 1.55;
+        final kh = r * 1.25;
         _char(c, const ['char:kid_b', 'char:kid_bully', 'char:kid_quiet'][st._kid], o.dx, o.dy - r * 0.10 + kh * 0.45 * (1 - up), kh, crop: 0.4 + 0.6 * up);
       }
       // сугроб с бликом и тенью
@@ -656,4 +659,61 @@ class _ContestPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ContestPainter old) => true;
+}
+
+/// Скачущая лошадь: рисуется один раз в маленькую картинку 42×30, поэтому выглядит как пиксельный спрайт.
+class _HorseArt {
+  static final Map<int, ui.Image> _cache = {};
+  static const _coats = [
+    (Color(0xFF4A4650), Color(0xFF24222A)),
+    (Color(0xFFA8622E), Color(0xFF4A2A18)),
+    (Color(0xFFE4DCCC), Color(0xFFA8A094)),
+    (Color(0xFF7A4226), Color(0xFFE0C080)),
+  ];
+
+  static ui.Image frame(int coat, int f) => _cache.putIfAbsent(coat * 4 + f, () => _make(coat % 4, f));
+
+  static ui.Image _make(int coat, int f) {
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    final (body, mane) = _coats[coat];
+    // выбросы ног по кадрам галопа: (задняя пара, передняя пара, подъём)
+    final (back, front, lift) = const [(-7.0, 7.0, 3.0), (-3.0, 3.0, 1.0), (5.0, -4.0, 2.0), (1.0, 0.0, 0.0)][f];
+    void pass(double grow, Color? flat) {
+      Paint p(Color col, double w) => Paint()
+        ..isAntiAlias = false
+        ..color = flat ?? col
+        ..strokeWidth = w + grow
+        ..strokeCap = StrokeCap.square
+        ..style = PaintingStyle.stroke;
+      final dark = Color.lerp(body, Colors.black, 0.32)!;
+      // дальние ноги темнее
+      c.drawLine(const Offset(14, 18), Offset(14 + back * 0.6 + 3, 26 - lift), p(dark, 2));
+      c.drawLine(const Offset(26, 18), Offset(26 + front * 0.6 - 3, 26 - lift), p(dark, 2));
+      // хвост
+      c.drawLine(const Offset(9, 13), Offset(4, 16.0 + f % 2), p(mane, 2));
+      c.drawLine(Offset(4, 16.0 + f % 2), Offset(2, 20.0 - f % 2), p(mane, 2));
+      // туловище, шея, голова
+      final fill = Paint()
+        ..isAntiAlias = false
+        ..color = flat ?? body;
+      c.drawOval(Rect.fromLTRB(8 - grow / 2, 10 - grow / 2, 30 + grow / 2, 20.5 + grow / 2), fill);
+      c.drawLine(const Offset(27, 14), const Offset(32, 7), p(body, 6));
+      c.drawLine(const Offset(33, 6.5), const Offset(38, 9), p(body, 4));
+      c.drawLine(const Offset(32, 3), const Offset(32, 4), p(body, 1));
+      c.drawLine(const Offset(30, 4), const Offset(24, 11), p(mane, 2));
+      // ближние ноги
+      c.drawLine(const Offset(12, 18), Offset(12 + back, 27 - lift * 0.5), p(body, 2));
+      c.drawLine(const Offset(28, 18), Offset(28 + front, 27 - lift * 0.5), p(body, 2));
+      if (flat == null) {
+        c.drawRect(const Rect.fromLTWH(34, 6, 1, 1), Paint()..color = const Color(0xFF101418));
+        c.drawRect(const Rect.fromLTWH(16, 10, 7, 4), Paint()..color = const Color(0xFFB03A30));
+        c.drawRect(const Rect.fromLTWH(12, 11, 3, 1), Paint()..color = Color.lerp(body, Colors.white, 0.3)!);
+      }
+    }
+
+    pass(2, const Color(0xFF14181E));
+    pass(0, null);
+    return rec.endRecording().toImageSync(42, 30);
+  }
 }

@@ -97,9 +97,9 @@ class _FishingViewState extends State<FishingView> with SingleTickerProviderStat
     final ctrl = widget.ctrl;
     return MiniStage(
       ctrl: ctrl,
-      kind: 'sea',
+      kind: 'field',
       dim: 0,
-      horizon: 0.34,
+      horizon: 0.40,
       child: Stack(children: [
         Positioned.fill(
           child: GestureDetector(
@@ -142,15 +142,16 @@ class _FishingPainter extends CustomPainter {
     final w = z.width, h = z.height, t = st._t;
     c.clipRect(Offset.zero & z);
     // вода поверх пейзажа — ближе и темнее
-    final water = Rect.fromLTRB(0, h * 0.50, w, h);
+    final water = Rect.fromLTRB(0, h * 0.45, w, h);
+    c.drawRect(Rect.fromLTRB(0, h * 0.435, w, h * 0.46), Paint()..color = const Color(0xFF8A7048));
     c.drawRect(
         water,
         Paint()
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x002A5A88), Color(0xE0183C62), Color(0xF0102A48)], stops: [0, 0.35, 1])
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5AA0CC), Color(0xFF2C6A9C), Color(0xFF16406A)], stops: [0, 0.3, 1])
               .createShader(water));
     for (var i = 0; i < 40; i++) {
-      final y = h * (0.52 + (i * 37 % 97) / 97 * 0.46);
-      final k = (y / h - 0.5) * 2;
+      final y = h * (0.47 + (i * 37 % 97) / 97 * 0.51);
+      final k = (y / h - 0.45) * 1.8;
       final x = (i * 131.0 + t * (10 + 22 * k)) % (w + 80) - 40;
       c.drawLine(Offset(x, y), Offset(x + 14 + 26 * k, y), Paint()
         ..color = const Color(0x408CC8F0)

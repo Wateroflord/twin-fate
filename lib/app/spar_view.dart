@@ -253,7 +253,7 @@ class _SparPainter extends CustomPainter {
     final hh = h * 0.40;
     final lunge = hitAge < 0.3 ? math.sin(hitAge / 0.3 * math.pi) * h * 0.10 : 0.0;
     final jolt = hurtAge < 0.3 ? math.sin(hurtAge * 60) * 9 * (1 - hurtAge / 0.3) : 0.0;
-    a.draw(c, 'char:${st.ctrl.state.hero.sprite}', Rect.fromLTWH(w / 2 - hh / 2 + jolt, h * 1.06 - hh - lunge, hh, hh), frame: hitAge < 0.3 ? 17 : 12);
+    a.draw(c, 'char:${st.ctrl.state.hero.sprite}', Rect.fromLTWH(w / 2 - hh * 1.02 + jolt + lunge * 0.8, h * 1.08 - hh - lunge, hh, hh), frame: hitAge < 0.3 ? 17 : 12);
     if (hitAge < 0.3) {
       final s = hitAge / 0.3;
       c.drawArc(Rect.fromCircle(center: body, radius: fh * 0.42), math.pi * (0.95 - s), math.pi * 0.7, false, Paint()

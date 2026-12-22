@@ -31,7 +31,7 @@ class SceneryPainter {
   Color leaf(Color green, {bool tree = false}) => switch (season) {
         0 => mix(green, const Color(0xFFA8E060), 0.16),
         2 => mix(green, tree ? const Color(0xFFE07828) : const Color(0xFFC8A048), tree ? 0.72 : 0.42),
-        3 => mix(green, const Color(0xFFE8F0FA), tree ? 0.66 : 0.86),
+        3 => mix(green, tree ? const Color(0xFFC4D4E8) : const Color(0xFFE8F0FA), tree ? 0.80 : 0.94),
         _ => green,
       };
 
