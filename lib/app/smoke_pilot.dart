@@ -19,7 +19,21 @@ class SmokePilot {
 
   static const bool enabled = bool.fromEnvironment('SMOKE');
 
-  Future<void> _wait(double s) => Future.delayed(Duration(milliseconds: (s * 1000).round()));
+  bool _closing = false;
+
+  Future<void> _wait(double s) {
+    // заставки глав и карточки-подсказки показываем пару секунд и закрываем — дальше сценарий идёт как обычно
+    if (!_closing && ctrl.inGame && (ctrl.chapterCard != null || (ctrl.hint != null && ctrl.mode == Mode.explore))) {
+      _closing = true;
+      _log(ctrl.chapterCard != null ? 'заставка главы ${ctrl.chapterCard}' : 'подсказка ${ctrl.hint?.title}');
+      Future.delayed(const Duration(milliseconds: 3200), () {
+        _closing = false;
+        ctrl.closeChapterCard();
+        if (ctrl.mode == Mode.explore) ctrl.closeHint();
+      });
+    }
+    return Future.delayed(Duration(milliseconds: (s * 1000).round()));
+  }
 
   void _log(String s) => debugPrint('SMOKE: $s');
 
@@ -127,6 +141,38 @@ class SmokePilot {
       await _wait(2);
       await _fight();
       await _wait(2);
+      // первая охота с Полом и авто-бой
+      ctrl.playScene('first_hunt');
+      await _wait(1);
+      await _playDialogues(pace: 0.5, prefer: const ['Мы готовы', 'Бежать на крик', 'Какая разница']);
+      await _wait(1);
+      ctrl.healParty();
+      ctrl.startBattleDev('boar_wolf');
+      await _wait(1.5);
+      ctrl.toggleAuto();
+      for (var i = 0; i < 25 && ctrl.mode == Mode.battle && ctrl.battlePhase != BattlePhase.result; i++) {
+        await _wait(1);
+      }
+      _log('авто-бой: ${ctrl.battlePhase.name}, раунд ${ctrl.battle?.round}');
+      if (ctrl.battlePhase == BattlePhase.log) ctrl.battleContinue();
+      await _wait(1);
+      if (ctrl.mode == Mode.battle) await _fight();
+      ctrl.autoBattle = false;
+      ctrl.quickHeal();
+      await _wait(1.5);
+      for (final tab in ['quests', 'story', 'codex']) {
+        ctrl.openMenu(tab);
+        await _wait(2.5);
+      }
+      ctrl.closeMenu();
+      // времена года
+      for (final m in [10, 1]) {
+        while (ctrl.state.monthOfYear != m) {
+          ctrl.state.day++;
+        }
+        ctrl.teleport('buena', 'square');
+        await _wait(3.5);
+      }
 
       ctrl.devSetChapter(3);
       ctrl.state.setFlag('guild_member');

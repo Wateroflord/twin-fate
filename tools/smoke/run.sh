@@ -5,6 +5,10 @@ APK=$1
 PKG=com.winter.twin_fate
 mkdir -p out
 adb install -r "$APK" > out/install.txt 2>&1 || { cat out/install.txt; exit 1; }
+# экран как у обычного телефона 20:9 (853×394 в горизонтальном положении)
+adb shell wm size 592x1280
+adb shell wm density 240
+sleep 2
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 for i in $(seq -w 1 520); do
