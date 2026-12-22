@@ -88,7 +88,7 @@ class DialogueView {
 
 /// Куда сейчас ведёт стрелка: текст цели, место на этой карте (в пикселях мира), сама ли это цель или дорога к ней.
 class GoalView {
-  const GoalView({required this.key, required this.text, required this.at, required this.here, required this.where});
+  const GoalView({required this.key, required this.text, required this.at, required this.here, required this.where, this.mapId});
   final String key;
   final String text;
   final Offset? at;
@@ -96,6 +96,9 @@ class GoalView {
 
   /// Название карты, где цель (пусто — здесь).
   final String where;
+
+  /// Карта, где цель на самом деле.
+  final String? mapId;
 }
 
 class Toast {
@@ -406,7 +409,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     final (key, goal) = pick;
     final step = stepTo(state, goal);
-    if (step == null) return GoalView(key: key, text: goal.text, at: null, here: false, where: mapDefs[goal.map]?.name ?? '');
+    if (step == null) return GoalView(key: key, text: goal.text, at: null, here: false, where: mapDefs[goal.map]?.name ?? '', mapId: goal.map);
     Offset? at;
     final name = step.point;
     if (name != null) {
@@ -418,7 +421,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         at = Offset((r[0] + r[2] / 2) * tileSize, (r[1] + r[3] / 2) * tileSize);
       }
     }
-    return GoalView(key: key, text: goal.text, at: at, here: step.here, where: step.here ? '' : mapDefs[goal.map]?.name ?? '');
+    return GoalView(key: key, text: goal.text, at: at, here: step.here, where: step.here ? '' : mapDefs[goal.map]?.name ?? '', mapId: goal.map);
   }
 
   // ------------------------------------------------------------------ лечение вне боя

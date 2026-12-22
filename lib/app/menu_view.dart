@@ -33,6 +33,7 @@ import 'gear_compare.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
+import 'world_map_view.dart';
 
 class MenuView extends StatefulWidget {
   const MenuView({super.key, required this.ctrl, required this.sheets});
@@ -172,10 +173,16 @@ class _MenuViewState extends State<MenuView> {
                   ),
                   if (const {'hero', 'magic', 'sword', 'perks'}.contains(tab)) _memberPicker(),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(8, 4, 12, 16),
-                      child: _content(tab),
-                    ),
+                    child: tab == 'map'
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 8, 6),
+                            child: WorldMapView(ctrl: ctrl, sheets: widget.sheets),
+                          )
+                        : SingleChildScrollView(
+                            key: PageStorageKey('tab_$tab'),
+                            padding: const EdgeInsets.fromLTRB(8, 4, 12, 16),
+                            child: _content(tab),
+                          ),
                   ),
                 ],
               ),
@@ -227,7 +234,6 @@ class _MenuViewState extends State<MenuView> {
         'quests' => _questsTab(),
         'story' => _storyTab(),
         'codex' => _codexTab(),
-        'map' => _mapTab(),
         'ach' => _achTab(),
         'col' => _colTab(),
         'gallery' => GalleryGrid(ctrl: ctrl, sheets: widget.sheets),
@@ -975,114 +981,6 @@ class _MenuViewState extends State<MenuView> {
   }
 
   // ------------------------------------------------------------------ карта мира
-
-  Widget _mapTab() {
-    final s = ctrl.state;
-    final spots = ctrl.travelSpots;
-    final demon = s.chapter >= 5;
-    final millis = s.chapter >= 7;
-    final asura = s.chapter >= 8;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _section(asura ? 'Путь домой' : millis ? 'Континент Миллис' : demon ? 'Демонический континент' : 'Королевство Асура', [
-          Text(
-            asura
-                ? 'Миллишион — корабль на север — Королевство Драконов — Красная Челюсть — Асура и то, что осталось от Фиттоа.'
-                : millis
-                ? 'Порт Зант на юге. Через Великий лес — деревня звериного народа Дольдиа, за ней святой город Миллишион.'
-                : demon
-                ? 'Рикарис — город демонов в скалах. К востоку пустыня, за ней Ветряной порт и пролив к Миликису.'
-                : 'Буэна — родная деревня. Через лес и дорогу — город Роа, столица области Фиттоа.',
-            style: const TextStyle(fontSize: 12.5, color: Pal.dim),
-          ),
-          const SizedBox(height: 4),
-          Text('Сейчас: ${_placeName(s.mapId)}', style: const TextStyle(fontSize: 12.5)),
-        ]),
-        _section('Поездка на повозке', [
-          Text('Стоит ${formatMoney(GameController.travelCost)} и занимает пару часов. Можно уехать только в города, где ты уже был.',
-              style: const TextStyle(fontSize: 12, color: Pal.dim)),
-          const SizedBox(height: 6),
-          if (spots.isEmpty) const Text('Ты ещё не побывал ни в одном городе.', style: TextStyle(color: Pal.dim)),
-          for (final t in spots)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_city, color: Pal.gold, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(t.name, style: const TextStyle(fontWeight: FontWeight.bold))),
-                  if (ctrl.travelBlocker(t.map) != null)
-                    Text(ctrl.travelBlocker(t.map)!, style: const TextStyle(color: Pal.dim, fontSize: 12))
-                  else
-                    GoldButton('Ехать', dense: true, icon: Icons.directions, onTap: () => ctrl.travel(t.map, t.point)),
-                ],
-              ),
-            ),
-        ]),
-      ],
-    );
-  }
-
-  static String _placeName(String map) => const {
-        'buena': 'Буэна',
-        'greyrat_house': 'дом Грейратов',
-        'buena_store': 'лавка Буэны',
-        'buena_elder': 'дом старосты',
-        'forest': 'лес у Буэны',
-        'road': 'дорога в Роа',
-        'roa': 'Роа',
-        'guild': 'гильдия Роа',
-        'roa_inn': 'таверна Роа',
-        'manor': 'поместье Бореас',
-        'mine': 'старая шахта',
-        'wasteland': 'пустоши',
-        'rikarisu': 'Рикарис',
-        'rik_guild': 'гильдия Рикариса',
-        'rik_inn': 'таверна Рикариса',
-        'ruins': 'древние руины',
-        'desert': 'пустыня',
-        'wind_port': 'Ветряной порт',
-        'port_inn': 'таверна порта',
-        'customs': 'таможня',
-        'warehouse': 'склад контрабандистов',
-        'ship': 'корабль',
-        'zant': 'порт Зант',
-        'zant_inn': 'таверна Занта',
-        'great_forest': 'Великий лес',
-        'doldia': 'деревня Дольдиа',
-        'doldia_jail': 'тюрьма Дольдиа',
-        'slaver_den': 'логово работорговцев',
-        'millishion': 'Миллишион',
-        'millis_tavern': 'таверна «Белый олень»',
-        'red_jaw': 'Красная Челюсть',
-        'fittoa_ruins': 'развалины Фиттоа',
-        'refugee_hq': 'шатёр лагеря',
-        'north_road': 'северная дорога',
-        'rosenberg': 'Розенберг',
-        'rosen_inn': 'таверна «Тёплая печь»',
-        'rosen_guild': 'гильдия Розенберга',
-        'ice_cave': 'ледяная пещера',
-        'sharia': 'Шария',
-        'uni_hall': 'главный корпус университета',
-        'dorm': 'общежитие университета',
-        'uni_library': 'библиотека университета',
-        'rapan': 'Лапан',
-        'rapan_tavern': 'таверна Лапана',
-        'begaritt_dunes': 'дюны Бегарита',
-        'lab_f1': 'Лабиринт Телепортации',
-        'lab_f2': 'Лабиринт Телепортации',
-        'lab_deep_a': 'глубины лабиринта',
-        'lab_deep_b': 'глубины лабиринта',
-        'lab_deep_c': 'глубины лабиринта',
-        'lab_hydra': 'дно лабиринта',
-        'family_home': 'дом Грейратов',
-        'family_basement': 'подвал дома',
-        'family_yard': 'двор Грейратов',
-        'house_roa': 'твой дом в Роа',
-        'house_millis': 'твой дом в Миллишионе',
-      }[map] ??
-      map;
 
   // ------------------------------------------------------------------ достижения
 

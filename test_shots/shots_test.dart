@@ -117,7 +117,7 @@ void main() {
     // картинки интерфейса из ассетов
     await t.runAsync(() async {
       final ctx = key.currentContext!;
-      for (final a in ['assets/images/ui_frame.png', 'assets/images/ui/faceset_box.png']) {
+      for (final a in ['assets/images/ui_frame.png', 'assets/images/ui/faceset_box.png', 'assets/images/worldmap.png']) {
         await precacheImage(AssetImage(a), ctx);
       }
     });
@@ -334,6 +334,23 @@ void main() {
       await shot(t, 'mini_$name');
       c.closePanel();
       await pump(t, frames: 4);
+    }
+  });
+
+  screen('map', (t) async {
+    for (final (ch, map, point) in const [(2, 'buena', 'square'), (6, 'wind_port', 'entry'), (10, 'sharia', 'entry'), (16, 'irel', 'entry')]) {
+      await at(t, ch, map, point);
+      final path = ['buena', 'road', 'roa', 'mine', 'wasteland', 'rikarisu', 'desert', 'wind_port', 'zant', 'great_forest', 'doldia', 'millishion',
+        'red_jaw', 'fittoa_ruins', 'north_road', 'rosenberg', 'sharia', 'rapan', 'begaritt_dunes', 'lab_f1', 'sky_fortress', 'asura_road', 'ars', 'necross', 'irel'];
+      for (final m in path.take(path.indexOf(map) + 1)) {
+        c.state.setFlag('visited_$m');
+      }
+      c.openMenu('map');
+      c.toasts.value = const [];
+      await pump(t, frames: 12);
+      await shot(t, 'map_ch$ch');
+      c.closeMenu();
+      await pump(t, frames: 2);
     }
   });
 }

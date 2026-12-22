@@ -8,6 +8,8 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/story.dart';
 import 'package:twin_fate/content/world.dart';
+import 'package:twin_fate/content/world_map.dart';
+import 'package:twin_fate/core/game_state.dart';
 import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/quests.dart';
@@ -285,5 +287,24 @@ void main() {
       }
     });
     expect(achievements.map((a) => a.id).toSet().length, achievements.length, reason: 'id достижений повторяются');
+  });
+
+  test('карта мира: у каждой карты игры есть место, маршруты ссылаются на места', () {
+    final s = GameState();
+    final lost = [
+      for (final m in mapDefs.keys)
+        if (placeOfMap(m, s) == null) m,
+    ];
+    expect(lost, isEmpty);
+    for (final p in mapPlaces) {
+      expect(p.x > 0 && p.x < worldMapW && p.y > 0 && p.y < worldMapH, isTrue, reason: p.id);
+      for (final m in p.maps) {
+        expect(mapDefs.containsKey(m), isTrue, reason: '${p.id}: $m');
+      }
+    }
+    for (final (a, b, _) in mapRoute) {
+      expect(placeById(a), isNotNull, reason: a);
+      expect(placeById(b), isNotNull, reason: b);
+    }
   });
 }
