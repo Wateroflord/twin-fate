@@ -166,7 +166,6 @@ class TwinGame extends FlameGame {
 
   Future<void> _reloadMap() async {
     if (!ctrl.inGame) return;
-    ctrl.cineWalks.clear();
     _loading = true;
     try {
       await _doReload();

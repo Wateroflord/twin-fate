@@ -129,6 +129,12 @@ final List<Scene> ch1Scenes = [
       say('Зенит', 'Близнецы! Разве в письме этого не было?'),
       say('Рокси', '…Было. Я думала, это ошибка писца.'),
       nar('Рокси выглядит едва ли старше подростка. Но держится так, будто ей лет сто. На голове — широкая шляпа, в руке — посох.'),
+    ], fx: [
+      flag('roxy_door'),
+      goTo('greyrat_house', 'meet_hero'),
+      walk('rudeus_home', 'meet_rudeus'),
+      walk('paul_home', 'meet_paul'),
+      walk('roxy_door', 'meet_roxy'),
     ], choices: [
       ch('Поклониться: «Рад познакомиться, учитель!»', to: 'a2', fx: [aff('roxy', 5)]),
       ch('Спросить: «А вы точно взрослая?»', to: 'a2b', fx: [aff('roxy', -3), aff('paul', 2)]),
@@ -144,6 +150,7 @@ final List<Scene> ch1Scenes = [
       say('Рудеус', '(шёпотом) Учитель… Она настоящая.'),
     ], fx: [
       race('migurd'),
+      unflag('roxy_door'),
       flag('roxy_here'),
       objective('Утром прийти на урок к Рокси в кабинет (справа в доме). Спать — в своей кровати.'),
     ]),

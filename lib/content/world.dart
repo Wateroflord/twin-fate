@@ -51,6 +51,8 @@ final Map<String, MapDef> mapDefs = {
             const Talk('roxy_idle'),
           ],
         ),
+        // приезд учительницы: стоит у двери, пока её знакомят с близнецами
+        NpcDef(id: 'roxy_door', name: 'Рокси', sprite: 'tutor', point: 'entry', when: hasFlag('roxy_door'), talk: [const Talk('roxy_idle')]),
         NpcDef(
           id: 'rudeus_home',
           name: 'Рудеус',

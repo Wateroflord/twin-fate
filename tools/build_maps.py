@@ -2508,6 +2508,7 @@ def build(g):
 
 # точки ранних историй (scenes_early): люди и места, добавленные после отрисовки карт
 STORY_POINTS = {
+    "greyrat_house": {"meet_hero": (10, 8), "meet_rudeus": (11, 8), "meet_paul": (13, 8), "meet_roxy": (12, 9)},
     "roa": {"tim": (11, 21)},
     "fittoa_ruins": {"tim_spot": (25, 23)},
     "rikarisu": {"oma": (24, 11)},

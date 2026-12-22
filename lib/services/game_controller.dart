@@ -1289,6 +1289,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   // ------------------------------------------------------------------ позиция и карта
 
   void _placeAt(String mapId, String point) {
+    cineWalks.clear();
     final data = assets.maps[mapId] ?? assets.maps['greyrat_house']!;
     final p = data.hasPoint(point) ? data.point(point) : [data.w ~/ 2, data.h ~/ 2];
     state.mapId = data.id;
@@ -1896,7 +1897,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     for (final b in beats) b.scene,
     'orsted_meet', 'ruijerd_farewell', 'alphonse_news', 'paul_meet', 'ice_boss', 'forest_cage', 'kraken_attack',
     'den_boss', 'counter_arrow_meet', 'wolf_den_fight', 'ranoa_letter', 'kishirika_meet',
-    'orsted13_fight', 'ch13_end', 'armor_built',
+    'orsted13_fight', 'ch13_end', 'armor_built', 'roxy_arrives', 'roxy_exam_ready',
   };
   Node? _node;
   int _line = 0;

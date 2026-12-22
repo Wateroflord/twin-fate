@@ -33,11 +33,17 @@ class _Actor {
 }
 
 class _StageActorsState extends State<StageActors> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick)..start();
+  late final Ticker _ticker = createTicker(_tick);
   final Map<String, _Actor> _on = {};
   Duration _last = Duration.zero;
   double _t = 0, _talkT = 0;
   String? _who;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker.start();
+  }
 
   @override
   void dispose() {
