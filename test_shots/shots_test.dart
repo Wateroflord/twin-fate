@@ -8,6 +8,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/app/game_screen.dart';
+import 'package:twin_fate/content/goals.dart';
+import 'package:twin_fate/content/world.dart';
+import 'package:twin_fate/core/world.dart';
+import '../test/bot.dart';
 import 'package:twin_fate/app/theme.dart';
 import 'package:twin_fate/app/title_screen.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -380,4 +384,117 @@ void main() {
       await shot(t, 'victory_$name');
     }
   });
+
+  // Плёнка первых минут новой игры: каждый новый экран — снимок.
+  screen('film', (t) async {
+    c.newGame('Рейн');
+    await pump(t, frames: 10);
+    var n = 0;
+    final log = StringBuffer();
+    var last = '';
+    Future<void> snap(String what) async {
+      if (what == last || n >= 70) return;
+      last = what;
+      log.writeln('$n: $what');
+      await shot(t, 'film_${n.toString().padLeft(2, '0')}');
+      n++;
+    }
+
+    final ai = AutoBattle(useItems: true, thriftyMana: false);
+    for (var i = 0; i < 1400 && n < 70; i++) {
+      final s = c.state;
+      switch (c.mode) {
+        case Mode.dialogue:
+          final d = c.dialogue!;
+          await pump(t, frames: 2);
+          // не каждую реплику: снимок, когда сменилась сцена, говорящий или есть выбор
+          final key = 'диалог ${d.bg}/${d.speaker}/${d.choices.isNotEmpty}: ${d.text}';
+          if (d.choices.isNotEmpty || '${d.bg}/${d.speaker}' != _film) {
+            _film = '${d.bg}/${d.speaker}';
+            await pump(t, frames: 30);
+            await snap(key);
+          }
+          if (d.choices.isEmpty) {
+            c.advance();
+          } else {
+            c.choose(d.choices.firstWhere((x) => x.enabled).index);
+          }
+        case Mode.battle:
+          final b = c.battle!;
+          if (c.battlePhase == BattlePhase.choosing) {
+            if (b.round <= 1) {
+              await pump(t, frames: 20);
+              await snap('бой ${b.group.id} р.${b.round} ${c.currentMember?.name} ${c.hint?.title}');
+            }
+            c.closeHint();
+            c.command(ai.choose(b, c.currentMember!));
+          } else {
+            if (c.battlePhase == BattlePhase.result) {
+              await pump(t, frames: 60);
+              await snap('итог ${b.group.id}');
+            }
+            c.battleContinue();
+          }
+        case Mode.explore:
+          c.checkBeats();
+          if (c.mode != Mode.explore) continue;
+          await pump(t, frames: 26);
+          if (c.chapterCard != null) {
+            await pump(t, frames: 30);
+            await snap('заставка ${c.chapterCard}');
+            c.closeChapterCard();
+            continue;
+          }
+          if (c.hint != null) {
+            await snap('подсказка ${c.hint?.title}');
+            c.closeHint();
+            continue;
+          }
+          await snap('мир ${s.mapId}: ${s.objective} д.${s.day}');
+          final bot = Bot(c);
+          final goals = storyGoals(s);
+          if (goals.isEmpty) break;
+          final g = goals.first;
+          if (g.map != s.mapId) {
+            bot.walkTo(g.map);
+          } else {
+            switch (g.kind) {
+              case GoalKind.npc:
+                c.interactNpc(mapDefs[g.map]!.npcs.firstWhere((x) => x.id == g.id));
+              case GoalKind.object:
+                c.interactObject(mapDefs[g.map]!.objects.firstWhere((x) => x.id == g.id));
+              case GoalKind.trigger:
+                c.onTrigger(mapDefs[g.map]!.triggers.firstWhere((x) => x.scene == g.id));
+              case GoalKind.spawn:
+                c.encounter(mapDefs[g.map]!.spawns.firstWhere((x) => x.id == g.id));
+              case GoalKind.sleep:
+                c.sleep();
+                c.checkBeats(wake: true);
+              case GoalKind.visit:
+                break;
+            }
+          }
+        case Mode.lesson:
+          await pump(t, frames: 10);
+          await snap('урок ${c.lessonKind}');
+          c.finishLesson(8);
+        case Mode.spar:
+          await pump(t, frames: 10);
+          await snap('спарринг');
+          c.finishSpar(7);
+        default:
+          await pump(t, frames: 10);
+          await snap('экран ${c.mode.name}');
+          c.closePanel();
+          c.closeMenu();
+          c.mode = Mode.explore;
+          c.refresh();
+      }
+    }
+    File('ci-out/shots/film.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(log.toString());
+  });
 }
+
+String _film = '';
