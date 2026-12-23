@@ -534,6 +534,49 @@ void main() {
     }
   });
 
+  screen('keepers', (t) async {
+    await at(t, 5, 'rikarisu', 'square', party: ['eris', 'ruijerd']);
+    c.addMoney(3000);
+    for (final (id, n) in const [('potion', 5), ('iron_sword', 1), ('herb', 6), ('ore_iron', 9), ('ore_copper', 4), ('fish', 4), ('wolf_pelt', 3)]) {
+      c.giveItem(id, n);
+    }
+    for (final npc in ['rik_trader', 'rik_smith']) {
+      final n = c.mapDef.npcs.where((x) => x.id == npc);
+      if (n.isEmpty) continue;
+      c.interactNpc(n.first);
+      for (var i = 0; i < 30 && c.mode == Mode.dialogue; i++) {
+        final d = c.dialogue!;
+        d.choices.isEmpty ? c.advance() : c.choose(d.choices.firstWhere((x) => x.enabled).index);
+      }
+      await pump(t, frames: 20);
+      await shot(t, 'keepers_$npc');
+      c.closePanel();
+      await pump(t, frames: 4);
+    }
+    for (final (name, md, open, act) in <(String, Mode, void Function(), String)>[
+      ('shop', Mode.shop, () => c.openShop('rik_market'), 'Купить'),
+      ('forge', Mode.forge, c.openForge, 'Ковать'),
+      ('stove', Mode.cooking, c.openCooking, 'Готовить'),
+      ('cauldron', Mode.alchemy, c.openAlchemy, 'Варить'),
+      ('board', Mode.board, c.openGuildBoard, 'Взять'),
+    ]) {
+      open();
+      c.mode = md;
+      c.toasts.value = const [];
+      c.refresh();
+      await pump(t, frames: 25);
+      await shot(t, 'keepers_${name}_0');
+      final b = find.widgetWithText(GoldButton, act);
+      if (b.evaluate().isNotEmpty) {
+        await t.tap(b.first, warnIfMissed: false);
+        await pump(t, frames: 8);
+        await shot(t, 'keepers_${name}_1');
+      }
+      c.closePanel();
+      await pump(t, frames: 4);
+    }
+  });
+
   screen('minis', (t) async {
     await at(t, 10, 'sharia', 'entry', party: ['fitz', 'zanoba']);
     for (final (id, n) in const [('potion', 5), ('katana', 1), ('iron_sword', 1), ('herb', 4), ('crystal_shard', 3), ('fish', 2)]) {

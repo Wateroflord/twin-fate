@@ -3706,14 +3706,37 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  /// Хозяин лавки, кузницы или доски: (имя, спрайт) — тот, с кем только что говорили.
+  (String, String)? keeper;
+
+  void _noteKeeper({bool scene = false}) {
+    final n = _talkNpc;
+    if (n != null) {
+      keeper = (n.name, n.sprite);
+      return;
+    }
+    keeper = null;
+    if (!scene) return;
+    // странствующий торговец: говорит в дорожной сцене, на карте его нет
+    for (final l in said.reversed.take(4)) {
+      final sprite = l.sprite, who = l.who;
+      if (who != null && sprite != null && !sprite.contains(':') && !state.characters.values.any((c) => c.sprite == sprite)) {
+        keeper = (who, sprite);
+        return;
+      }
+    }
+  }
+
   @override
   void openShop(String id) {
+    _noteKeeper(scene: true);
     shopId = id;
     _pendingMode = Mode.shop;
   }
 
   @override
   void openGuildBoard() {
+    _noteKeeper();
     _pendingMode = Mode.board;
   }
 
@@ -3727,6 +3750,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   @override
   void openForge() {
+    _noteKeeper();
     _pendingMode = Mode.forge;
     tip('forge', 'Кузница: «Улучшить» поднимает атаку и защиту до +3, «Зачаровать» добавляет оружию стихию.');
   }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../content/alchemy.dart';
 import '../core/items.dart';
 import '../services/game_controller.dart';
+import 'keeper_frame.dart';
 import 'shop_view.dart';
 import 'theme.dart';
 
@@ -27,7 +28,10 @@ class _AlchemyViewState extends State<AlchemyView> {
     String need(Brew b) => b.ingredients.entries
         .map((e) => '${itemById[e.key]?.name ?? e.key} ${s.count(e.key)}/${e.value}')
         .join(' + ');
-    return PanelFrame(
+    return KeeperFrame(
+      ctrl: ctrl,
+      sheets: widget.sheets,
+      kind: KeeperKind.cauldron,
       title: 'Котёл алхимика · уровень $lv',
       onClose: ctrl.closePanel,
       children: [

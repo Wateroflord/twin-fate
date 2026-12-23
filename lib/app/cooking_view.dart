@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../content/cooking.dart';
 import '../core/items.dart';
 import '../services/game_controller.dart';
+import 'keeper_frame.dart';
 import 'shop_view.dart';
 import 'theme.dart';
 
@@ -26,7 +27,10 @@ class _CookingViewState extends State<CookingView> {
     String need(Dish d) => d.ingredients.entries
         .map((e) => '${itemById[e.key]?.name ?? e.key} ${s.count(e.key)}/${e.value}')
         .join(' + ');
-    return PanelFrame(
+    return KeeperFrame(
+      ctrl: ctrl,
+      sheets: widget.sheets,
+      kind: KeeperKind.stove,
       title: 'Готовка у печи',
       onClose: ctrl.closePanel,
       children: [

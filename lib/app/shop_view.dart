@@ -13,6 +13,7 @@ import '../core/items.dart';
 import '../core/quests.dart';
 import '../services/game_controller.dart';
 import 'gear_compare.dart';
+import 'keeper_frame.dart';
 import 'theme.dart';
 
 class ShopView extends StatefulWidget {
@@ -35,7 +36,11 @@ class _ShopViewState extends State<ShopView> {
     final sellable = s.items.entries
         .where((e) => e.value > 0 && (itemById[e.key]?.kind ?? ItemKind.key) != ItemKind.key && (itemById[e.key]?.price ?? 0) > 0)
         .toList();
-    return PanelFrame(
+    return KeeperFrame(
+      ctrl: ctrl,
+      sheets: widget.sheets,
+      kind: KeeperKind.shop,
+      goods: shop?.items ?? const [],
       title: '${shop?.title ?? 'Магазин'} · у тебя ${s.moneyText}',
       onClose: ctrl.closePanel,
       tabs: Row(
@@ -232,7 +237,10 @@ class _GuildBoardViewState extends State<GuildBoardView> {
     final ctrl = widget.ctrl;
     final s = ctrl.state;
     final rank = s.guildRank;
-    return PanelFrame(
+    return KeeperFrame(
+      ctrl: ctrl,
+      sheets: widget.sheets,
+      kind: KeeperKind.board,
       title: 'Доска заданий · ранг ${guildRanks[rank]} · очков ${s.guildPoints}',
       onClose: ctrl.closePanel,
       children: [
@@ -323,44 +331,6 @@ class _GuildBoardViewState extends State<GuildBoardView> {
               style: TextStyle(color: Pal.dim, fontSize: 11)),
         ),
       ],
-    );
-  }
-}
-
-class PanelFrame extends StatelessWidget {
-  const PanelFrame({required this.title, required this.onClose, required this.children, this.tabs});
-  final String title;
-  final VoidCallback onClose;
-  final List<Widget> children;
-  final Widget? tabs;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCC000000),
-      child: SafeArea(
-        child: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 760),
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(12),
-            decoration: panelBox(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 16))),
-                    IconButton(onPressed: onClose, icon: const Icon(Icons.close, color: Pal.gold)),
-                  ],
-                ),
-                if (tabs != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: tabs),
-                Expanded(child: ListView(children: children)),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

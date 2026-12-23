@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../content/forge.dart';
 import '../core/items.dart';
 import '../services/game_controller.dart';
+import 'keeper_frame.dart';
 import 'shop_view.dart';
 import 'theme.dart';
 
@@ -30,8 +31,11 @@ class _ForgeViewState extends State<ForgeView> {
   @override
   Widget build(BuildContext context) {
     final s = ctrl.state;
-    return PanelFrame(
-      title: 'Кузница Роа · у тебя ${s.moneyText}',
+    return KeeperFrame(
+      ctrl: ctrl,
+      sheets: widget.sheets,
+      kind: KeeperKind.forge,
+      title: 'Кузница · у тебя ${s.moneyText}',
       onClose: ctrl.closePanel,
       tabs: Row(
         children: [
