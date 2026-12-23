@@ -17,6 +17,7 @@ import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/core/world.dart';
+import 'package:twin_fate/content/homes.dart';
 import 'package:twin_fate/services/world_assets.dart';
 
 Map<String, dynamic> _json(String path) => (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, dynamic>();
@@ -32,6 +33,7 @@ void main() {
 
   test('все карты из описаний мира загружаются', () {
     for (final id in mapDefs.keys) {
+      if (homeById.containsKey(id)) continue; // дома загружаются по списку homes
       expect(WorldAssets.mapIds, contains(id), reason: 'карта $id не загружается в WorldAssets.mapIds');
     }
   });
@@ -355,5 +357,29 @@ void main() {
     final s = GameState(heroName: 'Т')..mapId = 'roa';
     expect(barksFor(s, 'market1', 'Торговец'), isNotEmpty);
     expect(barksFor(s, 'eris_yard', 'Эрис'), isNotEmpty);
+  });
+
+  test('жилые дома: у каждой двери города есть дом, подарки и просьбы — настоящие вещи', () {
+    expect(homes.map((h) => h.id).toSet().length, homes.length);
+    for (final h in homes) {
+      expect(maps[h.town]!.hasPoint('${h.door}_door'), isTrue, reason: h.id);
+      expect(mapDefs[h.town]!.warps.where((w) => w.at == '${h.door}_door').length, 1, reason: '${h.id}: одна дверь — один дом');
+      final m = maps[h.id]!;
+      expect(h.guests.length, lessThanOrEqualTo(3));
+      for (final g in h.guests) {
+        expect(g.lines, isNotEmpty);
+        for (final id in [g.gift, g.wish?.item, g.wish?.gift]) {
+          if (id != null) expect(itemById.containsKey(id), isTrue, reason: '${h.id}: вещь $id');
+        }
+      }
+      expect(m.hasPoint('entry') && m.hasPoint('exit_l') && m.hasPoint('exit_r'), isTrue);
+      if (h.book != null) expect(h.book! < homeBooks.length && m.hasPoint('shelf'), isTrue, reason: h.id);
+    }
+    // ни одной запертой двери в городах
+    for (final town in homes.map((h) => h.town).toSet()) {
+      for (final p in maps[town]!.points.keys.where((k) => k.endsWith('_door'))) {
+        expect(mapDefs[town]!.warps.any((w) => w.at == p) || mapDefs[town]!.objects.any((o) => o.point == p), isTrue, reason: '$town: дверь $p никуда не ведёт');
+      }
+    }
   });
 }

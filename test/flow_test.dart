@@ -3272,4 +3272,38 @@ void main() {
     }
     expect(faceless, isEmpty);
   });
+
+  test('в гостях: войти в дом, познакомиться, выполнить просьбу и выйти', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(3);
+    c.teleport('roa', 'entry');
+    play(c);
+    final door = c.mapDef.warps.firstWhere((w) => w.at == 'house1_door');
+    c.onWarp(door);
+    expect(c.state.mapId, 'home_roa_house1');
+    play(c);
+    final marta = c.mapDef.npcs.first;
+    c.interactNpc(marta);
+    expect(c.dialogue!.speaker, 'Ткачиха Гретта');
+    play(c);
+    expect(c.state.flag('hw_roa_house1_0'), isFalse, reason: 'шёлка нет — просьба ждёт');
+    c.state.addItem('spider_silk', 3);
+    final money = c.state.money;
+    c.interactNpc(marta);
+    for (var i = 0; i < 30 && c.mode == Mode.dialogue; i++) {
+      final d = c.dialogue!;
+      d.choices.isEmpty ? c.advance() : c.choose(d.choices.firstWhere((x) => x.enabled).index);
+    }
+    expect(c.state.flag('hw_roa_house1_0'), isTrue);
+    expect(c.state.has('spider_silk'), isFalse);
+    expect(c.state.money, money + 300);
+    expect(c.state.flagValue('home_wishes'), 1);
+    // дальше — обычные разговоры, по одному в день
+    c.interactNpc(marta);
+    expect(c.dialogue, isNotNull);
+    play(c);
+    c.onWarp(c.mapDef.warps.firstWhere((w) => w.at == 'exit_l'));
+    expect(c.state.mapId, 'roa');
+  });
 }

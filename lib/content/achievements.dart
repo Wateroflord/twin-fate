@@ -1,6 +1,7 @@
 /// Достижения: открываются сами, когда выполнено условие, и дают награду деньгами.
 library;
 
+import 'homes.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
 import '../core/languages.dart';
@@ -127,13 +128,16 @@ final List<Achievement> achievements = [
       money: 300),
   Achievement('friend', 'Лучший друг', 'Завести питомца.', (s) => s.pets.isNotEmpty, money: 100),
   Achievement('worker', 'Работяга', 'Выполнить 5 заказов дня.', (s) => s.flagValue('daily_done') >= 5, money: 300),
+  Achievement('guest1', 'Можно войти?', 'Побывать в гостях в 10 домах.', (s) => visitedHomes(s) >= 10, money: 200),
+  Achievement('guest2', 'Гость по всему свету', 'Побывать в гостях в 40 домах.', (s) => visitedHomes(s) >= 40, money: 2000),
+  Achievement('neighbor', 'Добрый сосед', 'Выполнить 10 просьб в чужих домах.', (s) => s.flagValue('home_wishes') >= 10, money: 1500),
   Achievement('timing', 'Чувство ритма', 'Нажать вовремя 30 раз в бою.', (s) => s.flagValue('timed_hits') >= 30, money: 300),
   Achievement('timing2', 'Идеальный слух', '50 идеальных нажатий в бою.', (s) => s.flagValue('timed_perfect') >= 50, money: 1200),
   Achievement('timing3', 'На ногах!', 'Устоять от смертельного удара точным нажатием.', (s) => s.flagValue('timed_saved') >= 1, money: 500),
   Achievement('magpie', 'Сорока', 'Подобрать 25 блёсток.', (s) => s.flagValue('finds') >= 25, money: 400),
   Achievement('digger', 'Кладоискатель', 'Выкопать первый клад.', (s) => s.flagValue('treasures') >= 1, money: 200),
   Achievement('digger5', 'Золотая лихорадка', 'Выкопать пять кладов.', (s) => s.flagValue('treasures') >= 5, money: 1200),
-  Achievement('traveler', 'Путешественник', 'Побывать в 15 местах.', (s) => s.flags.keys.where((k) => k.startsWith('visited_')).length >= 15,
+  Achievement('traveler', 'Путешественник', 'Побывать в 15 местах.', (s) => s.flags.keys.where((k) => k.startsWith('visited_') && !k.startsWith('visited_home_')).length >= 15,
       money: 300),
   Achievement('immortal', 'Бессмертную — по-честному', 'Победить Атофе в Некроссе.', (s) => s.flag('atofe_ally'), money: 1500),
   Achievement('allies', 'Союзники', 'Собрать союзников Орстеда и пройти главу 15.', (s) => s.flag('ch15_done'), money: 1500),

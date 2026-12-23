@@ -709,6 +709,17 @@ void main() {
     }
   });
 
+  screen('homes', (t) async {
+    for (final (ch, id) in const [(3, 'home_buena_house6'), (3, 'home_roa_house1'), (5, 'home_rikarisu_house1'), (7, 'home_millishion_house1'), (9, 'home_rosenberg_house6'), (11, 'home_rapan_house4')]) {
+      await at(t, ch, id, 'entry');
+      await shot(t, 'home_${id}_a');
+      c.interactNpc(c.mapDef.npcs.first);
+      await pump(t, frames: 60);
+      await shot(t, 'home_${id}_b');
+      c.abortScene();
+    }
+  });
+
   screen('finds', (t) async {
     for (final (ch, map, point) in const [(2, 'buena', 'square'), (6, 'desert', 'caravan'), (10, 'sharia', 'market')]) {
       await at(t, ch, map, point);

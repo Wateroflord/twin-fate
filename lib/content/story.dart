@@ -1,6 +1,7 @@
 /// Сюжетные события, магазины и общий список сцен.
 library;
 
+import 'homes.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import 'scenes_ch1.dart';
@@ -462,6 +463,7 @@ final List<Scene> sceneList = [
   ...personalScenes,
   ...towerScenes,
   ...worldScenes,
+  ...buildHomeScenes(),
   ...sideScenes,
   ...systemScenes,
   buildPartyTalk(),

@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../content/homes.dart';
 import '../core/world.dart';
 
 class WorldAssets {
@@ -96,7 +97,7 @@ class WorldAssets {
     final manifest = SpriteManifest.fromJson(
         (jsonDecode(await rootBundle.loadString('assets/images/sprites.json')) as Map).cast<String, dynamic>());
     final maps = <String, MapData>{};
-    for (final id in mapIds) {
+    for (final id in [...mapIds, for (final h in homes) h.id]) {
       final j = (jsonDecode(await rootBundle.loadString('assets/maps/$id.json')) as Map).cast<String, dynamic>();
       maps[id] = MapData.fromJson(j);
     }

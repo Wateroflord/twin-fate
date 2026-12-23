@@ -267,7 +267,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     _float(grade == 2 ? (enemy ? 'ИДЕАЛЬНО!' : 'ОТБИЛ!') : (enemy ? 'Точно!' : 'Прикрылся'), grade == 2 ? const Color(0xFFFFD75A) : const Color(0xFFE8F4FF), c.dx, c.dy - 52, size: grade == 2 ? 17 : 14);
     if (grade == 2) {
       _hitStop = math.max(_hitStop, 0.06);
-      if (ctrl.settings.screenShake) _m.screenFlash = math.max(_m.screenFlash, 0.35);
+      if (ctrl.settings.screenShake) _m.screenFlash = math.max(_m.screenFlash, 0.2);
     }
   }
 
@@ -1079,7 +1079,7 @@ class _StagePainter extends CustomPainter {
       c.drawCircle(at, base * (1 + 0.8 * w), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * (1 - w) + 0.5..color = col.withValues(alpha: (1 - w) * 0.9));
     }
     if (s.ctrl.state.flagValue('timed_hits') < 8 && r.grade == null) {
-      _text(c, open ? 'ЖМИ!' : (r.defend ? 'защита…' : 'удар…'), Offset(at.dx, at.dy + base + 6), open ? 16 : 12, open ? col : const Color(0xFFD8DCE8), bold: open, center: true, outline: true);
+      _text(c, open ? 'ЖМИ!' : (r.defend ? 'защита…' : 'удар…'), Offset(at.dx, at.dy - base - 21), open ? 16 : 12, open ? col : const Color(0xFFD8DCE8), bold: open, center: true, outline: true);
     }
   }
 

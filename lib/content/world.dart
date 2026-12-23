@@ -2,6 +2,7 @@
 /// Координаты — по именам точек из assets/maps/<карта>.json (tools/build_maps.py).
 library;
 
+import 'homes.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/world.dart';
@@ -2352,7 +2353,8 @@ final Map<String, MapDef> mapDefs = {
       ],
     ),
   ])
-    m.id: m,
+    m.id: withHomes(m),
+  for (final h in homes) h.id: homeMap(h),
 };
 
 bool _never(dynamic _) => false;

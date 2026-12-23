@@ -18,6 +18,7 @@ import '../content/daily.dart';
 import '../content/scenes_ch12.dart' show seeds, dinnerDishes;
 import '../content/scenes_home.dart' show homeEventFor;
 import '../content/banter.dart';
+import '../content/homes.dart';
 import '../content/scenes_tower.dart' show roadEventFor, roadAmbushGroup, runeOrders;
 import '../content/cooking.dart';
 import '../content/forge.dart';
@@ -299,7 +300,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final id = state.mapId;
     if (isNight && const {'greyrat_house', 'family_home'}.contains(id)) return 'home_night';
     if (isNight && const {'buena', 'roa', 'road', 'rosenberg', 'sharia'}.contains(id)) return 'night';
-    return _mapMusic[id] ?? 'village';
+    return _mapMusic[id] ?? (homeById.containsKey(id) ? 'home' : 'village');
   }
 
   /// Заставка новой главы (номер) — показывается один раз, когда глава началась и герой снова на карте.
@@ -2419,7 +2420,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
     if (lang == 'beast') {
       if (has('ghislaine')) return 'Гислен';
-      if (state.flag('doldia_ok') && state.mapId.startsWith('doldia')) return 'Гюэс';
+      if (state.flag('doldia_ok') && townOf(state.mapId).startsWith('doldia')) return 'Гюэс';
     }
     return null;
   }

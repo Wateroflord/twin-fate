@@ -1,6 +1,7 @@
 /// Карта мира: места, их точки на рисунке 640×360 (tools/build_worldmap.py) и путь близнецов по главам.
 library;
 
+import 'homes.dart';
 import '../core/game_state.dart';
 
 enum PlaceKind { village, town, capital, port, fort, camp, ruin, forest, cave, tower, sky, road }
@@ -116,7 +117,8 @@ MapPlace? placeById(String id) {
 }
 
 /// Место, к которому относится карта игры.
-MapPlace? placeOfMap(String mapId, GameState s) {
+MapPlace? placeOfMap(String map, GameState s) {
+  final mapId = townOf(map);
   for (final p in mapPlaces) {
     if (p.maps.contains(mapId) && (p.when == null || p.when!(s))) return p;
   }

@@ -2007,6 +2007,10 @@ def ice_cave():
     return save(g)
 
 
+def is_interior(mid):
+    return mid in INTERIOR_MAPS or mid.startswith("home_")
+
+
 def base_cat(mid):
     if mid in FOREST_MAPS:
         return "dgrass"
@@ -2020,7 +2024,7 @@ def base_cat(mid):
         return "dirt_flat"
     if mid == "manor":
         return "stone"
-    if mid in INTERIOR_MAPS:
+    if is_interior(mid):
         return "plank"
     if mid in ("mine", "wasteland", "ruins") or mid.startswith("lab_"):
         return "cave"
@@ -2332,7 +2336,7 @@ RAINY = {"great_forest", "doldia"}
 
 
 def detail(g, c, ch, x, y, overlay):
-    if ch not in '.,:=_;%v+G' or c not in DETAILS or g.id in INTERIOR_MAPS:
+    if ch not in '.,:=_;%v+G' or c not in DETAILS or is_interior(g.id):
         return
     names, rate = DETAILS[c]
     if hsh(x, y, 21) % 1000 >= rate:
@@ -2528,7 +2532,7 @@ def save(g):
         g.point(k, x, y)
     for k, a in STORY_AREAS.get(g.id, {}).items():
         g.area(k, *a)
-    if g.id not in INTERIOR_MAPS:
+    if not is_interior(g.id):
         g.make_points_walkable({"forest": "G", "roa": "=", "mine": "v", "wasteland": "v", "ruins": "%",
                                 "rikarisu": "_", "desert": "+", "wind_port": "=", "ship": "-", "great_forest": "G",
                                 "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";", "necross": "v",
@@ -2536,6 +2540,10 @@ def save(g):
     fill_towns(g)
     dress_towns(g)
     ground, overlay, objects = build(g)
+    # клетка перед каждой дверью — сюда выходят из домов
+    for k in [k for k in g.points if k.endswith("_door")]:
+        x, y = g.points[k]
+        g.points.setdefault(k[:-5] + "_out", [x, y + 1])
     data = {
         "id": g.id,
         "w": g.w,
@@ -3466,8 +3474,120 @@ def preview(data):
     im.save(os.path.join(DOCS, data["id"] + ".png"))
 
 
+# ------------------------------------------------------------------ жилые дома: в каждую дверь можно войти
+
+HOME_PLANS = {
+    "small": ([
+        "############",
+        "#kk-b---F--#",
+        "#---b------#",
+        "#-xx----mm-#",
+        "#-hh----mm-#",
+        "#p-------c-#",
+        "#####EE#####",
+    ], {"entry": (5, 5), "exit_l": (5, 6), "exit_r": (6, 6), "p1": (6, 3), "p2": (3, 2), "p3": (9, 2), "shelf": (1, 1), "box": (9, 5)}),
+    "family": ([
+        "##############",
+        "#k-b-b-b--F-k#",
+        "#--b-b-b-----#",
+        "#------------#",
+        "#-mm--xxx--p-#",
+        "#-mm--hhh----#",
+        "#c-----------#",
+        "######EE######",
+    ], {"entry": (6, 6), "exit_l": (6, 7), "exit_r": (7, 7), "p1": (9, 3), "p2": (3, 3), "p3": (11, 5), "shelf": (12, 1), "box": (1, 6)}),
+    "rich": ([
+        "################",
+        "#kkk--p--p--b-b#",
+        "#-----KKKK--b-b#",
+        "#-xx--KKKK-----#",
+        "#-hh--KKKK--xx-#",
+        "#p----KKKK--hh-#",
+        "#c----KKKK----p#",
+        "#######EE#######",
+    ], {"entry": (7, 6), "exit_l": (7, 7), "exit_r": (8, 7), "p1": (7, 2), "p2": (4, 3), "p3": (11, 3), "shelf": (2, 1), "box": (1, 6)}),
+    "craft": ([
+        "############",
+        "#C-C--F--kk#",
+        "#----------#",
+        "#-xx---xx--#",
+        "#-hh---hh-b#",
+        "#---------b#",
+        "#c--mm-----#",
+        "####EE######",
+    ], {"entry": (4, 6), "exit_l": (4, 7), "exit_r": (5, 7), "p1": (5, 3), "p2": (8, 5), "p3": (3, 5), "shelf": (9, 1), "box": (1, 6)}),
+    "stall": ([
+        "##############",
+        "#kk-CC---F-b-#",
+        "#----------b-#",
+        "#nnnn--------#",
+        "#------mm--p-#",
+        "#c-----mm----#",
+        "######EE######",
+    ], {"entry": (6, 5), "exit_l": (6, 6), "exit_r": (7, 6), "p1": (3, 2), "p2": (9, 3), "p3": (10, 5), "shelf": (1, 1), "box": (1, 5)}),
+    "hut": ([
+        "##########",
+        "#b--F--kc#",
+        "#b-------#",
+        "#---mm---#",
+        "#x--mm--p#",
+        "#h-------#",
+        "####EE####",
+    ], {"entry": (4, 5), "exit_l": (4, 6), "exit_r": (5, 6), "p1": (5, 2), "p2": (2, 3), "p3": (7, 4), "shelf": (7, 1), "box": (8, 1)}),
+    "two": ([
+        "################",
+        "#kk-b--#--F--k-#",
+        "#---b--#-------#",
+        "#-mm-------xx--#",
+        "#-mm---#---hh--#",
+        "#p-----#------c#",
+        "#########EE#####",
+    ], {"entry": (9, 5), "exit_l": (9, 6), "exit_r": (10, 6), "p1": (9, 3), "p2": (4, 4), "p3": (13, 2), "shelf": (1, 1), "box": (14, 5)}),
+    "scholar": ([
+        "##############",
+        "#kkkkk--b--F-#",
+        "#-------b----#",
+        "#-xx--mmm----#",
+        "#-hh--mmm--p-#",
+        "#c-----------#",
+        "######EE######",
+    ], {"entry": (6, 5), "exit_l": (6, 6), "exit_r": (7, 6), "p1": (7, 3), "p2": (4, 4), "p3": (11, 3), "shelf": (3, 1), "box": (1, 5)}),
+}
+
+# город: дверь -> план. Жители и их слова — в lib/content/homes.dart
+HOMES = {
+    "buena": {"house3": "small", "house4": "family", "house5": "craft", "house6": "two"},
+    "roa": {"house1": "family", "house2": "craft", "house3": "small", "house4": "stall"},
+    "rikarisu": {"house0": "hut", "house1": "family", "house2": "craft", "house3": "small", "house4": "scholar"},
+    "wind_port": {"house0": "small", "house1": "stall", "house2": "two", "house3": "family"},
+    "zant": {"house0": "stall", "house1": "family", "house2": "small", "house3": "two", "house4": "craft"},
+    "doldia": {"chief": "rich", "house0": "hut", "house1": "hut", "house2": "small", "house3": "hut", "house4": "family"},
+    "millishion": {"guild": "stall", "house1": "rich", "house2": "scholar", "house3": "family", "house4": "craft", "house5": "small", "house6": "two", "house7": "stall"},
+    "rosenberg": {"house0": "family", "house1": "small", "house2": "craft", "house3": "two", "house4": "stall", "house5": "hut", "house6": "scholar"},
+    "sharia": {"house0": "scholar", "house1": "craft", "house3": "family", "house4": "small", "house5": "two"},
+    "rapan": {"house0": "stall", "house1": "family", "house2": "craft", "house3": "small", "house4": "two"},
+    "ars": {"notos": "rich", "boreas": "rich", "salon": "rich", "h1": "family", "h2": "craft", "inn": "stall"},
+    "stone_forest": {"hut0": "hut", "hut1": "hut"},
+    "irel": {"house0": "family", "house1": "small", "house2": "craft", "house3": "two", "house4": "stall", "house5": "hut", "house6": "scholar"},
+    "superd_forest": {"hut0": "hut", "hut1": "hut", "hut2": "hut"},
+}
+# каменный пол там, где дома каменные
+STONE_HOMES = {"rikarisu", "rapan", "stone_forest"}
+
+
+def homes():
+    out = []
+    for town, doors in HOMES.items():
+        for door, plan in doors.items():
+            rows, pts = HOME_PLANS[plan]
+            if town in STONE_HOMES:
+                rows = [r.replace("-", "+") for r in rows]
+            out.append(save(interior(f"home_{town}_{door}", rows, dict(pts))))
+    return out
+
+
 def main():
-    maps = [irel(), irel_inn(), superd_forest(), sokas_cave(), necross(), necross_hall(), stone_forest(), sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
+    maps = homes() + [irel(), irel_inn(), superd_forest(), sokas_cave(), necross(), necross_hall(), stone_forest(), sky_fortress(), asura_road(), ars(), ars_palace(), darius_manor(), catacombs_f1(), catacombs_f2(), sharia_woods(), tower_f1(), tower_f2(), tower_f3(), tower_top(), orsted_office(), family_home(), family_basement(), family_yard(), rapan(), rapan_tavern(), begaritt_dunes(), lab_f1(), lab_f2(), lab_deep("lab_deep_a", 2101),
             lab_deep("lab_deep_b", 2202), lab_deep("lab_deep_c", 2303), lab_hydra(),
             sharia(), uni_hall(), dorm(), uni_library(), north_road(), rosenberg(), rosen_inn(), rosen_guild(), ice_cave(), my_house("house_roa"), my_house("house_millis"), red_jaw(), fittoa_ruins(), refugee_hq(), zant(), zant_inn(), great_forest(), doldia(), doldia_jail(), slaver_den(), millishion(), millis_tavern(),
             desert(), wind_port(), port_inn(), customs(), warehouse(), ship(),
@@ -3485,7 +3605,8 @@ def main():
                 assert ch in ALL, (m["id"], repr(ch))
         for name, _, _ in m["objects"]:
             assert name in OBJ, (m["id"], name)
-        preview(m)
+        if not m["id"].startswith("home_"):
+            preview(m)
         print(m["id"], m["w"], "x", m["h"], len(m["objects"]), "объектов")
 
 
