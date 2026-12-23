@@ -410,7 +410,8 @@ void main() {
       Bot(c).run(untilChapter: part);
     }
     c.toasts.value = const [];
-    _film = '';
+    _film = _mark = '';
+    _stuck = 0;
     await pump(t, frames: 10);
     var n = 0;
     final log = StringBuffer();
@@ -474,9 +475,25 @@ void main() {
             continue;
           }
           await snap('мир ${s.mapId}: ${s.objective} д.${s.day}');
-          final bot = Bot(c);
+          final bot = Bot(c)
+            ..grow()
+            ..gear();
+          c.healParty();
           final goals = storyGoals(s);
           if (goals.isEmpty) break;
+          final mark = bot.mark();
+          if (mark == _mark) {
+            // простым способом не вышло — дальше ведёт бот из теста прохождения
+            for (final g in goals) {
+              bot.act(g);
+              if (bot.mark() != mark) break;
+            }
+            if (bot.mark() == mark) c.sleep();
+            if (++_stuck > 30) break;
+            _mark = bot.mark();
+            continue;
+          }
+          _mark = mark;
           final g = goals.first;
           if (g.map != s.mapId) {
             bot.walkTo(g.map);
@@ -592,7 +609,8 @@ void main() {
   });
 }
 
-String _film = '';
+String _film = '', _mark = '';
+int _stuck = 0;
 int _skip = 0;
 int get _filmMax => _filmShort ? 36 : 70;
 const _filmShort = bool.fromEnvironment('SHORT', defaultValue: true);
