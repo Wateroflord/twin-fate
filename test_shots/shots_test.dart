@@ -969,10 +969,15 @@ void main() {
 
   screen('hints', (t) async {
     await at(t, 3, 'roa', 'entry');
-    c.showHint('plan');
+    c.settings.tips = true;
+    c.refresh();
     await pump(t, frames: 20);
     await shot(t, 'hints_card');
     c.closeHint();
+    await pump(t, frames: 16);
+    await shot(t, 'hints_card2');
+    c.settings.tips = false;
+    c.hintQueue.clear();
     // все картинки справки в четырёх моментах
     await t.pumpWidget(RepaintBoundary(
       key: key,

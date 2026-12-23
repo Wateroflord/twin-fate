@@ -234,7 +234,7 @@ class _ArtPainter extends CustomPainter {
           c.drawRect(Rect.fromLTWH((i * 19 + _sec * 60) % 80 - 20, 4.0 + i * 7, 18, 1), Paint()..color = const Color(0x66FFFFFF));
         }
         _spr('face:noble_girl', 22, 44, 36);
-        _text('Умение', 45, 14, _gold, size: 6);
+        _text('Умение', 46, 12, _gold, size: 5);
         _text('${3 - (t * 3).floor()}', 46, 30, Colors.white, size: 14);
       case 'elite':
         _grass();
@@ -306,7 +306,7 @@ class _ArtPainter extends CustomPainter {
       case 'class' || 'master':
         _fill(const Color(0xFF241E3A));
         final n = (t * 4).floor();
-        for (final (i, s) in const ['iron_sword', 'staff', 'guard', 'boot'].indexed) {
+        for (final (i, s) in const ['i_iron_sword', 'i_mage_staff', 'i_guardian_armor', 'i_swift_boots'].indexed) {
           final x = i.isEven ? 17.0 : 43.0, y = i < 2 ? 14.0 : 36.0;
           final on = i == n;
           c.drawRect(Rect.fromCenter(center: Offset(x, y), width: 19, height: 18), Paint()..color = on ? const Color(0xFF5A4A1A) : const Color(0xFF302A4A));
@@ -409,7 +409,13 @@ class _ArtPainter extends CustomPainter {
         for (final (i, s) in const ['boss_slime', 'boss_cyclops', 'fire_dragon'].indexed) {
           final x = 20.0 + i * 16 - 3;
           _spr('boss:$s', x, 44 - i * 2.0, 18, a: i < n ? 0.25 : 1, frame: (_sec * 5).floor());
-          if (i < n) _text('✕', x, 34, const Color(0xFFFF6A5A), size: 9);
+          if (i < n) {
+            final pen = Paint()
+              ..color = const Color(0xFFFF6A5A)
+              ..strokeWidth = 2;
+            c.drawLine(Offset(x - 4, 31), Offset(x + 4, 39), pen);
+            c.drawLine(Offset(x + 4, 31), Offset(x - 4, 39), pen);
+          }
         }
         _spr(hero, 6, 46, 13, frame: 8);
       case 'abyss':
