@@ -159,7 +159,8 @@ class GameState {
 
   CharacterSheet get hero => characters['hero']!;
   int get age => day ~/ daysPerYear;
-  int get monthOfYear => (day % daysPerYear) ~/ 30 + 1;
+  /// Близнецы родились в апреле, так что новый год жизни (и почти каждая глава) начинается весной.
+  int get monthOfYear => ((day % daysPerYear) ~/ 30 + 3) % 12 + 1;
 
   /// Время года: 0 — весна, 1 — лето, 2 — осень, 3 — зима.
   int get season => switch (monthOfYear) { 3 || 4 || 5 => 0, 6 || 7 || 8 => 1, 9 || 10 || 11 => 2, _ => 3 };

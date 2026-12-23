@@ -866,6 +866,22 @@ class SmokePilot {
       await _playDialogues(pace: 0.6);
       _log('механики ок');
 
+      // в гостях: дома разных городов, знакомство и книга на полке
+      for (final id in const ['home_buena_house4', 'home_rikarisu_house1', 'home_rapan_house4', 'home_ars_notos']) {
+        ctrl.teleport(id, 'entry');
+        await _wait(1.5);
+        await _playDialogues(pace: 0.4);
+        ctrl.interactNpc(ctrl.mapDef.npcs.first);
+        await _wait(1.5);
+        await _playDialogues(pace: 0.5);
+        await _walk(const Offset(0, -1), 1);
+      }
+      ctrl.setLook(2);
+      ctrl.onWarp(ctrl.mapDef.warps.first);
+      await _wait(2);
+      _log('в гостях: ${ctrl.state.mapId}');
+      ctrl.setLook(0);
+
       // глава 14: Асура
       _log('глава 14');
       ctrl.hintQueue.clear();
