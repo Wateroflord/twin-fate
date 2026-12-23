@@ -130,16 +130,7 @@ class _BestiaryViewState extends State<BestiaryView> {
         known.isEmpty ? 'Водится там, где ты ещё не был.' : 'Водится: ${known.take(4).join(', ')}${known.length > 4 ? ' и ещё ${known.length - 4}' : ''}.',
         style: const TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFBFD8F0)),
       ),
-      if (src != null && src.$2)
-        Padding(
-          padding: const EdgeInsets.only(top: 5, bottom: 4),
-          child: GoldButton('Найти', dense: true, icon: Icons.search, onTap: () {
-            ctrl.hunt(e.id);
-            ctrl.closeMenu();
-            ctrl.autoGoal.value = true;
-          }),
-        )
-      else if (known.isNotEmpty)
+      if (known.isNotEmpty && !(src?.$2 ?? false))
         Text(src == null ? 'Сейчас никого: монстры вернутся через день-другой.' : 'Пешком отсюда не дойти: загляни в карту мира.',
             style: const TextStyle(fontSize: 11.5, height: 1.3, color: Pal.dim)),
     ];
@@ -167,7 +158,22 @@ class _BestiaryViewState extends State<BestiaryView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
-          child: SizedBox(height: 118, child: _Portrait(key: ValueKey(e.id), sheets: widget.sheets, enemy: e, known: n > 0)),
+          child: SizedBox(
+            height: 118,
+            child: Stack(fit: StackFit.expand, children: [
+              _Portrait(key: ValueKey(e.id), sheets: widget.sheets, enemy: e, known: n > 0),
+              if (enemySource(widget.ctrl.state, e.id, e.name)?.$2 ?? false)
+                Positioned(
+                  right: 5,
+                  bottom: 5,
+                  child: GoldButton('Найти', dense: true, icon: Icons.search, onTap: () {
+                    widget.ctrl.hunt(e.id);
+                    widget.ctrl.closeMenu();
+                    widget.ctrl.autoGoal.value = true;
+                  }),
+                ),
+            ]),
+          ),
         ),
         const SizedBox(height: 5),
         Expanded(
