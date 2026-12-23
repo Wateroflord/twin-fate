@@ -198,6 +198,17 @@ void main() {
     c.holiday = false;
   });
 
+  screen('news', (t) async {
+    await pump(t, frames: 10);
+    await t.runAsync(() => rootBundle.loadString('docs/whats_new.md'));
+    await t.tap(find.text('Что нового'));
+    await pump(t, frames: 20);
+    await shot(t, 'news_0');
+    await t.drag(find.byType(ListView).last, const Offset(0, -900));
+    await pump(t, frames: 10);
+    await shot(t, 'news_1');
+  });
+
   screen('title', (t) async {
     for (var i = 0; i < 6; i++) {
       await pump(t, frames: 40);

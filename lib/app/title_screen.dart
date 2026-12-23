@@ -13,6 +13,7 @@ import 'chapter_card.dart' show SceneryBackdrop;
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
+import 'whats_new.dart';
 
 class TitleScreen extends StatefulWidget {
   const TitleScreen({super.key, required this.ctrl, required this.sheets});
@@ -236,6 +237,29 @@ class _TitleScreenState extends State<TitleScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            left: 10,
+            bottom: 8,
+            child: SafeArea(
+              child: Stack(clipBehavior: Clip.none, children: [
+                GoldButton('Что нового', dense: true, icon: Icons.new_releases_outlined, onTap: () async {
+                  final st = widget.ctrl.settings;
+                  if (st.seenNews != buildNumber) {
+                    st.seenNews = buildNumber;
+                    widget.ctrl.applySettings();
+                    setState(() {});
+                  }
+                  await showWhatsNew(context);
+                }),
+                if (widget.ctrl.settings.seenNews < buildNumber)
+                  const Positioned(
+                    right: -3,
+                    top: -3,
+                    child: SizedBox(width: 11, height: 11, child: DecoratedBox(decoration: BoxDecoration(color: Pal.gold, shape: BoxShape.circle))),
+                  ),
+              ]),
             ),
           ),
           const Positioned(

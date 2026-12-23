@@ -27,6 +27,7 @@ flutter:
     - assets/maps/
     - assets/audio/music/
     - assets/audio/sfx/
+    - docs/whats_new.md
   fonts:
     # нарисован в tools/build_font.py
     - family: Twin Pixel
