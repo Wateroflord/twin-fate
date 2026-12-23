@@ -174,7 +174,13 @@ void main() {
     await pump(t, frames: frames);
   }
 
-  screen('title', (t) async => shot(t, 'title'));
+  screen('title', (t) async {
+    for (var i = 0; i < 6; i++) {
+      await pump(t, frames: 40);
+      await shot(t, 'title_$i');
+      await pump(t, frames: 60, ms: 133);
+    }
+  });
 
   screen('hud_buena', (t) async {
     await at(t, 2, 'buena', 'greyrat_front');

@@ -4,9 +4,12 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
+import '../game/atlas.dart';
 import '../services/game_controller.dart';
 import '../services/save_service.dart';
+import 'chapter_card.dart' show SceneryBackdrop;
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
@@ -109,14 +112,28 @@ class _TitleScreenState extends State<TitleScreen> {
     _check();
   }
 
+  /// Надпись с тёмной обводкой — читается на любом пейзаже.
+  Widget _outlined(String text, double size, double spacing, Color color) {
+    final base = TextStyle(fontSize: size, letterSpacing: spacing, fontWeight: FontWeight.w900, height: 1.1);
+    return Stack(children: [
+      Text(text,
+          style: base.copyWith(
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = math.max(3, size / 7)
+                ..strokeJoin = StrokeJoin.round
+                ..color = const Color(0xE614182A))),
+      Text(text, style: base.copyWith(color: color, shadows: const [Shadow(color: Color(0x80000000), offset: Offset(0, 3), blurRadius: 6)])),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const CustomPaint(painter: _SkyPainter()),
-          CustomPaint(painter: _LandPainter(widget.sheets)),
+          _Journey(sheets: widget.sheets),
           SafeArea(
             child: Row(
               children: [
@@ -125,20 +142,12 @@ class _TitleScreenState extends State<TitleScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('MUSHOKU',
-                          style: TextStyle(fontSize: 44, letterSpacing: 10, color: Pal.gold, fontWeight: FontWeight.w800)),
-                      const Text('TWIN FATE', style: TextStyle(fontSize: 22, letterSpacing: 8, color: Pal.text)),
-                      const SizedBox(height: 6),
-                      const Text('Реинкарнация близнецов', style: TextStyle(color: Pal.dim, fontStyle: FontStyle.italic)),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SpriteView(sheets: widget.sheets, sprite: 'hero', size: 72),
-                          const SizedBox(width: 6),
-                          SpriteView(sheets: widget.sheets, sprite: 'rudeus', size: 72),
-                        ],
-                      ),
+                      _outlined('MUSHOKU', 54, 10, const Color(0xFFFFD87A)),
+                      _outlined('TWIN FATE', 26, 9, Colors.white),
+                      const SizedBox(height: 4),
+                      _outlined('Реинкарнация близнецов', 14, 1, const Color(0xFFF0E8D8)),
+                      // место для близнецов, которые идут внизу
+                      const SizedBox(height: 120),
                     ],
                   ),
                 ),
@@ -196,89 +205,114 @@ class _TitleScreenState extends State<TitleScreen> {
   }
 }
 
-class _SkyPainter extends CustomPainter {
-  const _SkyPainter();
+/// Титул — путешествие близнецов: пейзажи мира сменяют друг друга, а они идут и идут.
+class _Journey extends StatefulWidget {
+  const _Journey({required this.sheets});
+  final Atlas sheets;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF070A18), Color(0xFF16203E), Color(0xFF2A2440)],
-        ).createShader(rect),
-    );
-    final rnd = math.Random(7);
-    final star = Paint()..color = const Color(0xCCFFFFFF);
-    for (var i = 0; i < 120; i++) {
-      final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height * 0.75);
-      canvas.drawCircle(p, rnd.nextDouble() * 1.3 + 0.3, star);
-    }
-    // две луны — близнецы (над заголовком, чтобы не мешать кнопкам)
-    final m1 = Offset(size.width * 0.37, size.height * 0.09);
-    canvas.drawCircle(m1, 20, Paint()..color = const Color(0x33E8D8A0));
-    canvas.drawCircle(m1, 14, Paint()..color = const Color(0xFFE8D8A0));
-    final m2 = Offset(size.width * 0.37 + 26, size.height * 0.09 + 10);
-    canvas.drawCircle(m2, 14, Paint()..color = const Color(0x33A8C8F0));
-    canvas.drawCircle(m2, 9, Paint()..color = const Color(0xFFA8C8F0));
-    // холмы
-    final hills = Path()..moveTo(0, size.height);
-    for (var x = 0.0; x <= size.width; x += 8) {
-      hills.lineTo(x, size.height * 0.82 - math.sin(x / 90) * 18 - math.sin(x / 37) * 6);
-    }
-    hills
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(hills, Paint()..color = const Color(0xFF0C1424));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  State<_Journey> createState() => _JourneyState();
 }
 
-/// Ночная Буэна внизу титульного экрана: трава, деревья, дом Грейратов и дерево Сильфи — из тех же спрайтов, что мир.
-class _LandPainter extends CustomPainter {
-  const _LandPainter(this.atlas);
-  final Atlas atlas;
+class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin {
+  /// Пейзаж, час, сезон, попутчики и что попадается по дороге.
+  static const _stops = [
+    ('village', 9.0, 1, <String>[], ['bush', 'fern', 'rock']),
+    ('forest', 11.0, 1, ['kid_quiet'], ['fern', 'bush2', 'stump']),
+    ('manor', 13.0, 1, ['noble_girl', 'ghislaine'], <String>[]),
+    ('waste', 18.6, 1, ['noble_girl', 'ruijerd'], ['rock', 'rock2', 'boulder']),
+    ('deepforest', 12.0, 1, ['noble_girl', 'ruijerd'], ['fern', 'bush3', 'big_stump']),
+    ('snow', 15.0, 3, <String>[], ['rock', 'bush']),
+    ('city', 19.2, 1, ['fitz', 'zanoba'], ['crate', 'barrel', 'pot']),
+    ('desert', 14.0, 1, ['tutor', 'talhand'], ['rock', 'pot', 'rock2']),
+    ('night', 23.0, 1, ['tutor', 'fitz', 'noble_girl'], <String>[]),
+  ];
+  static const _hold = 10.0;
+
+  late final Ticker _ticker = createTicker((d) => _t.value = d.inMicroseconds / 1e6);
+  final ValueNotifier<double> _t = ValueNotifier(0);
+  int _at = 0;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const k = 3.0;
-    final base = size.height - 16 * k * 1.6;
-    final grass = atlas.groundSrc(atlas.m.ground['grass'] ?? 0);
-    for (var y = base; y < size.height; y += 16 * k) {
-      for (var x = 0.0; x < size.width; x += 16 * k) {
-        canvas.drawImageRect(atlas.ground, grass, Rect.fromLTWH(x, y, 16 * k, 16 * k), atlas.px);
-      }
-    }
-    void obj(String name, double cx, double bottom, [double kk = k]) {
-      final r = atlas.objectSrc(name);
-      if (r == null) return;
-      canvas.drawImageRect(atlas.objects, r, Rect.fromLTWH(cx - r.width * kk / 2, bottom - r.height * kk, r.width * kk, r.height * kk), atlas.px);
-    }
+  void initState() {
+    super.initState();
+    _t.addListener(() {
+      final i = (_t.value / _hold).floor() % _stops.length;
+      if (i != _at) setState(() => _at = i);
+    });
+    _ticker.start();
+  }
 
-    final w = size.width;
-    obj('pine', w * 0.03, base + 18);
-    obj('tree1', w * 0.12, base + 22);
-    obj('house_red', w * 0.62, base + 26);
-    obj('fence_h', w * 0.53, base + 26);
-    obj('fence_h', w * 0.71, base + 26);
-    obj('bigtree', w * 0.86, base + 24);
-    obj('tree2', w * 0.97, base + 20);
-    obj('bush', w * 0.24, base + 30);
-    obj('bush2', w * 0.44, base + 34);
-    // ночь: синяя вуаль и тёплые окна
-    canvas.drawRect(Rect.fromLTWH(0, base - 200, w, size.height - base + 200),
-        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0x00000000), Color(0x990A1030), Color(0xCC060A1C)]).createShader(Rect.fromLTWH(0, base - 200, w, size.height - base + 200)));
-    for (final x in [w * 0.62 - 30, w * 0.62 + 30]) {
-      canvas.drawCircle(Offset(x, base - 18), 22, Paint()..shader = RadialGradient(colors: const [Color(0x66FFC46A), Color(0x00FFC46A)]).createShader(Rect.fromCircle(center: Offset(x, base - 18), radius: 22)));
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (kind, hour, season, friends, props) = _stops[_at];
+    return Stack(fit: StackFit.expand, children: [
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 1500),
+        child: SceneryBackdrop(key: ValueKey(kind), kind: kind, hour: hour, season: season, horizon: 0.62),
+      ),
+      // меню справа — на затемнении
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0x00000000), Color(0x00000000), Color(0x90080C18)], stops: [0, 0.45, 1]),
+        ),
+      ),
+      CustomPaint(painter: _WalkersPainter(widget.sheets, _t, friends, props, season, _hold)),
+    ]);
+  }
+}
+
+class _WalkersPainter extends CustomPainter {
+  _WalkersPainter(this.a, this.t, this.friends, this.props, this.season, this.hold) : super(repaint: t);
+  final Atlas a;
+  final ValueNotifier<double> t;
+  final List<String> friends, props;
+  final int season;
+  final double hold;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final now = t.value, w = z.width, h = z.height;
+    final foot = h * 0.93;
+    final run = now * w * 0.11;
+    // придорожные мелочи проплывают мимо
+    for (var i = 0; i < 5 && props.isNotEmpty; i++) {
+      final r = a.objectSrc(props[i % props.length]);
+      if (r == null) continue;
+      final span = w * 1.3;
+      final x = span - (run + i * span / 5 + (i * 73 % 40)) % span - w * 0.12;
+      final y = i.isEven ? foot + h * 0.055 : foot - h * 0.105;
+      final k = i.isEven ? 3.4 : 2.4;
+      if (i.isOdd) c.drawImageRect(a.objectsFor(season), r, Rect.fromLTWH(x, y - r.height * k, r.width * k, r.height * k), a.px);
+    }
+    final party = ['hero', 'rudeus', ...friends];
+    final size = (h * 0.24 / 16).floorToDouble() * 16;
+    final inStop = now % hold;
+    for (var i = party.length - 1; i >= 0; i--) {
+      // попутчики догоняют близнецов в начале каждой остановки
+      final join = i < 2 ? 1.0 : Curves.easeOut.transform(((inStop - 0.4 - i * 0.25) / 1.4).clamp(0.0, 1.0));
+      final x = w * 0.335 - i * size * 0.98 - (1 - join) * w * 0.4;
+      final step = (now * 7 + i * 1.3).floor() % 4;
+      final bob = step.isOdd ? -size * 0.03 : 0.0;
+      c.drawOval(Rect.fromCenter(center: Offset(x + size / 2, foot), width: size * 0.74, height: size * 0.15), Paint()..color = const Color(0x50000000));
+      a.draw(c, 'char:${party[i]}', Rect.fromLTWH(x.roundToDouble(), (foot - size + bob).roundToDouble(), size, size), frame: 8 + step);
+    }
+    for (var i = 0; i < 5 && props.isNotEmpty; i += 2) {
+      final r = a.objectSrc(props[i % props.length]);
+      if (r == null) continue;
+      final span = w * 1.3;
+      final x = span - (run * 1.35 + i * span / 5) % span - w * 0.12;
+      c.drawImageRect(a.objectsFor(season), r, Rect.fromLTWH(x, foot + h * 0.09 - r.height * 3.2, r.width * 3.2, r.height * 3.2), a.px);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _LandPainter old) => false;
+  bool shouldRepaint(_WalkersPainter old) => old.friends != friends || old.a != a;
 }
