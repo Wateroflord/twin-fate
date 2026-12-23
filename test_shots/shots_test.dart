@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
@@ -215,6 +216,27 @@ void main() {
     await shot(t, 'battle_boss');
     await fightRound(t);
     await shot(t, 'battle_boss_hit');
+  });
+
+  // Пейзажи: сверху — как в сценах, снизу — как в бою.
+  screen('views', (t) async {
+    const kinds = ['port', 'bazaar', 'demoncity', 'whitecity', 'tavern', 'guild', 'warehouse', 'palace', 'labyrinth', 'mine', 'city', 'crystal_broken'];
+    for (final k in kinds) {
+      await t.pumpWidget(RepaintBoundary(
+        key: key,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(children: [
+            Expanded(child: SceneryBackdrop(key: ValueKey('a$k'), kind: k, season: k == 'city' ? 3 : 1)),
+            Expanded(child: SceneryBackdrop(key: ValueKey('b$k'), kind: k, horizon: 0.34, hour: k == 'palace' ? 12 : 22)),
+          ]),
+        ),
+      ));
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      await shot(t, 'view_$k');
+    }
   });
 
   screen('monsters', (t) async {

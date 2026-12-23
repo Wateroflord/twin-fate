@@ -2119,15 +2119,14 @@ class GameController extends ChangeNotifier implements EffectHost {
   bool get stageAuto => _autoBg != null && (_node?.bg ?? _scene?.bg ?? backdropFor(_scene?.id ?? '', _node?.id ?? '')) == null;
 
   /// Какой пейзаж подходит карте для сцены.
-  static String backdropOf(String mapId, MapDef def) => switch (mapId) {
+  static String backdropOf(String mapId, MapDef def) => placeBackdrop(mapId) ?? switch (mapId) {
         'greyrat_house' => 'house',
         'buena' || 'irel' => 'village',
         'roa' || 'sharia' => 'city',
-        'rikarisu' || 'necross' => 'demon',
+        'necross' => 'demon',
         'doldia' || 'superd_forest' => 'deepforest',
         'dorm' || 'orsted_office' => 'academy',
         'doldia_jail' || 'sokas_cave' => 'cave',
-        'warehouse' => 'house',
         'family_yard' => 'yard',
         _ => def.indoor && def.battleBg == 'field' ? 'house' : def.battleBg,
       };

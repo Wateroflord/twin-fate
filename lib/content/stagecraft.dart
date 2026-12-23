@@ -120,5 +120,20 @@ const Map<String, List<String>> stageCasts = {
   'epilogue/end': ['rudeus', 'aisha', 'norn', 'tutor'],
 };
 
+/// Свой пейзаж у приметных мест — и для боёв, и для сцен. null — подойдёт общий по типу карты.
+String? placeBackdrop(String map) => switch (map) {
+      'wind_port' || 'zant' => 'port',
+      'rapan' => 'bazaar',
+      'rikarisu' => 'demoncity',
+      'millishion' => 'whitecity',
+      'warehouse' => 'warehouse',
+      'guild' || 'rik_guild' || 'rosen_guild' || 'customs' => 'guild',
+      'roa_inn' || 'rik_inn' || 'port_inn' || 'zant_inn' || 'millis_tavern' || 'rosen_inn' || 'rapan_tavern' || 'irel_inn' => 'tavern',
+      'ars_palace' => 'palace',
+      'lab_f1' || 'lab_f2' || 'lab_deep_a' || 'lab_deep_b' || 'lab_deep_c' => 'labyrinth',
+      'mine' => 'mine',
+      _ => null,
+    };
+
 String? backdropFor(String scene, String node) => stageBackdrops['$scene/$node'] ?? stageBackdrops['$scene/*'];
 List<String> castFor(String scene, String node) => stageCasts['$scene/$node'] ?? stageCasts['$scene/*'] ?? const [];

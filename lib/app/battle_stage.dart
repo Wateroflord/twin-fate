@@ -12,6 +12,8 @@ import '../core/battle.dart';
 import '../core/signatures.dart';
 import '../core/magic.dart';
 import '../core/enemies.dart';
+import '../content/stagecraft.dart';
+import '../content/world.dart';
 import '../services/game_controller.dart';
 import 'scenery.dart';
 import 'theme.dart';
@@ -902,6 +904,8 @@ class _StagePainter extends CustomPainter {
     final map = s.ctrl.state.mapId;
     if (const {'great_forest', 'doldia', 'superd_forest'}.contains(map) && (bg == 'forest' || bg == 'field')) return 'deepforest';
     if (const {'necross', 'stone_forest'}.contains(map) && bg == 'waste') return 'demon';
+    final place = placeBackdrop(map);
+    if (place != null && (bg == 'city' || bg == mapDefs[map]?.battleBg)) return place;
     if (map == 'necross_hall') return 'manor';
     if (map == 'sky_fortress') return 'sky';
     return bg;

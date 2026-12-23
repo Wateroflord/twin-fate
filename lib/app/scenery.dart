@@ -24,7 +24,7 @@ class SceneryPainter {
   /// 0 весна, 1 лето, 2 осень, 3 зима — меняет траву и листву.
   final int season;
 
-  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins', 'birth', 'nursery', 'crystal', 'crystal_broken'};
+  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins', 'birth', 'nursery', 'crystal', 'crystal_broken', 'tavern', 'guild', 'warehouse', 'palace', 'labyrinth', 'mine'};
   bool get _in => indoorKinds.contains(kind);
 
   /// Трава и листва по времени года.
@@ -561,6 +561,132 @@ class SceneryPainter {
     }
   }
 
+  // ------------------------------------------------------------------ предметы для интерьеров и улиц
+
+  void barrel(double x, double y, double s0, {Color col = const Color(0xFF8A5A34)}) {
+    c.drawOval(Rect.fromCenter(center: Offset(x, y), width: s0 * 1.1, height: s0 * 0.24), fill(const Color(0x40100808)));
+    c.drawOval(Rect.fromCenter(center: Offset(x, y - s0 * 0.5), width: s0 * 0.86, height: s0 * 1.02), fill(tod(col)));
+    rect(x - s0 * 0.38, y - s0 * 0.92, s0 * 0.76, s0 * 0.88, tod(col));
+    rect(x + s0 * 0.12, y - s0 * 0.92, s0 * 0.26, s0 * 0.9, tod(mix(col, const Color(0xFF000000), 0.25)));
+    rect(x - s0 * 0.30, y - s0 * 0.88, s0 * 0.10, s0 * 0.82, tod(mix(col, const Color(0xFFFFE0A0), 0.25)));
+    for (final k in const [0.80, 0.24]) {
+      rect(x - s0 * 0.42, y - s0 * k, s0 * 0.84, math.max(1, s0 * 0.09), tod(const Color(0xFF4A4650)));
+    }
+  }
+
+  void crate(double x, double y, double s0, {Color col = const Color(0xFFA87844)}) {
+    rect(x - s0 / 2, y - s0, s0, s0, tod(col));
+    final d = tod(mix(col, const Color(0xFF000000), 0.34));
+    final l = tod(mix(col, const Color(0xFFFFE8B0), 0.3));
+    rect(x - s0 / 2, y - s0, s0, 2, l);
+    rect(x - s0 / 2, y - 2, s0, 2, d);
+    rect(x - s0 / 2, y - s0, 2, s0, d);
+    rect(x + s0 / 2 - 2, y - s0, 2, s0, d);
+    c.drawLine(Offset(x - s0 / 2 + 2, y - 2), Offset(x + s0 / 2 - 2, y - s0 + 2), fill(d)..strokeWidth = 2);
+    rect(x - s0 / 2, y - s0 * 0.52, s0, 1, d);
+  }
+
+  void lantern(double x, double y, double s0, {double rope = 0}) {
+    if (rope > 0) rect(x, y - rope, 1, rope, const Color(0xFF2A2020));
+    for (final (rr, a) in const [(5.0, 0.05), (3.4, 0.08), (2.0, 0.14)]) {
+      c.drawCircle(Offset(x, y + s0 * 0.5), rr * s0, fill(Color.fromRGBO(255, 190, 90, a)));
+    }
+    rect(x - s0 * 0.4, y, s0 * 0.8, s0, const Color(0xFFFFD070));
+    rect(x - s0 * 0.5, y - 1, s0, 2, const Color(0xFF4A3A2A));
+    rect(x - s0 * 0.5, y + s0, s0, 1, const Color(0xFF4A3A2A));
+  }
+
+  /// Деревянная стена: брёвна и столбы.
+  void logWall(Color col) {
+    var y = 0.0;
+    var i = 0;
+    while (y < hy) {
+      rect(0, y, w, 9, tod(mix(col, const Color(0xFF000000), 0.05 + 0.08 * r(i, 201))));
+      rect(0, y + 8, w, 1, tod(mix(col, const Color(0xFF000000), 0.45)));
+      rect(0, y, w, 1, tod(mix(col, const Color(0xFFFFE0B0), 0.16)));
+      for (var k = 0; k < 3; k++) {
+        rect((r(i * 3 + k, 202) * w).floorToDouble(), y + 3, 7, 1, tod(mix(col, const Color(0xFF000000), 0.3)));
+      }
+      y += 9;
+      i++;
+    }
+  }
+
+  /// Дом южного города: плоская крыша, арка, навес.
+  void adobe(double x, double base, double ww, double hh, Color col, {bool dome = false, Color? awning}) {
+    final body = tod(col), dark = tod(mix(col, const Color(0xFF503020), 0.32)), light = tod(mix(col, const Color(0xFFFFFFFF), 0.3));
+    if (dome) {
+      c.drawOval(Rect.fromCenter(center: Offset(x + ww / 2, base - hh), width: ww * 0.86, height: ww * 0.8), fill(tod(const Color(0xFF3A8A9A))));
+      c.drawOval(Rect.fromCenter(center: Offset(x + ww * 0.40, base - hh - ww * 0.12), width: ww * 0.24, height: ww * 0.34), fill(tod(const Color(0xFF7AC4C8))));
+      rect(x + ww / 2 - 1, base - hh - ww * 0.56, 2, ww * 0.18, tod(const Color(0xFFF0C860)));
+    }
+    rect(x, base - hh, ww, hh, body);
+    rect(x + ww * 0.74, base - hh, ww * 0.26, hh, dark);
+    rect(x - 1, base - hh - 2, ww + 2, 3, light);
+    for (var k = 0.0; k < ww; k += 7) {
+      rect(x + k, base - hh + 5, 3, 1, dark); // концы балок
+    }
+    final n = math.max(1, (ww / 16).floor());
+    for (var i = 0; i < n; i++) {
+      final wx = x + ww * (i + 0.5) / n;
+      rect(wx - 2, base - hh * 0.72, 4, 6, phase == 0 ? tod(const Color(0xFF4A3028)) : const Color(0xFFFFD27A));
+    }
+    rect(x + ww * 0.36, base - hh * 0.34, ww * 0.2, hh * 0.34, tod(const Color(0xFF3A2420)));
+    if (awning != null) {
+      for (var i = 0; i < 6; i++) {
+        rect(x + ww * (0.12 + 0.12 * i), base - hh * 0.44, ww * 0.12 + 1, hh * 0.13, tod(i.isEven ? awning : const Color(0xFFF4E8D0)));
+      }
+    }
+  }
+
+  void ship(double x, double y, double s0, Color sail) {
+    final hull = tod(const Color(0xFF6A4028));
+    for (final (mx, mh, sw) in const [(-0.30, 1.05, 0.40), (0.12, 1.30, 0.50)]) {
+      rect(x + mx * s0, y - mh * s0, 2, mh * s0, tod(const Color(0xFF4A3020)));
+      for (final (a, b2) in [(0.95, 0.62), (0.58, 0.24)]) {
+        c.drawPath(
+            Path()
+              ..moveTo(x + (mx - sw * 0.5) * s0, y - mh * a * s0)
+              ..lineTo(x + (mx + sw * 0.5) * s0, y - mh * a * s0)
+              ..quadraticBezierTo(x + (mx + sw * 0.72) * s0, y - mh * (a + b2) / 2 * s0, x + (mx + sw * 0.5) * s0, y - mh * b2 * s0)
+              ..lineTo(x + (mx - sw * 0.5) * s0, y - mh * b2 * s0)
+              ..close(),
+            fill(tod(sail)));
+      }
+      rect(x + mx * s0, y - mh * s0 - 4, 7, 3, tod(const Color(0xFFC83A3A)));
+    }
+    c.drawPath(
+        Path()
+          ..moveTo(x - s0 * 0.78, y - s0 * 0.22)
+          ..lineTo(x + s0 * 0.86, y - s0 * 0.28)
+          ..lineTo(x + s0 * 0.58, y + s0 * 0.10)
+          ..lineTo(x - s0 * 0.56, y + s0 * 0.10)
+          ..close(),
+        fill(hull));
+    rect(x - s0 * 0.70, y - s0 * 0.13, s0 * 1.42, 2, tod(const Color(0xFFD8A860)));
+  }
+
+  /// Свод на колоннах с факелами — коридоры лабиринта.
+  void archway(Color stone) {
+    wall(stone, brick: 8);
+    final dark = mix(stone, const Color(0xFF000000), 0.72);
+    for (var i = 0; i < 5; i++) {
+      final x = w * (0.10 + 0.20 * i), aw = w * 0.10, top = hy * 0.30;
+      c.drawPath(
+          Path()
+            ..moveTo(x - aw / 2, hy)
+            ..lineTo(x - aw / 2, top + aw * 0.4)
+            ..quadraticBezierTo(x, top - aw * 0.34, x + aw / 2, top + aw * 0.4)
+            ..lineTo(x + aw / 2, hy)
+            ..close(),
+          fill(dark));
+      rect(x - aw * 0.32, hy * 0.62, aw * 0.64, hy * 0.38, mix(dark, const Color(0xFF000000), 0.4));
+    }
+    for (var i = 0; i < 6; i++) {
+      pillar(w * (0.20 * i), 9, stone);
+    }
+  }
+
   // ------------------------------------------------------------------ сцены
 
   void paint() {
@@ -1023,6 +1149,229 @@ class SceneryPainter {
               ..quadraticBezierTo(f.dx + h * 0.014, f.dy - h * 0.04, f.dx + h * 0.018, f.dy - 2)
               ..close(),
             fill(const Color(0xFFFFE070)));
+      case 'port':
+        // пристань: море, корабли, доски причала
+        sky(const [Color(0xFF5AA0E0), Color(0xFFA0D4F0), Color(0xFFF0F4E8)]);
+        clouds(6);
+        ridge(hy + 1, h * 0.07, const Color(0xFF86A4C0), salt: 211, step: 22);
+        sea();
+        ship(w * 0.30, hy + h * 0.055, h * 0.20, const Color(0xFFF4ECD8));
+        ship(w * 0.64, hy + h * 0.02, h * 0.11, const Color(0xFFE8DCC0));
+        for (var i = 0; i < 3; i++) {
+          final hh = h * (0.16 + 0.05 * r(i, 212)), x = w - h * (0.16 + 0.15 * i), ww = h * 0.145;
+          rect(x, hy + h * 0.05 - hh, ww, hh, tod(const [Color(0xFFD8C4A0), Color(0xFFC49A7A), Color(0xFFE0D0B0)][i]));
+          c.drawPath(
+              Path()
+                ..moveTo(x - 3, hy + h * 0.05 - hh)
+                ..lineTo(x + ww / 2, hy + h * 0.05 - hh - h * 0.065)
+                ..lineTo(x + ww + 3, hy + h * 0.05 - hh)
+                ..close(),
+              fill(tod(const Color(0xFFB0503A))));
+          for (var k = 0; k < 2; k++) {
+            rect(x + ww * (0.2 + 0.42 * k), hy + h * 0.05 - hh * 0.72, 4, 6, phase == 0 ? tod(const Color(0xFF4A3A40)) : const Color(0xFFFFD27A));
+          }
+        }
+        bands(hy + h * 0.15, h, [tod(const Color(0xFFA8784A)), tod(const Color(0xFF74502E))], steps: 7);
+        rect(0, hy + h * 0.15, w, 2, tod(const Color(0xFFD0A070)));
+        final plank = fill(tod(const Color(0xFF583A20)))..strokeWidth = 1;
+        for (var y = hy + h * 0.19; y < h; y += h * 0.05) {
+          c.drawLine(Offset(0, y.floorToDouble()), Offset(w, y.floorToDouble()), plank);
+          for (var k = 0; k < 6; k++) {
+            final x = (r(k + y.round(), 213) * w).floorToDouble();
+            rect(x, y, 1, h * 0.05, tod(const Color(0xFF583A20)));
+          }
+        }
+        for (final x in [w * 0.05, w * 0.46, w * 0.90]) {
+          rect(x, hy + h * 0.08, 6, h * 0.12, tod(const Color(0xFF6A4A30)));
+          rect(x - 1, hy + h * 0.08, 8, 2, tod(const Color(0xFFB08A5A)));
+        }
+        barrel(w * 0.09, hy + h * 0.24, h * 0.10);
+        crate(w * 0.945, hy + h * 0.25, h * 0.10);
+        crate(w * 0.90, hy + h * 0.27, h * 0.075);
+      case 'bazaar':
+        // южный город: глиняные дома, купола, навесы, пальмы
+        sky(const [Color(0xFF58A8E0), Color(0xFFB8DCE8), Color(0xFFFCE8C0)]);
+        clouds(2, alpha: 0.5);
+        hills(hy, h * 0.08, const Color(0xFFE0B878), salt: 221, len: 90);
+        var bx = -6.0;
+        for (var i = 0; bx < w; i++) {
+          final ww = h * (0.14 + 0.08 * r(i, 222)), hh = h * (0.13 + 0.10 * r(i, 223));
+          adobe(bx, hy, ww, hh, mix(const Color(0xFFE4BC84), const Color(0xFFC89060), r(i, 224)), dome: i % 4 == 1);
+          bx += ww + 1;
+        }
+        bx = -h * 0.05;
+        for (var i = 0; bx < w; i++) {
+          final ww = h * (0.22 + 0.08 * r(i, 225)), hh = h * (0.15 + 0.08 * r(i, 226));
+          if (i % 3 != 1) {
+            adobe(bx, hy + 5, ww, hh, mix(const Color(0xFFD8A870), const Color(0xFFB87C50), r(i, 227)), awning: const [Color(0xFFC84A3A), Color(0xFF3A7AA8), Color(0xFFD09A2A)][i % 3]);
+          } else {
+            // пальма
+            final px2 = bx + ww * 0.5, th = h * 0.26;
+            c.drawLine(Offset(px2, hy + 6), Offset(px2 + 4, hy + 6 - th), fill(tod(const Color(0xFF7A5434)))..strokeWidth = 3);
+            for (var k = 0; k < 7; k++) {
+              final a = -math.pi * (0.02 + 0.16 * k);
+              c.drawPath(
+                  Path()
+                    ..moveTo(px2 + 4, hy + 6 - th)
+                    ..quadraticBezierTo(px2 + 4 + math.cos(a) * h * 0.06, hy + 6 - th + math.sin(a) * h * 0.09, px2 + 4 + math.cos(a) * h * 0.12, hy + 6 - th + math.sin(a) * h * 0.05 + h * 0.035)
+                    ..quadraticBezierTo(px2 + 4 + math.cos(a) * h * 0.05, hy + 6 - th + math.sin(a) * h * 0.05, px2 + 4, hy + 9 - th)
+                    ..close(),
+                  fill(tod(k.isEven ? const Color(0xFF4A8A3E) : const Color(0xFF346A34))));
+            }
+          }
+          bx += ww + h * 0.03;
+        }
+        ground(const Color(0xFFE8C48A), const Color(0xFFC0905A), tuft: const Color(0xFFF4DCA8), blades: false);
+      case 'demoncity':
+        // Рикарис: город на дне кратера, чёрный камень и жаровни
+        sky(const [Color(0xFF3A2050), Color(0xFF9A4468), Color(0xFFF09060)], sunX: 0.7, sunY: 0.66);
+        ridge(hy - h * 0.04, h * 0.34, const Color(0xFF5A3050), salt: 231, step: 26, jag: 0.5);
+        ridge(hy, h * 0.18, const Color(0xFF45264A), salt: 232, step: 30, jag: 0.4);
+        town(hy, h * 0.13, const Color(0xFF4A4256), const Color(0xFF6A3048), salt: 233);
+        town(hy + 4, h * 0.20, const Color(0xFF3A3446), const Color(0xFF8A3A40), salt: 234, towers: false);
+        floor(const Color(0xFF6A5A68), const Color(0xFF3E3444));
+        for (final x in [w * 0.10, w * 0.90]) {
+          rect(x - 2, hy + h * 0.02, 4, h * 0.13, const Color(0xFF241C28));
+          rect(x - h * 0.03, hy, h * 0.06, h * 0.025, const Color(0xFF3A3040));
+          for (final (rr, a) in const [(0.16, 0.05), (0.10, 0.09), (0.05, 0.18)]) {
+            c.drawCircle(Offset(x, hy - h * 0.02), h * rr, fill(Color.fromRGBO(255, 140, 60, a)));
+          }
+          c.drawOval(Rect.fromCenter(center: Offset(x, hy - h * 0.022), width: h * 0.045, height: h * 0.07), fill(const Color(0xFFFF8A30)));
+          c.drawOval(Rect.fromCenter(center: Offset(x, hy - h * 0.012), width: h * 0.022, height: h * 0.04), fill(const Color(0xFFFFE080)));
+        }
+      case 'whitecity':
+        // Миллишион: белый камень, золотые шпили, храм
+        sky(const [Color(0xFF5A98E0), Color(0xFFB0D8F4), Color(0xFFFFF4DC)]);
+        clouds(5);
+        castle(w * 0.5, hy, h * 0.36, const Color(0xFFF0F0F4), const Color(0xFFE0B048));
+        town(hy, h * 0.16, const Color(0xFFE8E8EC), const Color(0xFF5A7AB8), salt: 241);
+        town(hy + 4, h * 0.21, const Color(0xFFD8DAE4), const Color(0xFFC89A40), salt: 242, towers: false);
+        floor(season == 3 ? const Color(0xFFE6EEF8) : const Color(0xFFD8D4CC), season == 3 ? const Color(0xFFB8C6DC) : const Color(0xFFA8A4A0));
+      case 'tavern' || 'guild':
+        logWall(const Color(0xFF7A4E30));
+        for (var x = w * 0.02; x < w; x += w * 0.24) {
+          rect(x, 0, 7, hy, tod(const Color(0xFF4A2C1A)));
+          rect(x + 1, 0, 2, hy, tod(const Color(0xFF6A4228)));
+        }
+        rect(0, 0, w, 6, tod(const Color(0xFF3A2214)));
+        if (kind == 'tavern') {
+          // стойка, бочки, полки с бутылками
+          for (var row = 0; row < 2; row++) {
+            final y = hy * (0.36 + 0.26 * row);
+            rect(w * 0.30, y, w * 0.40, 3, tod(const Color(0xFF4A2C1A)));
+            for (var i = 0; i < 17; i++) {
+              final hh = hy * (0.09 + 0.06 * r(i + row * 20, 251));
+              rect((w * (0.31 + 0.0225 * i)).floorToDouble(), y - hh, 4, hh,
+                  tod(const [Color(0xFF5A9A5A), Color(0xFFB04A40), Color(0xFF4A7AB0), Color(0xFFD0A040), Color(0xFF8A5AA0)][(r(i + row * 20, 252) * 4.99).floor()]));
+              rect((w * (0.31 + 0.0225 * i)).floorToDouble() + 1, y - hh - 2, 2, 2, tod(const Color(0xFFD8C8A8)));
+            }
+          }
+          window(w * 0.08, hy * 0.24, w * 0.09, hy * 0.38);
+          window(w * 0.83, hy * 0.24, w * 0.09, hy * 0.38);
+        } else {
+          // доска заданий, знамёна, щит с мечами
+          rect(w * 0.33, hy * 0.20, w * 0.34, hy * 0.56, tod(const Color(0xFF4A2C1A)));
+          rect(w * 0.33 + 3, hy * 0.20 + 3, w * 0.34 - 6, hy * 0.56 - 6, tod(const Color(0xFFA87C50)));
+          for (var i = 0; i < 14; i++) {
+            final x = w * (0.345 + 0.042 * (i % 7)) + 3 * r(i, 253), y = hy * (0.27 + 0.23 * (i ~/ 7)) + 3 * r(i, 254);
+            rect(x.floorToDouble(), y.floorToDouble(), w * 0.030, hy * 0.17, tod(const [Color(0xFFF4ECD0), Color(0xFFE8DCB8), Color(0xFFF0E0D0)][i % 3]));
+            for (var k = 0; k < 3; k++) {
+              rect(x.floorToDouble() + 2, y.floorToDouble() + 4 + k * 3, w * 0.030 - 5, 1, tod(const Color(0xFF9A8A70)));
+            }
+            rect((x + w * 0.014).floorToDouble(), y.floorToDouble() - 1, 2, 2, const Color(0xFFC83A3A));
+          }
+          banner(w * 0.16, hy * 0.10, w * 0.06, hy * 0.56, const Color(0xFF2A4A8A));
+          banner(w * 0.78, hy * 0.10, w * 0.06, hy * 0.56, const Color(0xFF8A2A30));
+        }
+        floor(const Color(0xFF8A5C38), const Color(0xFF56361E), planks: true);
+        if (kind == 'tavern') {
+          rect(w * 0.27, hy * 0.80, w * 0.46, hy * 0.20 + h * 0.03, tod(const Color(0xFF6A4024)));
+          rect(w * 0.26, hy * 0.78, w * 0.48, 5, tod(const Color(0xFFB07A48)));
+          for (var i = 0; i < 9; i++) {
+            rect(w * (0.275 + 0.0512 * i), hy * 0.84, 2, hy * 0.16 + h * 0.03, tod(const Color(0xFF4A2A18)));
+          }
+        }
+        barrel(w * 0.06, hy + h * 0.07, h * 0.12);
+        barrel(w * 0.125, hy + h * 0.09, h * 0.10);
+        crate(w * 0.945, hy + h * 0.08, h * 0.10);
+        lantern(w * 0.26, hy * 0.12, h * 0.022, rope: hy * 0.12);
+        lantern(w * 0.74, hy * 0.12, h * 0.022, rope: hy * 0.12);
+      case 'warehouse':
+        logWall(const Color(0xFF5A4030));
+        for (var x = w * 0.05; x < w; x += w * 0.225) {
+          rect(x, 0, 8, hy, tod(const Color(0xFF38241A)));
+          c.drawLine(Offset(x + 4, hy * 0.34), Offset(x + w * 0.06, 4), fill(tod(const Color(0xFF38241A)))..strokeWidth = 4);
+        }
+        rect(0, 0, w, 7, tod(const Color(0xFF2A1A12)));
+        window(w * 0.47, hy * 0.10, w * 0.06, hy * 0.24);
+        floor(const Color(0xFF6A4E38), const Color(0xFF3E2C20), planks: true);
+        c.drawPath(
+            Path()
+              ..moveTo(w * 0.47, hy * 0.34)
+              ..lineTo(w * 0.53, hy * 0.34)
+              ..lineTo(w * 0.66, h)
+              ..lineTo(w * 0.38, h)
+              ..close(),
+            fill(const Color(0x14FFF0C0)));
+        for (final (x, y, s0) in const [(0.07, 0.02, 0.15), (0.15, 0.03, 0.13), (0.10, -0.128, 0.13), (0.24, 0.02, 0.11), (0.80, 0.02, 0.14), (0.885, 0.035, 0.15), (0.86, -0.115, 0.13), (0.96, 0.02, 0.13), (0.70, 0.01, 0.10)]) {
+          crate(w * x, hy + h * y, h * s0, col: mix(const Color(0xFFA87844), const Color(0xFF7A5434), r((x * 100).round(), 261)));
+        }
+        barrel(w * 0.31, hy + h * 0.045, h * 0.11);
+        barrel(w * 0.655, hy + h * 0.03, h * 0.10, col: const Color(0xFF6E5038));
+      case 'palace':
+        // дворец Арса: белые колонны, золото, витражи, люстры
+        wall(const Color(0xFFB8A890), brick: 18);
+        rect(0, hy * 0.86, w, hy * 0.16, tod(const Color(0xFF7A3040)));
+        rect(0, hy * 0.85, w, 2, tod(const Color(0xFFE8C060)));
+        for (var i = 0; i < 4; i++) {
+          final x = w * (0.125 + 0.25 * i) - h * 0.05;
+          window(x, hy * 0.16, h * 0.10, hy * 0.58, light: const [Color(0xFF8AB8F0), Color(0xFFF0C878), Color(0xFFE08A9A), Color(0xFF90D0A8)][i]);
+        }
+        for (var i = 0; i < 5; i++) {
+          pillar(w * 0.25 * i - 7, 15, const Color(0xFFF0E8DC), top: 0);
+          rect(w * 0.25 * i - 11, hy * 0.05, 22, 4, tod(const Color(0xFFE8C060)));
+        }
+        floor(const Color(0xFFC8B8B0), const Color(0xFF8A7478));
+        path(const Color(0xFF9A2438), topX: 0.5, topW: 0.12, botX: 0.5, botW: 0.52);
+        for (final x in [w * 0.25, w * 0.75]) {
+          rect(x, 0, 1, hy * 0.16, const Color(0xFF8A6A30));
+          for (final (rr, a) in const [(0.20, 0.05), (0.13, 0.08), (0.07, 0.12)]) {
+            c.drawCircle(Offset(x, hy * 0.20), h * rr, fill(Color.fromRGBO(255, 230, 150, a)));
+          }
+          rect(x - h * 0.06, hy * 0.18, h * 0.12, 3, const Color(0xFFE8C060));
+          for (var k = -2; k <= 2; k++) {
+            rect(x + k * h * 0.028 - 1, hy * 0.18 - 5, 3, 5, const Color(0xFFFFF0B0));
+          }
+        }
+      case 'labyrinth':
+        archway(const Color(0xFF4E5A78));
+        torch(w * 0.20, hy * 0.46);
+        torch(w * 0.60, hy * 0.46);
+        torch(w * 0.80, hy * 0.46);
+        crystals(const Color(0xFF5AA8E8), salt: 271, n: 6);
+        floor(const Color(0xFF55607C), const Color(0xFF2C3448));
+      case 'mine':
+        bands(0, hy + 2, const [Color(0xFF14100E), Color(0xFF2E241E), Color(0xFF4A3A2E)]);
+        ridge(hy, h * 0.22, const Color(0xFF241C18), salt: 281, step: 12);
+        crystals(const Color(0xFFE0A040), salt: 282, n: 4);
+        ground(const Color(0xFF5E4C3E), const Color(0xFF342A24), tuft: const Color(0xFF7A6654), blades: false);
+        for (final x in [w * 0.12, w * 0.50, w * 0.88]) {
+          final ww = h * 0.30;
+          rect(x - ww / 2, hy * 0.18, 7, hy * 0.86, const Color(0xFF6A4A2E));
+          rect(x + ww / 2 - 7, hy * 0.18, 7, hy * 0.86, const Color(0xFF5A3C24));
+          rect(x - ww * 0.62, hy * 0.12, ww * 1.24, 8, const Color(0xFF7E5A38));
+          rect(x - ww * 0.62, hy * 0.12, ww * 1.24, 2, const Color(0xFFA47C50));
+          lantern(x, hy * 0.24, h * 0.022, rope: hy * 0.08);
+        }
+        // рельсы
+        final rail = fill(const Color(0xFF8A8A98))..strokeWidth = 2;
+        for (var i = 0; i < 9; i++) {
+          final k = i / 8, y = hy + 3 + (h - hy) * k * k;
+          final x = w * (0.52 - 0.10 * k * k), ww = w * (0.022 + 0.15 * k * k);
+          rect(x - ww, y, ww * 2, 2 + 3 * k, const Color(0xFF5A3E28));
+        }
+        c.drawLine(Offset(w * 0.505, hy + 2), Offset(w * 0.32, h), rail);
+        c.drawLine(Offset(w * 0.535, hy + 2), Offset(w * 0.54, h), rail);
       case 'white':
         // пустое белое пространство Человека-Бога
         bands(0, h, const [Color(0xFFF8F4EA), Color(0xFFE8E2D4), Color(0xFFCFC8BA)], steps: 14);
@@ -1046,6 +1395,45 @@ class SceneryPainter {
   /// Живые детали поверх картинки: облака плывут, искры кружат, огонь дрожит. [t] — секунды.
   void overlay(double t) {
     switch (kind) {
+      case 'port':
+        // блики на воде и чайки
+        for (var i = 0; i < 26; i++) {
+          final a = 0.5 + 0.5 * math.sin(t * (1.4 + r(i, 301)) + i * 1.9);
+          rect((r(i, 302) * w).floorToDouble(), (hy + 2 + r(i, 303) * h * 0.12).floorToDouble(), 3 + 4 * r(i, 304), 1, Color.fromRGBO(255, 255, 255, 0.5 * a));
+        }
+        for (var i = 0; i < 4; i++) {
+          final x = (t * (9 + i * 3) + i * w * 0.31) % (w + 30) - 15, y = hy * (0.24 + 0.13 * i) + 4 * math.sin(t * 0.9 + i);
+          final f = math.sin(t * 6 + i * 2) > 0 ? -2.0 : 1.0;
+          final p = fill(const Color(0xFFFFFFFF))..strokeWidth = 1;
+          c.drawLine(Offset(x - 4, y + f), Offset(x, y), p);
+          c.drawLine(Offset(x, y), Offset(x + 4, y + f), p);
+        }
+      case 'tavern' || 'guild' || 'warehouse' || 'palace':
+        for (var i = 0; i < 16; i++) {
+          final k = (t * 0.035 + r(i, 305)) % 1;
+          rect(((r(i, 306) + 0.02 * math.sin(t * 0.6 + i)) * w).floorToDouble(), (h * (0.9 - 0.7 * k)).floorToDouble(), 1, 1, Color.fromRGBO(255, 230, 170, 0.5 * math.sin(k * math.pi)));
+        }
+      case 'demoncity':
+        for (final x in [w * 0.10, w * 0.90]) {
+          c.drawCircle(Offset(x, hy - h * 0.02), h * (0.10 + 0.012 * math.sin(t * 9 + x)), fill(const Color(0x18FFA040)));
+          for (var i = 0; i < 6; i++) {
+            final k = (t * 0.5 + i * 0.19) % 1;
+            rect((x + math.sin(k * 7 + i) * 6).floorToDouble(), (hy - h * 0.03 - k * h * 0.2).floorToDouble(), 1, 1, Color.fromRGBO(255, 170, 80, 0.9 * (1 - k)));
+          }
+        }
+      case 'labyrinth':
+        for (final x in [w * 0.20, w * 0.60, w * 0.80]) {
+          c.drawCircle(Offset(x, hy * 0.46), h * (0.09 + 0.012 * math.sin(t * 9 + x)), fill(const Color(0x16FFA040)));
+          for (var i = 0; i < 4; i++) {
+            final k = (t * 0.5 + i * 0.27) % 1;
+            rect((x + math.sin(k * 7 + i) * 4).floorToDouble(), (hy * 0.46 - k * h * 0.14).floorToDouble(), 1, 1, Color.fromRGBO(255, 190, 90, 0.8 * (1 - k)));
+          }
+        }
+      case 'mine':
+        for (var i = 0; i < 14; i++) {
+          final k = (t * 0.05 + r(i, 307)) % 1;
+          rect((r(i, 308) * w).floorToDouble(), (h * k).floorToDouble(), 1, 1, Color.fromRGBO(230, 200, 150, 0.4 * math.sin(k * math.pi)));
+        }
       case 'cave' || 'house' || 'manor':
         final pts = kind == 'house' ? [Offset(w * 0.5, hy * 0.92)] : (kind == 'cave' ? [Offset(w * 0.18, hy * 0.62), Offset(w * 0.80, hy * 0.58)] : const <Offset>[]);
         for (final p in pts) {
@@ -1129,7 +1517,7 @@ class SceneryPainter {
           cloud(x.floorToDouble(), (hy * (0.16 + 0.15 * i)).floorToDouble(), s, col.withValues(alpha: 0.55));
         }
         // зимой падает снег, осенью — листья, весной — лепестки
-        if (season != 1 && const {'city', 'roa', 'field', 'village', 'yard', 'road', 'forest', 'crater', 'border'}.contains(kind)) {
+        if (season != 1 && const {'city', 'roa', 'whitecity', 'field', 'village', 'yard', 'road', 'forest', 'crater', 'border'}.contains(kind)) {
           final n = season == 3 ? 46 : 16;
           for (var i = 0; i < n; i++) {
             final sp = season == 3 ? 0.07 + 0.05 * r(i, 191) : 0.05 + 0.03 * r(i, 191);

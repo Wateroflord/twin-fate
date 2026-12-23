@@ -221,10 +221,11 @@ class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin 
     ('forest', 11.0, 1, ['kid_quiet'], ['fern', 'bush2', 'stump']),
     ('manor', 13.0, 1, ['noble_girl', 'ghislaine'], <String>[]),
     ('waste', 18.6, 1, ['noble_girl', 'ruijerd'], ['rock', 'rock2', 'boulder']),
+    ('port', 12.0, 1, ['noble_girl', 'ruijerd'], ['barrel', 'crate']),
     ('deepforest', 12.0, 1, ['noble_girl', 'ruijerd'], ['fern', 'bush3', 'big_stump']),
     ('snow', 15.0, 3, <String>[], ['rock', 'bush']),
     ('city', 19.2, 1, ['fitz', 'zanoba'], ['crate', 'barrel', 'pot']),
-    ('desert', 14.0, 1, ['tutor', 'talhand'], ['rock', 'pot', 'rock2']),
+    ('bazaar', 14.0, 1, ['tutor', 'talhand'], ['pot', 'barrel', 'rock2']),
     ('night', 23.0, 1, ['tutor', 'fitz', 'noble_girl'], <String>[]),
   ];
   static const _hold = 10.0;
