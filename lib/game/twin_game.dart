@@ -1361,18 +1361,22 @@ class TwinGame extends FlameGame {
     if (k <= 0) return;
     final pad = 6 / zoom;
     final w = tp.width + pad * 2, h = tp.height + pad * 1.4;
-    final top = n.dy - 21 - h - 4 / zoom;
+    // у верхнего края облачко — под ногами: наверху его закрыли бы отряд и цель
+    final below = n.dy - 21 - h < view.top + 54 / zoom;
+    final top = below ? n.dy + 9 / zoom : n.dy - 21 - h - 4 / zoom;
     final x = n.dx.clamp(view.left + w / 2 + 3, math.max(view.left + w / 2 + 3, view.right - w / 2 - 3)).toDouble();
     c.save();
     // выскакивает из головы говорящего
-    c.translate(n.dx, n.dy - 20);
+    final from = below ? n.dy : n.dy - 20;
+    c.translate(n.dx, from);
     c.scale(0.7 + 0.3 * k);
-    c.translate(-n.dx, -(n.dy - 20));
+    c.translate(-n.dx, -from);
     final r = RRect.fromRectAndRadius(Rect.fromLTWH(x - w / 2, top, w, h), Radius.circular(5 / zoom));
+    final root = below ? r.top + 0.5 : r.bottom - 0.5, tip = below ? r.top - 6 / zoom : r.bottom + 6 / zoom;
     final tail = Path()
-      ..moveTo(n.dx - 5 / zoom, r.bottom - 0.5)
-      ..lineTo(n.dx, r.bottom + 6 / zoom)
-      ..lineTo(n.dx + 5 / zoom, r.bottom - 0.5)
+      ..moveTo(n.dx - 5 / zoom, root)
+      ..lineTo(n.dx, tip)
+      ..lineTo(n.dx + 5 / zoom, root)
       ..close();
     final edge = Paint()
       ..style = PaintingStyle.stroke

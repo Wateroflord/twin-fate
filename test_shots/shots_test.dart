@@ -1095,7 +1095,7 @@ void main() {
   screen('touch', (t) async {
     // потрогать вещи: нажать на них с трёх клеток
     for (final (ch, map, what, name) in const [
-      (2, 'buena', 'tree', 'tree'), (3, 'roa', 'fountain', 'fountain'), (2, 'greyrat_house', 'shelf', 'shelf'), (9, 'rosenberg', 'pine', 'snow'), (12, 'sharia', 'statue', 'statue'),
+      (2, 'buena', 'tree', 'tree'), (3, 'roa', 'fountain', 'fountain'), (2, 'greyrat_house', 'shelf', 'shelf'), (9, 'rosenberg', 'pine', 'snow'), (7, 'millishion', 'bench', 'bench'),
     ]) {
       await at(t, ch, map, c.assets.maps[map]!.hasPoint('entry') ? 'entry' : 'spawn', party: ['rudeus']);
       final m = c.mapData;
