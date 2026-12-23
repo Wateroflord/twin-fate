@@ -72,7 +72,7 @@ final List<Scene> ch12Scenes = [
   Scene('sharia_realtor', [
     n('r0', [say('Риелтор', 'Большой дом? Есть один… Огромный, с двором, почти даром. Тысяча медяков.')], choices: [
       ch('«Почему так дёшево?»', to: 'why', when: noFlag('ghost_house_bought'), hide: true),
-      ch('Купить (1000)', to: 'buy', when: (s) => !s.flag('ghost_house_bought') && s.money >= 1000, hide: true),
+      ch('Купить (10 сер.)', to: 'buy', when: (s) => !s.flag('ghost_house_bought') && s.money >= 1000, hide: true),
       ch('(Дом стоит 1000 — пока не хватает)', when: (s) => !s.flag('ghost_house_bought') && s.money < 1000, hide: true),
       ch('«Дом теперь наш. Спасибо»', when: hasFlag('ghost_house_bought'), hide: true),
       ch('Пока'),

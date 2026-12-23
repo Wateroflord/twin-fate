@@ -117,6 +117,8 @@ https://pixel-boy.itch.io/ninja-adventure-asset-pack . Скрипт `tools/impor
 | `assets/fonts/` | шрифт Twin Pixel, нарисован в `tools/build_font.py` |
 | `bosses.png` | крупные противники: из набора и нарисованные кодом (`tools/build_bosses.py`: гидра, големы, дракон, лич…) |
 | `tools/build_beasts.py` | волки, кролик, кабан, медведи, скорпион — строки в `mobs.png` |
+| `tools/build_canon.py` | цвета героев истории (волосы, кожа) — по канону |
+| `tools/build_app_icon.py` | иконка приложения |
 | `tools/build_looks.py` | шесть цветов волос героя |
 | `icons.png` | иконки 24×24: набор + своя картинка у каждого предмета (`tools/build_icons.py`) |
 | `worldmap.png` | карта мира 640×360 (`tools/build_worldmap.py`) |
