@@ -1284,20 +1284,51 @@ class _MenuViewState extends State<MenuView> {
     );
   }
 
+  static const _raceFaces = {
+    'human': 'father',
+    'elf': 'suzanne',
+    'dwarf': 'talhand',
+    'halfling': 'geese',
+    'migurd': 'tutor',
+    'supard': 'ruijerd',
+    'beastfolk': 'gyes',
+    'heavenfolk': 'orsted',
+    'seafolk': 'sailor',
+    'goblin': 'goblin',
+  };
+
   Widget _racesTab() {
-    final known = races.where((r) => ctrl.state.knownRaces.contains(r.id)).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final r in known)
-          _section('${r.name} · ${r.group}', [
-            Text(r.desc, style: const TextStyle(fontSize: 13)),
-            if (languageById[r.language] != null)
-              Text('Язык: ${languageById[r.language]!.name}', style: const TextStyle(fontSize: 11, color: Pal.dim)),
+    final known = ctrl.state.knownRaces;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Открыто ${races.where((r) => known.contains(r.id)).length} из ${races.length}',
+          style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
+      const SizedBox(height: 6),
+      for (final r in races)
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.fromLTRB(8, 7, 10, 8),
+          decoration: panelBox(color: known.contains(r.id) ? Pal.panel2 : const Color(0xFF10141F)),
+          child: Row(children: [
+            SpriteView(
+                sheets: widget.sheets,
+                sprite: 'char:${_raceFaces[r.id] ?? 'villager_m'}',
+                size: 48,
+                tint: known.contains(r.id) ? null : const Color(0xFF05070C)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: known.contains(r.id)
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(r.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+                      Text('${r.group}${languageById[r.language] == null ? '' : ' · ${languageById[r.language]!.name}'}',
+                          style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+                      const SizedBox(height: 2),
+                      Text(r.desc, style: const TextStyle(fontSize: 13, height: 1.25)),
+                    ])
+                  : const Text('??? — ещё не встречались', style: TextStyle(fontSize: 13, color: Pal.dim)),
+            ),
           ]),
-        Text('Открыто ${known.length} из ${races.length}.', style: const TextStyle(color: Pal.dim)),
-      ],
-    );
+        ),
+    ]);
   }
 
   Widget _relTab() {
