@@ -495,8 +495,18 @@ class TwinGame extends FlameGame {
 
   bool _reported = false;
 
+  /// Поверх мира открыт непрозрачный экран: меню, бой, лавка, мини-игра, нарисованная сцена.
+  /// Через полсекунды (когда кончится плавное появление) мир под ним можно не рисовать — телефон греется меньше.
+  double _coverT = 0;
+  bool get _covered => switch (ctrl.mode) {
+        Mode.explore => false,
+        Mode.dialogue => (ctrl.dialogue?.bg ?? 'map') != 'map',
+        _ => true,
+      };
+
   void _update(double dt) {
     if (!ctrl.inGame) return;
+    _coverT = _covered ? _coverT + dt : 0;
     if (_smoke) {
       _smokeLog += dt;
       if (_smokeLog > 3) {
@@ -1443,7 +1453,7 @@ class TwinGame extends FlameGame {
   // ------------------------------------------------------------------ рисование
 
   void renderWorld(Canvas c) {
-    if (!ctrl.inGame || _groundImage == null || _loadedMap != ctrl.mapVersion) return;
+    if (!ctrl.inGame || _groundImage == null || _loadedMap != ctrl.mapVersion || (_coverT > 0.5 && _covered)) return;
     try {
       _renderWorld(c);
     } catch (e, st) {

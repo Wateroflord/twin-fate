@@ -102,7 +102,7 @@ class _MenuViewState extends State<MenuView> {
   Widget build(BuildContext context) {
     final tab = ctrl.menuTab;
     return Material(
-      color: const Color(0xF20A0E1A),
+      color: const Color(0xFF0A0E1A),
       child: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
