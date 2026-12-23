@@ -299,7 +299,12 @@ extension _AutoWalk on TwinGame {
     } else if (door != null) {
       return _walkWish(WalkWish(warp: door.at));
     } else {
-      aim = const _ToGround();
+      // цель — монстр: идём за ним самим, а не к месту, где он обычно бродит
+      _Mob? foe;
+      for (final m in _mobList) {
+        if (g.here && (Offset(m.hx, m.hy - 5) - at).distance < 14) foe = m;
+      }
+      aim = foe == null ? const _ToGround() : _ToMob(foe);
     }
     _walk
       ..tries = 0
