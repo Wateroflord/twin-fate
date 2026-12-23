@@ -1,0 +1,20 @@
+00:00 +0: loading /home/runner/work/twin-fate/twin-fate/test_shots/shots_test.dart
+00:00 +0: errand
+00:42 +1: march1_
+00:47 +2: march2_
+01:01 +3: march3_
+01:25 +4: march4_
+01:44 +5: march5_
+02:01 +6: march6_
+02:15 +7: march7_
+02:26 +8: march8_
+02:30 +9: march9_
+02:42 +10: march10_
+03:00 +11: march11_
+03:03 +12: march12_
+03:07 +13: march13_
+03:22 +14: march14_
+03:38 +15: march15_
+03:53 +16: march16_
+04:07 +17: hunt
+04:08 +18: All tests passed!

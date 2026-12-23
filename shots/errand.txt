@@ -1,0 +1,51 @@
+ок: v_wolves «Волки у полей» forest от entry: forest 22,10 battle 60 к., осталось 10 q:v_wolves Элитный враг! Сильнее обычного — и добыча ценнее.
+ок: v_herbs «Травы для бабушки Марты» greyrat_house от entry: buena 40,31 dialogue 460 к., осталось 17 q:v_herbs Сундук: Хлеб Лилии ×3, Лечебная трава ×2, 20 мед. | Сундук: Лечебная трава ×2, Противоядие, 30 мед.
+ок: v_boar «Кабан в пшенице» forest от entry: forest 40,27 battle 180 к., осталось 21 q:v_boar 
+ок: early_thief «Рыжий воришка» roa от entry: roa 11,21 explore 40 к., осталось 5 q:early_thief 
+ок: early_lullaby «Песня соседей» wasteland от from_rik: wasteland 20,26 battle 180 к., осталось 9 q:early_lullaby 
+ок: early_mia «Дитя под прилавком» millishion от entry: millishion 27,22 explore 100 к., осталось 5 q:early_mia 
+ок: early_lantern «Фонарь в метели» north_road от entry: north_road 20,22 dialogue 100 к., осталось 16 q:early_lantern 
+ок: early_ghost «Призрак общежития» dorm от entry: dorm 2,6 dialogue 60 к., осталось 17 q:early_ghost 
+ок: g_pelts «Шкуры для кожевника» forest от entry: forest 14,25 battle 140 к., осталось 50 q:g_pelts 
+ок: g_rabbits «Рогатые кролики» buena от greyrat_front: buena 56,43 battle 280 к., осталось 30 q:g_rabbits 
+ок: g_herbs «Травы для лекаря» forest от entry: forest 6,24 battle 140 к., осталось 0 q:g_herbs Собрано: Лечебная трава | Сюда дороги пешком не видно — загляни в карту мира (☰).
+ок: g_letter «Письмо в Буэну» buena_elder от entry: buena_elder 8,2 dialogue 40 к., осталось 17 q:g_letter 
+ок: g_boars «Кабаны на дороге» forest от entry: forest 23,32 battle 140 к., осталось 51 q:g_boars 
+ок: g_slimes «Слизь в пруду» forest от entry: forest 31,14 battle 60 к., осталось 33 q:g_slimes 
+ок: g_bandits «Разбойники на дороге» road от from_buena: road 36,7 battle 140 к., осталось 42 q:g_bandits Получено: Лесные орехи
+ок: g_treant «Ожившее дерево» forest от entry: forest 13,37 battle 180 к., осталось 15 q:g_treant Элитный враг! Сильнее обычного — и добыча ценнее.
+ок: g_leader «Вожак стаи» forest от entry: forest 41,31 dialogue 140 к., осталось 108 q:g_leader 
+ок: r_wolves «Баллада о волках» forest от entry: forest 31,24 battle 120 к., осталось 30 q:r_wolves 
+ок: k_dust «Пыль из руин» wasteland от from_rik: ship 26,5 explore 720 к., осталось 5 q:k_dust Получено: Чешуя ящера
+ок: p_bread «Сухари для беженцев» desert от entry: ship 26,5 explore 540 к., осталось 5 g:sharia/ariel Сундук: Осколок кристалла, Морской сухарь ×3, 1 сер. 20 мед.
+ок: z_letter «Письмо пилигрима» millis_tavern от entry: millis_tavern 15,4 dialogue 60 к., осталось 120 g:sharia/ariel Задание «Письмо пилигрима» выполнено: 2 сер., 200 опыта, Святая вода ×2
+ок: b_herbs «Травы для бабушки Минитоны» doldia от entry: doldia 32,25 dialogue 80 к., осталось 19 q:b_herbs 
+ок: b_bears «Медведи у тропы» great_forest от entry: great_forest 20,38 battle 60 к., осталось 37 q:b_bears Элитный враг! Сильнее обычного — и добыча ценнее.
+ок: v_fish «Улов для старого Тома» great_forest от entry: great_forest 17,11 battle 200 к., осталось 162 q:v_fish 
+ок: g_mushrooms «Грибная напасть» forest от entry: forest 15,31 battle 140 к., осталось 17 q:g_mushrooms 
+ок: g_miner «Пропавший шахтёр» mine от entry: mine 19,21 battle 40 к., осталось 248 q:g_miner 
+ок: g_ore «Руда для кузницы» mine от entry: mine 8,6 explore 120 к., осталось 11 q:g_ore Тут блестит руда. Нужна кирка — её продаёт кузнец в Роа.
+ок: g_bats «Мыши в шахте» mine от entry: mine 22,22 battle 40 к., осталось 53 q:g_bats 
+ок: g_silk «Паучий шёлк для портного» mine от entry: mine 13,21 battle 60 к., осталось 59 q:g_silk Элитный враг! Сильнее обычного — и добыча ценнее.
+ок: g_slime_king «Король слизней» forest от entry: forest 40,14 battle 120 к., осталось 37 q:g_slime_king 
+ок: g_cyclops «Хозяин шахты» mine от entry: mine 36,7 dialogue 140 к., осталось 55 q:g_cyclops 
+ок: d_lizards «Ящерицы у караванной тропы» wasteland от from_rik: wasteland 26,15 battle 140 к., осталось 74 q:d_lizards 
+ок: d_hyenas «Стая гиен» desert от entry: desert 8,20 battle 40 к., осталось 38 q:d_hyenas 
+ок: d_scales «Чешуя для кузнеца Горра» wasteland от from_rik: wasteland 37,23 battle 100 к., осталось 23 q:d_scales 
+ок: d_lost_kid «Потерявшийся ребёнок» rikarisu от entry: rikarisu 43,31 dialogue 180 к., осталось 225 q:d_lost_kid 
+ок: d_skulls «Огни в пустоши» wasteland от from_rik: wasteland 47,15 battle 40 к., осталось 44 q:d_skulls 
+ок: d_fire_spirit «Пламя в ущелье» wasteland от from_rik: wasteland 52,20 dialogue 40 к., осталось 75 q:d_fire_spirit 
+ок: d_ruins «Страж руин» ruins от entry: ruins 31,12 dialogue 100 к., осталось 71 q:d_ruins 
+ок: fam_aisha_fish «Рыбный день» great_forest от entry: great_forest 11,16 battle 240 к., осталось 43 q:fam_aisha_fish +3 сер. | Элитный враг! Сильнее обычного — и добыча ценнее.
+ок: fam_aisha_carrot «Морковный пирог» family_yard от entry: family_yard 4,5 dialogue 60 к., осталось 5 q:fam_aisha_carrot Грядка пустая. Можно посадить семена.
+ок: fam_norn_book «Потерянный учебник» uni_library от entry: uni_library 7,3 dialogue 40 к., осталось 103 q:fam_norn_book 
+ок: fam_norn_honey «Подарок подруге» sharia от entry: sharia 24,29 dialogue 80 к., осталось 21 q:fam_norn_honey 
+ок: fam_lilia_herbs «Отвар для госпожи» greyrat_house от entry: greyrat_house 4,9 dialogue 40 к., осталось 17 q:fam_lilia_herbs Получено: Хлеб Лилии ×2
+ок: fam_lilia_cloth «Голубая ткань» sharia от entry: sharia 24,29 dialogue 80 к., осталось 0 q:fam_lilia_cloth 
+ок: sq_merc «Первый контракт» sharia_woods от circle_front: sharia_woods 8,19 dialogue 80 к., осталось 11 q:sq_merc 
+ок: sq_refugees «Беженцы Фиттоа» ars от entry: ars 54,22 explore 140 к., осталось 5 q:sq_refugees 
+ок: sq_bridge «Дезертиры на тракте» asura_road от from_ars: asura_road 36,13 battle 60 к., осталось 12 q:sq_bridge 
+ок: sq_student «Пропавший студент» tower_f1 от entry: tower_f1 18,17 dialogue 40 к., осталось 17 q:sq_student 
+ок: sq_stone «Каменные ящеры» necross от hall_front: necross 22,14 dialogue 40 к., осталось 326 q:sq_stone 
+ок: sq_moore «Казна Некросса» necross от hall_front: necross 22,14 dialogue 40 к., осталось 298 q:sq_moore 
+дошёл 50, нет 0
