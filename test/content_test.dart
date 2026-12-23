@@ -9,6 +9,8 @@ import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/stagecraft.dart';
 import 'package:twin_fate/content/story.dart';
 import 'package:twin_fate/content/barks.dart';
+import 'package:twin_fate/content/crowds.dart';
+import 'package:twin_fate/core/crowd.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/content/world_map.dart';
@@ -343,12 +345,56 @@ void main() {
     }
   });
 
+  test('прохожие: ходят только по свободным клеткам, доходят до дверей, ночью расходятся', () {
+    for (final e in crowds.entries) {
+      final m = maps[e.key]!;
+      for (final sp in [...e.value.folk, ...e.value.kids, ...e.value.guards]) {
+        expect(manifest.chars.containsKey(sp), isTrue, reason: '${e.key}: $sp');
+      }
+      final gates = [
+        for (final p in m.points.entries)
+          if (p.key.endsWith('_out')) (p.value[0], p.value[1]),
+        for (final r in m.rects.entries)
+          if (r.key.startsWith('exit_')) (r.value[0] + r.value[2] ~/ 2, r.value[1] + r.value[3] ~/ 2),
+      ];
+      final crowd = Crowd(
+        w: m.w,
+        h: m.h,
+        solid: (x, y) => solid(m, x, y),
+        cost: (x, y) => '=+:_'.contains(m.tileAt(x, y)) ? 1 : 4,
+        gates: gates,
+        folk: e.value.folk,
+        kids: e.value.kids,
+        guards: e.value.guards,
+        seed: 7,
+      );
+      expect(crowd.ready, isTrue, reason: e.key);
+      crowd.fill(e.value.count);
+      expect(crowd.walkers.length, greaterThan(e.value.count ~/ 2), reason: '${e.key}: улицы пустые');
+      final was = {for (final a in crowd.walkers) a: (a.x, a.y)};
+      for (var i = 0; i < 60 * 30; i++) {
+        crowd.update(1 / 30, want: e.value.count, heroX: -99, heroY: -99);
+        for (final a in crowd.walkers) {
+          if (a.alpha <= 0) continue;
+          expect(solid(m, (a.x / 16).floor(), ((a.y - 3) / 16).floor()), isFalse, reason: '${e.key}: ${a.sprite} в стене ${a.x},${a.y}');
+        }
+      }
+      expect(crowd.walkers.length, inInclusiveRange(e.value.count - 2, e.value.count), reason: e.key);
+      expect(was.entries.where((x) => (x.key.x - x.value.$1).abs() + (x.key.y - x.value.$2).abs() > 16), isNotEmpty, reason: '${e.key}: стоят на месте');
+      for (var i = 0; i < 200 * 10; i++) {
+        crowd.update(0.1, want: 1, watch: e.value.guards.isEmpty ? 0 : 2, heroX: -99, heroY: -99);
+      }
+      expect(crowd.walkers.where((a) => !a.watch).length, lessThanOrEqualTo(2), reason: '${e.key}: ночью не расходятся');
+      expect(crowd.walkers.where((a) => a.watch).length, e.value.guards.isEmpty ? 0 : 2, reason: '${e.key}: нет дозора');
+    }
+  });
+
   test('реплики прохожих: ключи — настоящие жители и карты, тексты короткие', () {
     final ids = {for (final m in mapDefs.values) for (final n in m.npcs) n.id};
     for (final e in barks.entries) {
       if (e.key.startsWith('@')) {
         expect(mapDefs.containsKey(e.key.substring(1)), isTrue, reason: e.key);
-      } else if (e.key != '*') {
+      } else if (e.key != '*' && !e.key.startsWith('walker')) {
         expect(ids.contains(e.key), isTrue, reason: e.key);
       }
       for (final b in e.value) {

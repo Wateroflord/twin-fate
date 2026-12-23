@@ -12,6 +12,8 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import '../content/barks.dart';
+import '../content/crowds.dart';
+import '../core/crowd.dart';
 import '../content/pets.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
@@ -108,6 +110,10 @@ class TwinGame extends FlameGame {
   final List<_Mob> _mobList = [];
   final List<_Obj> _objs = [];
   final List<_Critter> _critters = [];
+
+  /// Прохожие на улицах (только в городах).
+  Crowd? _crowd;
+  int _crowdSize = 0;
   final Map<String, WarpDef> _warpTiles = {};
   final Map<String, List<TriggerDef>> _triggerTiles = {};
   final List<Offset> _trail = [];
@@ -209,6 +215,7 @@ class TwinGame extends FlameGame {
     _particles.clear();
     _spawnCritters();
     _rebuildActors();
+    _spawnCrowd();
     _collectLights();
     _weather = _pickWeather();
     _ambientSound();
@@ -273,6 +280,66 @@ class TwinGame extends FlameGame {
       final pos = _pointPos(name);
       _critters.add(_Critter('mob:${m.group(1)}', pos.dx, pos.dy, seed++));
     });
+  }
+
+  /// Прохожие выходят из дверей и с дорог за городом. Дешёвые клетки — мостовая и тропы.
+  void _spawnCrowd() {
+    _crowd = null;
+    final def = crowds[_data.id];
+    if (def == null || _indoor) return;
+    final gates = <(int, int)>[
+      for (final e in _data.points.entries)
+        if (e.key.endsWith('_out')) (e.value[0], e.value[1]),
+      for (final e in _data.rects.entries)
+        if (e.key.startsWith('exit_')) (e.value[0] + e.value[2] ~/ 2, e.value[1] + e.value[3] ~/ 2),
+    ];
+    final crowd = Crowd(
+      w: _data.w,
+      h: _data.h,
+      solid: (x, y) => ctrl.assets.solidAt(_data, x, y),
+      cost: (x, y) => '=+:_'.contains(_data.tileAt(x, y)) ? 1 : 4,
+      gates: gates,
+      folk: def.folk,
+      kids: def.kids,
+      guards: def.guards,
+      seed: ctrl.state.day * 31 + ctrl.mapVersion,
+    );
+    // стоящих жителей обходят стороной
+    for (final n in _npcs) {
+      final x = (n.x / tileSize).floor(), y = ((n.y - 3) / tileSize).floor();
+      crowd.avoid(x, y);
+      crowd.avoid(x, y + 1);
+    }
+    _crowdSize = def.count;
+    crowd.fill(_crowdWant, watch: _crowdWatch);
+    _crowd = crowd;
+  }
+
+  int get _crowdWant {
+    final wet = _weather == _Weather.rain || _weather == _Weather.storm ? 0.5 : 1.0;
+    return (_crowdSize * crowdShare(ctrl.timeOfDay) * wet).round();
+  }
+
+  int get _crowdWatch => ctrl.isNight ? 2 : 0;
+
+  void _updateCrowd(double dt) {
+    final wet = _weather == _Weather.rain || _weather == _Weather.storm;
+    _crowd?.update(dt, want: _crowdWant, watch: _crowdWatch, hurry: wet ? 1.7 : 1, heroX: ctrl.state.x, heroY: ctrl.state.y);
+  }
+
+  /// Прохожий рядом с героем: на кнопку A отвечает парой слов.
+  Walker? _walkerNear() {
+    final crowd = _crowd;
+    if (crowd == null) return null;
+    final at = Offset(ctrl.state.x, ctrl.state.y) + _facingVec * 8;
+    Walker? best;
+    var bd = 20.0;
+    for (final a in crowd.walkers) {
+      if (a.alpha < 1) continue;
+      final d = (Offset(a.x, a.y) - at).distance;
+      if (d < bd) (best, bd) = (a, d);
+    }
+    return best;
   }
 
   void _collectLights() {
@@ -420,6 +487,7 @@ class TwinGame extends FlameGame {
     _updateNpcs(dt);
     _updateMobs(dt, exploring);
     _updateCritters(dt);
+    if (exploring) _updateCrowd(dt);
     _updateBarks(dt);
     if (exploring) {
       _checkTile();
@@ -728,6 +796,8 @@ class TwinGame extends FlameGame {
         ObjKind.plate || ObjKind.trap || ObjKind.barrier => null,
       };
     }
+    final passer = npc == null && obj == null ? _walkerNear() : null;
+    if (passer != null) hint = 'Окликнуть';
     if (hint != _hint) {
       _hint = hint;
       // не во время перестройки виджетов
@@ -740,8 +810,20 @@ class TwinGame extends FlameGame {
         ctrl.interactNpc(npc.def);
       } else if (obj != null) {
         ctrl.interactObject(obj.def);
+      } else if (passer != null) {
+        _hail(passer);
       }
     }
+  }
+
+  /// Окликнуть прохожего: останавливается, смотрит на героя и отвечает.
+  void _hail(Walker a) {
+    a
+      ..wait = 3
+      ..moving = false
+      ..chat = null
+      ..facing = _faceTowards(a.x, a.y, ctrl.state.x, ctrl.state.y);
+    _bark(a.kid ? 'walker_kid' : a.watch ? 'walker_watch' : 'walker', 'Горожанин', () => Offset(a.x, a.y));
   }
 
   String _faceTowards(double fx, double fy, double tx, double ty) {
@@ -1028,20 +1110,20 @@ class TwinGame extends FlameGame {
 
   // ------------------------------------------------------------------ реплики прохожих
 
-  _Npc? _barkNpc;
+  Offset Function()? _barkAt;
   TextPainter? _barkText;
   double _barkT = 0, _barkWait = 2.5;
   final List<String> _barkSaid = [];
 
   void _updateBarks(double dt) {
     if (ctrl.mode != Mode.explore) {
-      _barkNpc = null;
+      _barkAt = null;
       return;
     }
-    if (_barkNpc != null) {
+    if (_barkAt != null) {
       _barkT += dt;
       if (_barkT > 3.4) {
-        _barkNpc = null;
+        _barkAt = null;
         _barkWait = 2.0 + _rnd.nextDouble() * 4;
       }
       return;
@@ -1054,14 +1136,29 @@ class TwinGame extends FlameGame {
       for (final n in _npcs)
         if (!ctrl.npcMarked(n.def) && (Offset(n.x, n.y) - me).distance < 84 && (Offset(n.x, n.y) - me).distance > 20) n,
     ];
+    // болтающие прохожие тоже подают голос
+    final talkers = [
+      for (final a in _crowd?.walkers ?? const <Walker>[])
+        if (a.chat != null && (Offset(a.x, a.y) - me).distance < 90) a,
+    ];
+    if (talkers.isNotEmpty && (near.isEmpty || _rnd.nextBool())) {
+      final a = talkers[_rnd.nextInt(talkers.length)];
+      _bark('walker', 'Горожанин', () => Offset(a.x, a.y));
+      return;
+    }
     if (near.isEmpty) return;
     final n = near[_rnd.nextInt(near.length)];
-    final lines = barksFor(ctrl.state, n.def.id, n.def.name).where((t) => !_barkSaid.contains(t)).toList();
+    _bark(n.def.id, n.def.name, () => Offset(n.x, n.y));
+  }
+
+  void _bark(String id, String name, Offset Function() at) {
+    var lines = barksFor(ctrl.state, id, name).where((t) => !_barkSaid.contains(t)).toList();
+    if (lines.isEmpty && id.startsWith('walker')) lines = barksFor(ctrl.state, id, name);
     if (lines.isEmpty) return;
     final text = lines[_rnd.nextInt(lines.length)];
     _barkSaid.add(text);
     if (_barkSaid.length > 14) _barkSaid.removeAt(0);
-    _barkNpc = n;
+    _barkAt = at;
     _barkT = 0;
     _barkText = TextPainter(
       text: TextSpan(text: text, style: TextStyle(fontSize: 13.5 / zoom, height: 1.15, color: const Color(0xFF2A2230), fontWeight: FontWeight.w600)),
@@ -1072,24 +1169,24 @@ class TwinGame extends FlameGame {
   }
 
   void _drawBark(Canvas c, Rect view) {
-    final n = _barkNpc, tp = _barkText;
+    final n = _barkAt?.call(), tp = _barkText;
     if (n == null || tp == null) return;
     final k = math.min(1.0, math.min(_barkT / 0.18, (3.4 - _barkT) / 0.3)).clamp(0.0, 1.0);
     if (k <= 0) return;
     final pad = 6 / zoom;
     final w = tp.width + pad * 2, h = tp.height + pad * 1.4;
-    final top = n.y - 21 - h - 4 / zoom;
-    final x = n.x.clamp(view.left + w / 2 + 3, math.max(view.left + w / 2 + 3, view.right - w / 2 - 3)).toDouble();
+    final top = n.dy - 21 - h - 4 / zoom;
+    final x = n.dx.clamp(view.left + w / 2 + 3, math.max(view.left + w / 2 + 3, view.right - w / 2 - 3)).toDouble();
     c.save();
     // выскакивает из головы говорящего
-    c.translate(n.x, n.y - 20);
+    c.translate(n.dx, n.dy - 20);
     c.scale(0.7 + 0.3 * k);
-    c.translate(-n.x, -(n.y - 20));
+    c.translate(-n.dx, -(n.dy - 20));
     final r = RRect.fromRectAndRadius(Rect.fromLTWH(x - w / 2, top, w, h), Radius.circular(5 / zoom));
     final tail = Path()
-      ..moveTo(n.x - 5 / zoom, r.bottom - 0.5)
-      ..lineTo(n.x, r.bottom + 6 / zoom)
-      ..lineTo(n.x + 5 / zoom, r.bottom - 0.5)
+      ..moveTo(n.dx - 5 / zoom, r.bottom - 0.5)
+      ..lineTo(n.dx, r.bottom + 6 / zoom)
+      ..lineTo(n.dx + 5 / zoom, r.bottom - 0.5)
       ..close();
     final edge = Paint()
       ..style = PaintingStyle.stroke
@@ -1267,6 +1364,8 @@ class TwinGame extends FlameGame {
       for (final l in _staticLights)
         if (view.inflate(l.r).contains(Offset(l.x, l.y))) l,
       _Light(ctrl.state.x, ctrl.state.y - 8, _dark ? 76 : 46, const Color(0x33FFD9A0)),
+      for (final a in _crowd?.walkers ?? const <Walker>[])
+        if (a.watch && a.alpha > 0 && view.inflate(40).contains(Offset(a.x, a.y))) _Light(a.x, a.y - 6, 40 * a.alpha, const Color(0x55FFC46A)),
       for (final p in _particles)
         if (p.kind == 4) _Light(p.x, p.y, 10, const Color(0x66D8FF70)),
     ];
@@ -1418,6 +1517,19 @@ class TwinGame extends FlameGame {
     for (final cr in _critters) {
       if (!cull.contains(Offset(cr.x, cr.y))) continue;
       draws.add((cr.y, () => _drawMob(c, cr.sprite, cr.x, cr.y, cr.facing, cr.moving)));
+    }
+    for (final a in _crowd?.walkers ?? const <Walker>[]) {
+      if (a.alpha <= 0 || !cull.contains(Offset(a.x, a.y))) continue;
+      final st = a.moving ? (_anim * (a.kid ? 10 : 6)).floor() % 4 : 0;
+      draws.add((a.y, () {
+        _drawChar(c, a.sprite, a.x, a.y - (a.chat != null ? (math.sin(_anim * 7 + a.off).abs() * 1.2).roundToDouble() : 0), a.facing, st, alpha: a.alpha);
+        if (a.watch) {
+          // фонарь в руке
+          final hx = a.x + (a.facing == 'left' ? -6 : 6), hy = a.y - 5;
+          c.drawRect(Rect.fromLTWH(hx - 1.5, hy - 3, 3, 4), Paint()..color = Color.fromRGBO(255, 214, 120, a.alpha));
+          c.drawRect(Rect.fromLTWH(hx - 1.5, hy - 4, 3, 1), Paint()..color = Color.fromRGBO(70, 52, 40, a.alpha));
+        }
+      }));
     }
     draws.sort((a, b) => a.$1.compareTo(b.$1));
     for (final d in draws) {
@@ -1737,7 +1849,7 @@ class TwinGame extends FlameGame {
     }
   }
 
-  void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step, {int? frame}) {
+  void _drawChar(Canvas c, String sprite, double x, double y, String facing, int step, {int? frame, double alpha = 1}) {
     final name = sprite.startsWith('char:') ? sprite.substring(5) : sprite;
     c.drawOval(Rect.fromCenter(center: Offset(x, y), width: 11, height: 4), _shadow);
     frame ??= dirIndex(facing) * 4 + step;
@@ -1745,7 +1857,11 @@ class TwinGame extends FlameGame {
       atlas.chars,
       atlas.charSrc(name, frame),
       Rect.fromLTWH((x - 8).roundToDouble(), (y - 16).roundToDouble(), 16, 16),
-      atlas.px,
+      alpha >= 1
+          ? atlas.px
+          : (Paint()
+            ..filterQuality = FilterQuality.none
+            ..color = Color.fromRGBO(255, 255, 255, alpha)),
     );
   }
 
