@@ -134,7 +134,8 @@
   "frost_slime": 44,
   "snow_owl": 45,
   "frost_bear": 46,
-  "dummy": 47
+  "dummy": 47,
+  "scorpion": 48
  },
  "bosses": {
   "boss_slime": {
@@ -489,7 +490,8 @@
   "white_terror": 151,
   "wood_doll": 152,
   "doll_queen": 153,
-  "rift_beast": 154
+  "rift_beast": 154,
+  "scorpion": 160
  },
  "fx": {
   "fire": {

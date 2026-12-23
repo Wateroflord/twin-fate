@@ -1973,8 +1973,8 @@ final Map<String, MapDef> mapDefs = {
       spawns: [
         SpawnDef(id: 'legend_worm', point: 'legend', group: 'legend_worm', sprite: 'boss:sand_worm_king', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_worm')),
-        const SpawnDef(id: 'dune_scorp1', point: 'scorpions1', group: 'scorpions', sprite: 'mob:spider2'),
-        const SpawnDef(id: 'dune_scorp2', point: 'scorpions2', group: 'scorpions3', sprite: 'mob:spider2'),
+        const SpawnDef(id: 'dune_scorp1', point: 'scorpions1', group: 'scorpions', sprite: 'mob:scorpion'),
+        const SpawnDef(id: 'dune_scorp2', point: 'scorpions2', group: 'scorpions3', sprite: 'mob:scorpion'),
         const SpawnDef(id: 'dune_worm', point: 'worm1', group: 'sand_worm', sprite: 'mob:larva'),
         const SpawnDef(id: 'dune_mummy', point: 'mummy1', group: 'mummies', sprite: 'char:skeleton'),
         const SpawnDef(id: 'dune_raiders', point: 'raiders', group: 'raiders', sprite: 'char:smuggler'),

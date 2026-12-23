@@ -309,6 +309,31 @@ void main() {
     }
   });
 
+  screen('beasts', (t) async {
+    for (final (ch, map, group) in const [
+      (3, 'forest', 'pack_leader'), (3, 'forest', 'boar_wolf'), (3, 'forest', 'rabbits'), (3, 'forest', 'treant'), (3, 'forest', 'snake'),
+      (4, 'mine', 'bats'), (4, 'mine', 'spider2'), (5, 'wasteland', 'lizards'), (5, 'wasteland', 'hyenas'), (5, 'wasteland', 'trex'),
+      (7, 'great_forest', 'forest_mix'), (9, 'north_road', 'snow_wolves_den'), (9, 'north_road', 'frost_bears'), (9, 'ice_cave', 'wisps'),
+      (11, 'begaritt_dunes', 'scorpions3'),
+    ]) {
+      await at(t, ch, map, 'entry');
+      c.abortScene();
+      c.startBattleDev(group);
+      await pump(t, frames: 66);
+      await shot(t, 'beast_$group');
+    }
+    for (final (ch, map) in const [(3, 'forest'), (5, 'wasteland'), (9, 'north_road')]) {
+      await at(t, ch, map, 'entry');
+      final sp = c.mapDef.spawns[1];
+      final p = c.mapData.points[sp.point]!;
+      c.graceUntil = DateTime.now().add(const Duration(minutes: 5));
+      c.state.x = p[0] * 16.0 + 8;
+      c.state.y = p[1] * 16.0 + 50;
+      await pump(t, frames: 30);
+      await shot(t, 'beast_map_$map');
+    }
+  });
+
   screen('battle_army', (t) async {
     await at(t, 16, 'superd_forest', 'entry', party: ['eris', 'roxy']);
     c.startBattleDev('biheiril_army_big');

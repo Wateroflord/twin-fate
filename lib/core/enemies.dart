@@ -754,7 +754,7 @@ const List<EnemyDef> enemies = [
       desc: 'Главная кукла мага-кукольника. Движется, как живая. Почти.'),
   // Бегарит и Лабиринт Телепортации
   EnemyDef(
-      id: 'sand_scorpion', name: 'Пустынный скорпион', sprite: 'mob:spider2', hp: 300, atk: 33, def: 18, mres: 12, agi: 20,
+      id: 'sand_scorpion', name: 'Пустынный скорпион', sprite: 'mob:scorpion', hp: 300, atk: 33, def: 18, mres: 12, agi: 20,
       xp: 260, money: 40, pattern: [
         EnemyMove('Жало', MoveKind.poisonHit, mult: 1.2),
         EnemyMove('Клешни', MoveKind.hit, mult: 1.3),
