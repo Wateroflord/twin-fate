@@ -406,7 +406,8 @@ const Map<String, String> sourceHints = {
 /// Где достать вещь для кузницы, котла или кухни: ближайшее из того, куда можно дойти пешком, — лавка, трава,
 /// руда, сундук, зверь или река. Второе значение — можно ли дойти отсюда.
 (Goal, bool)? itemSource(GameState s, String item, String name) {
-  int? far(String map) => s.flag('visited_$map') ? routeTo(s, s.mapId, map)?.length : null;
+  final dist = _distances(s);
+  int? far(String map) => s.flag('visited_$map') ? dist[map] : null;
   final all = <Goal>[];
   for (final (shop, map, npc) in shopKeepers) {
     if (!(shops[shop]?.items.contains(item) ?? false)) continue;
@@ -414,7 +415,22 @@ const Map<String, String> sourceHints = {
     if (n == null || (n.when != null && !n.when!(s))) continue;
     all.add(Goal.npc(map, npc, '$name — купить'));
   }
-  if (itemGoal(s, item, '$name — собрать') case final g?) all.add(g.kind == GoalKind.spawn ? Goal.fight(g.map, g.id, '$name — добыча') : g);
+  for (final m in mapDefs.values) {
+    for (final o in m.objects) {
+      if (!o.loot.containsKey(item) || o.secret || (o.when != null && !o.when!(s))) continue;
+      if (o.kind == ObjKind.chest && s.flag('chest_${o.id}')) continue;
+      final d = s.defeated['obj:${o.id}'];
+      if (d == null || (d >= 0 && s.day >= d)) all.add(Goal.obj(m.id, o.id, '$name — собрать'));
+    }
+    for (final sp in m.spawns) {
+      if (sp.when != null && !sp.when!(s)) continue;
+      final d = s.defeated[sp.id];
+      if (d != null && (d < 0 || s.day < d)) continue;
+      if (groupById[sp.group]?.enemies.any((e) => enemyById[e]?.drops.containsKey(item) ?? false) ?? false) {
+        all.add(Goal.fight(m.id, sp.id, '$name — добыча'));
+      }
+    }
+  }
   if (item == 'fish' || item == 'fish_big') {
     for (final m in mapDefs.values) {
       for (final o in m.objects) {
@@ -431,7 +447,8 @@ const Map<String, String> sourceHints = {
     if (d != null && d < steps) (best, steps) = (g, d);
   }
   if (best != null) return (best, true);
-  return (all.where((g) => s.flag('visited_${g.map}')).firstOrNull ?? all.first, false);
+  final known = all.where((g) => s.flag('visited_${g.map}'));
+  return (known.where((g) => !g.map.startsWith('lab_')).firstOrNull ?? known.firstOrNull ?? all.first, false);
 }
 
 /// Где выполнять задание (для стрелки): место с нужным врагом, предметом или собеседником; готовое — к заказчику.
@@ -553,6 +570,29 @@ List<({String map, String point, bool portal})>? routeTo(GameState s, String fro
     }
   }
   return null;
+}
+
+/// Сколько переходов пешком от героя до каждой карты (один обход вместо сотни поисков).
+Map<String, int> _distances(GameState s) {
+  final out = {s.mapId: 0};
+  final queue = [s.mapId];
+  for (var i = 0; i < queue.length; i++) {
+    final cur = queue[i], d = out[cur]! + 1;
+    void go(String to) {
+      if (!out.containsKey(to)) {
+        out[to] = d;
+        queue.add(to);
+      }
+    }
+
+    for (final w in mapDefs[cur]?.warps ?? const <WarpDef>[]) {
+      if (w.toMap.isNotEmpty && w.toMap != '@pad' && (w.when == null || w.when!(s))) go(w.toMap.startsWith('@') ? 'lab_hydra' : w.toMap);
+    }
+    for (final p in portals) {
+      if (p.from == cur && p.point != null && (p.when == null || p.when!(s))) go(p.to);
+    }
+  }
+  return out;
 }
 
 /// Куда идти прямо сейчас, чтобы попасть к [g].

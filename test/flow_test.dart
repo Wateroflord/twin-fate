@@ -3507,6 +3507,8 @@ void main() {
     c.teleport('buena', 'spawn');
     final src = c.seek('herb', 2);
     expect(src, isNotNull);
+    expect(src!.$2, isTrue);
+    expect(routeTo(c.state, 'buena', src.$1.map), isNotNull, reason: 'сказали «дойти можно», а дороги нет');
     expect(c.seeking, ('herb', 2));
     c.staleGoal();
     expect(c.goalView?.key, 'i:herb');
