@@ -14,6 +14,8 @@ import random
 
 from PIL import Image
 
+import build_rooms
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 IMG = os.path.join(ROOT, "assets", "images")
 ART = os.path.join(ROOT, "tools", "art")
@@ -206,6 +208,11 @@ ST = {"b": (30, 24, 30, 90), "r": (200, 70, 50, 120)}
 art("ash", [".b..b...", "bbb..b..", ".b.bbb.b", "...b.b.."], ST, 4, 6)
 art("ember", ["..b.....", ".brb..b.", "..b..brb", "......b."], ST, 4, 6)
 
+# ------------------------------------------------------------------ комнаты: полы, стены, ковры (build_rooms.py)
+
+for _name, _img in build_rooms.tiles():
+    add(_name, _img)
+
 # ------------------------------------------------------------------ листы
 
 rows = (BASE_N + len(new) + PER - 1) // PER
@@ -253,6 +260,18 @@ for name in ("tree1", "pine", "dead_tree", "tree3", "tree2", "tree_yellow"):
 for name in ("bigtree", "blossom"):
     x, y, w, h = MAN["objects"][name]
     objects.paste(Image.new("RGBA", (w, 8)), (x, y))
+# настенное и посуда — отдельными рядами снизу листа
+_th = build_rooms.things()
+MAN["objects"] = {k: v for k, v in MAN["objects"].items() if k not in _th}
+_per = objects.width // T
+_top = objects.height
+_sheet = Image.new("RGBA", (objects.width, _top + (len(_th) + _per - 1) // _per * T))
+_sheet.paste(objects, (0, 0))
+for _i, (_name, _img) in enumerate(_th.items()):
+    _x, _y = _i % _per * T, _top + _i // _per * T
+    _sheet.paste(_img, (_x, _y))
+    MAN["objects"][_name] = [_x, _y, T, T]
+objects = _sheet
 objects.save(os.path.join(IMG, "objects.png"))
 
 

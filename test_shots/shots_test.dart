@@ -852,6 +852,31 @@ void main() {
     c.setLook(0);
   });
 
+  screen('rooms', (t) async {
+    for (final (ch, map, point, hour) in const [
+      (2, 'greyrat_house', 'entry', 9),
+      (2, 'greyrat_house', 'paul', 22),
+      (3, 'guild', 'entry', 14),
+      (4, 'manor', 'entry', 11),
+      (5, 'rik_inn', 'entry', 18),
+      (7, 'millis_tavern', 'entry', 21),
+      (9, 'rosen_inn', 'entry', 10),
+      (10, 'uni_hall', 'entry', 10),
+      (10, 'dorm', 'entry', 8),
+      (10, 'uni_library', 'entry', 15),
+      (12, 'family_home', 'entry', 9),
+      (14, 'ars_palace', 'entry', 12),
+      (15, 'necross_hall', 'entry', 20),
+      (13, 'orsted_office', 'entry', 16),
+      (3, 'buena_store', 'entry', 10),
+    ]) {
+      await at(t, ch, map, point, hour: hour);
+      c.toasts.value = const [];
+      await pump(t, frames: 50);
+      await shot(t, 'room_${map}_$hour');
+    }
+  });
+
   screen('homes', (t) async {
     for (final (ch, id) in const [(3, 'home_buena_house6'), (3, 'home_roa_house1'), (5, 'home_rikarisu_house1'), (7, 'home_millishion_house1'), (9, 'home_rosenberg_house6'), (11, 'home_rapan_house4')]) {
       await at(t, ch, id, 'entry');

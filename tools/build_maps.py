@@ -1583,9 +1583,9 @@ def uni_hall():
         "#-----------#------------#",
         "#-xx-xx-xx--#---xxx------#",
         "#-hh-hh-hh--#---hhh---p--#",
-        "#-xx-xx-xx--#-----------m#",
-        "#-hh-hh-hh------------mmm#",
-        "#-----------#----------mm#",
+        "#-xx-xx-xx--#-------mmmm-#",
+        "#-hh-hh-hh----------mmmm-#",
+        "#-----------#-------mmmm-#",
         "#p----------#####-########",
         "#-----------+++++-+++++++#",
         "#++++++++++++++++++++++++#",
@@ -1626,9 +1626,9 @@ def uni_library():
         "######################",
         "#kkkkkkk-kkkkkk#kk-kk#",
         "#--------------#-----#",
-        "#-kk-kk-kk-kk--#--K--#",
+        "#-kk-kk-kk-kk--#-KKK-#",
         "#--------------#-KKK-#",
-        "#-kk-kk-kk-kk------K-#",
+        "#-kk-kk-kk-kk----KKK-#",
         "#--------------#-----#",
         "#--xxx----xxx--#x--p-#",
         "#--hhh----hhh--#h----#",
@@ -2018,6 +2018,106 @@ def ice_cave():
     g.set(9, 20, "c")
     g.point("chest_ice2", 9, 20)
     return save(g)
+
+
+# убранство комнат: пол (доски «-»), камень («+»), стена, ковёр («m»), второй ковёр («K»)
+THEMES = {
+    "home": ("oak", "flag", "plaster", "red", "blue"),
+    "tavern": ("walnut", "flag", "panel", "brown", "red"),
+    "guild": ("walnut", "flag", "stone", "blue", "red"),
+    "uni": ("parquet", "marble", "blue", "blue", "plum"),
+    "manor": ("oak", "marble", "wine", "red", "blue"),
+    "palace": ("parquet", "marble", "marble", "red", "plum"),
+    "dark": ("walnut", "onyx", "necro", "plum", "red"),
+    "work": ("grey", "flag", "log", "brown", "brown"),
+    "stone": ("grey", "flag", "stone", "brown", "blue"),
+    "sand": ("oak", "sandflag", "adobe", "teal", "red"),
+    "demon": ("walnut", "darkflag", "adobe", "plum", "teal"),
+    "north": ("log", "flag", "log", "red", "teal"),
+    "forest": ("pale", "flag", "log", "teal", "brown"),
+}
+ROOM_OF = {
+    "buena_store": "work", "buena_elder": "home", "guild": "guild", "roa_inn": "tavern", "manor": "manor", "rik_guild": "demon", "rik_inn": "demon",
+    "zant_inn": "tavern", "doldia_jail": "stone", "millis_tavern": "tavern", "refugee_hq": "work", "rosen_inn": "north", "rosen_guild": "north",
+    "uni_hall": "uni", "dorm": "uni", "uni_library": "uni", "rapan_tavern": "sand", "family_basement": "stone", "orsted_office": "dark",
+    "port_inn": "tavern", "customs": "work", "warehouse": "work", "sky_fortress": "palace", "ars_palace": "palace", "darius_manor": "manor",
+    "necross_hall": "dark", "irel_inn": "tavern",
+}
+
+
+def room_theme(mid):
+    if mid.startswith("home_"):
+        town = mid.split("_")[1]
+        town = {"wind": "wind_port", "stone": "stone_forest", "superd": "superd_forest"}.get(town, town)
+        rich = mid.endswith(("notos", "boreas", "salon")) or mid == "home_millishion_house1"
+        return THEMES["manor" if rich else {"rikarisu": "demon", "stone_forest": "demon", "wind_port": "sand", "rapan": "sand", "rosenberg": "north",
+                      "doldia": "forest", "superd_forest": "forest", "irel": "forest"}.get(town, "home")]
+    return THEMES[ROOM_OF.get(mid, "home")]
+
+
+def furnish(g, objects):
+    """Окна, лампы и картины на стенах, посуда на столах. Без случайности: зависит только от места."""
+    if not is_interior(g.id):
+        return
+    theme = next(k for k, v in THEMES.items() if v is room_theme(g.id))
+    wall = room_theme(g.id)[2]
+    busy = {tuple(p) for p in g.points.values()}
+    taken = {(round((x - 8) / T), y // T - 1) for _, x, y in objects} | {(int((x - 8) // T), (y - 1) // T) for _, x, y in objects}
+    tall = {(x, y) for y in range(g.h) for x in range(g.w) if g.get(x, y) in tuple("kbFqpnE")}
+    art = {
+        "home": ["paint_land", "clock", "jars", "paint_ship", "paint_face"], "tavern": ["antlers_wall", "jars", "swords", "paint_ship"],
+        "guild": ["swords", "map_wall", "tapestry_blue", "antlers_wall"], "uni": ["tapestry_blue", "map_wall", "clock", "paint_face"],
+        "manor": ["paint_face", "tapestry", "paint_land", "clock"], "palace": ["tapestry", "paint_face", "tapestry_blue"],
+        "dark": ["tapestry", "swords"], "work": ["map_wall", "jars", "clock"], "stone": ["wall_lamp"], "sand": ["jars", "tapestry", "map_wall"],
+        "demon": ["swords", "tapestry", "antlers_wall"], "north": ["antlers_wall", "jars", "swords", "clock"], "forest": ["antlers_wall", "jars", "paint_land"],
+    }[theme]
+    glass = {"palace": "window_tall", "manor": "window_tall", "uni": "window_tall", "dark": "window_dark", "stone": None}.get(theme, "window")
+    k = 0
+    for y in range(g.h - 1):
+        x = 0
+        while x < g.w:
+            run = []
+            while x < g.w and g.get(x, y) == "#" and g.get(x, y + 1) not in ("#", " ", None):
+                run.append(x)
+                x += 1
+            x += 1
+            free = [c for c in run if (c, y + 1) not in tall and (c, y) not in taken]
+            if not free:
+                continue
+            outer = all(g.get(c, yy) in ("#", " ") for c in run for yy in range(0, y))
+            # окна и украшения чередуются, между ними — пустая клетка
+            step = 0
+            last = -9
+            if len(run) == 1 and y > 1:  # торец перегородки
+                if hsh(run[0], y, 83) % 2:
+                    objects.append(["wall_lamp", run[0] * T + 8, y * T + T])
+                continue
+            for c in free:
+                if c - last < 2:
+                    continue
+                if len(free) > 2 and c == run[0]:
+                    continue
+                kind = step % 4
+                if outer and glass and kind in (0, 2):
+                    name = glass
+                elif kind == 1:
+                    name = "wall_lamp"
+                else:
+                    name = art[k % len(art)]
+                    k += 1
+                objects.append([name, c * T + 8, y * T + T])
+                step += 1
+                last = c
+    # посуда и бумаги на столах
+    food = ["plate_food", "mugs", "candle", "bread", "vase", "mugs"]
+    study = ["open_book", "papers", "candle", "flasks", "papers"]
+    pool = study if theme in ("uni", "dark") or "library" in g.id or "elder" in g.id else food
+    n = 0
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.g[y][x] == "x" and (x, y) not in busy and hsh(x, y, 81) % 10 < 7:
+                objects.append([pool[(hsh(x, y, 82) + n) % len(pool)], x * T + 8, y * T + T + 1])
+                n += 1
 
 
 def is_interior(mid):
@@ -2697,6 +2797,23 @@ def build(g):
             else:
                 r = hsh(x, y, 5) % 100
                 t = f"grass_t{1 + hsh(x, y, 6) % 4}" if r < 6 else "grass"
+            if is_interior(g.id) and c in ("plank", "stone", "rug", "rug_blue", "mat", "wall"):
+                floor, slab, side, rug1, rug2 = room_theme(g.id)
+                v = 1 + hsh(x, y, 91) % 4
+                if c == "wall":
+                    if t == "wall_face":
+                        t = f"wl_{side}_{1 + (x % 3)}"
+                else:
+                    near = Counter(cat[yy][xx] for yy in range(max(0, y - 2), min(g.h, y + 3)) for xx in range(max(0, x - 2), min(g.w, x + 3))
+                                   if cat[yy][xx] in ("plank", "stone"))
+                    under = c if c in ("plank", "stone") else (near.most_common(1)[0][0] if near else "plank")
+                    t = f"fl_{floor if under == 'plank' else slab}_{v}"
+                    if c in ("rug", "rug_blue"):
+                        m = sum(b for b, dx, dy in ((1, 0, -1), (2, 1, 0), (4, 0, 1), (8, -1, 0))
+                                if 0 <= x + dx < g.w and 0 <= y + dy < g.h and cat[y + dy][x + dx] == c)
+                        overlay.append([x, y, GROUND[f"rg_{rug1 if c == 'rug' else rug2}_{m}"]])
+                    elif c == "mat":
+                        overlay.append([x, y, GROUND["o_mat"]])
             ground[y][x] = GROUND[t]
             # --- поверх земли
             edges(g, cat, x, y, overlay)
@@ -2807,6 +2924,7 @@ def build(g):
         objects.append([kind, x * T + w * T // 2, (y + hh) * T])
     for kind, px, py in g.extra:
         objects.append([kind, px, py])
+    furnish(g, objects)
     return ground, overlay, objects
 
 
@@ -3032,12 +3150,12 @@ def greyrat_house():
         "#kkk-#######kk###kkk###",
         "#----#-----##----#---F#",
         "#b-b-#-----x#----#--b-#",
-        "#b-b-#--m--x#-x--#--b-#",
+        "#b-b-#-----x#-x--#--b-#",
         "#c---------x#-hk-#----#",
         "##-###-mmm--#----###-##",
         "#F---#-mmm---------p--#",
         "#-xx-#-mmm------------#",
-        "#-hh----mmm-----xxx---#",
+        "#-hh---mmm------xxx---#",
         "#----#-p--------hhh---#",
         "###########EE##########",
     ]

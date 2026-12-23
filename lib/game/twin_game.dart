@@ -354,6 +354,10 @@ class TwinGame extends FlameGame {
         case 'oven':
         case 'forge':
           _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 44, const Color(0x55FF8A3A)));
+        case 'wall_lamp':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 9.0, 40, const Color(0x66FFB45A)));
+        case 'candle':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 13.0, 22, const Color(0x55FFC878)));
         case 'crystal':
         case 'crystal2':
           _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 30, const Color(0x4460E0FF)));
@@ -1420,6 +1424,7 @@ class TwinGame extends FlameGame {
     _drawWaterShimmer(c, view);
     _drawShadows(c, view);
     _drawWallShade(c, view);
+    _drawRoomLight(c, view);
 
     // предметы на земле (травы)
     for (final o in _objs) {
@@ -1704,6 +1709,50 @@ class TwinGame extends FlameGame {
   }
 
   /// В домах: мягкая тень у подножия стен — комнаты кажутся объёмнее.
+  /// Свет из окон: днём — тёплые пятна на полу, ночью — бледные лунные. Лампы на стенах чуть мерцают.
+  void _drawRoomLight(Canvas c, Rect view) {
+    if (!_indoor) return;
+    final t = ctrl.timeOfDay;
+    final day = t >= 6 && t < 20;
+    final wet = ctrl.weatherHere() != 'clear';
+    // утром солнце светит вправо, вечером — влево
+    final lean = day ? ((13 - t) * 2.2).clamp(-13.0, 13.0) : 5.0;
+    final k = day ? (1 - ((t - 13).abs() / 8)).clamp(0.25, 1.0) * (wet ? 0.35 : 1) : 0.5;
+    final col = !day
+        ? const Color(0xFF8FB4FF)
+        : (t < 8.5 ? const Color(0xFFFFE2A0) : t > 17 ? const Color(0xFFFFB46A) : const Color(0xFFFFF4CC));
+    for (final o in _data.objects) {
+      final x = o.x.toDouble(), y = o.y.toDouble();
+      if (!view.inflate(40).contains(Offset(x, y))) continue;
+      if (o.name == 'window' || o.name == 'window_tall') {
+        final len = o.name == 'window_tall' ? 44.0 : 32.0;
+        final top = y + 1;
+        final path = Path()
+          ..moveTo(x - 6, top)
+          ..lineTo(x + 6, top)
+          ..lineTo(x + 9 + lean, top + len)
+          ..lineTo(x - 9 + lean, top + len)
+          ..close();
+        c.drawPath(
+          path,
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = ui.Gradient.linear(Offset(x, top), Offset(x + lean, top + len), [col.withValues(alpha: 0.26 * k), col.withValues(alpha: 0.02 * k)]),
+        );
+        // переплёт рамы — тень посередине пятна
+        c.drawLine(Offset(x, top), Offset(x + lean, top + len), Paint()
+          ..strokeWidth = 1.4
+          ..color = const Color(0xFF2A1A20).withValues(alpha: 0.10 * k));
+      } else if (o.name == 'wall_lamp') {
+        final f = 0.85 + 0.15 * math.sin(_anim * 8 + x);
+        final at = Offset(x, y - 9);
+        c.drawCircle(at, 17, Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(at, 17, [Color.fromRGBO(255, 180, 90, 0.24 * f), const Color(0x00000000)]));
+      }
+    }
+  }
+
   void _drawWallShade(Canvas c, Rect view) {
     if (!_indoor) return;
     final x0 = math.max(0, (view.left / tileSize).floor()), x1 = math.min(_data.w - 1, (view.right / tileSize).ceil());
