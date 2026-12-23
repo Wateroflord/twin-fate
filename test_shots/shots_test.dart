@@ -904,9 +904,19 @@ void main() {
     await t.tap(find.text('Сложная'));
     await pump(t, frames: 4);
     expect(c.settings.difficulty, 2);
+    await t.tap(find.text('Картинка').last);
+    await pump(t, frames: 4);
+    await t.tap(find.text('Дальше').last);
+    await pump(t, frames: 4);
     await t.tap(find.text('Готово'));
     await pump(t, frames: 10);
     c.closeMenu();
+    await pump(t, frames: 10);
+    await shot(t, 'settings_far');
+    c.settings.cameraZoom = 2;
+    await pump(t, frames: 10);
+    await shot(t, 'settings_near');
+    c.settings.cameraZoom = 1;
   });
 
   screen('perks', (t) async {

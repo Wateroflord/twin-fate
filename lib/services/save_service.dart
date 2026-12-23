@@ -51,6 +51,7 @@ class Settings {
     this.vibration = true,
     this.floatStick = true,
     this.tapWalk = true,
+    this.cameraZoom = 1,
   });
   bool devMenu;
   double joystickScale;
@@ -93,6 +94,9 @@ class Settings {
   /// Нажал на землю или человека — герой идёт туда сам.
   bool tapWalk;
 
+  /// Камера в мире: 0 — дальше, 1 — обычно, 2 — ближе.
+  int cameraZoom;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -113,6 +117,7 @@ class Settings {
         'vibration': vibration,
         'floatStick': floatStick,
         'tapWalk': tapWalk,
+        'cameraZoom': cameraZoom,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -136,6 +141,7 @@ class Settings {
         vibration: j['vibration'] as bool? ?? true,
         floatStick: j['floatStick'] as bool? ?? true,
         tapWalk: j['tapWalk'] as bool? ?? true,
+        cameraZoom: ((j['cameraZoom'] as num?)?.toInt() ?? 1).clamp(0, 2),
       );
 }
 

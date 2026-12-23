@@ -108,7 +108,10 @@ class TwinGame extends FlameGame {
   int _loadedMap = -1;
   int _loadedWorld = -1;
   bool _loading = false;
-  double zoom = 2;
+  double zoom = 2, _baseZoom = 2;
+
+  /// Настройка «Камера»: дальше, обычно, ближе.
+  double get _camera => const [0.8, 1.0, 1.3][ctrl.settings.cameraZoom];
 
   final List<_Npc> _npcs = [];
   final List<_Mob> _mobList = [];
@@ -176,7 +179,8 @@ class TwinGame extends FlameGame {
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    if (size.y > 0) zoom = math.max(2.0, (size.y / (11 * tileSize)).floorToDouble());
+    if (size.y > 0) _baseZoom = math.max(2.0, (size.y / (11 * tileSize)).floorToDouble());
+    zoom = _baseZoom * _camera;
   }
 
   MapData get _data => ctrl.mapData;
@@ -1293,6 +1297,7 @@ class TwinGame extends FlameGame {
 
   void _updateCamera([double dt = 0]) {
     if (size.x <= 0 || size.y <= 0) return;
+    zoom = _baseZoom * _camera;
     final s = ctrl.state;
     final close = ctrl.mode == Mode.dialogue && ctrl.dialogue?.bg == 'map';
     if (close) {

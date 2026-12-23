@@ -139,7 +139,6 @@ class _SettingsViewState extends State<SettingsView> {
                   ),
                 ),
               )),
-          _switch('Мини-карта', 'В углу экрана. Нажмёшь на неё — откроется план города', s.minimap, (v) => s.minimap = v),
           _switch('Вибрация', 'Лёгкая — с ударами, находками и новыми уровнями', s.vibration, (v) {
             s.vibration = v;
             ctrl.sound.haptics = v;
@@ -157,7 +156,6 @@ class _SettingsViewState extends State<SettingsView> {
           _choice('Скорость', const ['×1', '×2', '×3'], s.battleSpeed - 1, (v) => s.battleSpeed = v + 1,
               note: 'На ×3 раунды идут сами, без кнопки «Дальше». Переключается и прямо в бою.'),
           _switch('Точные нажатия', 'Кольцо вокруг цели: нажми вовремя — ударишь сильнее или отобьёшь удар', s.timing, (v) => s.timing = v),
-          _switch('Тряска экрана', 'От сильных ударов и взрывов', s.screenShake, (v) => s.screenShake = v),
         ],
       2 => [
           _slider('Размер текста', s.textScale, 0.8, 1.4, 6, (v) => s.textScale = v,
@@ -187,7 +185,11 @@ class _SettingsViewState extends State<SettingsView> {
           }, onEnd: () => ctrl.sound.sfx('coin')),
         ],
       4 => [
+          _choice('Камера', const ['Дальше', 'Обычно', 'Ближе'], s.cameraZoom, (v) => s.cameraZoom = v,
+              note: 'Дальше — видно больше улицы, ближе — крупнее герои.'),
+          _switch('Мини-карта', 'В углу экрана. Нажмёшь на неё — откроется план города', s.minimap, (v) => s.minimap = v),
           _switch('Погода и частицы', 'Дождь, снег, листья, светлячки, блики на воде. Выключи, если телефон греется', s.weather, (v) => s.weather = v),
+          _switch('Тряска экрана', 'От сильных ударов и взрывов', s.screenShake, (v) => s.screenShake = v),
         ],
       _ => [
           _switch('Меню разработчика', 'Телепорт, уровни, бои, главы — чтобы быстро посмотреть любое место игры', s.devMenu, (v) => s.devMenu = v),
