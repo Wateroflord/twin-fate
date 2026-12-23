@@ -1,5 +1,5 @@
 # Быстрая проверка на рабочих ветках: анализ и тесты, без сборки и релиза.
-# Итоги кладутся в ветку ci-check (analyze.txt, test.txt, status.txt).
+# Итоги кладутся в ветку ci-check (analyze.txt, test.txt, status.txt); у долгих проверок (ветка long) — в ci-long.
 name: Check (branches)
 
 on:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,7 +42,7 @@ jobs:
       - name: Снимки экранов (test_shots)
         if: always()
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 35
         run: |
           fc-list | grep -qi 'color emoji' || sudo apt-get install -y -q fonts-noto-color-emoji > /dev/null 2>&1 || true
           flutter test test_shots/shots_test.dart --reporter expanded --dart-define=ONLY="$(cat test_shots/ONLY 2>/dev/null)" > ci-out/shots.txt 2>&1
@@ -51,9 +51,10 @@ jobs:
         run: |
           cp pubspec.lock ci-out/ 2>/dev/null || true
           echo "branch=${{ github.ref_name }} sha=${{ github.sha }} status=${{ job.status }}" > ci-out/status.txt
+          OUT=$([ "${{ github.ref_name }}" = long ] && echo ci-long || echo ci-check)
           cd ci-out
-          git init -q -b ci-check
+          git init -q -b $OUT
           git config user.name "twin-fate-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A && git commit -q -m "check ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-check
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" $OUT

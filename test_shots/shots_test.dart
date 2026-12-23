@@ -811,7 +811,7 @@ void main() {
         await pump(t, frames: 10);
         var good = 0, bad = 0;
         final sw = Stopwatch()..start();
-        for (var n = 0; n < 60 && sw.elapsed.inSeconds < 110 && c.state.chapter == start; n++) {
+        for (var n = 0; n < 60 && sw.elapsed.inSeconds < 90 && c.state.chapter == start; n++) {
           final bot = Bot(c);
           // разобрать всё, что открылось: разговоры, бои, уроки
           for (var i = 0; i < 900 && c.mode != Mode.explore; i++) {
