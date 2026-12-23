@@ -1,0 +1,398 @@
+/// Ходьба по нажатию: герой сам обходит стены и людей, подходит к тому, на кого нажали, и заговаривает.
+/// Дорогу ищет lib/core/pathing.dart, здесь — кого выбрали, шаги и метка на земле.
+part of 'twin_game.dart';
+
+/// К чему идём.
+sealed class _Aim {
+  const _Aim();
+}
+
+class _ToGround extends _Aim {
+  const _ToGround();
+}
+
+class _ToWarp extends _Aim {
+  const _ToWarp(this.warp);
+  final WarpDef warp;
+}
+
+class _ToNpc extends _Aim {
+  const _ToNpc(this.npc);
+  final _Npc npc;
+}
+
+class _ToObj extends _Aim {
+  const _ToObj(this.obj);
+  final _Obj obj;
+}
+
+class _ToWalker extends _Aim {
+  const _ToWalker(this.walker);
+  final Walker walker;
+}
+
+class _ToMob extends _Aim {
+  const _ToMob(this.mob);
+  final _Mob mob;
+}
+
+/// Текущая прогулка.
+class _Walk {
+  _Aim? aim;
+  List<Offset> steps = const [];
+  int at = 0;
+
+  /// Где искали цель, когда строили дорогу: ушла далеко — строим заново.
+  Offset aimed = Offset.zero;
+  double stuck = 0, age = 0;
+  int tries = 0;
+
+  /// Метка на земле: где, сколько ещё светится, «сюда не дойти».
+  Offset mark = Offset.zero;
+  double markT = 0;
+  bool bad = false;
+
+  bool get on => aim != null;
+
+  void stop() {
+    aim = null;
+    steps = const [];
+    at = 0;
+    stuck = 0;
+    tries = 0;
+  }
+}
+
+extension _AutoWalk on TwinGame {
+  (int, int) get _heroTile => ((ctrl.state.x / tileSize).floor(), ((ctrl.state.y - 3) / tileSize).floor());
+
+  /// Прервать прогулку (джойстик, разговор, бой). [goal] — и поход к цели тоже.
+  void _walkStop({bool goal = true}) {
+    _walk.stop();
+    if (goal && ctrl.autoGoal.value) scheduleMicrotask(() => ctrl.autoGoal.value = false);
+  }
+
+  /// Каждый кадр на карте: новые нажатия, поход к цели, обновление дороги за тем, кто движется.
+  void _walkUpdate(double dt) {
+    _walk.markT = math.max(0, _walk.markT - dt);
+    final tap = ctrl.tapWorld;
+    ctrl.tapWorld = null;
+    if (ctrl.cineWalks.isNotEmpty) return _walkStop();
+    if (ctrl.joystick.distance >= 0.2) {
+      if (_walk.on || ctrl.autoGoal.value) _walkStop();
+      return;
+    }
+    if (tap != null) {
+      if (ctrl.autoGoal.value) _walkStop();
+      final v = _view;
+      _walkTap(Offset(v.left + tap.dx / _z, v.top + tap.dy / _z));
+    } else if (ctrl.autoGoal.value && !_walk.on) {
+      _walkGoal();
+    }
+    final aim = _walk.aim;
+    if (aim == null) return;
+    _walk.age += dt;
+    // цель ходит — раз в полсекунды проверяем, не ушла ли
+    if (_walk.age > 0.5) {
+      _walk.age = 0;
+      final now = switch (aim) {
+        _ToNpc(:final npc) => Offset(npc.x, npc.y),
+        _ToMob(:final mob) => Offset(mob.x, mob.y),
+        _ => _walk.aimed,
+      };
+      if ((now - _walk.aimed).distance > 10 && !_walkTo(aim)) _walkStop();
+    }
+  }
+
+  /// Нажали на место [p] (в пикселях карты): человек, предмет, монстр, дверь или просто земля.
+  void _walkTap(Offset p) {
+    T? near<T>(Iterable<T> all, Offset Function(T) at, double r) {
+      T? best;
+      for (final a in all) {
+        final d = (at(a) - p).distance;
+        if (d < r) (best, r) = (a, d);
+      }
+      return best;
+    }
+
+    final npc = near(_npcs, (n) => Offset(n.x, n.y - 7), 15);
+    final obj = npc != null
+        ? null
+        : near(
+            _objs.where((o) =>
+                ctrl.objectAvailable(o.def) &&
+                !o.def.secret &&
+                o.def.kind != ObjKind.plate &&
+                o.def.kind != ObjKind.trap &&
+                o.def.kind != ObjKind.barrier),
+            (o) => Offset(o.tx * tileSize + 8.0, o.ty * tileSize + 6.0),
+            13);
+    final mob = npc != null || obj != null ? null : near(_mobList, (m) => Offset(m.x, m.y - 7), 14);
+    final passer = npc != null || obj != null || mob != null
+        ? null
+        : near((_crowd?.walkers ?? const <Walker>[]).where((a) => a.alpha >= 1 && !a.leaving), (a) => Offset(a.x, a.y - 7), 11);
+    final _Aim aim;
+    if (npc != null) {
+      aim = _ToNpc(npc);
+    } else if (obj != null) {
+      aim = _ToObj(obj);
+    } else if (mob != null) {
+      aim = _ToMob(mob);
+    } else if (passer != null) {
+      // прохожий замечает и ждёт
+      passer
+        ..wait = 7
+        ..moving = false
+        ..chat = null;
+      aim = _ToWalker(passer);
+    } else {
+      final door = _walkDoor(p);
+      if (door != null) {
+        aim = _ToWarp(door.$2);
+        _walk.aimed = door.$1;
+      } else {
+        aim = const _ToGround();
+        _walk.aimed = p;
+      }
+    }
+    _walk.tries = 0;
+    if (_walkTo(aim)) {
+      _walk
+        ..mark = _walk.aimed
+        ..markT = 0.7
+        ..bad = false;
+      ctrl.sound.sfx('move', volume: 0.3);
+    } else {
+      _walk
+        ..stop()
+        ..mark = p
+        ..markT = 0.45
+        ..bad = true;
+    }
+  }
+
+  /// Дверь или выход под пальцем: сама клетка перехода, а если нажали на дом — его дверь.
+  (Offset, WarpDef)? _walkDoor(Offset p) {
+    final tx = (p.dx / tileSize).floor(), ty = (p.dy / tileSize).floor();
+    final here = _warpTiles['$tx,$ty'];
+    if (here != null) return (Offset(tx * tileSize + 8.0, ty * tileSize + 8.0), here);
+    if (!ctrl.assets.solidAt(_data, tx, ty)) return null;
+    (Offset, WarpDef)? best;
+    var bd = 3.3 * tileSize;
+    for (final e in _warpTiles.entries) {
+      final k = e.key.split(',');
+      final at = Offset(int.parse(k[0]) * tileSize + 8.0, int.parse(k[1]) * tileSize + 8.0);
+      final d = at - p;
+      if (d.dy < -tileSize) continue; // дверь всегда внизу дома
+      final dist = math.sqrt(d.dx * d.dx * 1.4 + d.dy * d.dy * 0.6);
+      if (dist < bd) (best, bd) = ((at, e.value), dist);
+    }
+    return best;
+  }
+
+  /// Поход к цели задания: стрелка знает место на этой карте, дальше — через дверь, и снова.
+  void _walkGoal() {
+    final g = ctrl.goalView;
+    final at = g?.at;
+    if (g == null || at == null) {
+      ctrl.toast('Сюда дороги пешком не видно — загляни в карту мира (☰).');
+      return _walkStop();
+    }
+    final _Aim aim;
+    final door = _warpTiles['${(at.dx / tileSize).floor()},${(at.dy / tileSize).floor()}'];
+    _Npc? npc;
+    if (g.here && door == null) {
+      var bd = 22.0;
+      for (final n in _npcs) {
+        final d = (Offset(n.hx, n.hy - 5) - at).distance;
+        if (d < bd) (npc, bd) = (n, d);
+      }
+    }
+    if (npc != null) {
+      aim = _ToNpc(npc);
+    } else if (door != null) {
+      aim = _ToWarp(door);
+    } else {
+      aim = const _ToGround();
+    }
+    _walk
+      ..tries = 0
+      ..aimed = at;
+    if (!_walkTo(aim)) {
+      ctrl.toast('Прямо отсюда к цели не пройти.');
+      _walkStop();
+    }
+  }
+
+  /// Построить дорогу. false — дойти нельзя.
+  bool _walkTo(_Aim aim) {
+    final w = _data.w, h = _data.h;
+    final cost = Int32List(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (ctrl.assets.solidAt(_data, x, y)) cost[y * w + x] = -1;
+      }
+    }
+    void set(int x, int y, int v) {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      final i = y * w + x;
+      if (cost[i] >= 0) cost[i] = v < 0 ? -1 : math.max(cost[i], v);
+    }
+
+    void setKey(String k, int v) {
+      final p = k.split(',');
+      set(int.parse(p[0]), int.parse(p[1]), v);
+    }
+
+    // мимо монстров — стороной
+    for (final m in _mobList) {
+      if (aim is _ToMob && aim.mob == m) continue;
+      final mx = (m.x / tileSize).floor(), my = ((m.y - 3) / tileSize).floor();
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -2; dx <= 2; dx++) {
+          set(mx + dx, my + dy, 40);
+        }
+      }
+    }
+    for (final t in _traps) {
+      set(t.tx, t.ty, 300);
+    }
+    for (final p in _plates) {
+      set(p.tx, p.ty, 120);
+    }
+    for (final k in _barriers) {
+      setKey(k, -1);
+    }
+    for (final n in _npcs) {
+      set((n.x / tileSize).floor(), ((n.y - 3) / tileSize).floor(), -1);
+    }
+    // чужие двери по пути не открываем
+    for (final e in _warpTiles.entries) {
+      if (aim is _ToWarp && e.value == aim.warp) continue;
+      setKey(e.key, -1);
+    }
+    final (hx, hy) = _heroTile;
+    final (Offset at, double reach) = switch (aim) {
+      _ToNpc(:final npc) => (Offset(npc.x, npc.y - 5), 2.2),
+      _ToObj(:final obj) => (Offset(obj.tx * tileSize + 8.0, obj.ty * tileSize + 8.0), 1.6),
+      _ToWalker(:final walker) => (Offset(walker.x, walker.y - 5), 1.6),
+      _ToMob(:final mob) => (Offset(mob.x, mob.y - 5), 1.6),
+      _ToWarp() => (_walk.aimed, 0.4),
+      _ToGround() => (_walk.aimed, 2.6),
+    };
+    final path = findWalk(w: w, h: h, cost: cost, from: (hx, hy), gx: at.dx / tileSize, gy: at.dy / tileSize, reach: reach);
+    if (path == null) return false;
+    _walk
+      ..aim = aim
+      ..aimed = switch (aim) {
+        _ToNpc(:final npc) => Offset(npc.x, npc.y),
+        _ToMob(:final mob) => Offset(mob.x, mob.y),
+        _ToWalker(:final walker) => Offset(walker.x, walker.y),
+        _ => at,
+      }
+      ..steps = [for (final (x, y) in path.tiles) Offset(x * tileSize + 8.0, y * tileSize + 13.0)]
+      ..at = 0
+      ..stuck = 0
+      ..age = 0;
+    return true;
+  }
+
+  /// Куда шагать сейчас (как наклон джойстика). null — пришли или некуда.
+  Offset? _walkDir(double dt) {
+    if (!_walk.on) return null;
+    final me = Offset(ctrl.state.x, ctrl.state.y);
+    while (_walk.at < _walk.steps.length && (_walk.steps[_walk.at] - me).distance < 1.6) {
+      _walk.at++;
+    }
+    if (_walk.at >= _walk.steps.length) {
+      _walkArrive();
+      return null;
+    }
+    final d = _walk.steps[_walk.at] - me;
+    return d / d.distance;
+  }
+
+  /// Упёрлись (человек вышел навстречу): ищем обход, на третий раз бросаем.
+  void _walkBump(double dt, bool moved) {
+    if (!_walk.on) return;
+    _walk.stuck = moved ? math.max(0, _walk.stuck - dt) : _walk.stuck + dt;
+    if (_walk.stuck < 0.35) return;
+    final aim = _walk.aim!;
+    if (++_walk.tries > 3 || !_walkTo(aim)) _walkStop();
+  }
+
+  void _walkArrive() {
+    final aim = _walk.aim!;
+    final s = ctrl.state;
+    final me = Offset(s.x, s.y);
+    final tries = _walk.tries;
+    _walkStop();
+    switch (aim) {
+      case _ToNpc(:final npc):
+        if (!_npcs.contains(npc)) return;
+        final at = Offset(npc.x, npc.y);
+        if ((at - me).distance > 38) {
+          // успел отойти — догоняем
+          if (tries < 3 && _walkTo(aim)) _walk.tries = tries + 1;
+          return;
+        }
+        // через прилавок — можно, сквозь стену — нет
+        final mid = Offset.lerp(at, me, 0.5)!;
+        if ((at - me).distance > 25 && _data.tileAt((mid.dx / tileSize).floor(), ((mid.dy - 3) / tileSize).floor()) == '#') return;
+        s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
+        npc.facing = _faceTowards(at.dx, at.dy, me.dx, me.dy);
+        ctrl.interactNpc(npc.def);
+      case _ToObj(:final obj):
+        final at = Offset(obj.tx * tileSize + 8.0, obj.ty * tileSize + 13.0);
+        if ((at - me).distance > 25 || !ctrl.objectAvailable(obj.def)) return;
+        if ((at - me).distance > 6) s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
+        ctrl.interactObject(obj.def);
+      case _ToWalker(:final walker):
+        final at = Offset(walker.x, walker.y);
+        if ((at - me).distance > 34) return;
+        s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
+        _hail(walker);
+      case _ToMob():
+        if (tries < 6 && _walkTo(aim)) _walk.tries = tries + 1;
+      case _ToWarp() || _ToGround():
+        break;
+    }
+  }
+
+  /// Метка: золотое колечко там, куда идём; красный крестик — сюда не дойти.
+  void _drawWalkMark(Canvas c) {
+    final t = _walk.markT;
+    if (_walk.bad) {
+      if (t <= 0) return;
+      final p = Paint()
+        ..color = Color.fromRGBO(255, 110, 90, math.min(1, t * 4))
+        ..strokeWidth = 1.6;
+      c.drawLine(_walk.mark + const Offset(-4, -3), _walk.mark + const Offset(4, 3), p);
+      c.drawLine(_walk.mark + const Offset(-4, 3), _walk.mark + const Offset(4, -3), p);
+      return;
+    }
+    if (!_walk.on && t <= 0) return;
+    final aim = _walk.aim;
+    final at = switch (aim) {
+      _ToNpc(:final npc) => Offset(npc.x, npc.y),
+      _ToMob(:final mob) => Offset(mob.x, mob.y),
+      _ToWalker(:final walker) => Offset(walker.x, walker.y),
+      _ToObj() => _walk.aimed + const Offset(0, 4),
+      _ToGround() when _walk.steps.isNotEmpty => _walk.steps.last,
+      _ToGround() || _ToWarp() => _walk.aimed,
+      null => _walk.mark,
+    };
+    final k = 1 - t / 0.7; // 0 → 1: колечко сжимается к месту
+    final pulse = _walk.on ? 0.55 + 0.2 * math.sin(_anim * 6) : t;
+    final foe = aim is _ToMob;
+    final col = foe ? const Color(0xFFFF8A5A) : const Color(0xFFFFE08A);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = col.withValues(alpha: pulse.clamp(0.0, 1.0));
+    c.drawOval(Rect.fromCenter(center: at, width: 13, height: 7.5), ring);
+    if (t > 0) {
+      c.drawOval(Rect.fromCenter(center: at, width: 13 + 16 * (1 - k), height: 7.5 + 9 * (1 - k)), ring..strokeWidth = 0.8);
+    }
+  }
+}

@@ -117,6 +117,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           children: [
             GameWidget(game: _game),
             if (mode == Mode.explore) ...[
+              // под панелями: нажатия на мир и джойстик
+              WorldTouch(ctrl: ctrl, scale: scale),
               // сверху: отряд слева, место, цель и сообщения посередине, меню и мини-карта справа — друг на друга не залезают
               Positioned(
                 left: 8,
@@ -177,7 +179,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   bottom: 18,
                   child: SafeArea(child: Center(child: BanterStrip(ctrl: ctrl, sheets: widget.sheets))),
                 ),
-              Positioned(left: 24, bottom: 20, child: Joystick(ctrl: ctrl, scale: scale)),
               Positioned(right: 28, bottom: 24, child: ActionButton(ctrl: ctrl, sheets: widget.sheets, scale: scale)),
             ],
             // кат-сцены: чёрные полосы сверху и снизу

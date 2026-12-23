@@ -16,9 +16,12 @@ import '../content/barks.dart';
 import '../content/crowds.dart';
 import '../core/crowd.dart';
 import '../content/pets.dart';
+import '../core/pathing.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
 import 'atlas.dart';
+
+part 'auto_walk.dart';
 
 const double _speed = 64; // пикселей в секунду (4 клетки)
 const double _mobSpeed = 22;
@@ -118,6 +121,9 @@ class TwinGame extends FlameGame {
   final Map<String, WarpDef> _warpTiles = {};
   final Map<String, List<TriggerDef>> _triggerTiles = {};
   final List<Offset> _trail = [];
+
+  /// Прогулка по нажатию (lib/game/auto_walk.dart).
+  final _Walk _walk = _Walk();
   final Set<String> _hiddenTiles = {};
   final Set<String> _openChests = {};
 
@@ -218,6 +224,9 @@ class TwinGame extends FlameGame {
     _npcs.clear();
     _mobList.clear();
     _trail.clear();
+    _walk
+      ..stop()
+      ..markT = 0;
     _fanT = 0;
     _particles.clear();
     _spawnCritters();
@@ -539,6 +548,13 @@ class TwinGame extends FlameGame {
     _fade = math.max(0, _fade - dt * 2.5);
     if (ctrl.mode == Mode.explore) _banner = math.max(0, _banner - dt);
     final exploring = ctrl.mode == Mode.explore;
+    if (exploring) {
+      _walkUpdate(dt);
+    } else {
+      ctrl.tapWorld = null;
+      _walk.markT = 0;
+      if (_walk.on || ctrl.autoGoal.value) _walkStop();
+    }
     _movePlayer(exploring ? dt : 0);
     _cineHero(dt);
     _updateNpcs(dt);
@@ -643,7 +659,8 @@ class TwinGame extends FlameGame {
 
   void _movePlayer(double dt) {
     final s = ctrl.state;
-    final j = ctrl.joystick;
+    var j = ctrl.joystick;
+    if (dt > 0 && j.distance < 0.2) j = _walkDir(dt) ?? Offset.zero;
     final len = j.distance;
     if (dt == 0 || len < 0.2) {
       _moving = false;
@@ -657,6 +674,7 @@ class TwinGame extends FlameGame {
     if (!_blocked(s.x + dx, s.y)) s.x += dx;
     if (!_blocked(s.x, s.y + dy)) s.y += dy;
     _moving = (s.x - ox).abs() + (s.y - oy).abs() > 0.01;
+    _walkBump(dt, _moving);
     if (_moving) {
       if (_trail.isEmpty || (_trail.last - Offset(s.x, s.y)).distance >= 2) {
         _trail.add(Offset(s.x, s.y));
@@ -775,6 +793,7 @@ class TwinGame extends FlameGame {
       final px = _lastTx, py = _lastTy;
       final ok = ctrl.onWarp(warp);
       if (!ok) {
+        _walkStop();
         // отступить назад, на прошлую клетку
         if (px > -999) {
           s.x = px * tileSize + tileSize / 2;
@@ -782,6 +801,8 @@ class TwinGame extends FlameGame {
         }
         return;
       }
+      // перенеслись — старая дорога больше не годится
+      _walkStop(goal: false);
       if (ctrl.mapVersion != _loadedMap) return;
     }
     _lastTx = tx;
@@ -1512,6 +1533,7 @@ class TwinGame extends FlameGame {
     }
 
     _drawLabFloor(c, view);
+    if (ctrl.mode == Mode.explore) _drawWalkMark(c);
 
     // всё, что стоит, — по глубине
     final draws = <(double, void Function())>[];

@@ -49,6 +49,8 @@ class Settings {
     this.difficulty = 1,
     this.seenNews = 0,
     this.vibration = true,
+    this.floatStick = true,
+    this.tapWalk = true,
   });
   bool devMenu;
   double joystickScale;
@@ -85,6 +87,12 @@ class Settings {
   /// Лёгкая вибрация с ударами и находками.
   bool vibration;
 
+  /// Джойстик появляется там, где потянул палец (иначе — только в углу).
+  bool floatStick;
+
+  /// Нажал на землю или человека — герой идёт туда сам.
+  bool tapWalk;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -103,6 +111,8 @@ class Settings {
         'difficulty': difficulty,
         'seenNews': seenNews,
         'vibration': vibration,
+        'floatStick': floatStick,
+        'tapWalk': tapWalk,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -124,6 +134,8 @@ class Settings {
         difficulty: ((j['difficulty'] as num?)?.toInt() ?? 1).clamp(0, 2),
         seenNews: (j['seenNews'] as num?)?.toInt() ?? 0,
         vibration: j['vibration'] as bool? ?? true,
+        floatStick: j['floatStick'] as bool? ?? true,
+        tapWalk: j['tapWalk'] as bool? ?? true,
       );
 }
 

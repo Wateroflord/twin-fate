@@ -1,4 +1,6 @@
-// Ядро: бой без случайности, сейвы и их перенос, каст без слов, языки.
+// Ядро: бой без случайности, сейвы и их перенос, каст без слов, языки, дорога по клеткам.
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cast.dart';
 import 'package:twin_fate/core/battle.dart';
@@ -7,6 +9,7 @@ import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/game_state.dart';
 import 'package:twin_fate/core/languages.dart';
 import 'package:twin_fate/core/magic.dart';
+import 'package:twin_fate/core/pathing.dart';
 import 'package:twin_fate/core/progression.dart';
 import 'package:twin_fate/core/ranks.dart';
 import 'package:twin_fate/core/save_codec.dart';
@@ -181,5 +184,53 @@ void main() {
     expect(c.level, greaterThan(1));
     expect(c.statPoints, (c.level - 1) * 2);
     expect(msgs, isNotEmpty);
+  });
+
+  group('дорога по нажатию', () {
+    // '#' — стена, 'm' — лучше обойти
+    (int, int, Int32List) field(List<String> rows) {
+      final w = rows.first.length, h = rows.length;
+      final c = Int32List(w * h);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          c[y * w + x] = switch (rows[y][x]) { '#' => -1, 'm' => 50, _ => 0 };
+        }
+      }
+      return (w, h, c);
+    }
+
+    test('обходит стену и не режет углы', () {
+      final rows = ['.....', '.###.', '.....'];
+      final (w, h, c) = field(rows);
+      final p = findWalk(w: w, h: h, cost: c, from: (2, 0), gx: 2.5, gy: 2.5)!;
+      expect(p.tiles.last, (2, 2));
+      expect(p.left, 0);
+      var (x, y) = (2, 0);
+      for (final (nx, ny) in p.tiles) {
+        expect((nx - x).abs() <= 1 && (ny - y).abs() <= 1, isTrue);
+        expect(rows[ny][nx], isNot('#'));
+        if (nx != x && ny != y) {
+          expect(rows[y][nx], isNot('#'), reason: 'срезал угол');
+          expect(rows[ny][x], isNot('#'), reason: 'срезал угол');
+        }
+        (x, y) = (nx, ny);
+      }
+    });
+
+    test('в стену нажали — встаёт рядом, за глухую стену не идёт', () {
+      final (w, h, c) = field(['...#...', '...#...', '...#...']);
+      final near = findWalk(w: w, h: h, cost: c, from: (0, 1), gx: 3.5, gy: 1.5)!;
+      expect(near.tiles.last, (2, 1));
+      expect(findWalk(w: w, h: h, cost: c, from: (0, 1), gx: 6.5, gy: 1.5), isNull);
+      expect(findWalk(w: w, h: h, cost: c, from: (0, 1), gx: 0.5, gy: 1.5)!.tiles, isEmpty);
+    });
+
+    test('опасные клетки обходит, если есть где', () {
+      final (w, h, c) = field(['.....', '.mmm.', '.....']);
+      final p = findWalk(w: w, h: h, cost: c, from: (0, 1), gx: 4.5, gy: 1.5)!;
+      expect(p.tiles.any((t) => t.$2 == 1 && t.$1 > 0 && t.$1 < 4), isFalse);
+      final (w2, h2, c2) = field(['.mmm.']);
+      expect(findWalk(w: w2, h: h2, cost: c2, from: (0, 0), gx: 4.5, gy: 0.5)!.tiles.length, 4);
+    });
   });
 }

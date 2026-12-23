@@ -728,6 +728,50 @@ void main() {
       ..writeAsStringSync(bad.join('\n'));
   });
 
+  screen('tapwalk', (t) async {
+    // нажатие на землю: герой доходит сам
+    await at(t, 2, 'buena', 'spawn', party: ['rudeus']);
+    c.state.flags['tip_move'] = 1;
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    final size = t.view.physicalSize / t.view.devicePixelRatio;
+    final from = Offset(c.state.x, c.state.y);
+    await t.tapAt(Offset(size.width * 0.66, size.height * 0.62));
+    await pump(t, frames: 6);
+    await shot(t, 'tapwalk_1');
+    await pump(t, frames: 200);
+    final to = Offset(c.state.x, c.state.y);
+    expect((to - from).distance, greaterThan(24), reason: 'герой не пошёл: $from → $to');
+    await shot(t, 'tapwalk_2');
+    // поход к цели задания
+    c.autoGoal.value = true;
+    await pump(t, frames: 120);
+    await shot(t, 'tapwalk_3');
+    final log = StringBuffer('нажатие: $from → $to\n');
+    for (var i = 0; i < 40 && c.autoGoal.value && c.mode == Mode.explore; i++) {
+      await pump(t, frames: 60);
+      log.writeln('${c.state.mapId} ${c.state.x.round()},${c.state.y.round()} цель ${c.goalView?.text} ${c.goalView?.at}');
+    }
+    log.writeln('итог: ${c.mode.name} ${c.state.mapId} авто=${c.autoGoal.value}');
+    await shot(t, 'tapwalk_4');
+    // джойстик под пальцем
+    c.autoGoal.value = false;
+    if (c.mode == Mode.explore) {
+      final g = await t.startGesture(Offset(size.width * 0.4, size.height * 0.6));
+      await g.moveBy(const Offset(20, 0));
+      await g.moveBy(const Offset(20, -10));
+      await pump(t, frames: 6);
+      expect(c.joystick.dx, greaterThan(0.3));
+      await shot(t, 'tapwalk_5');
+      await g.up();
+      await pump(t, frames: 3);
+      expect(c.joystick, Offset.zero);
+    }
+    File('ci-out/shots/tapwalk.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('$log');
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

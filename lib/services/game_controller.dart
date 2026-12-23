@@ -178,6 +178,12 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   Offset joystick = Offset.zero;
   bool actionRequested = false;
+
+  /// Нажатие на карту (в точках экрана): герой пойдёт туда. Забирает lib/game/auto_walk.dart.
+  Offset? tapWorld;
+
+  /// Герой сам идёт к цели задания (кнопка у плашки цели).
+  final ValueNotifier<bool> autoGoal = ValueNotifier(false);
   final ValueNotifier<String?> actionHint = ValueNotifier(null);
   final ValueNotifier<List<Toast>> toasts = ValueNotifier(const []);
 
@@ -645,8 +651,8 @@ class GameController extends ChangeNotifier implements EffectHost {
   void _contextTips() {
     final s = state;
     final list = <(String, bool, String)>[
-      ('move', true, 'Джойстик слева — идти. Кнопка «A» — говорить, открывать, собирать. ☰ — меню.'),
-      ('objective', s.objective.isNotEmpty, 'Цель сверху справа. Нажми на неё — откроется журнал с подсказкой.'),
+      ('move', true, 'Нажми на землю — герой дойдёт сам. Нажми на человека — подойдёт и заговорит. Или веди пальцем по экрану, как джойстиком. ☰ — меню.'),
+      ('objective', s.objective.isNotEmpty, 'Цель — сверху. Нажми «Идти» рядом с ней, и герой пойдёт туда сам. Нажми на саму цель — откроется журнал.'),
       ('menu', s.hero.level >= 2, 'Новый уровень! В меню (☰) раздай очки и выбери талант во вкладке «Таланты».'),
       ('daily', s.flag('guild_member'), 'На доске гильдии каждый день новый «Заказ дня» — за него платят больше.'),
       ('travel', travelSpots.length >= 2, 'Карта мира — в меню. Нажми на мини-карту: можно уехать на повозке в знакомый город.'),

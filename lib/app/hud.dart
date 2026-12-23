@@ -10,72 +10,134 @@ import '../core/items.dart';
 import '../services/game_controller.dart';
 import 'theme.dart';
 
-class Joystick extends StatefulWidget {
-  const Joystick({super.key, required this.ctrl, this.scale = 1});
+/// Касания мира: потянул палец — под ним джойстик (в любом месте экрана), коротко нажал — герой идёт туда сам.
+/// Лежит под всеми панелями: кнопки и плашки забирают свои касания первыми.
+class WorldTouch extends StatefulWidget {
+  const WorldTouch({super.key, required this.ctrl, this.scale = 1});
   final GameController ctrl;
   final double scale;
 
   @override
-  State<Joystick> createState() => _JoystickState();
+  State<WorldTouch> createState() => _WorldTouchState();
 }
 
-class _JoystickState extends State<Joystick> {
-  Offset _knob = Offset.zero;
+class _WorldTouchState extends State<WorldTouch> {
+  /// Палец, который держит джойстик, и где его середина.
+  int? _finger;
+  Offset _anchor = Offset.zero, _knob = Offset.zero;
+  bool _live = false;
+
+  /// Касания, которые могут оказаться нажатием: где и когда начались.
+  final Map<int, (Offset, Duration)> _taps = {};
 
   double get _radius => 52 * widget.scale;
+  Offset _home(Size size) => Offset(24 + _radius, size.height - 20 - _radius);
 
-  void _update(Offset local) {
-    final c = Offset(_radius, _radius);
-    var d = local - c;
-    if (d.distance > _radius) d = d / d.distance * _radius;
+  void _push(Offset at) {
+    var d = at - _anchor;
+    final r = _radius;
+    if (d.distance > r) {
+      // джойстик под пальцем едет следом — разворачиваться легко
+      if (widget.ctrl.settings.floatStick) _anchor = at - d / d.distance * r;
+      d = d / d.distance * r;
+    }
     setState(() => _knob = d);
-    widget.ctrl.joystick = d / _radius;
+    widget.ctrl.joystick = d / r;
   }
 
-  void _end() {
-    setState(() => _knob = Offset.zero);
+  void _release() {
+    _finger = null;
+    _live = false;
     widget.ctrl.joystick = Offset.zero;
+    if (mounted) setState(() => _knob = Offset.zero);
+  }
+
+  void _down(PointerDownEvent e, Size size) {
+    final home = _home(size);
+    if (_finger == null && (e.localPosition - home).distance < _radius * 1.15) {
+      _finger = e.pointer;
+      _anchor = home;
+      _live = true;
+      _push(e.localPosition);
+      return;
+    }
+    _taps[e.pointer] = (e.localPosition, e.timeStamp);
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (e.pointer == _finger) return _push(e.localPosition);
+    final t = _taps[e.pointer];
+    if (t == null || (e.localPosition - t.$1).distance < 12) return;
+    // потянули — это уже не нажатие
+    _taps.remove(e.pointer);
+    if (_finger != null || !widget.ctrl.settings.floatStick) return;
+    _finger = e.pointer;
+    _anchor = t.$1;
+    _live = true;
+    _push(e.localPosition);
+  }
+
+  void _up(PointerEvent e, {bool cancel = false}) {
+    if (e.pointer == _finger) return _release();
+    final t = _taps.remove(e.pointer);
+    if (t == null || cancel || !widget.ctrl.settings.tapWalk) return;
+    if (e.timeStamp - t.$2 < const Duration(milliseconds: 450)) widget.ctrl.tapWorld = t.$1;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final size = _radius * 2;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onPanStart: (d) => _update(d.localPosition),
-      onPanUpdate: (d) => _update(d.localPosition),
-      onPanEnd: (_) => _end(),
-      onPanCancel: _end,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0x33000000),
-                border: Border.all(color: const Color(0x66D8B25A), width: 2),
-              ),
-            ),
+  void dispose() {
+    // начался разговор, пока палец на экране, — герой не должен уйти сам
+    widget.ctrl.joystick = Offset.zero;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final size = box.biggest;
+        final at = _live ? _anchor : _home(size);
+        final r = _radius;
+        return Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (e) => _down(e, size),
+          onPointerMove: _move,
+          onPointerUp: _up,
+          onPointerCancel: (e) => _up(e, cancel: true),
+          child: Stack(children: [
             Positioned(
-              left: _radius + _knob.dx - 22 * widget.scale,
-              top: _radius + _knob.dy - 22 * widget.scale,
-              child: Container(
-                width: 44 * widget.scale,
-                height: 44 * widget.scale,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0x99D8B25A),
-                  border: Border.all(color: const Color(0xFFF2D890), width: 1.5),
+              left: at.dx - r,
+              top: at.dy - r,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _live ? 1 : 0.6,
+                  child: Container(
+                    width: r * 2,
+                    height: r * 2,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0x33000000),
+                      border: Border.all(color: const Color(0x66D8B25A), width: 2),
+                    ),
+                    child: Center(
+                      child: Transform.translate(
+                        offset: _knob,
+                        child: Container(
+                          width: 44 * widget.scale,
+                          height: 44 * widget.scale,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0x99D8B25A),
+                            border: Border.all(color: const Color(0xFFF2D890), width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
+          ]),
+        );
+      });
 }
 
 /// Кнопка действия: показывает, что будет, — поговорить, открыть, собрать… Когда рядом ничего нет — просто «А».
@@ -310,7 +372,7 @@ class _ObjectiveHudState extends State<ObjectiveHud> with SingleTickerProviderSt
 
   Widget _plate(String o, GoalView? g, double t) {
     final glow = t >= 1 ? 0.0 : (1 - t) * (0.62 + 0.38 * math.cos(t * 26));
-    return GestureDetector(
+    final plate = GestureDetector(
       onTap: () => ctrl.openMenu('quests'),
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 3, 8, 4),
@@ -343,7 +405,43 @@ class _ObjectiveHudState extends State<ObjectiveHud> with SingleTickerProviderSt
         ),
       ),
     );
+    if (g?.at == null) return plate;
+    return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Flexible(child: plate),
+      const SizedBox(width: 4),
+      GoButton(ctrl: ctrl),
+    ]);
   }
+}
+
+/// «Идти»: герой сам идёт к цели по стрелке, через двери и улицы. Ещё раз — стоп.
+class GoButton extends StatelessWidget {
+  const GoButton({super.key, required this.ctrl});
+  final GameController ctrl;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: ctrl.autoGoal,
+        builder: (context, on, _) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            ctrl.sound.sfx('page', volume: 0.4);
+            ctrl.autoGoal.value = !on;
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30, minWidth: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            alignment: Alignment.center,
+            decoration: panelBox(
+              color: on ? const Color(0xE64A3A14) : const Color(0xCC141A2E),
+              radius: 6,
+              border: on ? Pal.gold : const Color(0x99D8B25A),
+            ),
+            child: Text(on ? 'Стоп' : 'Идти',
+                maxLines: 1, style: const TextStyle(fontSize: 12, color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+          ),
+        ),
+      );
 }
 
 /// Очередь сообщений: на экране не больше [max], остальные ждут. Пока открыта карточка-подсказка — молчат.

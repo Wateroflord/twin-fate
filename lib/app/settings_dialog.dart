@@ -33,6 +33,20 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   divisions: 8,
                   onChanged: (v) => set(() => s.joystickScale = v),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.tapWalk,
+                  onChanged: (v) => set(() => s.tapWalk = v),
+                  title: const Text('Ходить по нажатию'),
+                  subtitle: const Text('Нажми на землю или человека — герой дойдёт сам', style: TextStyle(fontSize: 12)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.floatStick,
+                  onChanged: (v) => set(() => s.floatStick = v),
+                  title: const Text('Джойстик под пальцем'),
+                  subtitle: const Text('Появляется там, где потянул; выключи — будет только в углу', style: TextStyle(fontSize: 12)),
+                ),
                 Text('Музыка: ${(s.musicVolume * 100).round()}%'),
                 Slider(
                   value: s.musicVolume,
