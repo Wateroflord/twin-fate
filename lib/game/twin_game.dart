@@ -573,7 +573,7 @@ class TwinGame extends FlameGame {
     final exploring = ctrl.mode == Mode.explore;
     if (exploring) {
       // бой по дороге к цели кончился — идём дальше
-      if (_resumeOn == ctrl.state.mapId) ctrl.autoGoal.value = true;
+      if (_resumeOn == ctrl.state.mapId) scheduleMicrotask(() => ctrl.autoGoal.value = ctrl.mode == Mode.explore);
       _resumeOn = null;
       _walkUpdate(dt);
     } else {

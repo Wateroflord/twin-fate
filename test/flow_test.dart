@@ -16,6 +16,8 @@ import 'package:twin_fate/content/forge.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/scenes_home.dart' show guestToday, homeEventFor;
 import 'package:twin_fate/content/gallery.dart';
+import 'package:twin_fate/content/goals.dart';
+import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/content/help.dart';
 import 'package:twin_fate/content/interludes.dart';
 import 'package:twin_fate/content/legends.dart';
@@ -3446,6 +3448,34 @@ void main() {
       final x = (c.state.x / 16).floor(), y = ((c.state.y - 3) / 16).floor();
       expect(c.state.mapId, map);
       expect(c.assets.solidAt(c.mapData, x, y), isFalse, reason: 'застрял: $map/$point');
+    }
+  });
+
+  test('у каждого задания есть куда идти, и там есть к кому', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.chapter = 14;
+    for (final q in questById.values) {
+      c.startQuest(q.id);
+      final g = questGoal(c.state, q);
+      expect(g, isNotNull, reason: 'задание «${q.title}» (${q.id}) никуда не ведёт');
+      final m = mapDefs[g!.map];
+      expect(m, isNotNull, reason: '${q.id}: нет карты ${g.map}');
+      switch (g.kind) {
+        case GoalKind.npc:
+          expect(m!.npcs.any((n) => n.id == g.id), isTrue, reason: '${q.id}: на ${g.map} нет ${g.id}');
+        case GoalKind.object:
+          expect(m!.objects.any((o) => o.id == g.id), isTrue, reason: '${q.id}: на ${g.map} нет вещи ${g.id}');
+        case GoalKind.spawn:
+          expect(m!.spawns.any((o) => o.id == g.id), isTrue, reason: '${q.id}: на ${g.map} нет монстра ${g.id}');
+        default:
+      }
+    }
+    c.state.setFlag('refugees_ask_ariel');
+    c.state.setFlag('found_pip');
+    for (final id in ['sq_refugees', 'd_lost_kid']) {
+      final g = questGoal(c.state, questById[id]!)!;
+      expect(mapDefs[g.map]!.npcs.any((n) => n.id == g.id), isTrue, reason: '$id: ${g.map}/${g.id}');
     }
   });
 }

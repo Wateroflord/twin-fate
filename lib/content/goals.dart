@@ -357,6 +357,20 @@ const Map<String, Goal> _questSpots = {
   'early_ghost': Goal.obj('dorm', 'dorm_stove', 'Засада у печи (после 21:00)'),
 };
 
+/// Поручения, где надо поговорить или принести с грядки: к кому и куда идти, пока не готово.
+Goal? _errand(GameState s, QuestDef q) => switch (q.id) {
+      'z_letter' => Goal.npc('millis_tavern', 'vierra', q.title),
+      'g_letter' => Goal.npc('buena_elder', 'elder', q.title),
+      'd_lost_kid' => s.flag('found_pip') ? Goal.npc('rikarisu', 'pip_mother', 'Мама Пипа') : Goal.npc('rikarisu', 'pip', q.title),
+      'fam_norn_book' => Goal.npc('uni_library', 'librarian', 'Спросить библиотекаря'),
+      'fam_lilia_cloth' => Goal.npc('sharia', 'sharia_market', 'Забрать ткань у торговки'),
+      'fam_norn_honey' => Goal.npc('sharia', 'sharia_market', 'Мёд продаёт торговка'),
+      'fam_aisha_carrot' => Goal.obj('family_yard', 'plot_0', 'Морковь с огорода'),
+      'sq_merc' => Goal.npc('sharia_woods', 'merc_wagon', q.title),
+      'sq_refugees' => s.flag('refugees_ask_ariel') ? Goal.npc('ars_palace', 'ariel_throne', q.title) : Goal.npc('ars', 'lenora_after', q.title),
+      _ => null,
+    };
+
 /// Где выполнять задание (для стрелки): место с нужным врагом, предметом или собеседником; готовое — к заказчику.
 Goal? questGoal(GameState s, QuestDef q) {
   if (s.quests[q.id]?.status == 'active') {
@@ -364,6 +378,7 @@ Goal? questGoal(GameState s, QuestDef q) {
     if (spot != null) return spot;
   }
   if (isQuestReady(s, q.id)) return _giver(s, q);
+  if (_errand(s, q) case final g?) return g;
   switch (q.type) {
     case QuestType.kill:
       return _spawnOf(s, (g) => g.enemies.contains(q.target), q.title);
