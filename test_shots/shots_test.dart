@@ -384,6 +384,14 @@ void main() {
     ('rikarisu', 'market', 6, 12, 5),
     ('wind_port', 'entry', 6, 18, 6),
     ('forest', 'clearing', 1, 8, 3),
+    ('zant', 'market', 6, 12, 7),
+    ('millishion', 'entry', 6, 12, 7),
+    ('doldia', 'entry', 6, 12, 7),
+    ('rapan', 'entry', 6, 12, 11),
+    ('ars', 'entry', 6, 12, 14),
+    ('irel', 'entry', 6, 12, 16),
+    ('stone_forest', 'entry', 6, 12, 15),
+    ('buena', 'square', 6, 12, 2),
   ]) {
     screen('world_${map}_$month', (t) async {
       await at(t, ch, map, point, hour: hour);

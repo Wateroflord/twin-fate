@@ -8,6 +8,7 @@ const Map<String, int> lockedDoors = {
   'rapan': 5,
   'rikarisu': 2,
   'roa': 3,
+  'rosenberg': 3,
   'sharia': 4,
   'wind_port': 6,
   'zant': 1,
