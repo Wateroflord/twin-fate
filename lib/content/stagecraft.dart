@@ -45,7 +45,7 @@ const Map<String, List<String>> stageCasts = {
   'kraken_attack/won': ['-boss:boss_squid', 'noble_girl', 'ruijerd'],
   'kraken_attack/lost': ['-boss:boss_squid', 'noble_girl'],
   'forest_cage/c0': ['beast_girl', 'ruijerd', 'noble_girl'],
-  'forest_cage/open': ['beast_girl', 'beast_warrior', 'rudeus'],
+  'forest_cage/open': ['-ruijerd', '-noble_girl', 'beast_girl', 'beast_warrior', 'rudeus'],
   'forest_cage/surrender': ['-beast_girl', 'beast_warrior', 'rudeus'],
   'forest_cage/jail': ['-beast_girl', 'beast_warrior', 'rudeus'],
   'den_boss/won': ['slaver_boss', 'mob:holy_beast'],
