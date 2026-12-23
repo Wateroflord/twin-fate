@@ -238,7 +238,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (d.speaker != null)
-                          Text(d.speaker!, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(d.speaker!, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 15)),
                         if (d.speaker != null) const SizedBox(height: 3),
                         Text.rich(
                           TextSpan(children: d.original == null ? [TextSpan(text: visible)] : _mixed(visible, d.text, d.original!)),

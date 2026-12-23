@@ -161,12 +161,12 @@ class _ArmorViewState extends State<ArmorView> with SingleTickerProviderStateMix
                     Row(children: [
                       const Expanded(
                           child: Text('Магический доспех',
-                              style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 17))),
+                              style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 17))),
                       Text('деталь ${math.min(_part + 1, _parts.length)} из ${_parts.length}',
                           style: const TextStyle(color: Pal.dim, fontSize: 12)),
                     ]),
                     const SizedBox(height: 4),
-                    Text('${p.$1}: ${p.$2}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    Text('${p.$1}: ${p.$2}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                     const SizedBox(height: 10),
                     SizedBox(height: 34, child: CustomPaint(painter: _GaugePainter(_pos, _center, _good, _perfect, _done))),
                     const SizedBox(height: 8),

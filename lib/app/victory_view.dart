@@ -113,7 +113,7 @@ class _VictoryViewState extends State<VictoryView> with SingleTickerProviderStat
             scale: 1.35 - 0.35 * _seg(0.02, 0.22),
             child: Text(title,
                 style: TextStyle(
-                    fontSize: 24, letterSpacing: 5, fontWeight: FontWeight.w900, color: color, shadows: const [Shadow(blurRadius: 8), Shadow(offset: Offset(0, 2))])),
+                    fontSize: 24, letterSpacing: 5, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: color, shadows: const [Shadow(blurRadius: 8), Shadow(offset: Offset(0, 2))])),
           ),
         ]),
       );
@@ -122,7 +122,7 @@ class _VictoryViewState extends State<VictoryView> with SingleTickerProviderStat
     final k = _seg(0.2, 0.8);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Опыт +${(r.xp * k).round()}${r.xpNote.isEmpty ? '' : ' · ${r.xpNote}'}',
-          style: const TextStyle(color: Pal.xp, fontWeight: FontWeight.bold, fontSize: 13)),
+          style: const TextStyle(color: Pal.xp, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
       const SizedBox(height: 5),
       for (final m in r.rows) _row(m, k),
     ]);
@@ -145,14 +145,14 @@ class _VictoryViewState extends State<VictoryView> with SingleTickerProviderStat
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Flexible(child: Text(m.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold))),
+              Flexible(child: Text(m.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, fontFamily: pixelFont))),
               Text('  ур. $lv', style: TextStyle(fontSize: 12, color: up ? Pal.gold : Pal.dim)),
               if (up) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(color: const Color(0xFF6A4E18), borderRadius: BorderRadius.circular(3)),
-                  child: const Text('УРОВЕНЬ!', style: TextStyle(fontSize: 9.5, color: Color(0xFFFFE8A0), fontWeight: FontWeight.bold)),
+                  child: const Text('УРОВЕНЬ!', style: TextStyle(fontSize: 9.5, color: Color(0xFFFFE8A0), fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 ),
               ],
             ]),
@@ -177,7 +177,7 @@ class _VictoryViewState extends State<VictoryView> with SingleTickerProviderStat
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (r.money > 0 || r.loot.isNotEmpty) ...[
-        const Text('Добыча', style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 13)),
+        const Text('Добыча', style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
         const SizedBox(height: 5),
         Wrap(spacing: 8, runSpacing: 6, children: [
           if (r.money > 0) pop(_loot(const SizedBox(width: 30, height: 30, child: Icon(Icons.paid, color: Pal.gold, size: 26)), '+${formatMoney(r.money)}', Pal.gold)),
@@ -212,7 +212,7 @@ class _VictoryViewState extends State<VictoryView> with SingleTickerProviderStat
           const SizedBox(width: 6),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 170),
-            child: Text(text, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
+            child: Text(text, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
           ),
         ]),
       );

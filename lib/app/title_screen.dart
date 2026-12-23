@@ -114,7 +114,7 @@ class _TitleScreenState extends State<TitleScreen> {
 
   /// Надпись с тёмной обводкой — читается на любом пейзаже.
   Widget _outlined(String text, double size, double spacing, Color color) {
-    final base = TextStyle(fontSize: size, letterSpacing: spacing, fontWeight: FontWeight.w900, height: 1.1);
+    final base = TextStyle(fontSize: size, letterSpacing: spacing, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.1);
     return Stack(children: [
       Text(text,
           style: base.copyWith(

@@ -138,7 +138,7 @@ class _ChapterCardState extends State<ChapterCard> with SingleTickerProviderStat
                       0.5,
                       Text(info.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.1, color: Color(0xFFF8EED4)))),
+                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.1, color: Color(0xFFF8EED4)))),
                   const SizedBox(height: 4),
                   fade(0.3, 0.65, Text('${info.place} · ${s.ageText}', style: const TextStyle(color: Pal.dim, fontSize: 13))),
                   const SizedBox(height: 10),

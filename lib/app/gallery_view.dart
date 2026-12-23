@@ -80,7 +80,7 @@ class _Card extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(open ? g.title : '???', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(open ? g.title : '???', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
           if (open) Text(g.caption, style: TextStyle(fontSize: big ? 13 : 11.5, color: Pal.dim, height: 1.25)),
         ],
       ),
@@ -102,7 +102,7 @@ class _ShotPainter extends CustomPainter {
     if (!open) {
       c.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF12141E));
       final tp = TextPainter(
-        text: const TextSpan(text: '?', style: TextStyle(fontSize: 34, color: Color(0xFF3A4060), fontWeight: FontWeight.bold)),
+        text: const TextSpan(text: '?', style: TextStyle(fontSize: 34, color: Color(0xFF3A4060), fontWeight: FontWeight.bold, fontFamily: pixelFont)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(c, Offset((size.width - tp.width) / 2, (size.height - tp.height) / 2));

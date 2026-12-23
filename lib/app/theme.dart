@@ -23,6 +23,9 @@ class Pal {
   static const good = Color(0xFF8AD07A);
 }
 
+/// Пиксельный шрифт заголовков, имён и кнопок (tools/build_font.py). Длинные тексты — обычным, так легче читать.
+const String pixelFont = 'Twin Pixel';
+
 ThemeData buildTheme() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
@@ -36,6 +39,7 @@ ThemeData buildTheme() {
         side: const BorderSide(color: Pal.goldDim),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        textStyle: const TextStyle(fontFamily: pixelFont, fontSize: 15),
       ),
     ),
   );
@@ -258,7 +262,7 @@ class _GoldButtonState extends State<GoldButton> {
               if (icon != null) ...[Icon(icon, size: dense ? 16 : 18, color: enabled ? Pal.gold : Pal.dim), const SizedBox(width: 8)],
               Flexible(
                 child: Text(text,
-                    style: TextStyle(color: enabled ? Pal.text : Pal.dim, fontSize: dense ? 13 : 15, height: 1.2)),
+                    style: TextStyle(fontFamily: pixelFont, color: enabled ? Pal.text : Pal.dim, fontSize: dense ? 13 : 15, height: 1.2)),
               ),
             ],
           ),

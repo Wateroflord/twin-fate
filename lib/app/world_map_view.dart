@@ -112,7 +112,7 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
                     style: TextStyle(
                       fontSize: big ? 11.5 : 10.5,
                       height: 1.05,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.bold, fontFamily: pixelFont,
                       color: isGoal ? const Color(0xFFFFE08A) : Colors.white,
                       shadows: const [Shadow(blurRadius: 3), Shadow(blurRadius: 3), Shadow(offset: Offset(0, 1))],
                     )),
@@ -188,7 +188,7 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
                         child: Text(name.toUpperCase(),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                                fontSize: 12, letterSpacing: 2.4, color: Color(0xCCF8EBC8), fontWeight: FontWeight.w600, shadows: [Shadow(blurRadius: 4)])),
+                                fontSize: 12, letterSpacing: 2.4, color: Color(0xCCF8EBC8), fontWeight: FontWeight.bold, fontFamily: pixelFont, shadows: [Shadow(blurRadius: 4)])),
                       ),
                     ),
                 for (final p in order) marker(p),
@@ -242,7 +242,7 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
         const SizedBox(width: 9),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(here ? '${p.name} — ты здесь' : p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            Text(here ? '${p.name} — ты здесь' : p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 14)),
             Text(goalText != null ? 'Цель: $goalText' : p.note,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

@@ -63,7 +63,7 @@ class _BanterStripState extends State<BanterStrip> {
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '${v.name}: ', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                TextSpan(text: '${v.name}: ', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 TextSpan(text: v.text),
               ]),
               style: const TextStyle(fontSize: 13, height: 1.25),

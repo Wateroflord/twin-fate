@@ -114,7 +114,7 @@ class ActionButton extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text('A',
                     style: TextStyle(
-                        fontSize: 26 * scale, fontWeight: FontWeight.bold, color: active ? Pal.bg : const Color(0xAA0E1220))),
+                        fontSize: 26 * scale, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: active ? Pal.bg : const Color(0xAA0E1220))),
               ),
             ),
           ],
@@ -249,7 +249,7 @@ class ObjectiveHud extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Pal.gold, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 12, color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
             if (o.isNotEmpty)
               Text(o,
                   textAlign: TextAlign.center,

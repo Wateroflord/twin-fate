@@ -153,7 +153,7 @@ class _CheckersViewState extends State<CheckersView> {
                   width: 170,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('Шашки: ${ctrl.checkersName}',
-                        style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 16)),
+                        style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 16)),
                     const SizedBox(height: 6),
                     Text('Белых: ${_g.count(1)} · чёрных: ${_g.count(-1)}', style: const TextStyle(fontSize: 13)),
                     const SizedBox(height: 8),

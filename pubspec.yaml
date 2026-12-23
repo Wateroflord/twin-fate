@@ -27,6 +27,13 @@ flutter:
     - assets/maps/
     - assets/audio/music/
     - assets/audio/sfx/
+  fonts:
+    # нарисован в tools/build_font.py
+    - family: Twin Pixel
+      fonts:
+        - asset: assets/fonts/TwinPixel.ttf
+        - asset: assets/fonts/TwinPixel-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

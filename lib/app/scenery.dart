@@ -980,9 +980,17 @@ class SceneryPainter {
           c.drawPath(poly(const [(0.30, 0.30), (0.34, 0.30), (0.24, 0.80), (0.20, 0.80)]), fill(const Color(0x44FFFFFF)));
         } else {
           // расколот: зубчатое основание и осколки вокруг
-          c.drawPath(poly(const [(-0.70, 0.80), (-0.50, 0.70), (-0.34, 0.84), (-0.10, 0.74), (0.12, 0.86), (0.36, 0.68), (0.66, 0.82), (0.52, 1), (-0.52, 1)]), fill(const Color(0xFF4A9AE0)));
-          c.drawPath(poly(const [(-0.70, 0.80), (-0.50, 0.70), (-0.34, 0.84), (-0.40, 1), (-0.52, 1)]), fill(const Color(0xFFA8DCFF)));
-          c.drawPath(poly(const [(0.36, 0.68), (0.66, 0.82), (0.52, 1), (0.24, 1)]), fill(const Color(0xFF2E6CB4)));
+          Path stump(List<(double, double)> pts) {
+            final p = Path()..moveTo(cx + pts.first.$1 * h * 0.26, bot - pts.first.$2 * h * 0.30);
+            for (final (x, y) in pts.skip(1)) {
+              p.lineTo(cx + x * h * 0.26, bot - y * h * 0.30);
+            }
+            return p..close();
+          }
+          c.drawPath(stump(const [(-0.9, 0), (-0.8, 0.42), (-0.58, 0.86), (-0.42, 0.40), (-0.16, 0.62), (0.04, 0.26), (0.30, 0.50), (0.56, 1.0), (0.78, 0.44), (0.92, 0)]), fill(const Color(0xFF4A9AE0)));
+          c.drawPath(stump(const [(-0.9, 0), (-0.8, 0.42), (-0.58, 0.86), (-0.60, 0)]), fill(const Color(0xFFA8DCFF)));
+          c.drawPath(stump(const [(-0.42, 0.40), (-0.16, 0.62), (-0.14, 0), (-0.42, 0)]), fill(const Color(0xFF8CCBF8)));
+          c.drawPath(stump(const [(0.56, 1.0), (0.78, 0.44), (0.92, 0), (0.58, 0)]), fill(const Color(0xFF2E6CB4)));
           for (var i = 0; i < 18; i++) {
             final x = cx + (r(i, 195) - 0.5) * cw * 5.4, y = bot + (r(i, 196) - 0.2) * h * 0.10, q = h * (0.012 + 0.03 * r(i, 197));
             c.drawPath(
@@ -1275,7 +1283,7 @@ class SceneryPainter {
           for (var i = 0; i < 14; i++) {
             final x = w * (0.345 + 0.042 * (i % 7)) + 3 * r(i, 253), y = hy * (0.27 + 0.23 * (i ~/ 7)) + 3 * r(i, 254);
             rect(x.floorToDouble(), y.floorToDouble(), w * 0.030, hy * 0.17, tod(const [Color(0xFFF4ECD0), Color(0xFFE8DCB8), Color(0xFFF0E0D0)][i % 3]));
-            for (var k = 0; k < 3; k++) {
+            for (var k = 0; k < math.min(3, (hy * 0.17 - 4) ~/ 3); k++) {
               rect(x.floorToDouble() + 2, y.floorToDouble() + 4 + k * 3, w * 0.030 - 5, 1, tod(const Color(0xFF9A8A70)));
             }
             rect((x + w * 0.014).floorToDouble(), y.floorToDouble() - 1, 2, 2, const Color(0xFFC83A3A));
@@ -1324,16 +1332,17 @@ class SceneryPainter {
         rect(0, hy * 0.86, w, hy * 0.16, tod(const Color(0xFF7A3040)));
         rect(0, hy * 0.85, w, 2, tod(const Color(0xFFE8C060)));
         for (var i = 0; i < 4; i++) {
-          final x = w * (0.125 + 0.25 * i) - h * 0.05;
-          window(x, hy * 0.16, h * 0.10, hy * 0.58, light: const [Color(0xFF8AB8F0), Color(0xFFF0C878), Color(0xFFE08A9A), Color(0xFF90D0A8)][i]);
+          window(w * const [0.1, 0.3, 0.7, 0.9][i] - h * 0.05, hy * 0.16, h * 0.10, hy * 0.58,
+              light: const [Color(0xFF8AB8F0), Color(0xFFF0C878), Color(0xFFE08A9A), Color(0xFF90D0A8)][i]);
         }
-        for (var i = 0; i < 5; i++) {
-          pillar(w * 0.25 * i - 7, 15, const Color(0xFFF0E8DC), top: 0);
-          rect(w * 0.25 * i - 11, hy * 0.05, 22, 4, tod(const Color(0xFFE8C060)));
+        banner(w * 0.5 - h * 0.09, hy * 0.06, h * 0.18, hy * 0.66, const Color(0xFF9A2438));
+        for (var i = 0; i < 6; i++) {
+          pillar(w * 0.2 * i - 7, 15, const Color(0xFFF0E8DC), top: 0);
+          rect(w * 0.2 * i - 11, hy * 0.05, 22, 4, tod(const Color(0xFFE8C060)));
         }
         floor(const Color(0xFFC8B8B0), const Color(0xFF8A7478));
         path(const Color(0xFF9A2438), topX: 0.5, topW: 0.12, botX: 0.5, botW: 0.52);
-        for (final x in [w * 0.25, w * 0.75]) {
+        for (final x in [w * 0.3, w * 0.7]) {
           rect(x, 0, 1, hy * 0.16, const Color(0xFF8A6A30));
           for (final (rr, a) in const [(0.20, 0.05), (0.13, 0.08), (0.07, 0.12)]) {
             c.drawCircle(Offset(x, hy * 0.20), h * rr, fill(Color.fromRGBO(255, 230, 150, a)));

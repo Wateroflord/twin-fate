@@ -344,7 +344,7 @@ class _ContestPainter extends CustomPainter {
 
   void _label(Canvas c, String text, Offset at, {Color color = Colors.white, double size = 12}) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(fontSize: size, color: color, fontWeight: FontWeight.bold, shadows: const [Shadow(blurRadius: 3), Shadow(offset: Offset(0, 1))])),
+      text: TextSpan(text: text, style: TextStyle(fontSize: size, color: color, fontWeight: FontWeight.bold, fontFamily: pixelFont, shadows: const [Shadow(blurRadius: 3), Shadow(offset: Offset(0, 1))])),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(c, at - Offset(tp.width / 2, tp.height / 2));

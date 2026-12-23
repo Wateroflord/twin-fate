@@ -96,7 +96,7 @@ class _ForgeViewState extends State<ForgeView> {
                   ItemIcon(sheets: widget.sheets, item: itemById[id]!),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[id]!.rarity.color))),
+                    child: Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Color(itemById[id]!.rarity.color))),
                   ),
                   for (final e in const ['fire', 'water', 'wind', 'earth'])
                     Padding(
@@ -126,7 +126,7 @@ class _ForgeViewState extends State<ForgeView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[id]!.rarity.color))),
+                        Text(itemTitle(id), style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Color(itemById[id]!.rarity.color))),
                         Text(runeOf(id) == 0 ? 'без руны' : '${runes[runeOf(id) - 1].name}: ${runes[runeOf(id) - 1].effect}',
                             style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
                       ],

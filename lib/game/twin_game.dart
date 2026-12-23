@@ -1837,10 +1837,10 @@ class TwinGame extends FlameGame {
       text: TextSpan(
         text: _bannerText,
         style: TextStyle(
-          fontFamily: 'Roboto',
-          fontSize: 20 / _z,
+          fontFamily: 'Twin Pixel',
+          fontSize: 21 / _z,
           color: Color.fromRGBO(240, 226, 190, a),
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
           letterSpacing: 1 / _z,
           shadows: [Shadow(color: Color.fromRGBO(0, 0, 0, a), blurRadius: 3 / _z, offset: Offset(0, 1 / _z))],
         ),

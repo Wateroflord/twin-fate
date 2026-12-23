@@ -24,7 +24,7 @@ class _DevPanelState extends State<DevPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+            Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: buttons),
           ],

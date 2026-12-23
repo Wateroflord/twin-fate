@@ -1289,10 +1289,10 @@ class _StagePainter extends CustomPainter {
           text: TextSpan(
             text: text,
             style: TextStyle(
-              fontFamily: 'Roboto',
-              fontFamilyFallback: const ['Noto Color Emoji'],
+              fontFamily: pixelFont,
+              fontFamilyFallback: const ['Roboto', 'Noto Color Emoji'],
               fontSize: size,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
               foreground: fg,
               color: col,
             ),

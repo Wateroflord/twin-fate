@@ -44,7 +44,7 @@ class MiniTop extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
               decoration: panelBox(color: const Color(0xD0141A2C)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 15)),
                 Text(score, style: const TextStyle(fontSize: 12.5)),
               ]),
             ),
@@ -99,7 +99,7 @@ class RoundAction extends StatelessWidget {
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, color: Pal.gold, size: size * 0.35),
-              if (label.isNotEmpty) Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              if (label.isNotEmpty) Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
             ]),
           ),
         ),

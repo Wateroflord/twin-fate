@@ -119,7 +119,7 @@ class ItemRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, color: Color(item.rarity.color))),
+                Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Color(item.rarity.color))),
                 Text(subtitle ?? _withTrait(item), style: const TextStyle(fontSize: 12, color: Pal.dim)),
                 if (party != null) gearHintText(item, party!),
               ],
@@ -165,7 +165,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(b.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(b.title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 Text('Где: ${b.where}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD8CDB0))),
                 Text('Награда: ${formatMoney(b.money)}${b.item != null ? ' + ${itemById[b.item!]?.name ?? b.item}' : ''}',
                     style: const TextStyle(fontSize: 11, color: Pal.gold)),
@@ -203,7 +203,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Заказ дня: ${t.title}${taken && !done ? ' — $prog/${t.count}' : ''}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 Text(
                   t.kill
                       ? 'Победить: ${enemyById[t.target]?.name ?? t.target} ×${t.count}. Обновляется каждое утро.'
@@ -262,7 +262,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
         if (ctrl.openBounties.isNotEmpty) ...[
           const Padding(
             padding: EdgeInsets.only(top: 2, bottom: 4),
-            child: Text('РАЗЫСКИВАЮТСЯ', style: TextStyle(color: Color(0xFFE07050), fontWeight: FontWeight.bold, letterSpacing: 2)),
+            child: Text('РАЗЫСКИВАЮТСЯ', style: TextStyle(color: Color(0xFFE07050), fontWeight: FontWeight.bold, fontFamily: pixelFont, letterSpacing: 2)),
           ),
           for (final b in ctrl.openBounties) _bounty(ctrl, b),
           const SizedBox(height: 6),
@@ -288,7 +288,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
                     width: 30,
                     alignment: Alignment.center,
                     child: Text(guildRanks[q.minRank],
-                        style: TextStyle(color: locked ? Pal.dim : Pal.gold, fontWeight: FontWeight.bold, fontSize: 20)),
+                        style: TextStyle(color: locked ? Pal.dim : Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 20)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -296,7 +296,7 @@ class _GuildBoardViewState extends State<GuildBoardView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${q.title}${active ? ' — $progress' : ''}${q.repeatable ? '  ↻' : ''}',
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                         Text(q.desc, style: const TextStyle(fontSize: 12, color: Color(0xFFD8CDB0))),
                         Text(
                           'Награда: ${formatMoney(q.money)}, ${q.xp} опыта, ${q.guildPoints} очков'
@@ -350,7 +350,7 @@ class PanelFrame extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 16))),
+                    Expanded(child: Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 16))),
                     IconButton(onPressed: onClose, icon: const Icon(Icons.close, color: Pal.gold)),
                   ],
                 ),

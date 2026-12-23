@@ -172,7 +172,7 @@ class _MiniMapState extends State<MiniMap> {
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(ctrl.mapDef.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                Text(ctrl.mapDef.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 const SizedBox(height: 6),
                 CustomPaint(size: Size(d.w * big, d.h * big), painter: painter(big)),
                 const SizedBox(height: 4),

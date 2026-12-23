@@ -27,7 +27,7 @@ class HintCard extends StatelessWidget {
               Row(
                 children: [
                   const Text('💡 ', style: TextStyle(fontSize: 15)),
-                  Expanded(child: Text(h.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15))),
+                  Expanded(child: Text(h.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 15))),
                 ],
               ),
               const SizedBox(height: 6),

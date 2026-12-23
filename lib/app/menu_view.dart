@@ -115,7 +115,7 @@ class _MenuViewState extends State<MenuView> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 5, 0, 3),
                         child: Text(t.$2.toUpperCase(),
-                            style: const TextStyle(fontSize: 10.5, color: Pal.dim, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+                            style: const TextStyle(fontSize: 10.5, color: Pal.dim, letterSpacing: 1.2, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                       )
                     else if (t.$1 != 'dev' || ctrl.settings.devMenu)
                       Padding(
@@ -321,7 +321,7 @@ class _MenuViewState extends State<MenuView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+            Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
             const SizedBox(height: 6),
             ...children,
           ],
@@ -385,7 +385,7 @@ class _MenuViewState extends State<MenuView> {
               Row(
                 children: [
                   SizedBox(width: 120, child: Text(st.title)),
-                  SizedBox(width: 30, child: Text('${c.stat(st)}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                  SizedBox(width: 30, child: Text('${c.stat(st)}', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont))),
                   Expanded(child: Text(st.hint, style: const TextStyle(fontSize: 11, color: Pal.dim))),
                   if (c.statPoints > 0)
                     IconButton(
@@ -465,7 +465,7 @@ class _MenuViewState extends State<MenuView> {
             const SizedBox(width: 9),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                Text(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 Text(meta, style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
                 Text(desc, style: const TextStyle(fontSize: 12, height: 1.2)),
                 if (note.isNotEmpty) Text(note, style: TextStyle(fontSize: 11, color: good ? Pal.good : const Color(0xFF8AB8E8))),
@@ -654,7 +654,7 @@ class _MenuViewState extends State<MenuView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${itemTitle(e.key)} ×${e.value}',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Color(itemById[e.key]!.rarity.color))),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Color(itemById[e.key]!.rarity.color))),
                         Text(_itemInfo(itemById[e.key]!), style: const TextStyle(fontSize: 12, color: Pal.dim)),
                         gearHintText(itemById[e.key]!, ctrl.state.partySheets),
                       ],
@@ -737,7 +737,7 @@ class _MenuViewState extends State<MenuView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Очков таланта: ${c.perkPoints}  ·  за каждый уровень — одно очко',
-            style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold)),
+            style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
         const SizedBox(height: 8),
         LayoutBuilder(builder: (context, box) {
           // на узком экране — по две ветки в ряд
@@ -753,7 +753,7 @@ class _MenuViewState extends State<MenuView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(br.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
+                      Text(br.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 15)),
                       Text(br.hint, style: const TextStyle(color: Pal.dim, fontSize: 11)),
                       const SizedBox(height: 6),
                       for (final p in perks.where((p) => p.branch == br)) _perkCard(c, p),
@@ -782,7 +782,7 @@ class _MenuViewState extends State<MenuView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${p.tier}. ${p.name}', style: TextStyle(fontWeight: FontWeight.bold, color: taken ? const Color(0xFFB8F0A8) : Pal.text)),
+          Text('${p.tier}. ${p.name}', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: taken ? const Color(0xFFB8F0A8) : Pal.text)),
           Text(p.desc, style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
           const SizedBox(height: 4),
           if (taken)
@@ -823,7 +823,7 @@ class _MenuViewState extends State<MenuView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${e.name}  ·  побеждено ${seen[e.id]}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text('${e.name}  ·  побеждено ${seen[e.id]}', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                       Text(e.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
                       Text(
                         'Здоровье ${e.hp} · атака ${e.atk} · защита ${e.def} · от магии ${e.mres} · ловкость ${e.agi}',
@@ -945,7 +945,7 @@ class _MenuViewState extends State<MenuView> {
           if (ctrl.dailyTaken(r) && !ctrl.dailyDone(r))
             _section('Заказ дня', [
               Text('${ctrl.dailyTask(r).title} — ${ctrl.dailyProgress(r).clamp(0, ctrl.dailyTask(r).count)}/${ctrl.dailyTask(r).count}',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
               Text('Сдать до утра у доски: ${const {'roa': 'гильдия Роа', 'rik': 'гильдия Рикариса', 'port': 'таверна Ветряного порта', 'north': 'гильдия Розенберга'}[r]}',
                   style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
             ]),
@@ -1047,7 +1047,7 @@ class _MenuViewState extends State<MenuView> {
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(e.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                Text(e.name, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                 const SizedBox(height: 2),
                 Text(e.text(s), style: const TextStyle(fontSize: 13.5, height: 1.35)),
               ]),
@@ -1070,7 +1070,7 @@ class _MenuViewState extends State<MenuView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Expanded(child: Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold))),
+            Expanded(child: Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont))),
             if (questGoal(s, q) case final g? when stepTo(s, g) != null) _trackButton('q:${q.id}'),
           ]),
           Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
@@ -1103,7 +1103,7 @@ class _MenuViewState extends State<MenuView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                       Text(a.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
                     ],
                   ),
@@ -1226,7 +1226,7 @@ class _MenuViewState extends State<MenuView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.pets.contains(p.id) ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(s.pets.contains(p.id) ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                       Text(
                           s.pets.contains(p.id)
                               ? 'Уровень ${petLevel(s.flags, p.id)}'
@@ -1381,7 +1381,7 @@ class _MenuViewState extends State<MenuView> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+              Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 14))),
               Text(_bondTitle(id, level), style: TextStyle(fontSize: 11.5, color: level > 0 ? Pal.gold : Pal.dim)),
             ]),
             Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Pal.dim)),

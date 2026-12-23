@@ -130,7 +130,7 @@ class _SaveSlotsPanelState extends State<SaveSlotsPanel> {
                       children: [
                         SizedBox(
                           width: 86,
-                          child: Text(slotTitle(s.slot), style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold)),
+                          child: Text(slotTitle(s.slot), style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
                         ),
                         Expanded(
                           child: s.empty

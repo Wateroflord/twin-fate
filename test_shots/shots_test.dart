@@ -65,6 +65,11 @@ Future<void> _fonts() async {
     }
   }
   await roboto.load();
+  final pixel = FontLoader('Twin Pixel');
+  for (final f in ['TwinPixel', 'TwinPixel-Bold']) {
+    pixel.addFont(File('assets/fonts/$f.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+  }
+  await pixel.load();
   for (final p in ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf', '/usr/share/fonts/noto/NotoColorEmoji.ttf']) {
     final f = File(p);
     if (f.existsSync()) {

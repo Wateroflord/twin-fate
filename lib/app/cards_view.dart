@@ -139,7 +139,7 @@ class _CardsViewState extends State<CardsView> {
                     : Text(h[i].label,
                         style: TextStyle(
                             color: h[i].red ? const Color(0xFFC0302A) : const Color(0xFF1A1A24),
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.bold, fontFamily: pixelFont,
                             fontSize: 15)),
               ),
           ],
@@ -166,7 +166,7 @@ class _CardsViewState extends State<CardsView> {
                 Row(
                   children: [
                     const Expanded(
-                        child: Text('Двадцать одно', style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 16))),
+                        child: Text('Двадцать одно', style: TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 16))),
                     Text(ctrl.state.moneyText, style: const TextStyle(color: Pal.dim)),
                     IconButton(onPressed: _playing ? null : ctrl.closePanel, icon: const Icon(Icons.close, color: Pal.gold)),
                   ],
