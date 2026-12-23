@@ -465,4 +465,17 @@ void main() {
       }
     }
   });
+
+  test('ответы спутников: у каждого есть общая реплика, темы настоящие, всё влезает в облачко', () {
+    const themes = {'nature', 'town', 'home', 'magic', '*'};
+    expect(touches.keys.map(touchTheme).toSet(), {'nature', 'town', 'home', 'magic'});
+    for (final e in touchReplies.entries) {
+      expect(e.value.keys.toSet().difference(themes), isEmpty, reason: e.key);
+      expect(e.value['*'], isNotEmpty, reason: e.key);
+      for (final l in e.value.values.expand((x) => x)) {
+        expect(l.length, lessThan(90), reason: l);
+      }
+      expect(touchReply(e.key, 'home', 3), isNotNull);
+    }
+  });
 }

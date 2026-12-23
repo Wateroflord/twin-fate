@@ -491,8 +491,19 @@ extension _AutoWalk on TwinGame {
     if (line != null && (_anim - _touchTalk > 9 || !{'pine', 'tree', 'bush', 'rock', 'dead'}.contains(kind))) {
       _touchTalk = _anim;
       _touchSaid.add(line);
-      if (_touchSaid.length > 12) _touchSaid.removeAt(0);
+      if (_touchSaid.length > 16) _touchSaid.removeAt(0);
       _say(line, () => Offset(ctrl.state.x, ctrl.state.y));
+      // иногда кто-нибудь из спутников отвечает
+      final mates = ctrl.state.party.where(touchReplies.containsKey).toList();
+      _reply = null;
+      if (mates.isNotEmpty && _rnd.nextInt(5) < 2) {
+        final who = mates[_rnd.nextInt(mates.length)];
+        final r = touchReply(who, touchTheme(kind), _rnd.nextInt(999), skip: _touchSaid);
+        if (r != null) {
+          _reply = (r, who);
+          _touchSaid.add(r);
+        }
+      }
     }
     ctrl.sound.sfx(t.sound, volume: 0.45);
     final src = atlas.objectSrc(o.name);

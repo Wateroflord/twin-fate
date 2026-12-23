@@ -1296,9 +1296,21 @@ class TwinGame extends FlameGame {
   final List<String> _touchSaid = [];
   double _touchTalk = -99;
 
+  /// Ответ спутника: прозвучит, когда договорит герой.
+  (String, String)? _reply;
+
+  /// Где идёт спутник (по следу героя).
+  Offset _followerAt(String id) {
+    final s = ctrl.state;
+    final i = s.party.where((p) => p != 'hero').toList().indexOf(id);
+    final idx = _trail.length - 1 - (i + 1) * 8;
+    return i >= 0 && idx >= 0 ? _trail[idx] : Offset(s.x - (i + 1) * 3, s.y - 1);
+  }
+
   void _updateBarks(double dt) {
     if (ctrl.mode != Mode.explore) {
       _barkAt = null;
+      _reply = null;
       return;
     }
     if (_barkAt != null) {
@@ -1306,6 +1318,8 @@ class TwinGame extends FlameGame {
       if (_barkT > 3.4) {
         _barkAt = null;
         _barkWait = 2.0 + _rnd.nextDouble() * 4;
+        if (_reply case (final text, final who) when ctrl.state.party.contains(who)) _say(text, () => _followerAt(who));
+        _reply = null;
       }
       return;
     }
@@ -1339,6 +1353,7 @@ class TwinGame extends FlameGame {
     final text = lines[_rnd.nextInt(lines.length)];
     _barkSaid.add(text);
     if (_barkSaid.length > 14) _barkSaid.removeAt(0);
+    _reply = null;
     _say(text, at);
   }
 
