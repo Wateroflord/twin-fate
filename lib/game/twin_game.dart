@@ -1412,7 +1412,9 @@ class TwinGame extends FlameGame {
     double clampX(double x) => mw <= vw ? mw / 2 : x.clamp(vw / 2, mw - vw / 2).toDouble();
     // окно реплики закрывает низ экрана — в разговоре лица держим выше середины
     final low = vh * 0.24 * k;
-    double clampY(double y) => mh + low <= vh ? mh / 2 : y.clamp(vh / 2, mh - vh / 2 + low).toDouble();
+    // в комнатах оставляем сверху место под отряд и цель, чтобы они не закрывали верхнюю стену и героя у неё
+    final head = _indoor ? 44 / zoom : 0.0;
+    double clampY(double y) => mh + low + head <= vh ? (mh - head) / 2 : y.clamp(vh / 2 - head, mh - vh / 2 + low).toDouble();
     final free = Offset(clampX(s.x), clampY(s.y - 6));
     final talk = Offset(clampX(_talkAt.dx), clampY(_talkAt.dy + vh * 0.15));
     final at = Offset.lerp(free, talk, k)!;
