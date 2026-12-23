@@ -799,6 +799,95 @@ void main() {
     }
   });
 
+  // Долгая проверка кнопки «Идти»: герой сам ходит по целям сюжета всех глав. Только по просьбе (ONLY=march).
+  if (_only.contains('march')) {
+    for (var ch = 1; ch <= 16; ch++) {
+      screen('march${ch}_', (t) async {
+        final log = StringBuffer();
+        await at(t, ch, 'buena', 'spawn');
+        c.teleport(c.state.homeMap, c.state.homePoint);
+        final start = c.state.chapter;
+        c.godMode = true;
+        await pump(t, frames: 10);
+        var good = 0, bad = 0;
+        final sw = Stopwatch()..start();
+        for (var n = 0; n < 60 && sw.elapsed.inSeconds < 110 && c.state.chapter == start; n++) {
+          final bot = Bot(c);
+          // разобрать всё, что открылось: разговоры, бои, уроки
+          for (var i = 0; i < 900 && c.mode != Mode.explore; i++) {
+            switch (c.mode) {
+              case Mode.dialogue:
+                final d = c.dialogue!;
+                d.choices.isEmpty ? c.advance() : c.choose(d.choices.firstWhere((x) => x.enabled).index);
+              case Mode.battle:
+                for (final e in c.battle!.enemies) {
+                  e.hp = math.min(e.hp, 1);
+                }
+                if (c.battlePhase == BattlePhase.choosing) {
+                  c.command(const AutoBattle().choose(c.battle!, c.currentMember!));
+                } else {
+                  c.battleContinue();
+                }
+              case Mode.lesson:
+                c.finishLesson(8);
+              case Mode.board:
+                bot.board(c.state.mapId);
+                c.closePanel();
+              case Mode.spar:
+                c.finishSpar(7);
+              default:
+                c.closePanel();
+                c.closeMenu();
+                c.mode = Mode.explore;
+                c.refresh();
+            }
+          }
+          c.checkBeats();
+          if (c.mode != Mode.explore) continue;
+          c.closeChapterCard();
+          c.closeHint();
+          bot.grow();
+          c.healParty();
+          await pump(t, frames: 12);
+          final g = c.goalView;
+          final goals = storyGoals(c.state);
+          if (g == null || goals.isEmpty) break;
+          final from = '${c.state.mapId} ${c.state.x ~/ 16},${c.state.y ~/ 16}';
+          final before = bot.mark();
+          if (g.at == null) {
+            log.writeln('  без стрелки: $from → ${g.text} (${g.where})');
+          } else {
+            c.toasts.value = const [];
+            c.autoGoal.value = true;
+            var frames = 0;
+            while (c.autoGoal.value && c.mode == Mode.explore && frames < 2400) {
+              await pump(t, frames: 20);
+              frames += 20;
+            }
+            final d = c.goalView?.at == null ? 0.0 : (c.goalView!.at! - Offset(c.state.x, c.state.y)).distance;
+            final ok = c.mode != Mode.explore || d < 42;
+            ok ? good++ : bad++;
+            log.writeln('${ok ? 'ок' : 'НЕ ДОШЁЛ'}: $from → ${g.text} [${g.where}] : ${c.state.mapId} ${c.state.x ~/ 16},${c.state.y ~/ 16} '
+                '${c.mode.name} $frames к., осталось ${d.round()} ${c.toasts.value.map((x) => x.text).join(' | ')}');
+          }
+          if (c.mode == Mode.explore && bot.mark() == before) {
+            // дальше — как в тесте прохождения
+            c.autoGoal.value = false;
+            for (final x in goals) {
+              bot.act(x);
+              if (bot.mark() != before) break;
+            }
+            if (bot.mark() == before) c.sleep();
+          }
+        }
+        log.writeln('глава $start: дошёл $good, нет $bad');
+        File('ci-out/shots/march$ch.txt')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('$log');
+      });
+    }
+  }
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

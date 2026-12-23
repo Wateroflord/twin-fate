@@ -13,7 +13,7 @@ import 'theme.dart';
 
 /// Место на плане: человек, дверь или дорога.
 class PlanSpot {
-  const PlanSpot(this.name, this.at, this.group, {this.icon, this.glyph = Icons.place, this.face, this.npc, this.warp, this.note = ''});
+  const PlanSpot(this.name, this.at, this.group, {this.icon, this.glyph = Icons.place, this.face, this.npc, this.warp, this.goal = false, this.note = ''});
   final String name;
 
   /// Где на карте, в пикселях.
@@ -26,6 +26,9 @@ class PlanSpot {
   final String? face;
   final String? npc;
   final String? warp;
+
+  /// Цель задания, к которой ведёт стрелка.
+  final bool goal;
   final String note;
 }
 
@@ -74,6 +77,9 @@ List<PlanSpot> planSpots(GameController c) {
     return null;
   }
 
+  if (c.goalView case GoalView(:final at?, :final text, :final where)) {
+    out.add(PlanSpot(text, at, 0, glyph: Icons.star, goal: true, note: where.isEmpty ? 'цель' : 'цель: $where'));
+  }
   for (final n in def.npcs) {
     if (!c.npcVisible(n)) continue;
     final at = place(n.point);
@@ -176,7 +182,11 @@ class _PlanViewState extends State<PlanView> with SingleTickerProviderStateMixin
   void _go() {
     final s = _sel, p = _pin;
     if (s == null && p == null) return;
-    ctrl.walkWish = WalkWish(npc: s?.npc, warp: s?.warp, spot: p);
+    if (s != null && s.goal) {
+      ctrl.autoGoal.value = true;
+    } else {
+      ctrl.walkWish = WalkWish(npc: s?.npc, warp: s?.warp, spot: p);
+    }
     ctrl.closeMenu();
   }
 
@@ -190,7 +200,7 @@ class _PlanViewState extends State<PlanView> with SingleTickerProviderStateMixin
       ? SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(s.face!), size: size)
       : s.icon != null
           ? SpriteView(sheets: widget.sheets, sprite: s.icon!, size: size)
-          : Icon(s.glyph, size: size * 0.8, color: s.group == 2 ? const Color(0xFF9AD8FF) : Pal.goldDim);
+          : Icon(s.glyph, size: size * 0.8, color: s.goal ? const Color(0xFFFFD24A) : s.group == 2 ? const Color(0xFF9AD8FF) : Pal.goldDim);
 
   Widget _row(PlanSpot s) {
     final on = _sel == s;
@@ -319,7 +329,7 @@ class _PlanViewState extends State<PlanView> with SingleTickerProviderStateMixin
               ? null
               : Center(
                   child: s.group == 0
-                      ? Icon(Icons.priority_high, size: r * 1.3, color: const Color(0xFFFFE08A))
+                      ? Icon(s.goal ? Icons.star : Icons.priority_high, size: r * 1.3, color: const Color(0xFFFFE08A))
                       : _icon(s, r * 1.55),
                 ),
         ),
