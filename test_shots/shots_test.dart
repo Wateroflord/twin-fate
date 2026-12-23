@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:twin_fate/app/battle_stage.dart';
 import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/content/finds.dart';
@@ -275,6 +276,31 @@ void main() {
       c.state.y = p[1] * 16.0 + 70;
       await pump(t, frames: 30);
       await shot(t, 'mon_map_$map');
+    }
+  });
+
+  // Точное нажатие: кольцо сжимается, пора жать, результат.
+  screen('timing', (t) async {
+    await at(t, 5, 'wasteland', 'entry', party: ['eris', 'ruijerd']);
+    c.startBattleDev('lizards');
+    await pump(t, frames: 60);
+    for (var i = 0; i < 6 && c.battlePhase == BattlePhase.choosing; i++) {
+      c.command(const AutoBattle().choose(c.battle!, c.currentMember!));
+    }
+    final stage = t.state<BattleStageState>(find.byType(BattleStage));
+    var shots = 0;
+    for (var i = 0; i < 900 && c.battlePhase == BattlePhase.log && shots < 12; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      final (left, graded) = stage.ringLeft;
+      if (left == null) continue;
+      if (!graded && left < 0.34 && left > 0.32) await shot(t, 'timing_${shots++}_wait');
+      if (!graded && left <= 0.03) {
+        stage.press();
+        for (var k = 0; k < 6; k++) {
+          await t.pump(const Duration(milliseconds: 16));
+        }
+        await shot(t, 'timing_${shots++}_hit');
+      }
     }
   });
 

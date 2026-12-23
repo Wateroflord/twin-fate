@@ -201,7 +201,10 @@ class _BattleViewState extends State<BattleView> {
   }
 
   Widget _field(Battle b, Combatant? member, _Pending? pending) {
-    return ColoredBox(
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _stage.currentState?.press(),
+      child: ColoredBox(
       color: const Color(0xFF0B0A10),
       child: SafeArea(
         child: Column(
@@ -241,6 +244,7 @@ class _BattleViewState extends State<BattleView> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -248,7 +252,7 @@ class _BattleViewState extends State<BattleView> {
     switch (ctrl.battlePhase) {
       case BattlePhase.log:
         if (_playing) {
-          return _logView(ctrl.roundLog.take(_lines).toList(), 'Быстрее ▸▸', () => _stage.currentState?.skip());
+          return _logView(ctrl.roundLog.take(_lines).toList(), 'Быстрее ▸▸', () => _stage.currentState?.skip(), tapAll: !ctrl.timingOn);
         }
         return _logView(ctrl.roundLog, 'Дальше', ctrl.battleContinue);
       case BattlePhase.result:
@@ -379,9 +383,9 @@ class _BattleViewState extends State<BattleView> {
     );
   }
 
-  Widget _logView(List<String> lines, String button, VoidCallback onTap) {
+  Widget _logView(List<String> lines, String button, VoidCallback onTap, {bool tapAll = true}) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: tapAll ? onTap : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

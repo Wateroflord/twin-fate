@@ -2602,6 +2602,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     tip('battle', 'Бой: выбери действие каждому бойцу, потом цель. «Быстрее ▸▸» — промотать ход.');
     final b = battle!;
     if (b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus') && state.chapter >= 2) showHint('combo');
+    if (timingOn && state.bestiary.isNotEmpty) showHint('timing');
     if (elite) showHint('elite');
     if (b.party.any((p) => p.back) && state.chapter >= 2) showHint('rows');
     if (b.weather != 'clear') showHint('weather');
@@ -2825,6 +2826,19 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// После показа лога раунда.
+  /// Сейчас в бою работают точные нажатия.
+  bool get timingOn => settings.timing && settings.battleSpeed == 1 && !autoBattle;
+
+  ({int change, int counter, bool saved}) timedHit(BattleFx e, int grade) {
+    final b = battle;
+    if (b == null) return (change: 0, counter: 0, saved: false);
+    final r = b.timedHit(e, grade);
+    state.setFlag('timed_hits', state.flagValue('timed_hits') + 1);
+    if (grade >= 2) state.setFlag('timed_perfect', state.flagValue('timed_perfect') + 1);
+    if (r.saved) state.setFlag('timed_saved', state.flagValue('timed_saved') + 1);
+    return r;
+  }
+
   void battleContinue() {
     final b = battle;
     if (b == null) return;

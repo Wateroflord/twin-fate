@@ -493,6 +493,45 @@ class Battle {
   BattleOutcome outcome = BattleOutcome.ongoing;
 
   Iterable<Combatant> get all => [...party, ...enemies];
+  /// Точные нажатия за бой: всего и из них идеальных.
+  int timedHits = 0, perfectHits = 0;
+
+  /// Игрок нажал вовремя, пока показывали удар [e]: 1 — вовремя, 2 — идеально.
+  /// Раунд уже посчитан, поэтому правится итог: свой удар сильнее, чужой — слабее.
+  /// change — на сколько, counter — ответный урон (идеальная защита), saved — устоял вместо падения.
+  ({int change, int counter, bool saved}) timedHit(BattleFx e, int grade) {
+    const none = (change: 0, counter: 0, saved: false);
+    final t = e.target == null ? null : byKey(e.target!);
+    final a = e.actor == null ? null : byKey(e.actor!);
+    if (t == null || e.kind != FxKind.hit || e.amount <= 0 || grade <= 0 || outcome == BattleOutcome.fled) return none;
+    timedHits++;
+    if (grade >= 2) perfectHits++;
+    _link(grade);
+    if (t.isEnemy) {
+      if (!t.alive) return none;
+      final extra = math.min(math.max(1, (e.amount * (grade >= 2 ? 0.25 : 0.12)).round()), t.hp - 1);
+      t.hp -= extra;
+      return (change: extra, counter: 0, saved: false);
+    }
+    var back = math.max(1, (e.amount * (grade >= 2 ? 0.5 : 0.3)).round());
+    var saved = false;
+    if (!t.alive) {
+      if (e.hpAfter != 0 || outcome == BattleOutcome.won) return none; // упал от другого удара
+      t.hp = back;
+      saved = true;
+      if (outcome == BattleOutcome.lost) outcome = BattleOutcome.ongoing;
+    } else {
+      back = math.min(back, t.maxHp - t.hp);
+      t.hp += back;
+    }
+    var counter = 0;
+    if (grade >= 2 && a != null && a.isEnemy && a.alive) {
+      counter = math.min(math.max(1, (e.amount * 0.25).round()), a.hp - 1);
+      a.hp -= counter;
+    }
+    return (change: back, counter: counter, saved: saved);
+  }
+
   Combatant? byKey(String k) {
     for (final c in all) {
       if (c.key == k) return c;

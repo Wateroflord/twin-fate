@@ -86,6 +86,39 @@ void main() {
     expect(b.enemies.first.maxStance, 8);
   });
 
+  test('точное нажатие: свой удар сильнее, чужой слабее, от смертельного можно устоять', () {
+    final b = Battle(group: groupById['wolves2']!, partySheets: [_hero(), _rudeus()], items: {});
+    for (final e in b.enemies) {
+      e.hp = e.maxHp;
+    }
+    b.fx.clear();
+    b.resolveRound(_all(b, (p) => const AttackCmd('e:0')));
+    final mine = b.fx.where((e) => e.kind == FxKind.hit && e.target!.startsWith('e:') && b.byKey(e.target!)!.alive).firstOrNull;
+    if (mine != null) {
+      final t = b.byKey(mine.target!)!, was = t.hp;
+      final r = b.timedHit(mine, 2);
+      expect(t.hp, was - r.change);
+      expect(t.hp, greaterThan(0), reason: 'нажатие само не добивает');
+    }
+    final bite = b.fx.firstWhere((e) => e.kind == FxKind.hit && e.target!.startsWith('p:') && e.amount > 0);
+    final p = b.byKey(bite.target!)!, was = p.hp;
+    final r = b.timedHit(bite, 1);
+    expect(r.change, greaterThan(0));
+    expect(p.hp, was + r.change);
+    expect(r.counter, 0, reason: 'ответный удар — только за идеальное нажатие');
+    // смертельный удар
+    p.hp = 0;
+    final last = BattleFx(FxKind.hit, line: 0, actor: bite.actor, target: bite.target, amount: 20, hpAfter: 0);
+    b.outcome = BattleOutcome.lost;
+    final s = b.timedHit(last, 2);
+    expect(s.saved, isTrue);
+    expect(p.alive, isTrue);
+    expect(b.outcome, BattleOutcome.ongoing);
+    expect(b.timedHits, greaterThanOrEqualTo(2));
+    // рано — ничего не меняет
+    expect(b.timedHit(last, 0).change, 0);
+  });
+
   test('ряды: звери с когтями бьют только передний ряд', () {
     final b = Battle(
         group: groupById['wolves2']!, partySheets: [_hero(), _rudeus()], items: {}, backRow: {'rudeus'});

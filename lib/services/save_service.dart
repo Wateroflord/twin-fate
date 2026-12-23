@@ -39,6 +39,7 @@ class Settings {
     this.sfxVolume = 0.8,
     this.screenShake = true,
     this.weather = true,
+    this.timing = true,
     this.minimap = true,
     this.tips = true,
     this.battleSpeed = 1,
@@ -54,6 +55,9 @@ class Settings {
   double sfxVolume;
   bool screenShake;
   bool weather;
+
+  /// Точные нажатия в бою (кольцо вокруг цели). Работают на скорости ×1 и без «Авто».
+  bool timing;
   bool minimap;
   bool tips;
 
@@ -81,6 +85,7 @@ class Settings {
         'sfxVolume': sfxVolume,
         'screenShake': screenShake,
         'weather': weather,
+        'timing': timing,
         'minimap': minimap,
         'tips': tips,
         'battleSpeed': battleSpeed,
@@ -98,6 +103,7 @@ class Settings {
         sfxVolume: (j['sfxVolume'] as num?)?.toDouble() ?? 0.8,
         screenShake: j['screenShake'] as bool? ?? true,
         weather: j['weather'] as bool? ?? true,
+        timing: j['timing'] as bool? ?? true,
         minimap: j['minimap'] as bool? ?? true,
         tips: j['tips'] as bool? ?? true,
         // старые настройки: «быстрые бои» = ×2

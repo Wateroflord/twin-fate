@@ -81,6 +81,24 @@ class _Anim {
   double t = 0;
 }
 
+/// Кольцо точного нажатия: сжимается к цели и сходится в миг удара.
+class _Ring {
+  _Ring(this.event, this.lead, this.defend);
+  final BattleFx event;
+
+  /// Через сколько секунд сойдётся.
+  final double lead;
+
+  /// Удар врага по отряду (иначе — отряда по врагу).
+  final bool defend;
+  double t = 0;
+
+  /// null — ещё не нажали, 0 — рано, 1 — вовремя, 2 — идеально.
+  int? grade;
+
+  static const early = 0.17, late = 0.11, perfect = 0.055;
+}
+
 /// Изменяемое состояние анимации; painter читает его каждый кадр.
 class _StageModel extends ChangeNotifier {
   final Map<String, double> shownHp = {};
@@ -119,6 +137,10 @@ class _StageModel extends ChangeNotifier {
   Offset zoomAt = Offset.zero;
   double fleeT = 0;
   double time = 0;
+
+  /// Точное нажатие: кольцо и замах атакующего перед ударом (0..1).
+  _Ring? ring;
+  double windup = 0;
 
   /// Вставка-«катсцена» на комбо и особые умения: надпись и лица героев.
   String? cutText;
@@ -171,6 +193,93 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
   GameController get ctrl => widget.ctrl;
   bool get playing => _i < _events.length;
 
+  // ------------------------------------------------------------------ точные нажатия
+
+  /// Замах перед ударом, секунды: столько кольцо сжимается до начала анимации удара.
+  static const double _windTime = 0.5;
+
+  /// Поправки к полоскам здоровья: раунд посчитан заранее, а нажатия меняют итог.
+  final Map<String, double> _adj = {};
+  final Set<String> _saved = {};
+
+  /// Кому в этом раунде кольцо уже показывали; чей удар сейчас с оценкой (удары по всем — одна оценка).
+  final Set<String> _ringed = {};
+  String? _gradedActor;
+  int _gradeNow = 0;
+  BattleFx? _timedEvent;
+  int _timedChange = 0;
+
+  bool _wantsRing(BattleFx e) {
+    if (!ctrl.timingOn || e.kind != FxKind.hit || e.amount <= 0 || e.actor == null || e.target == null) return false;
+    return e.actor!.startsWith('e:') != e.target!.startsWith('e:') && _i != _finisher && !_ringed.contains(e.actor);
+  }
+
+  double _impactAt(BattleFx e) => _duration(e) * (e.anim != null && _spellAnims.contains(e.anim) ? 0.5 : 0.3);
+
+  /// Для проверок: сколько секунд до удара (null — кольца нет) и нажали ли уже.
+  (double?, bool) get ringLeft => (_m.ring == null ? null : _m.ring!.lead - _m.ring!.t, _m.ring?.grade != null);
+
+  /// Палец коснулся экрана.
+  void press() {
+    final r = _m.ring;
+    if (r == null || r.grade != null || r.t < 0.10) return;
+    final d = r.t - r.lead;
+    if (d < -_Ring.early) {
+      r.grade = 0;
+      final c = _center(r.event.target!);
+      _float('рано', const Color(0xFFB0B4C0), c.dx, c.dy - 34, size: 13);
+      return;
+    }
+    final g = r.grade = d.abs() <= _Ring.perfect ? 2 : 1;
+    _gradedActor = r.event.actor;
+    _gradeNow = g;
+    _applyGrade(r.event, g, first: true);
+  }
+
+  void _applyGrade(BattleFx e, int grade, {bool first = false}) {
+    final res = ctrl.timedHit(e, grade);
+    final t = e.target!, enemy = t.startsWith('e:');
+    final c = _center(t);
+    _adj[t] = (_adj[t] ?? 0) + (enemy ? -res.change : res.change);
+    if (res.saved) _saved.add(t);
+    if (res.counter > 0 && e.actor != null) {
+      final a = _center(e.actor!);
+      _adj[e.actor!] = (_adj[e.actor!] ?? 0) - res.counter;
+      _m.targetHp[e.actor!] = math.max(1, (_m.targetHp[e.actor!] ?? 1) - res.counter);
+      _m.flash[e.actor!] = 1;
+      _m.shakeOf[e.actor!] = 1;
+      _float('ответ ${res.counter}', const Color(0xFFFFE08A), a.dx, a.dy - 26, size: 15);
+      _burst(a, null, false);
+    }
+    if (_hitDone) {
+      // нажали чуть позже удара — поправить полоску вслед
+      final now = _m.targetHp[t] ?? 0;
+      _m.targetHp[t] = enemy ? (now <= 0 ? 0 : math.max(1, now - res.change)) : now + res.change;
+      if (res.change > 0) {
+        _float(enemy ? '+${res.change}' : '−${res.change} урона', enemy ? const Color(0xFFFFE08A) : const Color(0xFF9AE0FF), c.dx + 26, c.dy - 6, size: 13);
+      }
+    } else {
+      _timedEvent = e;
+      _timedChange = res.change;
+    }
+    if (!first) return;
+    ctrl.sound.sfx(enemy ? (grade == 2 ? 'crit' : 'slash2') : 'clank', volume: grade == 2 ? 1 : 0.8);
+    _float(grade == 2 ? (enemy ? 'ИДЕАЛЬНО!' : 'ОТБИЛ!') : (enemy ? 'Точно!' : 'Прикрылся'), grade == 2 ? const Color(0xFFFFD75A) : const Color(0xFFE8F4FF), c.dx, c.dy - 52, size: grade == 2 ? 17 : 14);
+    if (grade == 2) {
+      _hitStop = math.max(_hitStop, 0.06);
+      if (ctrl.settings.screenShake) _m.screenFlash = math.max(_m.screenFlash, 0.35);
+    }
+  }
+
+  /// Здоровье после события с учётом нажатий.
+  double _hpAfter(String key, int hp) {
+    final v = hp + (_adj[key] ?? 0);
+    if (key.startsWith('e:')) return hp <= 0 ? 0 : math.max(1, v);
+    if (hp <= 0 && !_saved.contains(key)) return 0;
+    final max = ctrl.battle?.byKey(key)?.maxHp ?? 9999;
+    return v.clamp(0, max).toDouble();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -188,6 +297,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
   /// Пропустить анимацию раунда до конца.
   void skip() {
     _hitStop = 0;
+    _m.ring = null;
+    _m.windup = 0;
     while (_i < _events.length) {
       _apply(_events[_i], instant: true);
       _i++;
@@ -238,6 +349,12 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       _i = 0;
       _t = 0;
       _finisher = -1;
+      _adj.clear();
+      _saved.clear();
+      _ringed.clear();
+      _gradedActor = null;
+      _timedEvent = null;
+      _m.ring = null;
       if (b.outcome == BattleOutcome.won && !b.survived) {
         for (var k = _events.length - 1; k >= 0; k--) {
           final e = _events[k];
@@ -253,15 +370,30 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
     if (playing) {
       final e = _events[_i];
-      if (_t == 0) _begin(e);
+      var ring = _m.ring;
+      if (_t == 0 && ring?.event != e && _wantsRing(e)) {
+        _ringed.add(e.actor!);
+        ring = _m.ring = _Ring(e, _windTime + _impactAt(e), !e.actor!.startsWith('p:') && e.target!.startsWith('p:'));
+      }
+      if (ring != null) {
+        if (_hitStop <= 0) ring.t += dt;
+        if (ring.t > ring.lead + (ring.grade == null ? _Ring.late : 0.22)) _m.ring = null;
+      }
+      final waiting = ring != null && ring.event == e && _t == 0 && ring.t < _windTime;
+      _m.windup = waiting ? math.min(1, ring.t / (_windTime * 0.6)) : math.max(0, _m.windup - dt * 8);
+      if (waiting) _m.lungeActor = e.actor;
+      if (waiting) _m.lungeTarget = e.target;
+      if (_t == 0 && !waiting) _begin(e);
       final slow = _i == _finisher ? 0.4 : 1.0;
-      if (_hitStop > 0) {
+      if (waiting) {
+        // ждём замах
+      } else if (_hitStop > 0) {
         _hitStop -= dt;
       } else {
         _t += dt * ctrl.settings.battleSpeed * slow;
       }
       final d = _duration(e);
-      _during(e, (_t / d).clamp(0.0, 1.0));
+      if (!waiting) _during(e, (_t / d).clamp(0.0, 1.0));
       if (_t >= d) {
         _end(e);
         _i++;
@@ -475,9 +607,16 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     _burst(c, e.anim, e.big);
     _m.flash[t] = 1;
     _m.shakeOf[t] = 1;
-    if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
     final enemy = t.startsWith('e:');
-    _float('${e.amount}', enemy ? const Color(0xFFFFF4D0) : const Color(0xFFFF7A6A), c.dx, c.dy - 18,
+    // удар по всем: оценка первого нажатия — на все цели этого удара
+    if (_gradedActor != null && _gradedActor == e.actor && _timedEvent != e && _m.ring?.event != e && e.amount > 0) {
+      _hitDone = false;
+      _applyGrade(e, _gradeNow);
+      _hitDone = true;
+    }
+    final fix = _timedEvent == e ? _timedChange : 0;
+    if (e.hpAfter != null) _m.targetHp[t] = _hpAfter(t, e.hpAfter!);
+    _float('${enemy ? e.amount + fix : math.max(0, e.amount - fix)}', enemy ? const Color(0xFFFFF4D0) : const Color(0xFFFF7A6A), c.dx, c.dy - 18,
         size: e.big ? 22 : 17);
     if (e.text != null) _float(e.text!, const Color(0xFFB0E0FF), c.dx, c.dy - 40, size: 12);
     if (e.big && ctrl.settings.screenShake) _m.screenShake = 1;
@@ -512,6 +651,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
   void _end(BattleFx e) {
     _apply(e, instant: false);
+    final next = _i + 1 < _events.length ? _events[_i + 1] : null;
+    if (next == null || (next.actor != null && next.actor != _gradedActor)) _gradedActor = null;
     _hitDone = false;
     _m.lunge = 0;
     _m.lungeActor = null;
@@ -528,12 +669,12 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     switch (e.kind) {
       case FxKind.hit:
         if (instant || !_hitDone) {
-          if (t != null && e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
+          if (t != null && e.hpAfter != null) _m.targetHp[t] = _hpAfter(t, e.hpAfter!);
           if (!instant) _impact(e);
         }
       case FxKind.heal:
         if (t != null) {
-          if (e.hpAfter != null) _m.targetHp[t] = e.hpAfter!.toDouble();
+          if (e.hpAfter != null) _m.targetHp[t] = _hpAfter(t, e.hpAfter!);
           if (!instant) {
             final c = _center(t);
             _m.anims.add(_Anim('heal', c.dx, c.dy, _fxScale(t), fps: 12));
@@ -552,7 +693,10 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
           if (e.text != null) _float(e.text!, const Color(0xFFE0C8FF), c.dx, c.dy - 28, size: 12);
         }
       case FxKind.down:
-        if (t != null) {
+        if (t != null && _saved.contains(t)) {
+          final c = _center(t);
+          if (!instant) _float('УСТОЯЛ!', const Color(0xFFFFD75A), c.dx, c.dy - 40, size: 17);
+        } else if (t != null) {
           _m.dead.add(t);
           _m.deadT[t] = instant ? 1 : 0;
           _m.targetHp[t] = 0;
@@ -751,6 +895,7 @@ class _StagePainter extends CustomPainter {
       c.drawRect(Rect.fromCenter(center: Offset(p.x.roundToDouble(), p.y.roundToDouble()), width: p.size, height: p.size),
           Paint()..color = p.color.withValues(alpha: a));
     }
+    _paintRing(c);
     for (final f in m.floats) {
       final k = f.t / 1.1;
       final y = f.y - 26 * Curves.easeOut.transform(k.clamp(0.0, 1.0));
@@ -897,6 +1042,47 @@ class _StagePainter extends CustomPainter {
         Color.fromRGBO(255, 232, 170, a), bold: true, center: true, outline: true);
   }
 
+  // ------------------------------------------------------------------ точное нажатие
+
+  void _paintRing(Canvas c) {
+    final r = m.ring;
+    if (r == null) return;
+    final box = s._rects[r.event.target!];
+    if (box == null) return;
+    final base = (box.shortestSide * 0.52).clamp(20.0, 52.0);
+    final at = box.center;
+    final left = r.lead - r.t; // секунд до удара
+    final open = left < _Ring.early && r.grade == null;
+    final col = r.grade == 0
+        ? const Color(0xFF8A8E9C)
+        : (r.grade == 2 ? const Color(0xFFFFF0A0) : (r.defend ? const Color(0xFF7AD0FF) : const Color(0xFFFFC84A)));
+    final gone = left < 0 ? (1 + left / 0.22).clamp(0.0, 1.0) : 1.0;
+    final come = (r.t / 0.12).clamp(0.0, 1.0);
+    final a = gone * come;
+    // цель: внутреннее кольцо, загорается, когда пора
+    c.drawCircle(at, base, Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = Color.fromRGBO(10, 8, 20, 0.55 * a));
+    c.drawCircle(at, base, Paint()..style = PaintingStyle.stroke..strokeWidth = open ? 4 : 2..color = col.withValues(alpha: (open ? 1 : 0.7) * a));
+    if (open) c.drawCircle(at, base, Paint()..color = col.withValues(alpha: 0.20 * a));
+    // сжимающееся кольцо из отрезков
+    final k = math.max(0.0, left / r.lead);
+    final rad = base * (1 + 1.9 * k);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3 + 1.5 * (1 - k)
+      ..color = col.withValues(alpha: (r.grade == null ? 0.95 : 0.5) * a);
+    for (var i = 0; i < 4; i++) {
+      c.drawArc(Rect.fromCircle(center: at, radius: rad), i * math.pi / 2 + k * 1.4 + 0.18, math.pi / 2 - 0.36, false, p);
+    }
+    if (r.grade != null && r.grade! > 0) {
+      final w = (r.t - r.lead + 0.17).clamp(0.0, 0.4) / 0.4;
+      c.drawCircle(at, base * (1 + 0.8 * w), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * (1 - w) + 0.5..color = col.withValues(alpha: (1 - w) * 0.9));
+    }
+    if (s.ctrl.state.flagValue('timed_hits') < 8 && r.grade == null) {
+      _text(c, open ? 'ЖМИ!' : (r.defend ? 'защита…' : 'удар…'), Offset(at.dx, at.dy + base + 6), open ? 16 : 12, open ? col : const Color(0xFFD8DCE8), bold: open, center: true, outline: true);
+    }
+  }
+
   // ------------------------------------------------------------------ фон
 
   /// Какой пейзаж рисовать: по фону боя и карте.
@@ -937,6 +1123,7 @@ class _StagePainter extends CustomPainter {
         final reach = (d.distance - r.width * 0.6).clamp(0.0, 999.0);
         final dir = d.distance == 0 ? Offset.zero : d / d.distance;
         r = r.shift(dir * reach * 0.55 * Curves.easeInOut.transform(m.lunge.clamp(0.0, 1.0)));
+        if (m.windup > 0) r = r.shift(-dir * 9 * Curves.easeOut.transform(m.windup.clamp(0.0, 1.0)));
       }
     }
     final sh = m.shakeOf[cb.key] ?? 0;

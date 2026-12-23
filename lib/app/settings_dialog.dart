@@ -77,6 +77,13 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                   onChanged: (v) => set(() => s.tips = v),
                   title: const Text('Подсказки новичку'),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.timing,
+                  onChanged: (v) => set(() => s.timing = v),
+                  title: const Text('Точные нажатия в бою'),
+                  subtitle: const Text('Кольцо вокруг цели: нажми вовремя — ударишь сильнее или защитишься', style: TextStyle(fontSize: 12)),
+                ),
                 const Text('Скорость боя'),
                 Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 2),
