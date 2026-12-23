@@ -24,7 +24,7 @@ import 'theme.dart';
 /// Сколько длится событие (секунды).
 double _duration(BattleFx e, {bool again = false}) => switch (e.kind) {
       // тяжёлые заклинания летят дольше; по следующим целям того же заклинания — быстрее
-      FxKind.hit when e.spell != null => again
+      FxKind.hit when e.spell != null && !e.spell!.startsWith('tech:') => again
           ? 0.5
           : SpellFx.heavy(SpellFx.of(e.spell, e.anim ?? ''))
               ? 1.05
@@ -123,7 +123,7 @@ class _StageModel extends ChangeNotifier {
   final List<_Spark> sparks = [];
 
   /// Дуга взмаха оружием: где, в какую сторону, сколько прошло.
-  final List<(Offset, double, double)> swings = [];
+  final List<(Offset, double, double, String)> swings = [];
 
   /// Уклонение: кто отпрыгнул и насколько (0..1..0).
   final Map<String, double> dodge = {};
@@ -444,9 +444,9 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     }
     for (var i = 0; i < _m.swings.length; i++) {
       final sw = _m.swings[i];
-      _m.swings[i] = (sw.$1, sw.$2, sw.$3 + dt);
+      _m.swings[i] = (sw.$1, sw.$2, sw.$3 + dt, sw.$4);
     }
-    _m.swings.removeWhere((sw) => sw.$3 > 0.28);
+    _m.swings.removeWhere((sw) => sw.$3 > 0.34);
     for (var i = 0; i < _m.blooms.length; i++) {
       final b = _m.blooms[i];
       _m.blooms[i] = (b.$1, b.$2, b.$3 + dt, b.$4);
@@ -601,7 +601,7 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
           if (e.target != null && (e.anim == null || e.anim == 'cut' || e.anim == 'slash' || e.anim == 'claw' || e.anim == 'cutx')) {
             final t = _center(e.target!);
             final from = e.actor == null ? t : _center(e.actor!);
-            _m.swings.add((t, (t - from).direction, 0));
+            _m.swings.add((t, (t - from).direction, 0, e.anim == 'claw' ? 'claw' : (e.spell ?? '')));
           }
           if (e.kind == FxKind.miss && e.target != null) _m.dodge[e.target!] = 0;
         }
@@ -891,23 +891,10 @@ class _StagePainter extends CustomPainter {
       final w = src.width * a.scale, h = src.height * a.scale;
       c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(a.x, a.y), width: w, height: h), atlas.px);
     }
-    for (final sw in m.swings) {
-      final k = (sw.$3 / 0.28).clamp(0.0, 1.0);
-      final rad = 34.0;
-      final start = sw.$2 - 1.6 + k * 0.6;
-      c.drawArc(
-        Rect.fromCircle(center: sw.$1, radius: rad),
-        start,
-        2.0 * (0.3 + k * 0.7),
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = 5 * (1 - k) + 1
-          ..color = Color.fromRGBO(255, 250, 230, 0.9 * (1 - k)),
-      );
-    }
     final magic = SpellFx(c);
+    for (final sw in m.swings) {
+      magic.slash(sw.$1, sw.$2, (sw.$3 / 0.34).clamp(0.0, 1.0), sw.$4);
+    }
     for (final b in m.bolts) {
       magic.flight(b.$3, b.$1, b.$2, b.$5, b.$4);
     }

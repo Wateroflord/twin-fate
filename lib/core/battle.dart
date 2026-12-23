@@ -308,7 +308,7 @@ class BattleFx {
       {required this.line, this.actor, this.target, this.amount = 0, this.anim, this.text, this.hpAfter, this.mpAfter, this.big = false, this.spell});
   final FxKind kind;
 
-  /// Какое заклинание сейчас творится (id) — у каждого своя анимация.
+  /// Какое заклинание сейчас творится (id) — у каждого своя анимация. У приёмов меча — 'tech:<школа>'.
   final String? spell;
   final int line;
   final String? actor;
@@ -1149,11 +1149,13 @@ class Battle {
         (a.sheet?.heroClass == 'sword' && a.sheet!.classTier2 ? 1 : 0) +
         (a.sheet?.heroClass == 'sword' && a.sheet!.classTier3 ? 1 : 0);
     _techActor = a;
+    _spellNow = 'tech:${tech.school.name}';
     try {
       _techSwitch(a, tech, cmd, bonus, rank, log);
     } finally {
       _techStance = 0;
       _techActor = null;
+      _spellNow = null;
     }
   }
 

@@ -177,6 +177,46 @@ class SpellFx {
     }
   }
 
+  /// Взмах оружия: полумесяц с хвостом. Цвет — по школе меча; когти — три борозды.
+  void slash(Offset at, double dir, double k, String kind) {
+    final pal = switch (kind) {
+      'tech:swordGod' => const [Color(0xFFFFFFFF), Color(0xFFFFE9A0), Color(0xFFFFB840), Color(0xFFE86A2A)],
+      'tech:waterGod' => const [Color(0xFFFFFFFF), Color(0xFFB8E8FF), Color(0xFF5CB0F8), Color(0xFF2E6CD0)],
+      'tech:northGod' => const [Color(0xFFFFFFFF), Color(0xFFE4C8FF), Color(0xFFA878F0), Color(0xFF6A3CC0)],
+      'claw' => const [Color(0xFFFFFFFF), Color(0xFFFFD0C0), Color(0xFFF07A5A), Color(0xFFB03030)],
+      _ => const [Color(0xFFFFFFFF), Color(0xFFFFF6D8), Color(0xFFE0D8C8), Color(0xFFA8A0A0)],
+    };
+    final a = k < 0.55 ? 1.0 : (1 - k) / 0.45;
+    if (kind == 'claw') {
+      for (var i = -1; i <= 1; i++) {
+        final head = math.min(1.0, k * 2.2), tail = math.max(0.0, k * 2.2 - 0.9).clamp(0.0, 1.0);
+        final x0 = at.dx + 20 + i * 11, y0 = at.dy - 26.0;
+        line(x0 - 36 * tail, y0 + 50 * tail, x0 - 36 * head, y0 + 50 * head, pal[2].withValues(alpha: a), 2);
+        line(x0 - 36 * tail, y0 + 50 * tail, x0 - 36 * head, y0 + 50 * head, pal[0].withValues(alpha: a), 1);
+      }
+      return;
+    }
+    // полумесяц разворачивается, хвост отстаёт
+    final tech = kind.startsWith('tech:'), rad = tech ? 42.0 : 34.0;
+    final head = dir - 1.7 + 3.4 * (1 - (1 - math.min(1.0, k * 1.8)) * (1 - math.min(1.0, k * 1.8)));
+    final tail = dir - 1.7 + 3.4 * math.max(0.0, k * 1.5 - 0.5);
+    final n = math.max(2, ((head - tail) * rad / g).round());
+    for (var i = 0; i <= n; i++) {
+      final u = i / n, ang = tail + (head - tail) * u;
+      final thick = (tech ? 15.0 : 11.0) * math.sin(math.min(1.0, u * 1.15) * math.pi * 0.86) * (1 - k * 0.5);
+      for (var d = 0.0; d <= thick; d += g) {
+        final rr = rad - d, col = d < g ? pal[2] : d < thick * 0.55 ? pal[0] : pal[1];
+        dot(at.dx - math.cos(dir) * 14 + math.cos(ang) * rr, at.dy - math.sin(dir) * 14 + math.sin(ang) * rr, col.withValues(alpha: a * (0.35 + 0.65 * u)));
+      }
+    }
+    if (tech) {
+      for (var i = 0; i < 9; i++) {
+        final ang = dir - 1.4 + 2.8 * r(i, 1), v = 30 + 46 * k * (0.5 + r(i, 2));
+        dot(at.dx + math.cos(ang) * v, at.dy + math.sin(ang) * v, pal[1 + i % 3].withValues(alpha: a), 1.2);
+      }
+    }
+  }
+
   // ------------------------------------------------------------------ полёт: [t] 0..1
 
   void flight(String fx, Offset from, Offset to, double feet, double t) {

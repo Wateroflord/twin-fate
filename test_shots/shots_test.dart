@@ -275,6 +275,9 @@ void main() {
       await t.pump();
       await shot(t, 'spellfx_$page');
     }
+    await t.pumpWidget(RepaintBoundary(key: key, child: CustomPaint(size: Size.infinite, painter: _SlashSheet())));
+    await t.pump();
+    await shot(t, 'spellfx_slash');
   });
 
   screen('foes', (t) async {
@@ -1000,4 +1003,23 @@ class _FxSheet extends CustomPainter {
 
   @override
   bool shouldRepaint(_FxSheet old) => true;
+}
+
+class _SlashSheet extends CustomPainter {
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF3A4A3A));
+    final fx = SpellFx(c);
+    const kinds = ['', 'tech:swordGod', 'tech:waterGod', 'tech:northGod', 'claw'];
+    for (var j = 0; j < kinds.length; j++) {
+      for (var i = 0; i < 7; i++) {
+        final at = Offset(z.width * (0.07 + 0.14 * i), z.height * (0.1 + 0.2 * j));
+        c.drawRect(Rect.fromCenter(center: at, width: 30, height: 44), Paint()..color = const Color(0x55202030));
+        fx.slash(at, j == 4 ? 0 : 3.14, 0.08 + 0.14 * i, kinds[j]);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SlashSheet old) => true;
 }
