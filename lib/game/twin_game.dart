@@ -1425,6 +1425,11 @@ class TwinGame extends FlameGame {
   void _drawLighting(Canvas c, Rect view) {
     final (a, color) = _ambient();
     if (a <= 0.01) return;
+    // пасмурный день: фонари почти не видны — хватит лёгкой тени на весь экран
+    if (!_dark && a < 0.3) {
+      c.drawRect(view, Paint()..color = color.withValues(alpha: a));
+      return;
+    }
     final lights = <_Light>[
       for (final l in _staticLights)
         if (view.inflate(l.r).contains(Offset(l.x, l.y))) l,
@@ -1435,28 +1440,45 @@ class TwinGame extends FlameGame {
       for (final p in _particles)
         if (p.kind == 4) _Light(p.x, p.y, 10, const Color(0x66D8FF70)),
     ];
+    // все огни — одной готовой «таблеткой света»: сначала вырезаем их из темноты, потом подкрашиваем
+    final glow = _glow ??= _makeGlow();
+    const g = 64.0;
+    final n = lights.length;
+    final rst = Float32List(n * 4), warm = Float32List(n * 4), src = Float32List(n * 4), tint = Int32List(n);
+    for (var i = 0; i < n; i++) {
+      final l = lights[i], r = l.r * (1 + math.sin(_anim * 9 + l.x) * 0.03), r2 = l.r * 0.8;
+      rst[i * 4] = r * 2 / g;
+      rst[i * 4 + 2] = l.x - r;
+      rst[i * 4 + 3] = l.y - r;
+      warm[i * 4] = r2 * 2 / g;
+      warm[i * 4 + 2] = l.x - r2;
+      warm[i * 4 + 3] = l.y - r2;
+      src[i * 4 + 2] = g;
+      src[i * 4 + 3] = g;
+      tint[i] = l.color.withValues(alpha: l.color.a * a).toARGB32();
+    }
     c.saveLayer(view, Paint());
     c.drawRect(view, Paint()..color = color.withValues(alpha: a));
-    for (final l in lights) {
-      final flick = l.r * (1 + math.sin(_anim * 9 + l.x) * 0.03);
-      c.drawCircle(
-        Offset(l.x, l.y),
-        flick,
-        Paint()
-          ..blendMode = BlendMode.dstOut
-          ..shader = ui.Gradient.radial(Offset(l.x, l.y), flick, const [Color(0xFFFFFFFF), Color(0x00FFFFFF)]),
-      );
-    }
+    c.drawRawAtlas(glow, rst, src, null, null, null, Paint()
+      ..filterQuality = FilterQuality.low
+      ..blendMode = BlendMode.dstOut);
     c.restore();
-    for (final l in lights) {
-      c.drawCircle(
-        Offset(l.x, l.y),
-        l.r * 0.8,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = ui.Gradient.radial(Offset(l.x, l.y), l.r * 0.8, [l.color.withValues(alpha: l.color.a * a), const Color(0x00000000)]),
-      );
-    }
+    c.drawRawAtlas(glow, warm, src, tint, BlendMode.modulate, null, Paint()
+      ..filterQuality = FilterQuality.low
+      ..blendMode = BlendMode.plus);
+  }
+
+  ui.Image? _glow;
+
+  /// Мягкий белый круг: в середине непрозрачный, к краю сходит на нет.
+  static ui.Image _makeGlow() {
+    final rec = ui.PictureRecorder();
+    const mid = Offset(32, 32);
+    Canvas(rec).drawCircle(mid, 32, Paint()..shader = ui.Gradient.radial(mid, 32, const [Color(0xFFFFFFFF), Color(0x00FFFFFF)]));
+    final pic = rec.endRecording();
+    final img = pic.toImageSync(64, 64);
+    pic.dispose();
+    return img;
   }
 
   // ------------------------------------------------------------------ рисование
