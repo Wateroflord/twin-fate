@@ -774,7 +774,7 @@ void main() {
 
   screen('plan', (t) async {
     // план города: картинка, места, поход к выбранному
-    for (final (ch, map) in const [(2, 'buena'), (4, 'roa'), (6, 'rikarisu'), (12, 'sharia'), (14, 'ars')]) {
+    for (final (ch, map) in const [(2, 'buena'), (4, 'roa'), (6, 'rikarisu'), (14, 'ars'), (12, 'sharia')]) {
       await at(t, ch, map, 'entry', party: ['rudeus']);
       c.mapHere = true;
       c.openMenu('map');
@@ -782,7 +782,7 @@ void main() {
       await pump(t, frames: 12);
       await shot(t, 'plan_$map');
       if (map == 'sharia') {
-        await t.tap(find.text('Библиотека университета'));
+        await t.tap(find.text('Летописец Ольгерд'));
         await pump(t, frames: 4);
         await shot(t, 'plan_pick');
         await t.tap(find.text('Идти').last);
@@ -791,7 +791,9 @@ void main() {
         for (var i = 0; i < 30 && c.state.mapId == 'sharia' && c.mode == Mode.explore; i++) {
           await pump(t, frames: 40);
         }
-        expect(c.state.mapId, 'uni_library', reason: 'не дошёл: ${c.state.x},${c.state.y} ${c.mode}');
+        expect(c.mode, Mode.dialogue, reason: 'не дошёл: ${c.state.x},${c.state.y} ${c.mode}');
+        await pump(t, frames: 10);
+        await shot(t, 'plan_talk');
       }
       if (c.mode == Mode.menu) c.closeMenu();
     }
