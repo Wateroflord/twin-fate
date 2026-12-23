@@ -79,6 +79,7 @@ class Grid:
         self.rects = {}
         self.prefabs = []  # (имя, x, y, w, h) — спрайт по центру площадки, низ — по её низу
         self.extra = []  # (имя, px, py) — свободные украшения без твёрдости
+        self.locks = 0  # запертых домов (дверь есть, внутрь нельзя)
 
     def set(self, x, y, ch):
         if 0 <= x < self.w and 0 <= y < self.h:
@@ -169,6 +170,13 @@ class Grid:
         self.prefab(kind, x, y, w, h, "X")
         door = (x + dx, y + dy)
         self.set(*door, "D")
+        return door
+
+    def locked(self, x, y, kind):
+        """Чужой дом: дверь настоящая, но на стук никто не открывает (точки lock0_door, lock1_door…)."""
+        door = self.house(x, y, kind)
+        self.point(f"lock{self.locks}_door", *door)
+        self.locks += 1
         return door
 
     def prefab(self, kind, x, y, w, h, solid="^"):
@@ -2145,6 +2153,7 @@ def fill_towns(g):
                 spots.append((hsh(x, y, 41) % 1000, x, y))
     spots.sort()
     used = []
+    filled = []
     k = 0
     for _, x, y in spots:
         if k >= plan:
@@ -2158,6 +2167,7 @@ def fill_towns(g):
         if kind != 1:
             h = homes[(k + len(g.id)) % len(homes)]
             w, hh, _, _ = HOUSES[h]
+            filled.append((x + 2, y + 2, h))
             g.prefab(h, x + 2, y + 2, w, hh, "X")
             for px, py in ((x + 1, y + 1 + hh), (x + 2 + w, y + hh)):
                 g.set(px, py, "C" if hsh(px, py, 42) % 2 or demon else "t")
@@ -2185,9 +2195,269 @@ def fill_towns(g):
             g.g = before
             del g.prefabs[np:]
             del g.extra[ne:]
+            if kind != 1:
+                filled.pop()
             continue
         used.append((x, y))
         k += 1
+    for x, y, h in filled:
+        _, _, dx, dy = HOUSES[h]
+        g.set(x + dx, y + dy, "D")
+        g.set(x + dx, y + dy + 1, next(iter(paved)) if g.get(x + dx, y + dy + 1) in SOLID else g.get(x + dx, y + dy + 1))
+        g.point(f"lock{g.locks}_door", x + dx, y + dy)
+        g.locks += 1
+
+
+# какие города перестраивать: чем засыпать кварталы между улицами
+STREETS = {"roa": "green", "sharia": "green", "ars": "green", "millishion": "green", "zant": "green", "wind_port": "port", "rikarisu": "demon",
+           "rapan": "desert"}
+# сколько ещё домов поставить вдоль улиц
+ROWS = {"ars": 10, "millishion": 8, "roa": 6, "sharia": 5, "zant": 3, "rikarisu": 5, "wind_port": 3, "rapan": 5}
+
+
+def lay_streets(g):
+    """Вместо сплошной мостовой — улицы: к каждой двери и точке ведёт дорога, между ними кварталы с зеленью и дворами."""
+    style = STREETS.get(g.id)
+    if not style:
+        return
+    import heapq
+    paved = "=" if g.id != "rikarisu" else "_"
+    soil = {"green": ".", "port": ";", "demon": ";", "desert": "+"}[style]
+    if style == "desert":  # песок — это и есть кварталы, улицы мостим поверх
+        for y in range(g.h):
+            for x in range(g.w):
+                if g.g[y][x] == "+":
+                    g.g[y][x] = "="
+    start = tuple(g.points.get("entry") or next(iter(g.points.values())))
+    cells = walkable(g)
+    reach = flood(cells, start)
+
+    # узлы: всё, куда ходит игрок. Дальние — первыми, чтобы сначала легли главные улицы
+    nodes = {tuple(p) for k, p in g.points.items()}
+    for k, (x, y, w, h) in g.rects.items():
+        nodes.add((x + w // 2, y + h // 2))
+    fixed = []
+    for x, y in nodes:
+        if (x, y) in reach:
+            fixed.append((x, y))
+        else:
+            for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                if (x + dx, y + dy) in reach:
+                    fixed.append((x + dx, y + dy))
+                    break
+    # площадь (другое мощение) — центр сети
+    square = {(x, y) for y in range(g.h) for x in range(g.w) if g.g[y][x] in "_+" and paved == "="}
+    if style == "desert":
+        square = set()
+    net = set(square & reach) or {start}
+    line = set()
+    fixed.sort(key=lambda p: (-(abs(p[0] - start[0]) + abs(p[1] - start[1])), p))
+    fixed.insert(0, start)
+
+    def near_solid(x, y):
+        return sum((x + dx, y + dy) not in reach for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    for node in fixed:
+        if node in net:
+            continue
+        # путь к сети: повороты дорогие, по готовой улице — почти даром
+        best = {}
+        heap = [(0.0, node, (0, 0), None)]
+        back = {}
+        goal = None
+        while heap:
+            d, p, dr, pr = heapq.heappop(heap)
+            if (p, dr) in best:
+                continue
+            best[(p, dr)] = d
+            back[(p, dr)] = pr
+            if p in net:
+                goal = (p, dr)
+                break
+            for nd in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (p[0] + nd[0], p[1] + nd[1])
+                if q not in reach or (q, nd) in best:
+                    continue
+                c = 1 + near_solid(*q) * 0.12 + (0 if dr in (nd, (0, 0)) else 3.5)
+                if g.get(*q) not in paved + "_+:":
+                    c += 1.5
+                heapq.heappush(heap, (d + c, q, nd, (p, dr)))
+        while goal is not None:
+            line.add(goal[0])
+            net.add(goal[0])
+            goal = back[goal]
+    # улицы в три клетки, у дверей — в две
+    street = set()
+    for x, y in line:
+        for dx in (0, 1) if near_solid(x, y) else (-1, 0, 1):
+            for dy in (0, 1) if near_solid(x, y) else (-1, 0, 1):
+                street.add((x + dx, y + dy))
+    for x, y in nodes:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                street.add((x + dx, y + dy))
+    for x, y in square:
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                street.add((x + dx, y + dy))
+    for k, (x, y, w, h) in g.rects.items():
+        for yy in range(y - 1, y + h + 1):
+            for xx in range(x - 1, x + w + 1):
+                street.add((xx, yy))
+    if style == "port":  # набережная
+        for y in range(g.h):
+            for x in range(g.w):
+                if any(g.get(x, y + d) in ("~", "B") for d in (1, 2, 3)):
+                    street.add((x, y))
+    if g.id == "zant":
+        for y in range(g.h):
+            for x in range(g.w):
+                if any(g.get(x, y + d) in ("~", "B") for d in (1, 2, 3)):
+                    street.add((x, y))
+    # прилавки стоят на мостовой
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.g[y][x] in "MOu":
+                for dx in (-1, 0, 1, 2):
+                    for dy in (-1, 0, 1, 2):
+                        street.add((x + dx, y + dy))
+
+    free = {(x, y) for y in range(g.h) for x in range(g.w) if g.g[y][x] == paved and (x, y) not in street}
+    # только цельные кварталы: узкие полоски и огрызки остаются мостовой
+    solid2 = {(x, y) for y in range(g.h) for x in range(g.w) if g.g[y][x] in "X^"}
+    block = set()
+    for x, y in free:
+        q = [(x + dx, y + dy) for dx in (0, 1) for dy in (0, 1)]
+        if all(c in free or c in solid2 for c in q):
+            block |= {c for c in q if c in free}
+    seen = set()
+    lots = []
+    for c in sorted(block):
+        if c in seen:
+            continue
+        lot = flood(block, c)
+        seen |= lot
+        if len(lot) >= 10:
+            lots.append(lot)
+    # дома вдоль улиц: фасадом к мостовой
+    homes_ = {"green": ["house_orange", "house_beige", "house_red", "house_wood", "house_orange2", "house_dark"],
+              "port": ["house_wood", "house_beige", "house_round"], "demon": ["house_round", "house_dark", "house_beige", "house_wood"],
+              "desert": ["house_beige", "house_round", "house_orange2"]}[style]
+    ground_ = set().union(*lots) if lots else set()
+    spots = []
+    for x, y in sorted(ground_):
+        kind = homes_[hsh(x, y, 71) % len(homes_)]
+        w, h, dx, _ = HOUSES[kind]
+        foot = [(xx, yy) for xx in range(x - 1, x + w + 1) for yy in range(y, y + h)]
+        if not all(c in ground_ for c in foot):
+            continue
+        front = [(xx, y + h) for xx in range(x, x + w)]
+        gap = 0
+        if not all(c in street and g.get(*c) == paved for c in front):
+            gap = 1
+            if not all(c in ground_ or c in street for c in front) or not all((xx, y + h + 1) in street and g.get(xx, y + h + 1) == paved for xx in range(x, x + w)):
+                continue
+        spots.append((hsh(x, y, 72) % 1000, x, y, kind, gap))
+    spots.sort()
+    placed = []
+    for _, x, y, kind, gap in spots:
+        if len(placed) >= ROWS.get(g.id, 0):
+            break
+        if any(abs(x - a) < 6 and abs(y - b) < 6 for a, b in placed):
+            continue
+        w, h, dx, _ = HOUSES[kind]
+        g.locked(x, y, kind)
+        placed.append((x, y))
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                for lot in lots:
+                    lot.discard((xx, yy))
+        if gap:
+            for xx in (x + dx, x + dx + 1):
+                for lot in lots:
+                    lot.discard((xx, y + h))
+    keep = {tuple(p) for p in g.points.values()}
+
+    def solid_ok(x, y):
+        return (x, y) not in keep and all((x + dx, y + dy) not in keep for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    base = len(flood(walkable(g), start))
+
+    def try_set(x, y, ch):
+        nonlocal base
+        old = g.g[y][x]
+        if old in SOLID or not solid_ok(x, y):
+            return False
+        g.g[y][x] = ch
+        now = len(flood(walkable(g), start))
+        if now < base - 1:
+            g.g[y][x] = old
+            return False
+        base = now
+        return True
+
+    for n, lot in enumerate(lots):
+        for x, y in lot:
+            g.g[y][x] = soil
+        # внутренность участка (не край) — там деревья, грядки, поклажа
+        deep = [(x, y) for x, y in sorted(lot) if all((x + dx, y + dy) in lot for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+        edge = [c for c in sorted(lot) if c not in deep]
+        kind = (n + len(g.id)) % 4
+        if style == "green":
+            for x, y in sorted(lot):
+                r = hsh(x, y, 61) % 100
+                if (x, y) in deep:
+                    if kind == 2 and len(deep) >= 12:
+                        continue
+                    if r < 9:
+                        try_set(x, y, "T")
+                    elif r < 15:
+                        try_set(x, y, "t")
+                    elif r < 27:
+                        g.g[y][x] = '"'
+                elif r < 7:
+                    try_set(x, y, "t")
+                elif r < 16:
+                    g.g[y][x] = '"'
+            if kind == 2 and len(deep) >= 12:
+                garden(g, deep, try_set)
+        else:
+            for x, y in sorted(lot):
+                r = hsh(x, y, 62) % 100
+                if (x, y) in deep:
+                    if r < (5 if style != "desert" else 2):
+                        try_set(x, y, "T")
+                    elif r < (12 if style != "desert" else 6):
+                        try_set(x, y, "o")
+                    elif r < (20 if style == "port" else 14):
+                        try_set(x, y, "C")
+                elif r < (5 if style != "desert" else 3):
+                    try_set(x, y, "o" if style == "demon" else "C")
+
+
+def garden(g, deep, try_set):
+    """Огород: забор вокруг, внутри грядки."""
+    xs, ys = [x for x, _ in deep], [y for _, y in deep]
+    best = None
+    s = set(deep)
+    for x0 in range(min(xs), max(xs) + 1):
+        for y0 in range(min(ys), max(ys) + 1):
+            for w in range(4, 9):
+                for h in range(3, 7):
+                    if all((x, y) in s for x in range(x0, x0 + w) for y in range(y0, y0 + h)):
+                        if best is None or w * h > best[2] * best[3]:
+                            best = (x0, y0, w, h)
+    if not best:
+        return
+    x0, y0, w, h = best
+    for x in range(x0, x0 + w):
+        for y in range(y0, y0 + h):
+            rim = x in (x0, x0 + w - 1) or y in (y0, y0 + h - 1)
+            if rim:
+                if not (y == y0 + h - 1 and x == x0 + w // 2):  # калитка
+                    try_set(x, y, "f")
+            else:
+                g.g[y][x] = "w"
 
 
 def dress_towns(g):
@@ -2528,6 +2798,9 @@ STORY_AREAS = {
 }
 
 
+LOCKS = {}
+
+
 def save(g):
     for k, (x, y) in STORY_POINTS.get(g.id, {}).items():
         g.point(k, x, y)
@@ -2539,12 +2812,15 @@ def save(g):
                                 "slaver_den": "v", "zant": "=", "millishion": "=", "red_jaw": ";", "necross": "v",
                                 "stone_forest": "v"}.get(g.id, "."))
     fill_towns(g)
+    lay_streets(g)
     dress_towns(g)
     ground, overlay, objects = build(g)
     # клетка перед каждой дверью — сюда выходят из домов
     for k in [k for k in g.points if k.endswith("_door")]:
         x, y = g.points[k]
         g.points.setdefault(k[:-5] + "_out", [x, y + 1])
+    if g.locks:
+        LOCKS[g.id] = g.locks
     data = {
         "id": g.id,
         "w": g.w,
@@ -3596,6 +3872,9 @@ def main():
             wasteland(), rikarisu(), rik_guild(), rik_inn(), ruins(),
             buena(), greyrat_house(), buena_store(), buena_elder(), guild(), roa_inn(), manor(), forest(), road(), roa(),
             mine()]
+    with open(os.path.join(ROOT, "lib", "content", "locked_doors.dart"), "w", encoding="utf-8") as f:
+        f.write("/// Сколько в городе запертых домов (точки lock0_door, lock1_door…). Пишет tools/build_maps.py.\nlibrary;\n\n"
+                "const Map<String, int> lockedDoors = {\n" + "".join(f"  '{k}': {v},\n" for k, v in sorted(LOCKS.items())) + "};\n")
     MAN["solid"] = "".join(sorted(SOLID))
     MAN.pop("tiles", None)
     with open(os.path.join(ROOT, "assets", "images", "sprites.json"), "w", encoding="utf-8") as f:

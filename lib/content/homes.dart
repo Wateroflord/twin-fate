@@ -2,6 +2,7 @@
 /// Карты домов строит tools/build_maps.py (HOMES), здесь — кто живёт и что говорит.
 library;
 
+import 'locked_doors.dart';
 import '../core/dialogue.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
@@ -705,9 +706,23 @@ List<Line> _lines(Home h, Guest g, String text) => [
     ];
 
 /// Добавить дому дверь в городе.
+bool _never(GameState _) => false;
+
+/// Чужие двери, за которыми никого нет.
+const _nobody = [
+  'Заперто. Изнутри доносится храп.',
+  'Никто не открывает. На двери записка: «Ушёл на рынок».',
+  'Заперто. В окне мелькает кошка и делает вид, что её нет.',
+  'За дверью шаги. Потом тишина. Кажется, хозяева не ждут гостей.',
+  'Заперто. На пороге сохнут сапоги трёх разных размеров.',
+  'Никого. Пахнет свежим супом — значит, скоро вернутся.',
+  'Заперто. Кто-то нацарапал на косяке рост детей: выше и выше.',
+];
+
 MapDef withHomes(MapDef m) {
   final mine = homes.where((h) => h.town == m.id).toList();
-  if (mine.isEmpty) return m;
+  final locks = lockedDoors[m.id] ?? 0;
+  if (mine.isEmpty && locks == 0) return m;
   return MapDef(
     id: m.id,
     name: m.name,
@@ -718,6 +733,8 @@ MapDef withHomes(MapDef m) {
         if (!mine.any((h) => '${h.door}_door' == w.at)) w, // было «Заперто»
       for (final h in mine)
         WarpDef(at: '${h.door}_door', toMap: h.id, toPoint: 'entry', when: h.when == null ? null : hasFlag(h.when!), blocked: h.blocked),
+      for (var k = 0; k < locks; k++)
+        WarpDef(at: 'lock${k}_door', toMap: '', toPoint: '', when: _never, blocked: _nobody[(k * 5 + m.id.length) % _nobody.length]),
     ],
     spawns: m.spawns,
     triggers: m.triggers,
