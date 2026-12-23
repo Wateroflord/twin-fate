@@ -39,6 +39,7 @@ import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'hero_doll.dart';
 import 'perk_tree.dart';
+import 'plan_view.dart';
 import 'pet_yard.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
@@ -205,7 +206,12 @@ class _MenuViewState extends State<MenuView> {
                     child: tab == 'map'
                         ? Padding(
                             padding: const EdgeInsets.fromLTRB(4, 0, 8, 6),
-                            child: WorldMapView(ctrl: ctrl, sheets: widget.sheets),
+                            child: ctrl.mapHere && ctrl.hasPlan
+                                ? PlanView(ctrl: ctrl, sheets: widget.sheets, toggle: _mapToggle())
+                                : Stack(children: [
+                                    Positioned.fill(child: WorldMapView(ctrl: ctrl, sheets: widget.sheets)),
+                                    if (ctrl.hasPlan) Positioned(left: 8, top: 8, child: _mapToggle()),
+                                  ]),
                           )
                         : tab == 'beasts'
                             ? Padding(
@@ -1306,6 +1312,28 @@ class _MenuViewState extends State<MenuView> {
     'seafolk': 'face:kappa',
     'goblin': 'char:goblin',
   };
+
+  /// Карта: план места, где стоит герой, или весь мир.
+  Widget _mapToggle() {
+    Widget b(String t, bool here) {
+      final on = ctrl.mapHere == here;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() {
+          if (!on) ctrl.sound.sfx('page', volume: 0.4);
+          ctrl.mapHere = here;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: panelBox(color: on ? const Color(0xF04A3A14) : const Color(0xE6141A2E), radius: 5, border: on ? Pal.gold : const Color(0x66D8B25A)),
+          child: Text(t,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: on ? const Color(0xFFFFE6B0) : Pal.dim)),
+        ),
+      );
+    }
+
+    return Row(mainAxisSize: MainAxisSize.min, children: [b('Здесь', true), const SizedBox(width: 6), b('Весь мир', false)]);
+  }
 
   Widget _racesTab() {
     final known = ctrl.state.knownRaces;

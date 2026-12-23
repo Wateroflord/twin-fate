@@ -138,6 +138,11 @@ class TwinGame extends FlameGame {
 
   double _anim = 0;
   bool _moving = false;
+
+  /// Сколько секунд герой идёт не останавливаясь: через секунду он бежит.
+  double _runT = 0;
+  bool get _running => _runT > 1;
+  double get _walkSpeed => _speed * (1 + 0.45 * ((_runT - 0.9) / 0.5).clamp(0.0, 1.0));
   int _lastTx = -999, _lastTy = -999;
   double _fade = 1; // затемнение при входе на карту
   double _banner = 0; // сколько ещё показывать название места
@@ -664,11 +669,15 @@ class TwinGame extends FlameGame {
     final len = j.distance;
     if (dt == 0 || len < 0.2) {
       _moving = false;
+      _runT = 0;
       return;
     }
+    // долго идёт прямо — переходит на бег
+    _runT = (len > 0.9 || _walk.on) && !_indoor ? _runT + dt : 0;
+    final speed = _walkSpeed;
     final k = len.clamp(0.0, 1.0);
-    final dx = j.dx / len * _speed * k * dt;
-    final dy = j.dy / len * _speed * k * dt;
+    final dx = j.dx / len * speed * k * dt;
+    final dy = j.dy / len * speed * k * dt;
     s.facing = dx.abs() > dy.abs() ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     final ox = s.x, oy = s.y;
     if (!_blocked(s.x + dx, s.y)) s.x += dx;
@@ -676,18 +685,21 @@ class TwinGame extends FlameGame {
     _moving = (s.x - ox).abs() + (s.y - oy).abs() > 0.01;
     _walkBump(dt, _moving);
     if (_moving) {
-      if (_trail.isEmpty || (_trail.last - Offset(s.x, s.y)).distance >= 2) {
-        _trail.add(Offset(s.x, s.y));
+      // след — ровными шажками, чтобы спутники держали расстояние на любой скорости
+      final to = Offset(s.x, s.y);
+      if (_trail.isEmpty || (_trail.last - to).distance > 40) _trail.add(to);
+      for (var gap = to - _trail.last; gap.distance >= 2.1; gap = to - _trail.last) {
+        _trail.add(_trail.last + gap / gap.distance * 2.1);
         if (_trail.length > 80) _trail.removeAt(0);
       }
       _stepDust -= dt;
       if (_stepDust <= 0 && !_indoor) {
-        _stepDust = 0.28;
+        _stepDust = _running ? 0.17 : 0.28;
         _particles.add(_Particle(5, s.x + (_rnd.nextDouble() - 0.5) * 4, s.y, 0, -4, 0.45));
       }
       _stepSound -= dt;
       if (_stepSound <= 0) {
-        _stepSound = 0.31;
+        _stepSound = _running ? 0.23 : 0.31;
         ctrl.sound.sfx(_stepKind(s.x, s.y), volume: 0.22, rate: 0.9 + _rnd.nextDouble() * 0.2);
       }
     }
@@ -1563,7 +1575,7 @@ class TwinGame extends FlameGame {
     final s = ctrl.state;
     // за ночь могло смениться время года — перерисовать землю
     if (_season != ctrl.sceneSeason && !_loading) _reloadMap();
-    final step = _moving ? (_anim * 8).floor() % 4 : 0;
+    final step = _moving ? (_anim * (_running ? 11 : 8)).floor() % 4 : 0;
     final heroSprite = s.characters['hero']?.sprite ?? 'hero';
     draws.add((s.y, () => _drawChar(c, heroSprite, s.x, s.y + _talkBob(heroSprite), s.facing, step)));
     final followers = s.party.where((id) => id != 'hero').toList();
@@ -1579,7 +1591,7 @@ class TwinGame extends FlameGame {
         final at = Offset.lerp(pos, spot, fanK)!;
         final walking = _fanT < 1 && (spot - pos).distance > 4;
         final look = walking ? _faceTowards(pos.dx, pos.dy, spot.dx, spot.dy) : _faceTowards(at.dx, at.dy, _fanLook.dx, _fanLook.dy);
-        draws.add((at.dy - 0.1, () => _drawChar(c, sprite, at.dx, at.dy + _talkBob(sprite), look, walking ? (_anim * 8).floor() % 4 : 0)));
+        draws.add((at.dy - 0.1, () => _drawChar(c, sprite, at.dx, at.dy + _talkBob(sprite), look, walking ? (_anim * (_running ? 11 : 8)).floor() % 4 : 0)));
         continue;
       }
       draws.add((pos.dy - 0.1, () => _drawChar(c, sprite, pos.dx, pos.dy, idx >= 0 ? dir : s.facing, step)));

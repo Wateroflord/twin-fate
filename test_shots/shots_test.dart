@@ -772,6 +772,31 @@ void main() {
       ..writeAsStringSync('$log');
   });
 
+  screen('plan', (t) async {
+    // план города: картинка, места, поход к выбранному
+    for (final (ch, map) in const [(2, 'buena'), (4, 'roa'), (6, 'rikarisu'), (12, 'sharia'), (14, 'ars')]) {
+      await at(t, ch, map, 'entry', party: ['rudeus']);
+      c.mapHere = true;
+      c.openMenu('map');
+      c.toasts.value = const [];
+      await pump(t, frames: 12);
+      await shot(t, 'plan_$map');
+      if (map == 'sharia') {
+        await t.tap(find.text('Библиотека университета'));
+        await pump(t, frames: 4);
+        await shot(t, 'plan_pick');
+        await t.tap(find.text('Идти').last);
+        await pump(t, frames: 60);
+        await shot(t, 'plan_go');
+        for (var i = 0; i < 30 && c.state.mapId == 'sharia' && c.mode == Mode.explore; i++) {
+          await pump(t, frames: 40);
+        }
+        expect(c.state.mapId, 'uni_library', reason: 'не дошёл: ${c.state.x},${c.state.y} ${c.mode}');
+      }
+      if (c.mode == Mode.menu) c.closeMenu();
+    }
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

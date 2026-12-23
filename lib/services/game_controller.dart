@@ -100,6 +100,14 @@ class DialogueView {
 }
 
 /// Куда сейчас ведёт стрелка: текст цели, место на этой карте (в пикселях мира), сама ли это цель или дорога к ней.
+/// Просьба дойти: до человека, до двери или просто до места (в пикселях карты).
+class WalkWish {
+  const WalkWish({this.npc, this.warp, this.spot});
+  final String? npc;
+  final String? warp;
+  final Offset? spot;
+}
+
 class GoalView {
   const GoalView({required this.key, required this.text, required this.at, required this.here, required this.where, this.mapId});
   final String key;
@@ -181,6 +189,15 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   /// Нажатие на карту (в точках экрана): герой пойдёт туда. Забирает lib/game/auto_walk.dart.
   Offset? tapWorld;
+
+  /// Куда идти по плану города (закрыли меню — пошёл).
+  WalkWish? walkWish;
+
+  /// Вкладка «Карта»: показать план этого места, а не весь мир.
+  bool mapHere = false;
+
+  /// Есть ли у этого места план: улицы — да, комнаты и лабиринты — нет.
+  bool get hasPlan => inGame && !mapDef.indoor && !mapDef.fog;
 
   /// Герой сам идёт к цели задания (кнопка у плашки цели).
   final ValueNotifier<bool> autoGoal = ValueNotifier(false);
@@ -654,8 +671,9 @@ class GameController extends ChangeNotifier implements EffectHost {
       ('move', true, 'Нажми на землю — герой дойдёт сам. Нажми на человека — подойдёт и заговорит. Или веди пальцем по экрану, как джойстиком. ☰ — меню.'),
       ('objective', s.objective.isNotEmpty, 'Цель — сверху. Нажми «Идти» рядом с ней, и герой пойдёт туда сам. Нажми на саму цель — откроется журнал.'),
       ('menu', s.hero.level >= 2, 'Новый уровень! В меню (☰) раздай очки и выбери талант во вкладке «Таланты».'),
+      ('plan', !mapDef.indoor && mapDef.npcs.length > 8, 'Нажми на мини-карту — откроется план города: где лавка, кузница, гильдия. Выбери место, и герой дойдёт сам.'),
       ('daily', s.flag('guild_member'), 'На доске гильдии каждый день новый «Заказ дня» — за него платят больше.'),
-      ('travel', travelSpots.length >= 2, 'Карта мира — в меню. Нажми на мини-карту: можно уехать на повозке в знакомый город.'),
+      ('travel', travelSpots.length >= 2, 'Карта мира — в меню: можно уехать на повозке в знакомый город. А мини-карта в углу открывает план места, где ты сейчас.'),
       ('ach', achievementsDone >= 1, 'Достижения дают деньги. Список — в меню, вкладка «Достижения».'),
     ];
     for (final t in list) {
@@ -3959,6 +3977,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   void closeMenu() {
     sound.sfx('close', volume: 0.5);
+    mapHere = false;
     mode = Mode.explore;
     notifyListeners();
   }

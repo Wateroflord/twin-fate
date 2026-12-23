@@ -77,12 +77,17 @@ extension _AutoWalk on TwinGame {
     _walk.markT = math.max(0, _walk.markT - dt);
     final tap = ctrl.tapWorld;
     ctrl.tapWorld = null;
+    final wish = ctrl.walkWish;
+    ctrl.walkWish = null;
     if (ctrl.cineWalks.isNotEmpty) return _walkStop();
     if (ctrl.joystick.distance >= 0.2) {
       if (_walk.on || ctrl.autoGoal.value) _walkStop();
       return;
     }
-    if (tap != null) {
+    if (wish != null) {
+      _walkStop();
+      _walkWish(wish);
+    } else if (tap != null) {
       if (ctrl.autoGoal.value) _walkStop();
       final v = _view;
       _walkTap(Offset(v.left + tap.dx / _z, v.top + tap.dy / _z));
@@ -188,6 +193,34 @@ extension _AutoWalk on TwinGame {
       if (dist < bd) (best, bd) = ((at, e.value), dist);
     }
     return best;
+  }
+
+  /// Выбрали место на плане города.
+  void _walkWish(WalkWish w) {
+    _Aim? aim;
+    if (w.npc != null) {
+      final n = _npcs.where((n) => n.def.id == w.npc).firstOrNull;
+      if (n != null) aim = _ToNpc(n);
+    } else if (w.warp != null) {
+      // у широкого выхода берём среднюю клетку
+      final tiles = [
+        for (final e in _warpTiles.entries)
+          if (e.value.at == w.warp) e,
+      ];
+      if (tiles.isNotEmpty) {
+        final e = tiles[tiles.length ~/ 2];
+        final k = e.key.split(',');
+        _walk.aimed = Offset(int.parse(k[0]) * tileSize + 8.0, int.parse(k[1]) * tileSize + 8.0);
+        aim = _ToWarp(e.value);
+      }
+    } else if (w.spot != null) {
+      _walk.aimed = w.spot!;
+      aim = const _ToGround();
+    }
+    if (aim == null || !_walkTo(aim)) {
+      _walkStop();
+      ctrl.toast('Туда сейчас не пройти.');
+    }
   }
 
   /// Поход к цели задания: стрелка знает место на этой карте, дальше — через дверь, и снова.
@@ -306,7 +339,8 @@ extension _AutoWalk on TwinGame {
   Offset? _walkDir(double dt) {
     if (!_walk.on) return null;
     final me = Offset(ctrl.state.x, ctrl.state.y);
-    while (_walk.at < _walk.steps.length && (_walk.steps[_walk.at] - me).distance < 1.6) {
+    final stride = _walkSpeed * dt;
+    while (_walk.at < _walk.steps.length && (_walk.steps[_walk.at] - me).distance < math.max(1.0, stride * 0.25)) {
       _walk.at++;
     }
     if (_walk.at >= _walk.steps.length) {
@@ -314,7 +348,8 @@ extension _AutoWalk on TwinGame {
       return null;
     }
     final d = _walk.steps[_walk.at] - me;
-    return d / d.distance;
+    // последний шажок короче — чтобы не проскочить клетку
+    return d / d.distance * math.min(1, d.distance / stride);
   }
 
   /// Упёрлись (человек вышел навстречу): ищем обход, на третий раз бросаем.

@@ -187,6 +187,7 @@ class _MiniMapState extends State<MiniMap> {
     return GestureDetector(
       onTap: () {
         if (!ctrl.mapDef.fog) {
+          ctrl.mapHere = ctrl.hasPlan;
           ctrl.openMenu('map');
           return;
         }
