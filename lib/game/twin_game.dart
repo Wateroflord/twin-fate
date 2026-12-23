@@ -315,6 +315,9 @@ class TwinGame extends FlameGame {
     _crowd = crowd;
   }
 
+  /// Ёлки близнецов, которые сейчас стоят на этой карте.
+  Iterable<_Obj> get _yolkas => _objs.where((o) => o.def.id.startsWith('yolka_') && ctrl.objectAvailable(o.def));
+
   int get _crowdWant {
     final wet = _weather == _Weather.rain || _weather == _Weather.storm ? 0.5 : 1.0;
     return (_crowdSize * crowdShare(ctrl.timeOfDay) * wet).round();
@@ -433,6 +436,9 @@ class TwinGame extends FlameGame {
           _plates.add(o);
         case ObjKind.trap:
           _traps.add(o);
+        case ObjKind.generic:
+          // ёлка занимает клетку, пока стоит
+          if (o.def.id.startsWith('yolka_') && o.def.when!(ctrl.state)) _barriers.add('${o.tx},${o.ty}');
         default:
       }
     }
@@ -1364,6 +1370,7 @@ class TwinGame extends FlameGame {
       for (final l in _staticLights)
         if (view.inflate(l.r).contains(Offset(l.x, l.y))) l,
       _Light(ctrl.state.x, ctrl.state.y - 8, _dark ? 76 : 46, const Color(0x33FFD9A0)),
+      for (final o in _yolkas) _Light(o.tx * tileSize + 8.0, o.ty * tileSize - 18.0, 50, const Color(0x66FFD27A)),
       for (final a in _crowd?.walkers ?? const <Walker>[])
         if (a.watch && a.alpha > 0 && view.inflate(40).contains(Offset(a.x, a.y))) _Light(a.x, a.y - 6, 40 * a.alpha, const Color(0x55FFC46A)),
       for (final p in _particles)
@@ -1517,6 +1524,16 @@ class TwinGame extends FlameGame {
     for (final cr in _critters) {
       if (!cull.contains(Offset(cr.x, cr.y))) continue;
       draws.add((cr.y, () => _drawMob(c, cr.sprite, cr.x, cr.y, cr.facing, cr.moving)));
+    }
+    for (final o in _yolkas) {
+      final src = atlas.bossSrc('yolka', 0)!;
+      final x = o.tx * tileSize + 8.0, y = o.ty * tileSize + 15.0;
+      final dst = Rect.fromLTWH((x - src.width / 2).roundToDouble(), (y - src.height + 2).roundToDouble(), src.width, src.height);
+      if (!cull.overlaps(dst)) continue;
+      draws.add((y, () {
+        c.drawOval(Rect.fromCenter(center: Offset(x, y), width: 30, height: 8), _shadow);
+        atlas.draw(c, 'boss:yolka', dst, frame: (_anim * 2).floor(), paint: atlas.px);
+      }));
     }
     for (final a in _crowd?.walkers ?? const <Walker>[]) {
       if (a.alpha <= 0 || !cull.contains(Offset(a.x, a.y))) continue;

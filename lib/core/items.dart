@@ -263,6 +263,13 @@ const List<ItemDef> items = [
       desc: 'Говорят, отгоняет волков. Точно не отгоняет.'),
   ItemDef(id: 'mana_ring', name: 'Кольцо маны', kind: ItemKind.accessory, mp: 10, price: 300, icon: '💍', sprite: 'ring', rarity: Rarity.rare,
       desc: '+10 к максимуму маны.'),
+  // Праздник из прошлой жизни (scenes_yolka)
+  ItemDef(id: 'snow_scarf', name: 'Полосатый шарф', kind: ItemKind.accessory, hp: 12, def: 1, mres: 2, price: 120, icon: '🧣', sprite: 'amulet',
+      rarity: Rarity.fine, desc: 'Мама связала его за одну ночь. Одна полоска шире других — значит, в этом месте она уснула.'),
+  ItemDef(id: 'holiday_cap', name: 'Праздничный колпак', kind: ItemKind.accessory, hp: 24, mp: 14, atk: 2, mres: 2, icon: '🎅', sprite: 'amulet',
+      rarity: Rarity.rare, desc: 'Красный, с белым помпоном. Бубенчик внутри звенит, только когда никто не смотрит.'),
+  ItemDef(id: 'wooden_star', name: 'Деревянная звезда', kind: ItemKind.accessory, hp: 60, mp: 20, def: 4, mres: 6, icon: '⭐', sprite: 'amulet',
+      rarity: Rarity.epic, desc: 'Пол вырезал её в Буэне. Пять лучей, два приклеены. Кривая. Лучшая. Продать нельзя — рука не поднимется.'),
   // Память о людях, которым помог (scenes_early)
   ItemDef(id: 'tim_charm', name: 'Медяк Тима', kind: ItemKind.accessory, hp: 25, atk: 2, def: 2, price: 200, icon: '🪙', sprite: 'amulet',
       rarity: Rarity.rare, desc: 'Продырявленный медяк на шнурке. «Долг. Возвращаю». +25 к здоровью.'),

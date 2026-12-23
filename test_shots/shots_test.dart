@@ -182,6 +182,16 @@ void main() {
     await pump(t, frames: frames);
   }
 
+  screen('holiday', (t) async {
+    c.holiday = true;
+    await pump(t, frames: 30);
+    await shot(t, 'holiday_0');
+    await t.pump(const Duration(seconds: 11));
+    await pump(t, frames: 30);
+    await shot(t, 'holiday_1');
+    c.holiday = false;
+  });
+
   screen('title', (t) async {
     for (var i = 0; i < 6; i++) {
       await pump(t, frames: 40);
@@ -741,6 +751,42 @@ void main() {
       c.advance();
       await pump(t, frames: 50);
       await shot(t, 'drama_map_${scene}_1');
+    }
+  });
+
+  screen('yolka', (t) async {
+    const list = [
+      (2, 'greyrat_house', 'hero_wake', <String>[], 'yolka_first', ['y0', 'tree', 'ice', 'guest', 'top', 'gifts', 'end']),
+      (5, 'rik_inn', 'beds', ['eris', 'ruijerd'], 'yolka_waste', ['w1', 'w2']),
+      (9, 'rosen_inn', 'beds', ['sara', 'suzanne'], 'yolka_north', ['n0', 'tree', 'look', 'up']),
+      (10, 'dorm', 'beds', ['fitz', 'zanoba'], 'yolka_dorm', ['d0', 'julie', 'fitz', 'nana', 'end']),
+      (11, 'lab_hydra', 'entry', ['roxy', 'paul'], 'yolka_star11', ['s0']),
+      (12, 'family_home', 'entry', ['roxy', 'fitz'], 'yolka_home', ['a0', 'mine', 'hang', 'zen', 'end']),
+    ];
+    for (final (ch, map, point, party, scene, nodes) in list) {
+      await at(t, ch, map, point, party: party);
+      for (final n in nodes) {
+        c.abortScene();
+        c.playScene(scene, node: n);
+        c.toasts.value = const [];
+        await pump(t, frames: 40);
+        await shot(t, 'yolka_${scene.substring(6)}_$n');
+      }
+      c.abortScene();
+    }
+    // ёлки на картах
+    for (final (ch, map, point) in const [(2, 'greyrat_house', 'entry'), (2, 'buena', 'square'), (12, 'family_home', 'entry'), (12, 'sharia', 'market')]) {
+      await at(t, ch, map, point, hour: map == 'sharia' ? 20 : 17);
+      c.state.setFlag('yolka_first');
+      c.state.setFlag('house_cleared');
+      c.state.setFlag('beat_yolka_home');
+      while (c.state.season != 3) {
+        c.state.day++;
+      }
+      c.state.setFlag('yolka_home', c.state.day);
+      c.teleport(map, point);
+      await pump(t, frames: 60);
+      await shot(t, 'yolka_map_$map');
     }
   });
 

@@ -1466,6 +1466,61 @@ void main() {
     expect(c.state.flag('ch11_done'), isTrue);
   });
 
+  test('праздник из прошлой жизни: ёлка в Буэне, звезда у Пола и дома, бант Фитца', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    // глава 2: зимнее утро после рождения сестёр
+    c.devSetChapter(2);
+    c.state.setFlag('sisters_born');
+    while (c.state.season != 3) {
+      c.state.day++;
+    }
+    c.teleport('greyrat_house', 'hero_wake');
+    c.sleep();
+    c.checkBeats(wake: true);
+    var seen = play(c, prefer: ['Мандарины', 'Огоньки', 'Ледяные', 'Покажи', 'Звезды', 'Где бы']);
+    expect(c.state.flag('yolka_first'), isTrue);
+    expect(c.state.flagValue('fest_name'), 2);
+    expect(seen.any((l) => l.contains('«День Звезды»')), isTrue, reason: 'название праздника подставляется в реплики');
+    expect(c.state.has('snow_scarf'), isTrue);
+    final tree = mapDefs['greyrat_house']!.objects.firstWhere((o) => o.id == 'yolka_house');
+    expect(c.objectAvailable(tree), isTrue);
+
+    // глава 7: Пол показывает звезду
+    c.playScene('paul_meet');
+    seen = play(c, prefer: ['Встать между', 'Встать рядом', 'скучали', 'Обещаю']);
+    expect(c.state.flag('star_shown'), isTrue);
+
+    // глава 10: бант с тремя петлями — и развязка с ним
+    c.playScene('yolka_dorm');
+    play(c, prefer: ['Промолчать']);
+    expect(c.state.flag('bow_noticed'), isTrue);
+    c.playScene('fitz_reveal');
+    seen = play(c, prefer: ['Бант с тремя']);
+    expect(seen.any((l) => l.contains('И МОЛЧАЛ')), isTrue);
+
+    // глава 11–12: звезда возвращается домой, с Полом и без
+    c.playScene('yolka_star11');
+    play(c, prefer: ['Взять']);
+    expect(c.state.count('wooden_star'), 1);
+    for (final alive in [true, false]) {
+      c.state.flags.remove('paul_saved');
+      if (alive) c.state.setFlag('paul_saved');
+      c.playScene('yolka_home');
+      seen = play(c, prefer: ['Правда', 'Обнять']);
+      expect(seen.any((l) => l.contains('АВТОРСКАЯ')), alive);
+      expect(seen.any((l) => l.contains('Он бы сказал, что криво')), !alive);
+      expect(seen.any((l) => l.contains('Она поправляет звезду')), isTrue);
+    }
+    expect(c.state.count('wooden_star'), 1, reason: 'звезда одна');
+    // старый сейв без первой ёлки: звезду находит Лилия
+    c.state.flags.remove('star_given');
+    c.state.items.remove('wooden_star');
+    c.playScene('yolka_home');
+    play(c);
+    expect(c.state.count('wooden_star'), 1);
+  });
+
   test('глава 12: возвращение, дом с привидениями, сёстры, Зенит, Пол, огород, ужины, спарринг, шашки и гость из будущего',
       () async {
     c.newGame('Тест', skipPrologue: true);

@@ -271,6 +271,8 @@ final List<HomeEvent> homeEvents = [
 /// Какое событие случится этим утром (без случайности: зависит от дня; примерно два утра из пяти).
 String? homeEventFor(GameState s) {
   if (!s.flag('house_cleared') || s.mapId != 'family_home') return null;
+  // раз в год, зимой, — ёлка (scenes_yolka)
+  if (s.flag('yolka_home') && s.season == 3 && s.day > s.flagValue('yolka_home') + 200 && s.day > s.flagValue('hev_yolka_last') + 200) return 'hev_yolka';
   if ((s.day * 37 + 11) % 5 >= 2) return null;
   for (var k = 0; k < homeEvents.length; k++) {
     final e = homeEvents[(s.day * 13 + 5 + k) % homeEvents.length];

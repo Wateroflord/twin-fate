@@ -137,6 +137,9 @@ void main() {
         if (node.next != null) {
           expect(sc.nodes.containsKey(node.next), isTrue, reason: '${sc.id}.${node.id} → ${node.next}');
         }
+        for (final (_, to) in node.alts) {
+          expect(sc.nodes.containsKey(to), isTrue, reason: '${sc.id}.${node.id} → $to');
+        }
         for (final c in node.choices) {
           if (c.to != null) expect(sc.nodes.containsKey(c.to), isTrue, reason: '${sc.id}.${node.id} → ${c.to}');
         }

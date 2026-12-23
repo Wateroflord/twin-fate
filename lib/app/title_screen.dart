@@ -176,7 +176,8 @@ class _TitleScreenState extends State<TitleScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _Journey(sheets: widget.sheets),
+          _Journey(sheets: widget.sheets, holiday: widget.ctrl.holiday),
+          if (widget.ctrl.holiday) const Positioned(left: 0, right: 0, top: 0, height: 70, child: _Garland()),
           SafeArea(
             child: Row(
               children: [
@@ -250,8 +251,11 @@ class _TitleScreenState extends State<TitleScreen> {
 
 /// Титул — путешествие близнецов: пейзажи мира сменяют друг друга, а они идут и идут.
 class _Journey extends StatefulWidget {
-  const _Journey({required this.sheets});
+  const _Journey({required this.sheets, this.holiday = false});
   final Atlas sheets;
+
+  /// Новый год у игрока за окном: везде снег, а по дороге попадаются ёлки.
+  final bool holiday;
 
   @override
   State<_Journey> createState() => _JourneyState();
@@ -296,7 +300,9 @@ class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) {
-    final (kind, hour, season, friends, props) = _stops[_at];
+    final (kind, hour0, season0, friends, props) = _stops[_at];
+    final winter = widget.holiday && !const {'waste', 'bazaar', 'port'}.contains(kind);
+    final season = winter ? 3 : season0, hour = winter && hour0 < 14 ? 17.5 : hour0;
     return Stack(fit: StackFit.expand, children: [
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 1500),
@@ -308,13 +314,14 @@ class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin 
           gradient: LinearGradient(colors: [Color(0x00000000), Color(0x00000000), Color(0x90080C18)], stops: [0, 0.45, 1]),
         ),
       ),
-      CustomPaint(painter: _WalkersPainter(widget.sheets, _t, friends, props, season, _hold)),
+      CustomPaint(painter: _WalkersPainter(widget.sheets, _t, friends, props, season, _hold, winter)),
     ]);
   }
 }
 
 class _WalkersPainter extends CustomPainter {
-  _WalkersPainter(this.a, this.t, this.friends, this.props, this.season, this.hold) : super(repaint: t);
+  _WalkersPainter(this.a, this.t, this.friends, this.props, this.season, this.hold, this.yolka) : super(repaint: t);
+  final bool yolka;
   final Atlas a;
   final ValueNotifier<double> t;
   final List<String> friends, props;
@@ -335,6 +342,16 @@ class _WalkersPainter extends CustomPainter {
       final y = i.isEven ? foot + h * 0.055 : foot - h * 0.105;
       final k = i.isEven ? 3.4 : 2.4;
       if (i.isOdd) c.drawImageRect(a.objectsFor(season), r, Rect.fromLTWH(x, y - r.height * k, r.width * k, r.height * k), a.px);
+    }
+    if (yolka) {
+      final src = a.bossSrc('yolka', 0);
+      if (src != null) {
+        final k = (h * 0.42 / src.height).floorToDouble().clamp(1.0, 8.0);
+        final span = w * 1.5;
+        final x = span - (run * 0.8 + w * 0.75) % span - w * 0.2;
+        c.drawOval(Rect.fromCenter(center: Offset(x + src.width * k / 2, foot - h * 0.1), width: src.width * k * 0.7, height: h * 0.03), Paint()..color = const Color(0x40000000));
+        a.draw(c, 'boss:yolka', Rect.fromLTWH(x.roundToDouble(), (foot - h * 0.1 - src.height * k).roundToDouble(), src.width * k, src.height * k), frame: (now * 2).floor());
+      }
     }
     final party = ['hero', 'rudeus', ...friends];
     final size = (h * 0.24 / 16).floorToDouble() * 16;
@@ -359,4 +376,65 @@ class _WalkersPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WalkersPainter old) => old.friends != friends || old.a != a;
+}
+
+/// Гирлянда над титулом: провод дугами и лампочки, которые загораются по очереди.
+class _Garland extends StatefulWidget {
+  const _Garland();
+
+  @override
+  State<_Garland> createState() => _GarlandState();
+}
+
+class _GarlandState extends State<_Garland> with SingleTickerProviderStateMixin {
+  late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(painter: _GarlandPainter(_t)));
+}
+
+class _GarlandPainter extends CustomPainter {
+  _GarlandPainter(this.t) : super(repaint: t);
+  final Animation<double> t;
+
+  static const _colors = [Color(0xFFFF5A4E), Color(0xFFFFD257), Color(0xFF5AB4FF), Color(0xFF7BE07A), Color(0xFFFF9AD0)];
+
+  @override
+  void paint(Canvas c, Size z) {
+    const arcs = 5, bulbs = 7;
+    final step = z.width / arcs;
+    final wire = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFF1E3A2A);
+    Offset at(int arc, double k) => Offset((arc + k) * step, 2 + 4 * k * (1 - k) * (arc.isEven ? 34 : 26));
+    for (var i = 0; i < arcs; i++) {
+      final path = Path()..moveTo(at(i, 0).dx, at(i, 0).dy);
+      for (var k = 1; k <= 16; k++) {
+        final p = at(i, k / 16);
+        path.lineTo(p.dx, p.dy);
+      }
+      c.drawPath(path, wire);
+      for (var b = 0; b < bulbs; b++) {
+        final p = at(i, (b + 0.5) / bulbs);
+        final n = i * bulbs + b;
+        final col = _colors[n % _colors.length];
+        final glow = 0.5 + 0.5 * math.sin(t.value * math.pi * 2 * 3 + n * 1.9);
+        c.drawCircle(p + const Offset(0, 7), 15, Paint()..shader = RadialGradient(colors: [col.withValues(alpha: 0.5 * glow), col.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: p + const Offset(0, 7), radius: 15)));
+        c.drawRect(Rect.fromLTWH((p.dx - 2).roundToDouble(), p.dy.roundToDouble(), 4, 3), Paint()..color = const Color(0xFF1E3A2A));
+        c.drawRect(Rect.fromLTWH((p.dx - 3).roundToDouble(), p.dy.roundToDouble() + 3, 6, 7), Paint()..color = Color.lerp(col, Colors.black, 0.45 * (1 - glow))!);
+        c.drawRect(Rect.fromLTWH((p.dx - 1).roundToDouble(), p.dy.roundToDouble() + 10, 2, 2), Paint()..color = Color.lerp(col, Colors.black, 0.45 * (1 - glow))!);
+        c.drawRect(Rect.fromLTWH((p.dx - 2).roundToDouble(), p.dy.roundToDouble() + 4, 2, 2), Paint()..color = Colors.white.withValues(alpha: 0.35 + 0.6 * glow));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GarlandPainter old) => false;
 }

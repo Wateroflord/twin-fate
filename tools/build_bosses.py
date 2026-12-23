@@ -685,6 +685,71 @@ def rift(f, n):
 
 
 # ключ: (функция, кадров, где лицо: x, y, размер вырезки)
+# ------------------------------------------------------------------ ёлка близнецов (не противник — украшение сцен и карт)
+
+
+def yolka(f, n, star=True, dead=False):
+    a = Art(48, 66)
+    cx = 24
+    a.block(17, 55, 14, 9, "clay" if not dead else "stone")
+    a.dot(17, 57, 14, 1, (246, 204, 92) if not dead else (112, 118, 136))
+    a.poly([(cx - 2, 46), (cx + 2, 46), (cx + 2, 56), (cx - 2, 56)], "bark", 1)
+    rs = np.random.RandomState(5)
+    if dead:
+        # сухое дерево пустоши: ветки-рогульки
+        a.tube([(cx, 56), (cx - 1, 40), (cx + 1, 24), (cx, 9)], 2.6, 1.0, "bark")
+        for (y, dx, dy) in [(44, -15, -9), (41, 15, -10), (33, -14, -10), (29, 13, -9), (22, -9, -8), (18, 8, -7)]:
+            a.tube([(cx, y), (cx + dx * 0.5, y + dy * 0.35), (cx + dx, y + dy)], 1.7, 0.8, "bark")
+        balls = [(9, 36), (38, 32), (11, 24), (36, 21), (16, 15), (31, 12), (17, 39), (31, 36), (18, 28), (30, 25)]
+    else:
+        tiers = [(30, 57, 20), (21, 46, 16.5), (13, 35, 12.5), (6, 23, 8.5)]
+        for top, bot, w in tiers:
+            pts = [(cx, top)]
+            k = 7
+            for i in range(k + 1):
+                x = cx + w - 2 * w * i / k
+                pts.append((x, bot - (0 if i % 2 == 0 else 3) - abs(x - cx) * 0.10))
+            a.poly(pts, "leaf", 1, grad=("x", cx + w, cx - w))
+            for _ in range(int(w * 2.4)):
+                yy = rs.uniform(top + 4, bot - 4)
+                hw = w * (yy - top) / (bot - top) - 2
+                xx = cx + rs.uniform(-hw, hw)
+                a.dot(xx, yy, 1, 2, RAMPS["leaf"][0 if xx > cx else 3])
+        balls = [(10, 52), (19, 53), (29, 51), (38, 52), (13, 42), (24, 43), (34, 41), (17, 31), (29, 32), (21, 21), (27, 20)]
+        # бусы дугами
+        for (x1, x2, y, sag) in [(9, 39, 46, 5), (13, 35, 36, 4), (17, 31, 26, 3)]:
+            for i in range(0, 15):
+                t = i / 14
+                a.dot(x1 + (x2 - x1) * t, y + sag * 4 * t * (1 - t), 1, 1, (255, 232, 160) if i % 2 else (206, 154, 98))
+    cols = [(226, 66, 62), (246, 204, 92), (84, 156, 236), (240, 140, 180), (236, 244, 252)]
+    if dead:
+        cols = [(196, 142, 82), (112, 118, 136), (206, 210, 216), (178, 48, 38), (246, 204, 92)]
+    for i, (x, y) in enumerate(balls):
+        on = (i + f) % 3 == 0
+        c = cols[i % len(cols)]
+        dk = tuple(int(v * 0.62) for v in c)
+        a.dot(x - 1, y, 4, 2, dk)
+        a.dot(x, y - 1, 2, 4, dk)
+        a.dot(x, y, 2, 2, c)
+        a.dot(x - 1, y, 2, 1, c)
+        a.dot(x, y - 1, 1, 1, c)
+        if on:
+            a.dot(x, y, 1, 1, (255, 255, 255))
+            a.dot(x + 1, y - 1, 1, 1, (255, 255, 230))
+    if star:
+        # деревянная звезда. Кривая
+        sx, sy = cx + 0.5, 7
+        pts = []
+        for i in range(10):
+            r = (6.6 if i % 2 == 0 else 2.9) * (1.12 if i == 2 else 0.9 if i == 6 else 1)
+            an = -math.pi / 2 + i * math.pi / 5 + 0.13
+            pts.append((sx + r * math.cos(an), sy + r * math.sin(an)))
+        a.poly(pts, "wood", 3, grad=("y", 0, 14))
+        a.dot(sx - 1, sy - 2, 1, 2, (255, 236, 190))
+        a.dot(sx + 1, sy + 1, 1, 1, (118, 74, 44))
+    return a
+
+
 BOSSES = {
     "boss_hydra": (hydra, 8, (58, 24, 38)),
     "golem_stone": (lambda f, n: golem(f, n, "stone", (120, 220, 255), "crystal"), 6, (36, 20, 38)),
@@ -701,6 +766,9 @@ BOSSES = {
     "wood_doll": (doll, 6, (24, 18, 32)),
     "doll_queen": (lambda f, n: doll(f, n, True), 6, (32, 24, 38)),
     "rift_beast": (rift, 8, (50, 42, 38)),
+    "yolka": (yolka, 6, (24, 20, 38)),
+    "yolka_bare": (lambda f, n: yolka(f, n, star=False), 6, (24, 30, 38)),
+    "yolka_dead": (lambda f, n: yolka(f, n, star=False, dead=True), 6, (24, 30, 38)),
 }
 
 

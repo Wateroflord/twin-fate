@@ -33,6 +33,8 @@ Future<void> main() async {
   progress.value = 0.5;
   final ctrl = GameController(assets, SaveService(), sound: audio);
   await ctrl.init();
+  final now = DateTime.now();
+  ctrl.holiday = !SmokePilot.enabled && (now.month == 12 && now.day >= 20 || now.month == 1 && now.day <= 10);
   progress.value = 0.7;
   final sheets = await Atlas.load(assets.manifest, _loadImage);
   progress.value = 1;

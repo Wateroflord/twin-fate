@@ -35,6 +35,7 @@ import 'scenes_party.dart';
 import 'scenes_side.dart';
 import 'scenes_systems.dart';
 import 'scenes_world.dart';
+import 'scenes_yolka.dart';
 
 /// Сюжетное событие: срабатывает один раз, когда выполнено условие.
 /// Проверяется после пробуждения, входа на карту, конца сцены и боя.
@@ -55,6 +56,32 @@ final List<Beat> beats = [
   Beat('births', 'births', (s) =>
       s.chapter == 2 && s.flag('lilia_done') && s.mapId == 'greyrat_house',
       onWake: true),
+  // праздник из прошлой жизни (scenes_yolka)
+  Beat('yolka_first', 'yolka_first', (s) =>
+      s.chapter == 2 && s.flag('sisters_born') && s.season == 3 && s.party.contains('rudeus') && s.mapId == 'greyrat_house',
+      onWake: true),
+  Beat('yolka_waste', 'yolka_waste', (s) =>
+      s.chapter == 5 &&
+      s.flag('yolka_first') &&
+      s.flag('party_named') &&
+      deadEndQuests(s) >= 1 &&
+      s.party.contains('ruijerd') &&
+      s.party.contains('eris') &&
+      s.mapId == 'rik_inn',
+      onWake: true),
+  Beat('yolka_north', 'yolka_north', (s) =>
+      s.chapter == 9 && s.flag('yolka_first') && s.flag('arrow_met') && s.mapId == 'rosen_inn',
+      onWake: true),
+  Beat('yolka_dorm', 'yolka_dorm', (s) =>
+      s.chapter == 10 &&
+      s.flag('yolka_first') &&
+      s.flag('zanoba_joined') &&
+      s.flag('fitz_met') &&
+      !s.flag('fitz_revealed') &&
+      s.mapId == 'dorm',
+      onWake: true),
+  Beat('yolka_star11', 'yolka_star11', (s) =>
+      s.chapter == 11 && s.flag('yolka_first') && s.party.contains('paul') && !s.flag('hydra_done') && s.mapId == 'lab_hydra'),
   Beat('roa_plan', 'roa_plan', (s) =>
       s.chapter == 2 &&
       s.flag('sisters_born') &&
@@ -164,6 +191,10 @@ final List<Beat> beats = [
       (s) => s.chapter == 10 && s.flag('mia_saved') && s.flag('linia_beaten') && s.mapId == 'sharia'),
   Beat('paul_letter', 'paul_letter',
       (s) => s.chapter == 10 && s.flag('ch10_done') && ranoaYearDone(s) >= 3 && s.mapId == 'dorm',
+      onWake: true),
+  // ёлка дома — последней: сюжетные утра важнее
+  Beat('yolka_home', 'yolka_home', (s) =>
+      s.chapter >= 12 && s.flag('house_cleared') && (s.chapter == 12 || s.season == 3) && s.mapId == 'family_home',
       onWake: true),
 ];
 
@@ -435,6 +466,7 @@ final List<Scene> sceneList = [
   ...ch1Scenes,
   ...ch1AfterScenes,
   ...ch2Scenes,
+  ...yolkaScenes,
   ...earlyScenes,
   ...ch4Scenes,
   ...ch5Scenes,

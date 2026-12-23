@@ -19,6 +19,7 @@ import 'scenes_ch14.dart' show arsTasksDone, perugiusFavor;
 import 'side_quests15.dart' show offerable;
 import 'legends.dart';
 import 'scenes_home.dart' show guests, guestToday;
+import 'scenes_yolka.dart' show yolkaBuena, yolkaDorm, yolkaHome;
 
 Cond _ch(int c) => (s) => s.chapter == c;
 Cond _chMin(int c) => (s) => s.chapter >= c;
@@ -84,6 +85,7 @@ final Map<String, MapDef> mapDefs = {
         ),
       ],
       objects: [
+        const ObjDef(id: 'yolka_house', point: 'yolka', kind: ObjKind.generic, when: yolkaBuena, talk: [Talk('yolka_look')]),
         ObjDef(id: 'bed_hero', point: 'bed_hero', kind: ObjKind.bed, talk: [const Talk('bed_home')]),
         ObjDef(id: 'bed_rudeus', point: 'bed_rudeus', kind: ObjKind.bed, talk: [const Talk('bed_home')]),
         ObjDef(id: 'chest_room', point: 'chest_room', kind: ObjKind.chest, loot: {'bread': 3, 'herb': 2}, money: 20),
@@ -145,6 +147,7 @@ final Map<String, MapDef> mapDefs = {
             mark: questReady('v_fish'), talk: [const Talk('fisher')]),
       ],
       objects: [
+        const ObjDef(id: 'yolka_buena', point: 'yolka', kind: ObjKind.generic, when: yolkaBuena, talk: [Talk('yolka_look')]),
         const ObjDef(id: 'secret_buena', point: 'secret_stump', kind: ObjKind.chest, secret: true, loot: {'charm': 1, 'herb': 3}, money: 150),
         ObjDef(id: 'yard_dummy', point: 'yard_dummy', kind: ObjKind.dummy, talk: [const Talk('dummy')]),
         ObjDef(id: 'well', point: 'well', kind: ObjKind.well, talk: [const Talk('well')]),
@@ -1257,6 +1260,7 @@ final Map<String, MapDef> mapDefs = {
               mark: (s) => s.flagValue('gv_${g.id}_day') != s.day + 1, talk: [Talk('guest_${g.id}')]),
       ],
       objects: [
+        const ObjDef(id: 'yolka_family', point: 'yolka', kind: ObjKind.generic, when: yolkaHome, talk: [Talk('yolka_look')]),
         ObjDef(id: 'family_beds', point: 'beds', kind: ObjKind.bed,
             talk: [Talk('family_bed', hasFlag('house_cleared')), const Talk('locked')]),
         ObjDef(id: 'family_stove', point: 'stove', kind: ObjKind.generic, talk: [const Talk('stove')]),
@@ -2179,6 +2183,7 @@ final Map<String, MapDef> mapDefs = {
             when: (s) => s.flag('o_task1') && !s.flag('o_task1_won'), mark: always(), talk: [const Talk('apostle_trader')]),
       ],
       objects: [
+        const ObjDef(id: 'yolka_sharia', point: 'yolka', kind: ObjKind.generic, when: yolkaHome, talk: [Talk('yolka_look_town')]),
         const ObjDef(id: 'secret_sharia', point: 'secret_statue', kind: ObjKind.chest, secret: true, loot: {'elite_core': 1, 'crystal_shard': 2}, money: 600),
         ObjDef(id: 'club_board', point: 'club_board', kind: ObjKind.sign, when: chapterAtLeast(10), talk: [const Talk('club_board')]),
         const ObjDef(id: 'sharia_guild_board', point: 'guild_board', kind: ObjKind.board),
@@ -2244,6 +2249,7 @@ final Map<String, MapDef> mapDefs = {
         NpcDef(id: 'dorm_student', name: 'Студент', sprite: 'adv_m', point: 'common_student', wander: 2, talk: [const Talk('dorm_student')]),
       ],
       objects: [
+        const ObjDef(id: 'yolka_dorm', point: 'yolka', kind: ObjKind.generic, when: yolkaDorm, talk: [Talk('yolka_look')]),
         ObjDef(id: 'dorm_beds', point: 'beds', kind: ObjKind.bed, talk: [const Talk('bed_home')]),
         ObjDef(id: 'dorm_stove', point: 'stove', kind: ObjKind.generic, talk: [
           Talk('ghost_ambush', (s) => questActive('early_ghost')(s) && isNight(s)),

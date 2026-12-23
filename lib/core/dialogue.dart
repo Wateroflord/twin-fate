@@ -135,12 +135,15 @@ class BattleCall {
 }
 
 class Node {
-  const Node(this.id, this.lines, {this.next, this.choices = const [], this.fx = const [], this.battle, this.bg, this.cast = const []});
+  const Node(this.id, this.lines, {this.next, this.alts = const [], this.choices = const [], this.fx = const [], this.battle, this.bg, this.cast = const []});
   final String id;
   final List<Line> lines;
 
   /// Следующий узел, если выборов нет. null — конец сцены.
   final String? next;
+
+  /// Развилка без вопроса игроку: первый узел, чьё условие выполнено, вместо [next].
+  final List<(Cond, String)> alts;
   final List<Choice> choices;
 
   /// Выполняется при входе в узел.
@@ -172,8 +175,8 @@ Line nar(String text) => Line(null, text);
 Line me(String text, {String? emo}) => Line('{name}', text, sprite: 'hero', emo: emo);
 
 Node n(String id, List<Line> lines,
-        {String? next, List<Choice> choices = const [], List<Effect> fx = const [], BattleCall? battle, String? bg, List<String> cast = const []}) =>
-    Node(id, lines, next: next, choices: choices, fx: fx, battle: battle, bg: bg, cast: cast);
+        {String? next, List<(Cond, String)> alts = const [], List<Choice> choices = const [], List<Effect> fx = const [], BattleCall? battle, String? bg, List<String> cast = const []}) =>
+    Node(id, lines, next: next, alts: alts, choices: choices, fx: fx, battle: battle, bg: bg, cast: cast);
 
 Choice ch(String text, {String? to, Cond? when, String? need, List<Effect> fx = const [], bool hide = false}) =>
     Choice(text, to: to, when: when, need: need, fx: fx, hide: hide);

@@ -910,6 +910,7 @@ def sharia():
     g.area("exit_east_zone", 57, 29, 1, 2)
     g.point("secret_statue", 23, 5)  # тайник: под левой статуей у университета
     g.point("chronicler", 21, 31)  # летописец легенд
+    g.point("yolka", 31, 30)  # зимой — ёлка на площади
     return save(g)
 
 
@@ -1608,7 +1609,7 @@ def dorm():
         "entry": (11, 9), "exit_l": (11, 10), "exit_r": (12, 10),
         "beds": (1, 2), "chest_dorm": (1, 4), "rudeus_spot": (3, 3), "stove": (1, 6), "hero_wake": (2, 3),
         "zanoba": (10, 2), "julie": (11, 4), "figure_shelf": (9, 1), "workbench": (10, 3),
-        "fitz_room": (19, 3), "fitz_desk": (20, 2), "common_student": (16, 8), "dorm_chest": (21, 8), "zanoba_meet": (9, 4),
+        "fitz_room": (19, 3), "fitz_desk": (20, 2), "common_student": (16, 8), "dorm_chest": (21, 8), "zanoba_meet": (9, 4), "yolka": (8, 9),
     }))
 
 
@@ -1660,7 +1661,7 @@ def family_home():
         "dinner_table": (15, 6), "dinner_spot": (16, 8),
         "game_table": (3, 9), "game_spot": (4, 10),
         "basement": (24, 9), "basement_out": (23, 9),
-        "family_shelf": (21, 6), "aisha_hall": (8, 5), "guest": (19, 8),
+        "family_shelf": (21, 6), "aisha_hall": (8, 5), "guest": (19, 8), "yolka": (8, 9),
     })
     return save(g)
 
@@ -2641,6 +2642,7 @@ def buena():
     g.set(30, 23, "u")
     g.point("well", 30, 23)
     g.point("square", 31, 22)
+    g.point("yolka", 36, 23)  # зимой — ёлка на площади
     g.set(33, 21, "y")
     g.point("square_sign", 33, 21)
     g.thing("bench", 31, 25, 3, 1)
@@ -2740,7 +2742,7 @@ def greyrat_house():
         "study_shelf": (13, 1), "study_table": (14, 4), "study_roxy": (16, 3), "study_shelf2": (15, 5),
         "kitchen": (2, 7), "lilia": (3, 9), "zenith": (9, 8), "paul": (17, 8),
         "parents_bed": (20, 4), "sisters": (19, 4), "rudeus_spot": (4, 4), "hero_wake": (2, 4),
-        "fireplace": (1, 7), "family_table": (17, 9), "zenith_room": (19, 3),
+        "fireplace": (1, 7), "family_table": (17, 9), "zenith_room": (19, 3), "yolka": (13, 8),
     }, {"study": (13, 2, 4, 4)})
     g.thing("dresser", 18, 2, 2, 1)
     g.extra.append(("picture", 8 * T + 8, 2 * T - 2))

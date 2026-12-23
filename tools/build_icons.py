@@ -386,6 +386,30 @@ def scarf(c="E0C8E8", c2="B898C8"):
     return p
 
 
+def santa_cap():
+    p = Pic()
+    p.poly([(4, 16), (7, 7), (13, 3), (19, 6), (21, 12), (18, 10), (18, 16)], "D03038")
+    p.line([(9, 9), (14, 6)], "F06058")
+    p.oval(2, 14, 20, 20, "F4F0EC")
+    p.oval(18, 10, 23, 15, "FFFFFF")
+    return p
+
+
+def wood_star():
+    p = Pic()
+    pts = []
+    for i in range(10):
+        r = (11.2 if i % 2 == 0 else 4.9) * (1.06 if i == 2 else 0.9 if i == 6 else 1)
+        a = -math.pi / 2 + i * math.pi / 5 + 0.12
+        pts.append((11.5 + r * math.cos(a), 12.5 + r * math.sin(a)))
+    p.poly(pts, "C08A50")
+    p.line([(11, 4), (11, 11)], "E8C088")
+    p.line([(11, 12), (17, 19)], "8A5A32")
+    p.line([(11, 12), (5, 18)], "8A5A32")
+    p.line([(14, 11), (19, 9)], "E8C088")
+    return p
+
+
 def ribbon(c="D03040"):
     p = Pic()
     p.poly([(11, 9), (3, 4), (2, 13)], c)
@@ -1083,7 +1107,7 @@ ITEMS = {
     "gauntlet_ribbon": ribbon("E8A030"), "gauntlet_crown": wreath(), "mirror_shard": shard("D8E8F4"), "frost_antler": antlers(), "stag_crown": antlers("D8A848"),
     "lich_phylactery": potion("68E098", "vial", "3A3048", True), "eris_ribbon": ribbon("D82838"), "miko_gloves": glove("F0E8F4", "D888B0"), "fitz_glasses": glasses(),
     "roxy_hat": hat(), "greyrat_crest": badge("4A5A7A", SILVER, "bar"), "hitogami_charm": amulet("F4F4FC", "D8D0F0", "eye", "FFFFFF"), "orsted_bracelet": bracelet("C0C8D8", "3A80E0"),
-    "zenith_scarf": scarf(),
+    "zenith_scarf": scarf(), "snow_scarf": scarf("D84848", "F4F0E8"), "wooden_star": wood_star(), "holiday_cap": santa_cap(),
     # материалы
     "wolf_pelt": pelt("7A7F8C"), "rabbit_horn": horn("F0E8D8", "C8B898"), "boar_tusk": fang("F0E0B8", 2), "slime_gel": gel("58B8D8"), "treant_bark": bark(), "leader_fang": fang("F8F4E8", tip="C83838"),
     "golden_fish": fish("F8C830", "E09018"), "ore_iron": ore("C0C8D4"), "ore_copper": ore("E08848"), "ore_silver": ore("F0F6FF", "585A70"), "crystal_shard": crystal("B878E8", n=1),

@@ -25,6 +25,7 @@ import '../content/forge.dart';
 import '../content/help.dart';
 import '../content/home_rooms.dart';
 import '../content/goals.dart';
+import '../content/scenes_yolka.dart' show festName;
 import '../content/stagecraft.dart';
 import '../content/story.dart';
 import '../content/finds.dart';
@@ -2329,6 +2330,12 @@ class GameController extends ChangeNotifier implements EffectHost {
         return;
       }
     }
+    for (final (cond, to) in node.alts) {
+      if (cond(state)) {
+        _enterNode(to);
+        return;
+      }
+    }
     if (node.next != null) {
       _enterNode(node.next!);
     } else {
@@ -2419,7 +2426,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (_scene == null && mode == Mode.explore) autosave();
   }
 
-  String _fill(String t) => t.replaceAll('{name}', state.heroName);
+  String _fill(String t) => t.replaceAll('{name}', state.heroName).replaceAll('{fest}', festName(state));
 
   DialogueView? get dialogue {
     final sc = _scene;
@@ -2469,6 +2476,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     );
   }
 
+  /// На дворе настоящий Новый год (ставит main.dart): снег и гирлянда на титуле, подарок в сумке.
+  bool holiday = false;
+
   void checkBeats({bool wake = false}) {
     if (!inGame || _scene != null || mode == Mode.battle) return;
     for (final b in beats) {
@@ -2480,6 +2490,11 @@ class GameController extends ChangeNotifier implements EffectHost {
         playScene(b.scene);
         return;
       }
+    }
+    // настоящие новогодние дни: свёрток от того, кто делал эту игру (один раз на сейв)
+    if (holiday && state.chapter >= 2 && !state.flag('gift_holiday') && allScenes.containsKey('holiday_gift')) {
+      playScene('holiday_gift');
+      return;
     }
     // утро в семейном доме: иногда что-то случается
     if (wake) {
