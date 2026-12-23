@@ -1324,7 +1324,14 @@ class TwinGame extends FlameGame {
           ..quadraticBezierTo(q.dx, q.dy, q.dx, q.dy + r)
           ..quadraticBezierTo(q.dx, q.dy, q.dx - r, q.dy)
           ..quadraticBezierTo(q.dx, q.dy, q.dx, q.dy - r);
-        c.drawPath(star, Paint()..color = Color.fromRGBO(255, 244, 190, a));
+        // тёмный контур — чтобы блестело и на снегу, и на песке
+        c.drawPath(
+            star,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.5
+              ..color = Color.fromRGBO(150, 88, 10, a * 0.85));
+        c.drawPath(star, Paint()..color = Color.fromRGBO(255, 236, 140, a));
         if (k == 0) c.drawCircle(q, r * 0.9, Paint()..color = Color.fromRGBO(255, 224, 120, 0.22 * a));
       }
     }

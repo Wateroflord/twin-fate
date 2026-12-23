@@ -160,7 +160,32 @@ class SmokePilot {
       ctrl.autoBattle = false;
       ctrl.quickHeal();
       await _wait(1.5);
-      for (final tab in ['quests', 'story', 'codex']) {
+      // уроки детства, спарринг с Полом, блёстки и клад
+      ctrl.openLesson('mana', 'ch1_1');
+      ctrl.mode = Mode.lesson;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.finishLesson(8);
+      await _playDialogues(pace: 0.5);
+      ctrl.openFamilyGame('spar', 'paul_kid');
+      ctrl.mode = Mode.spar;
+      ctrl.refresh();
+      await _wait(3);
+      ctrl.finishSpar(8);
+      await _playDialogues(pace: 0.5);
+      ctrl.teleport('buena', 'square');
+      await _wait(1);
+      for (final p in [...ctrl.finds]) {
+        if (p == null) continue;
+        ctrl.state.x = p[0] * 16.0 - 20;
+        ctrl.state.y = p[1] * 16.0 + 12;
+        await _wait(1.5);
+        ctrl.stepOnFind(p[0], p[1]);
+        await _wait(1);
+      }
+      _log('блёсток: ${ctrl.state.flagValue('finds')}');
+      ctrl.equipBest();
+      for (final tab in ['quests', 'story', 'codex', 'map', 'rel', 'magic', 'items']) {
         ctrl.openMenu(tab);
         await _wait(2.5);
       }

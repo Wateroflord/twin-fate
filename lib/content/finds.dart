@@ -65,6 +65,8 @@ List<List<int>> findSpots(MapData m, Set<int> free, int salt, {int count = 3}) {
     final k = cells[rnd.nextInt(cells.length)];
     final x = k % m.w, y = k ~/ m.w;
     if (x < 2 || y < 2 || x > m.w - 3 || y > m.h - 3) continue;
+    // не на мостках и не в узком проходе: вокруг клетки должно быть свободно
+    if (![k - 1, k + 1, k - m.w, k + m.w].every(free.contains)) continue;
     if (busy.any((p) => (p[0] - x).abs() + (p[1] - y).abs() < 3)) continue;
     if (out.any((p) => (p[0] - x).abs() + (p[1] - y).abs() < 9)) continue;
     out.add([x, y]);
