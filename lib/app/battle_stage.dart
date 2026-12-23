@@ -19,6 +19,7 @@ import '../content/world.dart';
 import '../services/game_controller.dart';
 import 'scenery.dart';
 import 'spell_fx.dart';
+import 'text_cache.dart';
 import 'theme.dart';
 
 /// Сколько длится событие (секунды).
@@ -1451,7 +1452,7 @@ class _StagePainter extends CustomPainter {
 
   void _text(Canvas c, String text, Offset at, double size, Color color,
       {bool bold = false, bool center = false, bool outline = false, double maxWidth = double.infinity}) {
-    TextPainter tp(Paint? fg, Color? col) => TextPainter(
+    TextPainter tp(bool line) => TextCache.get('$text|$size|${color.toARGB32()}|$bold|$line|$maxWidth', () => TextPainter(
           text: TextSpan(
             text: text,
             style: TextStyle(
@@ -1459,25 +1460,22 @@ class _StagePainter extends CustomPainter {
               fontFamilyFallback: const ['Roboto', 'Noto Color Emoji'],
               fontSize: size,
               fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-              foreground: fg,
-              color: col,
+              foreground: line
+                  ? (Paint()
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = 3
+                    ..color = Color.fromRGBO(0, 0, 0, 0.8 * color.a))
+                  : null,
+              color: line ? null : color,
             ),
           ),
           textDirection: TextDirection.ltr,
           maxLines: 1,
           ellipsis: maxWidth.isFinite ? '…' : null,
-        )..layout(maxWidth: maxWidth);
-    final main = tp(null, color);
+        )..layout(maxWidth: maxWidth));
+    final main = tp(false);
     final pos = center ? Offset(at.dx - main.width / 2, at.dy) : at;
-    if (outline) {
-      final o = tp(
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3
-            ..color = Color.fromRGBO(0, 0, 0, 0.8 * color.a),
-          null);
-      o.paint(c, pos);
-    }
+    if (outline) tp(true).paint(c, pos);
     main.paint(c, pos);
   }
 

@@ -10,6 +10,7 @@ import '../core/items.dart';
 import '../services/game_controller.dart';
 import 'mini_stage.dart';
 import 'table_scene.dart';
+import 'text_cache.dart';
 import 'theme.dart';
 
 class _Card {
@@ -202,15 +203,16 @@ class _CardsViewState extends State<CardsView> with SingleTickerProviderStateMix
               child: Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
                 decoration: panelBox(color: const Color(0xD0141A2C)),
-                width: 176,
+                width: 194,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Ставка', style: TextStyle(color: Pal.dim, fontSize: 13)),
                   Wrap(spacing: 5, children: [
                     for (final b in const [10, 50, 100, 300])
                       SizedBox(
-                        width: 74,
+                        width: 84,
                         child: ChoiceChip(
-                          label: SizedBox(width: 74, child: Text(formatMoney(b), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+                          labelPadding: EdgeInsets.zero,
+                          label: SizedBox(width: 84, child: Text(formatMoney(b), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
                           showCheckmark: false,
                           visualDensity: VisualDensity.compact,
                           selected: _bet == b,
@@ -266,10 +268,10 @@ class _TablePainter extends CustomPainter {
       px(1, 1, 11, 16, const Color(0xFFF6EFDC));
       px(1, 15.4, 11, 1.6, const Color(0xFFD8CCB0));
       final ink = card.red ? const Color(0xFFC8342C) : const Color(0xFF24202E);
-      final tp = TextPainter(
+      final tp = TextCache.get('card|${card.label}|$u|${card.red}', () => TextPainter(
         text: TextSpan(text: card.label, style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold, fontSize: u * 5.2, height: 1, color: ink)),
         textDirection: TextDirection.ltr,
-      )..layout();
+      )..layout());
       tp.paint(c, Offset(-4.8 * u, -7.4 * u));
       final pip = Paint()
         ..color = ink

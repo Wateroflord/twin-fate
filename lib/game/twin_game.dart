@@ -202,6 +202,10 @@ class TwinGame extends FlameGame {
     for (final o in data.overlay) {
       c.drawImageRect(groundSheet, atlas.groundSrc(o[2]), Rect.fromLTWH(o[0] * t, o[1] * t, t, t), atlas.px);
     }
+    // неподвижные тени — сразу в картинку земли, чтобы не рисовать их каждый кадр
+    final whole = Rect.fromLTWH(0, 0, data.w * t, data.h * t);
+    _drawShadows(c, whole);
+    _drawWallShade(c, whole);
     final pic = rec.endRecording();
     final img = await pic.toImage(data.w * tileSize, data.h * tileSize);
     pic.dispose();
@@ -1437,8 +1441,6 @@ class TwinGame extends FlameGame {
     final view = _view;
     c.drawImage(_groundImage!, Offset.zero, atlas.px);
     _drawWaterShimmer(c, view);
-    _drawShadows(c, view);
-    _drawWallShade(c, view);
     _drawRoomLight(c, view);
 
     // предметы на земле (травы)

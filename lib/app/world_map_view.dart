@@ -24,12 +24,14 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
   Offset? _center;
   double _zoom = 2.1, _zoom0 = 2.1;
   String? _sel;
+  final _MapLayer _layer = _MapLayer();
 
   GameController get ctrl => widget.ctrl;
 
   @override
   void dispose() {
     _pulse.dispose();
+    _layer.dispose();
     super.dispose();
   }
 
@@ -56,6 +58,7 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final s = ctrl.state;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     final here = placeOfMap(s.mapId, s);
     final goalMap = ctrl.goalView?.mapId;
     final goal = goalMap == null ? null : placeOfMap(goalMap, s);
@@ -174,6 +177,8 @@ class _WorldMapViewState extends State<WorldMapView> with SingleTickerProviderSt
                               if (placeById(b) case final pb? when placeVisited(pb, s)) (Offset(pa.x, pa.y), Offset(pb.x, pb.y), how),
                         ],
                         t: _pulse.value,
+                        layer: _layer,
+                        dpr: dpr,
                       ),
                     ),
                   ),
@@ -302,9 +307,10 @@ class MapThumb extends StatelessWidget {
 
 /// Туман над неизвестным, пройденный путь и кольца вокруг героя и цели.
 class _RoutePainter extends CustomPainter {
-  _RoutePainter({required this.zoom, required this.origin, required this.reveal, required this.legs, required this.goal, required this.here, required this.t});
+  _RoutePainter({required this.zoom, required this.origin, required this.reveal, required this.legs, required this.goal, required this.here, required this.t, required this.layer, required this.dpr});
 
-  final double zoom, t;
+  final double zoom, t, dpr;
+  final _MapLayer layer;
   final Offset origin;
   final List<Offset> reveal;
   final List<(Offset, Offset, String)> legs;
@@ -316,6 +322,24 @@ class _RoutePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final area = Offset.zero & size;
     canvas.clipRect(area);
+    layer.paint(canvas, size, dpr, '$zoom|$origin|${reveal.length}|$goal|${legs.length}', (c) => _still(c, area));
+    void ring(Offset? m, Color color) {
+      if (m == null) return;
+      canvas.drawCircle(
+          _p(m),
+          12 + 14 * t,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = color.withValues(alpha: (1 - t) * 0.8));
+    }
+
+    ring(here, Colors.white);
+    if (goal != here) ring(goal, const Color(0xFFFFD070));
+  }
+
+  /// Неподвижное: туман и пройденный путь.
+  void _still(Canvas canvas, Rect area) {
     canvas.saveLayer(area, Paint());
     canvas.drawRect(area, Paint()..color = const Color(0xD20E1424));
     for (final m in [...reveal, ?goal]) {
@@ -343,42 +367,53 @@ class _RoutePainter extends CustomPainter {
         ..quadraticBezierTo(mid.dx, mid.dy, q.dx, q.dy);
       final color = switch (how) { 'magic' => const Color(0xFFC79BFF), 'sea' => const Color(0xFFBFE6FF), _ => const Color(0xFFFFE9B0) };
       final (dash, gap) = switch (how) { 'magic' => (2.0, 6.0), 'sea' => (9.0, 6.0), _ => (5.0, 4.0) };
-      final shift = how == 'magic' ? t * (dash + gap) : 0.0;
+      final dashes = Path();
       for (final m in path.computeMetrics()) {
-        for (var x = shift; x < m.length; x += dash + gap) {
-          final seg = m.extractPath(x, math.min(m.length, x + dash));
-          canvas.drawPath(
-              seg,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 4
-                ..strokeCap = StrokeCap.round
-                ..color = const Color(0x90000000));
-          canvas.drawPath(
-              seg,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2.2
-                ..strokeCap = StrokeCap.round
-                ..color = color);
+        for (var x = 0.0; x < m.length; x += dash + gap) {
+          dashes.addPath(m.extractPath(x, math.min(m.length, x + dash)), Offset.zero);
         }
       }
+      for (final (w, col) in [(4.0, const Color(0x90000000)), (2.2, color)]) {
+        canvas.drawPath(
+            dashes,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = w
+              ..strokeCap = StrokeCap.round
+              ..color = col);
+      }
     }
-    void ring(Offset? m, Color color) {
-      if (m == null) return;
-      canvas.drawCircle(
-          _p(m),
-          12 + 14 * t,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = color.withValues(alpha: (1 - t) * 0.8));
-    }
-
-    ring(here, Colors.white);
-    if (goal != here) ring(goal, const Color(0xFFFFD070));
   }
 
   @override
   bool shouldRepaint(_RoutePainter old) => true;
+}
+
+/// Слой, который рисуется один раз и потом показывается готовой картинкой.
+class _MapLayer {
+  ui.Image? _img;
+  String _key = '';
+
+  void paint(Canvas c, Size size, double dpr, String key, void Function(Canvas) draw) {
+    final w = (size.width * dpr).ceil(), h = (size.height * dpr).ceil();
+    if (w < 1 || h < 1) return;
+    final k = '$key|$w|$h';
+    if (k != _key || _img == null) {
+      final rec = ui.PictureRecorder();
+      final cc = Canvas(rec)..scale(dpr);
+      draw(cc);
+      final pic = rec.endRecording();
+      final old = _img;
+      _img = pic.toImageSync(w, h);
+      pic.dispose();
+      old?.dispose();
+      _key = k;
+    }
+    c.drawImageRect(_img!, Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Rect.fromLTWH(0, 0, w / dpr, h / dpr), Paint());
+  }
+
+  void dispose() {
+    _img?.dispose();
+    _img = null;
+  }
 }

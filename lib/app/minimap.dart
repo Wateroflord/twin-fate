@@ -20,7 +20,9 @@ class MiniMap extends StatefulWidget {
 
 class _MiniMapState extends State<MiniMap> {
   Timer? _timer;
-  static final Map<String, ui.Picture> _cache = {};
+  static final Map<String, ui.Image> _cache = {};
+  static ui.Image? _fogImg;
+  static String _fogKey = '';
 
   @override
   void initState() {
@@ -79,7 +81,8 @@ class _MiniMapState extends State<MiniMap> {
     }
   }
 
-  ui.Picture _picture(MapData d, bool desert, int season) {
+  /// Местность: точка на клетку, рисуется один раз.
+  ui.Image _picture(MapData d, bool desert, int season) {
     final key = '${d.id}:$desert:$season';
     final cached = _cache[key];
     if (cached != null) return cached;
@@ -103,8 +106,32 @@ class _MiniMapState extends State<MiniMap> {
       }
     }
     final pic = rec.endRecording();
-    _cache[key] = pic;
-    return pic;
+    final img = pic.toImageSync(d.w, d.h);
+    pic.dispose();
+    if (_cache.length > 24) _cache.remove(_cache.keys.first)?.dispose();
+    return _cache[key] = img;
+  }
+
+  /// Туман лабиринта: точка на 2×2 клетки; пересчитывается, когда открылось новое.
+  ui.Image _fog(MapData d, List<int> bits, bool Function(int, int) open) {
+    final key = '${d.id}:${Object.hashAll(bits)}';
+    if (key == _fogKey && _fogImg != null) return _fogImg!;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    final dark = Paint()..color = const Color(0xFF0A0C14);
+    final w = (d.w + 1) ~/ 2, h = (d.h + 1) ~/ 2;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (!open(x * 2, y * 2)) c.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), dark);
+      }
+    }
+    final pic = rec.endRecording();
+    final old = _fogImg;
+    _fogImg = pic.toImageSync(w, h);
+    pic.dispose();
+    old?.dispose();
+    _fogKey = key;
+    return _fogImg!;
   }
 
   @override
@@ -137,7 +164,7 @@ class _MiniMapState extends State<MiniMap> {
       }
     }
     final s = ctrl.state;
-    final fog = ctrl.mapDef.fog ? (d.w, d.h, (int x, int y) => s.explored(d.id, x, y, d.w)) : null;
+    final fog = ctrl.mapDef.fog ? _fog(d, s.fog[d.id] ?? const [], (x, y) => s.explored(d.id, x, y, d.w)) : null;
     if (fog != null) {
       bool seen(Offset o) => s.explored(d.id, o.dx.floor(), o.dy.floor(), d.w);
       marks.removeWhere((m) => !seen(m));
@@ -199,29 +226,28 @@ class _MiniPainter extends CustomPainter {
   /// Куда ведёт стрелка.
   final Offset? goal;
   final double pulse;
-  final ui.Picture pic;
+  final ui.Image pic;
   final double cell;
   final Offset hero;
   final List<Offset> marks;
   final List<Offset> exits;
 
-  /// Туман: (ширина, высота, открыта ли клетка).
-  final (int, int, bool Function(int, int))? fog;
+  /// Туман: точка на 2×2 клетки.
+  final ui.Image? fog;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.scale(cell);
-    canvas.drawPicture(pic);
-    if (fog != null) {
-      final (w, h, open) = fog!;
-      final dark = Paint()..color = const Color(0xFF0A0C14);
-      for (var y = 0; y < h; y += 2) {
-        for (var x = 0; x < w; x += 2) {
-          if (!open(x, y)) canvas.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 2, 2), dark);
-        }
-      }
+    final px = Paint()
+      ..filterQuality = FilterQuality.none
+      ..isAntiAlias = false;
+    canvas.drawImage(pic, Offset.zero, px);
+    final f = fog;
+    if (f != null) {
+      canvas.scale(2);
+      canvas.drawImage(f, Offset.zero, px);
     }
     canvas.restore();
     final exitPaint = Paint()..color = const Color(0xFF7FD0FF);

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../game/atlas.dart';
+import 'text_cache.dart';
 
 /// Дерево стола с дощатым узором. [top] — где начинается столешница (доля высоты).
 void paintTable(Canvas c, Size z, double t, {double top = 0.5, Color wood = const Color(0xFF7A4E30)}) {
@@ -96,10 +97,10 @@ void paintFoe(Canvas c, Atlas a, String sprite, Offset table, double height, dou
 
 /// Плашка с текстом на сцене.
 void paintTag(Canvas c, String text, Offset at, {double size = 14, Color color = const Color(0xFFF4ECD8), String? font, bool center = false}) {
-  final tp = TextPainter(
+  final tp = TextCache.get('tag|$text|$size|${color.toARGB32()}|$font', () => TextPainter(
     text: TextSpan(text: text, style: TextStyle(fontSize: size, color: color, fontFamily: font, fontWeight: FontWeight.bold, height: 1.1)),
     textDirection: TextDirection.ltr,
-  )..layout();
+  )..layout());
   final o = center ? at.translate(-tp.width / 2, 0) : at;
   c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(o.dx - 7, o.dy - 3, tp.width + 14, tp.height + 6), const Radius.circular(4)), Paint()..color = const Color(0xC0101628));
   tp.paint(c, o);
