@@ -892,9 +892,7 @@ void main() {
     await at(t, 3, 'roa', 'entry');
     c.openMenu('hero');
     await pump(t, frames: 10);
-    await t.ensureVisible(find.text('Настройки'));
-    await pump(t, frames: 4);
-    await t.tap(find.text('Настройки'));
+    await t.tap(find.byKey(const ValueKey('gear')));
     await pump(t, frames: 12);
     for (final (i, name) in const ['Управление', 'Бой', 'Разговоры', 'Звук', 'Картинка', 'Для тестов'].indexed) {
       await t.tap(find.text(name).last);

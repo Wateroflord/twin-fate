@@ -197,6 +197,11 @@ class _MenuViewState extends State<MenuView> {
                           style: const TextStyle(color: Pal.dim, fontSize: 13),
                         ),
                         const Spacer(),
+                        IconButton(
+                          key: const ValueKey('gear'),
+                          onPressed: () => showSettingsDialog(context, ctrl),
+                          icon: const Icon(Icons.settings, color: Pal.goldDim, size: 21),
+                        ),
                         IconButton(onPressed: ctrl.closeMenu, icon: const Icon(Icons.close, color: Pal.gold)),
                       ],
                     ),
