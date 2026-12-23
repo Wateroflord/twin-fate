@@ -801,6 +801,72 @@ void main() {
     }
   });
 
+  // То же для побочных заданий: каждое взять, выбрать в журнале и дойти. Только по просьбе (ONLY=errand).
+  if (_only.contains('errand')) {
+    screen('errand', (t) async {
+      final log = StringBuffer();
+      await at(t, 14, 'sharia', 'entry');
+      c.godMode = true;
+      var good = 0, bad = 0;
+      for (final q in questById.values) {
+        for (var i = 0; i < 300 && c.mode != Mode.explore; i++) {
+          if (c.mode == Mode.dialogue) {
+            final d = c.dialogue!;
+            d.choices.isEmpty ? c.advance() : c.choose(d.choices.lastWhere((x) => x.enabled).index);
+          } else if (c.mode == Mode.battle) {
+            for (final e in c.battle!.enemies) {
+              e.hp = math.min(e.hp, 1);
+            }
+            c.battlePhase == BattlePhase.choosing ? c.command(const AutoBattle().choose(c.battle!, c.currentMember!)) : c.battleContinue();
+          } else {
+            c.closePanel();
+            c.closeMenu();
+            c.mode = Mode.explore;
+            c.refresh();
+          }
+        }
+        c.closeChapterCard();
+        c.closeHint();
+        c.healParty();
+        c.startQuest(q.id);
+        c.track('q:${q.id}');
+        final g = questGoal(c.state, q);
+        if (g == null) {
+          log.writeln('  ${q.id} «${q.title}»: цели нет');
+          continue;
+        }
+        final m = mapDefs[g.map]!;
+        final from = mapDefs.values.expand((d) => d.warps).where((w) => w.toMap == g.map).map((w) => w.toPoint).firstOrNull;
+        if (from == null) {
+          log.writeln('  ${q.id}: на карту ${g.map} нет входа');
+          continue;
+        }
+        c.teleport(m.id, from);
+        c.toasts.value = const [];
+        await pump(t, frames: 14);
+        c.staleGoal();
+        c.autoGoal.value = true;
+        var frames = 0;
+        while (c.autoGoal.value && c.mode == Mode.explore && frames < 1600) {
+          await pump(t, frames: 20);
+          frames += 20;
+        }
+        c.staleGoal();
+        final d = c.goalView?.at == null ? 0.0 : (c.goalView!.at! - Offset(c.state.x, c.state.y)).distance;
+        final ok = c.mode != Mode.explore || d < 42;
+        ok ? good++ : bad++;
+        log.writeln('${ok ? 'ок' : 'НЕ ДОШЁЛ'}: ${q.id} «${q.title}» ${g.map} от $from: ${c.state.mapId} ${c.state.x ~/ 16},${c.state.y ~/ 16} ${c.mode.name} '
+            '$frames к., осталось ${d.round()} ${c.goalView?.key} ${c.toasts.value.map((x) => x.text).join(' | ')}');
+        c.autoGoal.value = false;
+        await pump(t, frames: 2);
+      }
+      log.writeln('дошёл $good, нет $bad');
+      File('ci-out/shots/errand.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('$log');
+    });
+  }
+
   // Долгая проверка кнопки «Идти»: герой сам ходит по целям сюжета всех глав. Только по просьбе (ONLY=march).
   if (_only.contains('march')) {
     for (var ch = 1; ch <= 16; ch++) {
