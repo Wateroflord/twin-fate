@@ -223,7 +223,8 @@ class _WorkshopPainter extends CustomPainter {
       a.draw(c, sprite, Rect.fromLTWH((x - 8 * kk).roundToDouble(), (y - 16 * kk - hop + math.sin(t * 2 + x) * 0.8).roundToDouble(), 16 * kk, 16 * kk), frame: frame);
     }
 
-    actor('rudeus', w * 0.055, h * 0.82, h * 0.22, 8, 'Рудеус');
+    actor('cliff', w * 0.52, h * 0.70, h * 0.24, 4, 'Клифф');
+    actor('rudeus', w * 0.61, h * 0.71, h * 0.24, 4, 'Рудеус');
     if (st._done) {
       final g = 0.5 + 0.5 * math.sin(t * 4), rad = r.width * 0.95;
       c.drawCircle(r.center, rad, Paint()..shader = RadialGradient(colors: [Color.fromRGBO(130, 215, 255, 0.35 + 0.15 * g), const Color(0x0082D7FF)]).createShader(Rect.fromCircle(center: r.center, radius: rad)));
@@ -235,8 +236,7 @@ class _WorkshopPainter extends CustomPainter {
         ..filterQuality = FilterQuality.none
         ..color = Color.fromRGBO(0, 0, 0, blink));
     }
-    actor('zanoba', w * 0.125, h * 0.965, h * 0.30, 8, 'Заноба');
-    actor('cliff', w * 0.475, h * 0.94, h * 0.26, 4, 'Клифф');
+    actor('zanoba', w * 0.085, h * 0.955, h * 0.30, 8, 'Заноба');
 
     // искры и вспышка на закреплённой детали
     if (st._flash > 0 && built > 0) {

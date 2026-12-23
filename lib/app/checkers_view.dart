@@ -50,7 +50,7 @@ class _CheckersViewState extends State<CheckersView> with SingleTickerProviderSt
         'aisha': 'aisha',
         'lilia': 'maid',
         'zenith': 'mother',
-        'roxy': 'roxy',
+        'roxy': 'tutor',
         'zanoba': 'zanoba',
       }[ctrl.checkersId] ??
       'aisha';

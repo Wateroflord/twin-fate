@@ -202,20 +202,22 @@ class _CardsViewState extends State<CardsView> with SingleTickerProviderStateMix
               child: Container(
                 padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
                 decoration: panelBox(color: const Color(0xD0141A2C)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                width: 176,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Ставка', style: TextStyle(color: Pal.dim, fontSize: 13)),
-                  const SizedBox(width: 8),
-                  for (final b in const [10, 50, 100, 300])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 5),
-                      child: ChoiceChip(
-                        label: Text(formatMoney(b), style: const TextStyle(fontSize: 13)),
-                        showCheckmark: false,
-                        visualDensity: VisualDensity.compact,
-                        selected: _bet == b,
-                        onSelected: (_) => setState(() => _bet = b),
+                  Wrap(spacing: 5, children: [
+                    for (final b in const [10, 50, 100, 300])
+                      SizedBox(
+                        width: 74,
+                        child: ChoiceChip(
+                          label: SizedBox(width: 74, child: Text(formatMoney(b), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13))),
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          selected: _bet == b,
+                          onSelected: (_) => setState(() => _bet = b),
+                        ),
                       ),
-                    ),
+                  ]),
                 ]),
               ),
             ),
@@ -326,7 +328,7 @@ class _TablePainter extends CustomPainter {
     // ставка — столбики монет; после победы их вдвое больше
     if (st._playing || st._last != 0) {
       final n = const {10: 2, 50: 4, 100: 7, 300: 12}[st._bet] ?? 3;
-      if (!(st._last < 0 && joy > 0.8)) paintCoins(c, Offset(w * 0.20, h * 0.78), st._last > 0 ? n * 2 : n);
+      if (!(st._last < 0 && joy > 0.8)) paintCoins(c, Offset(w * 0.25, h * 0.66), st._last > 0 ? n * 2 : n);
     }
     _hand(c, st._dealer, Offset(mid, h * 0.585), ud, deck);
     _hand(c, st._me, Offset(mid, h * 0.83), um, deck);
@@ -336,7 +338,7 @@ class _TablePainter extends CustomPainter {
       final me = _score(st._me);
       paintTag(c, '$me', Offset(mid - w * 0.19, h * 0.80), font: pixelFont, size: 20, color: me > 21 ? Pal.danger : (me == 21 ? Pal.gold : const Color(0xFFF4ECD8)));
     } else {
-      paintTag(c, st._foe.$1, Offset(mid, h * 0.56), size: 13, center: true);
+      paintTag(c, st._foe.$1, Offset(mid, h * 0.56), size: 14, center: true, font: pixelFont);
     }
     // победа: монеты летят к игроку
     if (st._last > 0 && joy < 1.2) {
