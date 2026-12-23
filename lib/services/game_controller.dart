@@ -561,6 +561,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     return _goal = _findGoal();
   }
 
+  /// Забыть посчитанную цель: следующая [goalView] — точно свежая.
+  void staleGoal() => _goalAt = DateTime.fromMillisecondsSinceEpoch(0);
+
   GoalView? _findGoal() {
     final all = trackable;
     if (all.isEmpty) return null;

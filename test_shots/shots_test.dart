@@ -851,6 +851,7 @@ void main() {
           bot.grow();
           c.healParty();
           await pump(t, frames: 12);
+          c.staleGoal();
           final g = c.goalView;
           final goals = storyGoals(c.state);
           if (g == null || goals.isEmpty) break;
@@ -866,6 +867,7 @@ void main() {
               await pump(t, frames: 20);
               frames += 20;
             }
+            c.staleGoal();
             final d = c.goalView?.at == null ? 0.0 : (c.goalView!.at! - Offset(c.state.x, c.state.y)).distance;
             final ok = c.mode != Mode.explore || d < 42;
             ok ? good++ : bad++;

@@ -312,6 +312,7 @@ class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin 
   late final Ticker _ticker = createTicker((d) => _t.value = d.inMicroseconds / 1e6);
   final ValueNotifier<double> _t = ValueNotifier(0);
   int _at = 0;
+  final Turn _turn = Turn();
 
   @override
   void initState() {
@@ -338,7 +339,7 @@ class _JourneyState extends State<_Journey> with SingleTickerProviderStateMixin 
     return Stack(fit: StackFit.expand, children: [
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 1500),
-        child: SceneryBackdrop(key: ValueKey(kind), kind: kind, hour: hour, season: season, horizon: 0.62),
+        child: SceneryBackdrop(key: _turn.key(kind), kind: kind, hour: hour, season: season, horizon: 0.62),
       ),
       // меню справа — на затемнении
       const DecoratedBox(

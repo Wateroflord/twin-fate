@@ -95,6 +95,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
   }
 
   bool _log = false;
+  final Turn _bgTurn = Turn();
 
   Widget _topButton(String text, IconData icon, VoidCallback onTap, {bool on = false}) => Material(
         color: on ? Pal.gold.withValues(alpha: 0.9) : const Color(0xAA1A1A2A),
@@ -218,7 +219,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 500),
               child: SceneryBackdrop(
-                key: ValueKey(d.bg),
+                key: _bgTurn.key(d.bg),
                 kind: _sceneryFor(d.bg),
                 hour: d.bg == 'night' || d.bg == 'nursery' ? 23 : (ctrl.stageAuto ? ctrl.state.clock / 60 : 12),
                 season: ctrl.stageAuto ? ctrl.sceneSeason : (const {'border', 'crater', 'grave'}.contains(d.bg) ? 1 : ctrl.state.season),

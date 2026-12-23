@@ -153,6 +153,7 @@ class ActionButton extends StatefulWidget {
 
 class _ActionButtonState extends State<ActionButton> {
   bool _down = false;
+  final Turn _turn = Turn();
 
   static const _icons = {
     'Собрать': 'icon:herb',
@@ -179,15 +180,16 @@ class _ActionButtonState extends State<ActionButton> {
         final talk = hint == 'Говорить' || hint == 'Окликнуть';
         final sprite = _icons[hint];
         final Widget face;
+        final key = _turn.key(talk ? 'talk' : sprite ?? hint ?? 'a');
         if (talk) {
-          face = Icon(Icons.chat_bubble, key: const ValueKey('talk'), size: 28 * scale, color: Pal.bg);
+          face = Icon(Icons.chat_bubble, key: key, size: 28 * scale, color: Pal.bg);
         } else if (hint == 'Осмотреть') {
-          face = Icon(Icons.search, key: const ValueKey('look'), size: 32 * scale, color: Pal.bg);
+          face = Icon(Icons.search, key: key, size: 32 * scale, color: Pal.bg);
         } else if (sprite != null) {
-          face = SpriteView(key: ValueKey(sprite), sheets: widget.sheets, sprite: sprite, size: 48 * scale);
+          face = SpriteView(key: key, sheets: widget.sheets, sprite: sprite, size: 48 * scale);
         } else {
           face = Text('A',
-              key: const ValueKey('a'),
+              key: key,
               style: TextStyle(fontSize: 26 * scale, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: active ? Pal.bg : const Color(0xAA0E1220)));
         }
         return Column(

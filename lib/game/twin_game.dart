@@ -702,9 +702,17 @@ class TwinGame extends FlameGame {
     final dy = j.dy / len * speed * k * dt;
     s.facing = dx.abs() > dy.abs() ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     final ox = s.x, oy = s.y;
+    _npcBump = false;
+    _squeeze = math.max(0, _squeeze - dt);
     if (!_blocked(s.x + dx, s.y)) s.x += dx;
     if (!_blocked(s.x, s.y + dy)) s.y += dy;
     _moving = (s.x - ox).abs() + (s.y - oy).abs() > 0.01;
+    final stopped = (s.x - ox).abs() + (s.y - oy).abs() < (dx.abs() + dy.abs()) * 0.3;
+    _bumpT = _npcBump && stopped && _squeeze <= 0 ? _bumpT + dt : 0;
+    if (_bumpT > 0.45) {
+      _bumpT = 0;
+      _squeeze = 0.7;
+    }
     _walkBump(dt, _moving);
     if (_moving) {
       // след — ровными шажками, чтобы спутники держали расстояние на любой скорости
@@ -811,10 +819,17 @@ class TwinGame extends FlameGame {
     for (final n in _npcs) {
       final d = (Offset(n.x, n.y) - Offset(x, y)).distance;
       // не застревать, если уже стоим вплотную: разрешаем отходить
-      if (d < 9 && d < (Offset(n.x, n.y) - me).distance) return true;
+      if (d < 9 && d < (Offset(n.x, n.y) - me).distance) {
+        _npcBump = true;
+        if (_squeeze <= 0) return true;
+      }
     }
     return false;
   }
+
+  /// Кто-то встал в дверях и не пускает: если упираться полсекунды, герой протиснется.
+  bool _npcBump = false;
+  double _bumpT = 0, _squeeze = 0;
 
   void _checkTile() {
     final s = ctrl.state;

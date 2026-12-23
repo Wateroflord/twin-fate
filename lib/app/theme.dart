@@ -298,3 +298,17 @@ class _GoldButtonState extends State<GoldButton> {
     );
   }
 }
+
+/// Номер перемены: растёт, когда значение стало другим. Ключ для AnimatedSwitcher: если что-то быстро сменилось
+/// туда и обратно, у старой и новой картинки были бы одинаковые ключи — и одна зависла бы на экране.
+class Turn {
+  Object? _last;
+  int _n = 0;
+  ValueKey<int> key(Object? value) {
+    if (value != _last) {
+      _last = value;
+      _n++;
+    }
+    return ValueKey(_n);
+  }
+}

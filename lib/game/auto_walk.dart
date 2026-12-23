@@ -237,6 +237,7 @@ extension _AutoWalk on TwinGame {
 
   /// Поход к цели задания: стрелка знает место на этой карте, дальше — через дверь, и снова.
   void _walkGoal() {
+    ctrl.staleGoal();
     final g = ctrl.goalView;
     final at = g?.at;
     if (g == null || at == null) {
@@ -320,7 +321,19 @@ extension _AutoWalk on TwinGame {
       setKey(k, -1);
     }
     for (final n in _npcs) {
-      set((n.x / tileSize).floor(), ((n.y - 3) / tileSize).floor(), -1);
+      final nx = (n.x / tileSize).floor(), ny = ((n.y - 3) / tileSize).floor();
+      final target = aim is _ToNpc && aim.npc == n;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final d = (Offset((nx + dx) * tileSize + 8.0, (ny + dy) * tileSize + 13.0) - Offset(n.x, n.y)).distance;
+          // людей обходим; если человек стоит в дверях — герой протиснется
+          if (dx == 0 && dy == 0) {
+            set(nx, ny, target ? -1 : 220);
+          } else if (d < 12) {
+            set(nx + dx, ny + dy, 60);
+          }
+        }
+      }
     }
     // чужие двери по пути не открываем
     for (final e in _warpTiles.entries) {
@@ -378,7 +391,7 @@ extension _AutoWalk on TwinGame {
   void _walkBump(double dt, bool moved) {
     if (!_walk.on) return;
     _walk.stuck = moved ? math.max(0, _walk.stuck - dt) : _walk.stuck + dt;
-    if (_walk.stuck < 0.35) return;
+    if (_walk.stuck < 0.7) return;
     final aim = _walk.aim!;
     if (++_walk.tries > 3 || !_walkTo(aim)) _walkStop();
   }
