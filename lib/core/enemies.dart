@@ -738,14 +738,14 @@ const List<EnemyDef> enemies = [
       desc: 'Рыцарь принцессы Ариэль. Красивый, наглый и очень хорошо фехтует.'),
   // Дом с привидениями
   EnemyDef(
-      id: 'living_doll', name: 'Кукла-голем', sprite: 'char:hitogami', hp: 360, atk: 34, def: 18, mres: 18, agi: 20, xp: 320,
+      id: 'living_doll', name: 'Кукла-голем', sprite: 'boss:wood_doll', hp: 360, atk: 34, def: 18, mres: 18, agi: 20, xp: 320,
       money: 60, pattern: [
         EnemyMove('Фарфоровый кулак', MoveKind.hit, mult: 1.3),
         EnemyMove('Скрип суставов', MoveKind.stunHit, mult: 0.8),
       ],
       desc: 'Фарфоровая кукла в человеческий рост. Охраняет подвал. Кого — уже не помнит.'),
   EnemyDef(
-      id: 'doll_queen', name: 'Хозяйка кукол', sprite: 'char:hitogami', hp: 900, atk: 38, def: 20, mres: 22, agi: 22, intel: 24,
+      id: 'doll_queen', name: 'Хозяйка кукол', sprite: 'boss:doll_queen', hp: 900, atk: 38, def: 20, mres: 22, agi: 22, intel: 24,
       xp: 1200, money: 400, pattern: [
         EnemyMove('Нити', MoveKind.stunHit, mult: 1.0),
         EnemyMove('Танец кукол', MoveKind.hitAll, mult: 1.0),
@@ -810,7 +810,7 @@ const List<EnemyDef> enemies = [
       ],
       drops: {'manatite_shard': 1}, desc: 'Магия в него — как вода в песок. Бить надо мечом.'),
   EnemyDef(
-      id: 'lab_guardian', name: 'Каменный страж', sprite: 'boss:boss_bamboo2', hp: 1300, atk: 38, def: 24, mres: 20, agi: 10,
+      id: 'lab_guardian', name: 'Каменный страж', sprite: 'boss:golem_stone', hp: 1300, atk: 38, def: 24, mres: 20, agi: 10,
       xp: 1600, money: 500, pattern: [
         EnemyMove('Каменный кулак', MoveKind.hit, mult: 1.5),
         EnemyMove('Землетрясение', MoveKind.hitAll, mult: 1.0),
@@ -853,7 +853,7 @@ const List<EnemyDef> enemies = [
       ],
       desc: 'Шустрый. Очень шустрый. Но против Пурсены нюх не спрячешь.'),
   EnemyDef(
-      id: 'exam_golem', name: 'Голем экзаменаторов', sprite: 'boss:boss_bamboo', hp: 640, atk: 25, def: 18, mres: 14, agi: 8,
+      id: 'exam_golem', name: 'Голем экзаменаторов', sprite: 'boss:golem_rune', hp: 640, atk: 25, def: 18, mres: 14, agi: 8,
       xp: 400, money: 0, pattern: [
         EnemyMove('Тяжёлый удар', MoveKind.hit, mult: 1.4),
         EnemyMove('Укрепиться', MoveKind.guard),
@@ -861,7 +861,7 @@ const List<EnemyDef> enemies = [
       ],
       desc: 'Голем из заговорённого дерева. Проверяет не силу, а точность.'),
   EnemyDef(
-      id: 'summon_beast', name: 'Тварь из разрыва', sprite: 'boss:boss_racoon', hp: 1000, atk: 29, def: 15, mres: 16, agi: 18,
+      id: 'summon_beast', name: 'Тварь из разрыва', sprite: 'boss:rift_beast', hp: 1000, atk: 29, def: 15, mres: 16, agi: 18,
       intel: 24, xp: 1800, money: 600,
       pattern: [
         EnemyMove('Когти разрыва', MoveKind.hit, mult: 1.4),
@@ -932,7 +932,7 @@ const List<EnemyDef> enemies = [
         EnemyMove('Сокрушение', MoveKind.hitAll, mult: 1.1),
       ], weak: {MagicElement.fire}, desc: 'Огромный, в шрамах от стрел. Деревни Дольдиа его боятся.'),
   EnemyDef(
-      id: 'elite_drake', name: 'Огненный дракон-подросток', sprite: 'mob:dragonling', hp: 1600, atk: 33, def: 18, mres: 16, agi: 18, xp: 1900,
+      id: 'elite_drake', name: 'Огненный дракон-подросток', sprite: 'boss:fire_dragon', hp: 1600, atk: 33, def: 18, mres: 16, agi: 18, xp: 1900,
       money: 0,
       pattern: [
         EnemyMove('Пламя', MoveKind.spell, mult: 1.8, element: MagicElement.fire),
@@ -1018,7 +1018,7 @@ const List<EnemyDef> enemies = [
       drops: {'apostle_note': 1},
       desc: 'Торговец, которому снится белое пространство. Он искренне верит, что спасает мир.'),
   EnemyDef(
-      id: 'orsted_golem', name: 'Глиняный страж Орстеда', sprite: 'boss:boss_bamboo2', hp: 1900, atk: 46, def: 26, mres: 30,
+      id: 'orsted_golem', name: 'Глиняный страж Орстеда', sprite: 'boss:golem_clay', hp: 1900, atk: 46, def: 26, mres: 30,
       agi: 12, xp: 2300, money: 0,
       pattern: [
         EnemyMove('Глиняный кулак', MoveKind.hit, mult: 1.6),
@@ -1207,7 +1207,7 @@ const List<EnemyDef> enemies = [
 
   // легенды и катакомбы
   EnemyDef(
-      id: 'legend_stag', name: 'Лесной Владыка', sprite: 'mob:treant', hp: 2100, atk: 52, def: 24, mres: 26, agi: 30, intel: 30,
+      id: 'legend_stag', name: 'Лесной Владыка', sprite: 'boss:forest_lord', hp: 2100, atk: 52, def: 24, mres: 26, agi: 30, intel: 30,
       xp: 3000, money: 800, drops: {'stag_crown': 1}, pattern: [
         EnemyMove('Удар рогами', MoveKind.hit, mult: 1.6),
         EnemyMove('Корни', MoveKind.stunHit, mult: 1.1),
@@ -1217,7 +1217,7 @@ const List<EnemyDef> enemies = [
       guardedBy: {'stag_sapling'}, weak: {MagicElement.fire}, resist: {MagicElement.water, MagicElement.earth},
       desc: 'Олень с рогами из живых ветвей. Пока рядом его побеги, почти неуязвим. Боится огня.'),
   EnemyDef(
-      id: 'legend_rex', name: 'Каменный Тиран', sprite: 'mob:trex', hp: 2800, atk: 80, def: 38, mres: 20, agi: 22,
+      id: 'legend_rex', name: 'Каменный Тиран', sprite: 'boss:stone_tyrant', hp: 2800, atk: 80, def: 38, mres: 20, agi: 22,
       xp: 5000, money: 1500, drops: {'tyrant_scale': 1}, pattern: [
         EnemyMove('Каменные челюсти', MoveKind.hit, mult: 1.8),
         EnemyMove('Каменная шкура', MoveKind.guard),
@@ -1228,7 +1228,7 @@ const List<EnemyDef> enemies = [
       desc: 'Вожак всех каменных ящеров, древний, как сам лес. Шкура — сплошной камень: её снимает только комбо или пробой. '
           'Вода размягчает.'),
   EnemyDef(
-      id: 'legend_deer', name: 'Инеистый олень', sprite: 'mob:holy_beast', hp: 3000, atk: 66, def: 26, mres: 34, agi: 56, intel: 40,
+      id: 'legend_deer', name: 'Инеистый олень', sprite: 'boss:frost_lord', hp: 3000, atk: 66, def: 26, mres: 34, agi: 56, intel: 40,
       xp: 5000, money: 1500, drops: {'frost_antler': 1}, pattern: [
         EnemyMove('Ледяные рога', MoveKind.hit, mult: 1.6),
         EnemyMove('Метель', MoveKind.spell, mult: 1.3, element: MagicElement.water),
@@ -1267,7 +1267,7 @@ const List<EnemyDef> enemies = [
       ],
       weak: {MagicElement.fire}, desc: 'Пока побег жив, Лесной Владыка почти неуязвим.'),
   EnemyDef(
-      id: 'legend_yeti', name: 'Белый Ужас', sprite: 'mob:frost_bear', hp: 2800, atk: 54, def: 26, mres: 20, agi: 24,
+      id: 'legend_yeti', name: 'Белый Ужас', sprite: 'boss:white_terror', hp: 2800, atk: 54, def: 26, mres: 20, agi: 24,
       xp: 3200, money: 900, drops: {'yeti_pelt': 1}, pattern: [
         EnemyMove('Лапа', MoveKind.hit, mult: 1.7),
         EnemyMove('Рёв метели', MoveKind.hitAll, mult: 1.0),
@@ -1282,7 +1282,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.fire}, phase2Weak: {MagicElement.earth}, phase2Resist: {MagicElement.fire, MagicElement.water},
       desc: 'Медведь втрое больше обычного. Боится огня — пока не покроется льдом. Тогда бей камнем.'),
   EnemyDef(
-      id: 'legend_worm', name: 'Песчаный Левиафан', sprite: 'boss:boss_bamboo2', hp: 2600, atk: 54, def: 30, mres: 18, agi: 18,
+      id: 'legend_worm', name: 'Песчаный Левиафан', sprite: 'boss:sand_worm_king', hp: 2600, atk: 54, def: 30, mres: 18, agi: 18,
       xp: 3400, money: 1200, drops: {'worm_tooth': 1}, pattern: [
         EnemyMove('Из-под песка', MoveKind.hit, mult: 1.7),
         EnemyMove('Песчаная буря', MoveKind.hitAll, mult: 1.1),
@@ -1291,7 +1291,7 @@ const List<EnemyDef> enemies = [
       barrier: true, weak: {MagicElement.water}, resist: {MagicElement.earth, MagicElement.fire},
       desc: 'Червь длиной с караван. Его песчаный панцирь не пробить по одному — только комбо или пробой. Боится воды.'),
   EnemyDef(
-      id: 'legend_knight', name: 'Безголовый Рыцарь', sprite: 'char:skeleton', hp: 2600, atk: 56, def: 30, mres: 22, agi: 30,
+      id: 'legend_knight', name: 'Безголовый Рыцарь', sprite: 'boss:headless_knight', hp: 2600, atk: 56, def: 30, mres: 22, agi: 30,
       xp: 3600, money: 1000, drops: {'headless_cloak': 1}, pattern: [
         EnemyMove('Клинок без суда', MoveKind.hit, mult: 1.6),
         EnemyMove('Скачка', MoveKind.hitAll, mult: 1.1),
@@ -1301,7 +1301,7 @@ const List<EnemyDef> enemies = [
       weak: {MagicElement.fire, MagicElement.earth}, resist: {MagicElement.water},
       desc: 'Гвардеец, казнённый по приказу Дариуса. Ищет справедливости.'),
   EnemyDef(
-      id: 'legend_lich', name: 'Древний лич', sprite: 'boss:boss_spirit', hp: 2700, atk: 36, def: 24, mres: 30, agi: 30, intel: 30,
+      id: 'legend_lich', name: 'Древний лич', sprite: 'boss:lich_king', hp: 2700, atk: 36, def: 24, mres: 30, agi: 30, intel: 30,
       xp: 4400, money: 2000, drops: {'lich_phylactery': 1}, pattern: [
         EnemyMove('Тёмное пламя', MoveKind.spell, mult: 1.5, element: MagicElement.fire),
         EnemyMove('Касание смерти', MoveKind.poisonHit, mult: 1.3),

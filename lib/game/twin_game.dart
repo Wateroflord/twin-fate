@@ -1759,8 +1759,9 @@ class TwinGame extends FlameGame {
       final src = atlas.bossSrc(name, (_anim * 6).floor());
       if (src == null) return;
       c.drawOval(Rect.fromCenter(center: Offset(x, y), width: src.width * 0.7, height: 6), _shadow);
-      c.drawImageRect(atlas.bosses, src,
-          Rect.fromLTWH((x - src.width / 2).roundToDouble(), (y - src.height + 2).roundToDouble(), src.width, src.height), atlas.px);
+      final flip = facing == 'left' && !name.startsWith('boss_'); // нарисованные звери смотрят вправо
+      atlas.draw(c, sprite, Rect.fromLTWH((x - src.width / 2).roundToDouble(), (y - src.height + 2).roundToDouble(), src.width, src.height),
+          frame: (_anim * 6).floor(), flip: flip, paint: atlas.px);
       return;
     }
     final name = sprite.replaceFirst('mob:', '');

@@ -33,7 +33,7 @@ const List<Bounty> bounties = [
   Bounty('bear', 'Медведь-людоед', 'Великий лес, восток', 'great_forest', 'bounty', 'elite_bear', 'mob:bear', 7, 1800,
       item: 'bear_pelt'),
   Bounty('drake', 'Огненный дракон-подросток', 'Красная Челюсть, у стоянки', 'red_jaw', 'bounty', 'elite_drake',
-      'mob:dragonling', 8, 2400, item: 'dragon_scale'),
+      'boss:fire_dragon', 8, 2400, item: 'dragon_scale'),
   Bounty('slime2', 'Ледяной король слизней', 'северная дорога, северо-восток', 'north_road', 'bounty_n', 'elite_slime2',
       'boss:boss_slime2', 9, 3000, item: 'frost_crystal'),
 ];

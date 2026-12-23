@@ -114,6 +114,7 @@ https://pixel-boy.itch.io/ninja-adventure-asset-pack . Скрипт `tools/impor
 | `mobs.png` | монстр/животное = строка из 16 кадров 32×32 (по 4 на направление) |
 | `bosses.png`, `fx.png` | полосы кадров; размеры — в `sprites.json` |
 | `faces.png` | портреты 38×38 для диалогов |
+| `bosses.png` | крупные противники: из набора и нарисованные кодом (`tools/build_bosses.py`: гидра, големы, дракон, лич…) |
 | `icons.png` | иконки 24×24: набор + своя картинка у каждого предмета (`tools/build_icons.py`) |
 | `worldmap.png` | карта мира 640×360 (`tools/build_worldmap.py`) |
 | `ground_autumn/winter`, `objects_autumn/winter` | времена года (`tools/build_tiles.py`) |

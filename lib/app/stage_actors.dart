@@ -106,7 +106,8 @@ class _ActorsPainter extends CustomPainter {
       final child = _kids.contains(sprite) || (w.childish && (sprite == 'hero' || sprite == 'rudeus'));
       final nat = w.sheets.naturalSize(sprite);
       // целое число экранных точек на пиксель — без ряби
-      final k = math.max(1.0, (base * (sprite == 'baby' ? 0.66 : child ? 0.8 : 1.0) / (nat.height > 40 ? nat.height * 0.6 : nat.height > 20 ? 24 : 16)).roundToDouble());
+      var k = math.max(1.0, (base * (sprite == 'baby' ? 0.66 : child ? 0.8 : 1.0) / (nat.height > 40 ? nat.height * 0.6 : nat.height > 20 ? 24 : 16)).roundToDouble());
+      if (sprite.startsWith('boss:')) k = math.max(1, math.min(k, (z.height * 0.66 / nat.height).floorToDouble()));
       final h = nat.height * k, ww = nat.width * k;
       final talk = w.speaker == id && !lying;
       final hop = talk && st._talkT < 0.32 ? math.sin(st._talkT / 0.32 * math.pi) * z.height * 0.028 : 0.0;

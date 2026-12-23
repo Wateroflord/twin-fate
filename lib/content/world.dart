@@ -1176,7 +1176,7 @@ final Map<String, MapDef> mapDefs = {
         WarpDef(at: 'cave_zone', toMap: 'ice_cave', toPoint: 'entry', when: hasFlag('arrow_joined'), blockedScene: 'ice_cave_blocked'),
       ],
       spawns: [
-        SpawnDef(id: 'legend_yeti', point: 'legend', group: 'legend_yeti', sprite: 'mob:frost_bear', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_yeti', point: 'legend', group: 'legend_yeti', sprite: 'boss:white_terror', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_yeti')),
         ...bountySpawns('north_road'),
         const SpawnDef(id: 'nr_wolves1', point: 'wolves1', group: 'snow_wolves', sprite: 'mob:snow_wolf', respawnDays: 2, wander: 4,
@@ -1354,7 +1354,7 @@ final Map<String, MapDef> mapDefs = {
             money: 500),
       ],
       spawns: [
-        SpawnDef(id: 'legend_stag', point: 'legend', group: 'legend_stag', sprite: 'mob:treant', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_stag', point: 'legend', group: 'legend_stag', sprite: 'boss:forest_lord', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_stag')),
       ],
       warps: [
@@ -1398,7 +1398,7 @@ final Map<String, MapDef> mapDefs = {
         ObjDef(id: 'road_circle', point: 'circle', kind: ObjKind.generic, talk: [const Talk('circle_back')]),
       ],
       spawns: [
-        SpawnDef(id: 'legend_knight', point: 'legend_spot', group: 'legend_knight', sprite: 'char:skeleton', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_knight', point: 'legend_spot', group: 'legend_knight', sprite: 'boss:headless_knight', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_knight')),
         const SpawnDef(id: 'road_wolves14', point: 'camp', group: 'snow_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
         SpawnDef(id: 'road_deserters', point: 'knight_spot', group: 'darius_remnants', sprite: 'char:guard', wander: 1,
@@ -1587,7 +1587,7 @@ final Map<String, MapDef> mapDefs = {
             loot: {'elixir': 2, 'elite_core': 1}, money: 1200),
       ],
       spawns: [
-        SpawnDef(id: 'legend_deer', point: 'legend_bh', group: 'legend_deer', sprite: 'mob:holy_beast', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_deer', point: 'legend_bh', group: 'legend_deer', sprite: 'boss:frost_lord', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_deer')),
         const SpawnDef(id: 'bh_wolves1', point: 'wolves1', group: 'forest_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
         const SpawnDef(id: 'bh_wolves2', point: 'wolves2', group: 'forest_wolves', sprite: 'mob:wolf', wander: 3, respawnDays: 2),
@@ -1725,7 +1725,7 @@ final Map<String, MapDef> mapDefs = {
         const SpawnDef(id: 'stone_b1', point: 'beast1', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
         const SpawnDef(id: 'stone_b2', point: 'beast2', group: 'stone_lizards', sprite: 'mob:lizard2', wander: 3, respawnDays: 2),
         const SpawnDef(id: 'stone_b3', point: 'beast3', group: 'demon_raiders', sprite: 'char:bandit', wander: 3, respawnDays: 2),
-        SpawnDef(id: 'legend_rex', point: 'legend', group: 'legend_rex', sprite: 'mob:trex', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_rex', point: 'legend', group: 'legend_rex', sprite: 'boss:stone_tyrant', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_rex')),
       ],
       warps: [
@@ -1970,7 +1970,7 @@ final Map<String, MapDef> mapDefs = {
         const ObjDef(id: 'chest_dune', point: 'chest_dune', kind: ObjKind.chest, loot: {'hi_potion': 2, 'antidote': 2}, money: 300),
       ],
       spawns: [
-        SpawnDef(id: 'legend_worm', point: 'legend', group: 'legend_worm', sprite: 'boss:boss_bamboo2', wander: 1, respawnDays: -1,
+        SpawnDef(id: 'legend_worm', point: 'legend', group: 'legend_worm', sprite: 'boss:sand_worm_king', wander: 1, respawnDays: -1,
             when: hasFlag('rumor_legend_worm')),
         const SpawnDef(id: 'dune_scorp1', point: 'scorpions1', group: 'scorpions', sprite: 'mob:spider2'),
         const SpawnDef(id: 'dune_scorp2', point: 'scorpions2', group: 'scorpions3', sprite: 'mob:spider2'),

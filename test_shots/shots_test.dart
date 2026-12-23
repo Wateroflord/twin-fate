@@ -217,6 +217,40 @@ void main() {
     await shot(t, 'battle_boss_hit');
   });
 
+  screen('monsters', (t) async {
+    for (final (ch, map, point, group) in const [
+      (11, 'lab_hydra', 'entry', 'manatite_hydra'),
+      (11, 'lab_f1', 'entry', 'lab_guardian'),
+      (10, 'uni_hall', 'entry', 'exam_golem'),
+      (13, 'sharia_woods', 'entry', 'orsted_golem'),
+      (11, 'begaritt_dunes', 'entry', 'legend_worm'),
+      (10, 'sharia_woods', 'entry', 'legend_stag'),
+      (16, 'superd_forest', 'entry', 'legend_deer'),
+      (8, 'red_jaw', 'entry', 'elite_drake'),
+      (15, 'stone_forest', 'entry', 'legend_rex'),
+      (14, 'asura_road', 'entry', 'legend_knight'),
+      (14, 'catacombs_f2', 'entry', 'legend_lich'),
+      (10, 'north_road', 'entry', 'legend_yeti'),
+      (12, 'family_home', 'entry', 'house_dolls'),
+      (10, 'uni_hall', 'entry', 'summon_beast'),
+    ]) {
+      await at(t, ch, map, point, party: const ['eris', 'roxy']);
+      c.startBattleDev(group);
+      await pump(t, frames: 90);
+      await shot(t, 'mon_$group');
+    }
+    for (final (ch, map) in const [(10, 'sharia_woods'), (10, 'north_road'), (11, 'begaritt_dunes'), (14, 'asura_road')]) {
+      await at(t, ch, map, 'entry');
+      final sp = c.mapDef.spawns.firstWhere((x) => x.id.startsWith('legend'));
+      final p = c.mapData.points[sp.point]!;
+      c.graceUntil = DateTime.now().add(const Duration(minutes: 5));
+      c.state.x = p[0] * 16.0 + 8;
+      c.state.y = p[1] * 16.0 + 70;
+      await pump(t, frames: 30);
+      await shot(t, 'mon_map_$map');
+    }
+  });
+
   screen('battle_army', (t) async {
     await at(t, 16, 'superd_forest', 'entry', party: ['eris', 'roxy']);
     c.startBattleDev('biheiril_army_big');

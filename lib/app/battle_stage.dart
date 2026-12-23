@@ -585,7 +585,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       if (sprite.startsWith('boss:')) {
         final nat = atlas.naturalSize(sprite);
         // босс крупный, но целиком на экране: шаг увеличения — половина
-        final bk = ((h * 0.62 / nat.height) * 2).floorToDouble() / 2;
+        final part = sprite == 'boss:wood_doll' ? 0.46 : (nat.height > 66 ? 0.78 : 0.62);
+        final bk = ((h * part / nat.height) * 2).floorToDouble() / 2;
         final z = bk.clamp(1.0, 4.0);
         return Size(nat.width * z, nat.height * z);
       }
