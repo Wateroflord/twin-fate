@@ -227,6 +227,7 @@ class Bar extends StatelessWidget {
           Text('$label $value/$max', style: const TextStyle(fontSize: 11, color: Pal.dim, height: 1.1)),
         Container(
           height: height,
+          width: double.infinity, // дорожка видна целиком, даже когда полоска пуста
           decoration: BoxDecoration(color: const Color(0xFF262C42), borderRadius: BorderRadius.circular(3)),
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
