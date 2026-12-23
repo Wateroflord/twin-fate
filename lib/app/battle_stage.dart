@@ -1248,6 +1248,7 @@ class _StagePainter extends CustomPainter {
     } else if (deadT < 1) {
       final sink = deadT * r.height * 0.15;
       atlas.draw(c, cb.sprite, r.shift(Offset(0, sink)), frame: frame, paint: paint);
+      if (!cb.isEnemy && cb.alive) _heldWeapon(c, cb, r, fl > 0.5);
     }
 
     // имя, полоска, стойка, слабости, статусы — у врагов под ногами (у отряда всё это на карточках справа)
@@ -1296,6 +1297,43 @@ class _StagePainter extends CustomPainter {
             center: !beside, outline: true);
       }
     }
+  }
+
+  /// Оружие в руке: то самое, что надето. В покое чуть качается, при ударе рубит, при колдовстве поднимается.
+  void _heldWeapon(Canvas c, Combatant cb, Rect r, bool flash) {
+    final id = cb.sheet?.weapon;
+    if (id == null || id.endsWith('fists') || id.endsWith('gloves') || cb.sprite.startsWith('mob:')) return;
+    final src = atlas.iconSrc('i_$id');
+    if (src == null) return;
+    final magic = (itemById[id]?.magic ?? 0) > 0 && (itemById[id]?.atk ?? 0) < (itemById[id]?.magic ?? 0);
+    final k = r.width / 16;
+    final size = 24 * k * (magic ? 0.66 : 0.6);
+    final casting = m.glow == cb.key;
+    var angle = (magic ? -0.42 : -0.1) + math.sin(m.time * 2.2 + r.left) * 0.05;
+    var hand = Offset(r.left + 4.2 * k, r.top + 12.6 * k);
+    if (m.lungeActor == cb.key && (m.lunge > 0 || m.windup > 0)) {
+      angle = m.lunge > 0 ? -0.75 + 2.1 * Curves.easeIn.transform(m.lunge.clamp(0.0, 1.0)) : -0.1 - 0.75 * m.windup.clamp(0.0, 1.0);
+      hand += Offset(-1.5 * k * m.lunge, 0);
+    } else if (casting) {
+      final up = Curves.easeOut.transform((m.glowT * 4).clamp(0.0, 1.0));
+      angle = angle * (1 - up) - 0.62 * up;
+      hand += Offset(0, -2.4 * k * up);
+    } else if (cb.has(Status.defending)) {
+      angle = -0.75;
+      hand += Offset(-0.6 * k, -0.6 * k);
+    }
+    c.save();
+    c.translate(hand.dx, hand.dy);
+    c.scale(-1, 1); // отряд смотрит влево
+    c.rotate(angle);
+    if (casting) {
+      final tip = Offset(size * 0.72, -size * 0.72), g = 0.6 + 0.4 * math.sin(m.glowT * 12);
+      c.drawCircle(tip, 8 * k, Paint()..shader = ui.Gradient.radial(tip, 8 * k, [Color.fromRGBO(160, 220, 255, 0.55 * g), const Color(0x00000000)]));
+    }
+    final paint = Paint()..filterQuality = FilterQuality.none;
+    if (flash) paint.colorFilter = const ColorFilter.mode(Color(0xEEFFFFFF), BlendMode.srcATop);
+    c.drawImageRect(atlas.icons, src, Rect.fromLTWH(-size * 4 / 24, -size * 20 / 24, size, size), paint);
+    c.restore();
   }
 
   static String _moveIcon(EnemyMove mv) => switch (mv.kind) {
