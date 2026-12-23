@@ -71,7 +71,10 @@ class KeeperFrame extends StatefulWidget {
 }
 
 class _KeeperFrameState extends State<KeeperFrame> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((now) => _t.value = now.inMicroseconds / 1e6);
+  late final Ticker _ticker = createTicker((now) {
+    _t.value = now.inMicroseconds / 1e6;
+    _noise();
+  });
   final ValueNotifier<double> _t = ValueNotifier(0);
   final math.Random _rnd = math.Random();
   double _joyAt = -9;
@@ -79,6 +82,21 @@ class _KeeperFrameState extends State<KeeperFrame> with SingleTickerProviderStat
   late String _say = _pick(_lines[widget.kind]!.$1);
 
   GameController get ctrl => widget.ctrl;
+  int _beat = 0;
+
+  /// Негромкие звуки места: молот о наковальню, бульканье котла.
+  void _noise() {
+    final every = switch (widget.kind) { KeeperKind.forge => 1.15, KeeperKind.cauldron => 0.9, _ => 0.0 };
+    if (every == 0) return;
+    final b = (_t.value / every).floor();
+    if (b == _beat) return;
+    _beat = b;
+    if (widget.kind == KeeperKind.forge) {
+      ctrl.sound.sfx('clank', volume: 0.16, rate: 0.85 + 0.1 * (b % 3));
+    } else if (_rnd.nextInt(3) > 0) {
+      ctrl.sound.sfx('bubble', volume: 0.22, rate: 0.8 + 0.4 * _rnd.nextDouble());
+    }
+  }
 
   int _count() => ctrl.state.items.values.fold(0, (a, b) => a + b);
 

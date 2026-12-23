@@ -635,8 +635,36 @@ def chapter_sting():
     return m / np.max(np.abs(m)) * 0.8
 
 
+def card():
+    """Карта скользнула по столу."""
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    x = bp(RNG.normal(0, 1, n), 1800, 7000) * np.exp(-((t - 0.035) / 0.028) ** 2)
+    x += bp(RNG.normal(0, 1, n), 300, 1200) * np.exp(-((t - 0.075) / 0.012) ** 2) * 0.8  # шлепок о дерево
+    return x / np.max(np.abs(x)) * 0.7
+
+
+def bubble():
+    """Пузырь лопнул в котле."""
+    n = int(0.22 * SR)
+    t = np.arange(n) / SR
+    f = 260 + 700 * (t / 0.12) ** 1.6
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-((t - 0.06) / 0.035) ** 2)
+    x += 0.5 * np.roll(x, int(0.07 * SR)) * 0.8
+    return x / np.max(np.abs(x)) * 0.6
+
+
+def page():
+    """Шелест страницы."""
+    n = int(0.34 * SR)
+    t = np.arange(n) / SR
+    env = np.exp(-((t - 0.09) / 0.05) ** 2) + 0.7 * np.exp(-((t - 0.21) / 0.04) ** 2)
+    x = bp(RNG.normal(0, 1, n), 2500, 9000) * env * (0.6 + 0.4 * np.abs(lp(RNG.normal(0, 1, n), 90)) / 0.05).clip(0, 1.6)
+    return x / np.max(np.abs(x)) * 0.5
+
+
 TRACKS = {f.__name__: f for f in (childhood, home_night, lullaby, holiday, city_dance, wastes, rainwood, battle_wild, battle_steel, boss_dread, journey)}
-NATURE = {f.__name__: f for f in (crickets, campfire, blizzard, cave_drip, crowd, chapter_sting)}
+NATURE = {f.__name__: f for f in (crickets, campfire, blizzard, cave_drip, crowd, chapter_sting, card, bubble, page)}
 
 if __name__ == "__main__":
     want = sys.argv[1:]

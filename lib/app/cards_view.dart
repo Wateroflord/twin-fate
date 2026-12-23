@@ -105,7 +105,7 @@ class _CardsViewState extends State<CardsView> with SingleTickerProviderStateMix
     _playing = true;
     _last = 0;
     _msg = 'Ещё карту или хватит?';
-    ctrl.sound.sfx('move', volume: 0.6);
+    ctrl.sound.sfx('card', volume: 0.7);
     if (_score(_me) == 21) _reveal(blackjack: true);
     setState(() {});
   }
@@ -113,7 +113,7 @@ class _CardsViewState extends State<CardsView> with SingleTickerProviderStateMix
   void _hit() {
     if (_busy || !_playing) return;
     _me.add(_Dealt(_draw(), _t));
-    ctrl.sound.sfx('move', volume: 0.5);
+    ctrl.sound.sfx('card', volume: 0.7);
     if (_score(_me) > 21) _reveal();
     setState(() {});
   }
@@ -135,7 +135,7 @@ class _CardsViewState extends State<CardsView> with SingleTickerProviderStateMix
       await Future<void>.delayed(const Duration(milliseconds: 620));
       if (!mounted) return;
       _dealer.add(_Dealt(_draw(), _t));
-      ctrl.sound.sfx('move', volume: 0.5);
+      ctrl.sound.sfx('card', volume: 0.7);
     }
     await Future<void>.delayed(const Duration(milliseconds: 480));
     if (!mounted) return;

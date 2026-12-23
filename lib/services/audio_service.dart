@@ -112,7 +112,7 @@ class AudioService extends Sound {
   @override
   void sfx(String name, {double volume = 1, double rate = 1}) {
     if (_paused) return;
-    _buzz(name);
+    if (volume >= 0.35) _buzz(name); // тихие звуки фона телефон не трясут
     if (_sfxVol <= 0) return;
     // один и тот же звук не чаще раза в 60 мс (например, много попаданий подряд)
     final now = DateTime.now();

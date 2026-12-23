@@ -132,7 +132,10 @@ class _MenuViewState extends State<MenuView> {
                           borderRadius: BorderRadius.circular(6),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(6),
-                            onTap: () => setState(() => ctrl.menuTab = t.$1),
+                            onTap: () {
+                              if (tab != t.$1) ctrl.sound.sfx('page', volume: 0.5);
+                              setState(() => ctrl.menuTab = t.$1);
+                            },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                               child: Row(
