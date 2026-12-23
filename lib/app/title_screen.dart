@@ -54,15 +54,18 @@ class _TitleScreenState extends State<TitleScreen> {
   Future<void> _newGame() async {
     final nameCtrl = TextEditingController(text: 'Рейн');
     var skip = false;
+    var look = 0;
+    final settings = widget.ctrl.settings;
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
           backgroundColor: Pal.panel2,
-          title: const Text('Новая жизнь'),
+          title: const Text('Новая жизнь', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           content: SizedBox(
-            width: 380,
-            child: Column(
+            width: 460,
+            child: SingleChildScrollView(child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -70,10 +73,27 @@ class _TitleScreenState extends State<TitleScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: nameCtrl,
-                  autofocus: true,
+                  autofocus: false,
                   maxLength: 16,
                   decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Имя'),
                 ),
+                const Text('Волосы', style: TextStyle(color: Pal.dim, fontSize: 13)),
+                const SizedBox(height: 4),
+                LookPicker(sheets: widget.sheets, value: look, onPick: (v) => set(() => look = v)),
+                const SizedBox(height: 10),
+                const Text('Сложность боёв (можно сменить в настройках)', style: TextStyle(color: Pal.dim, fontSize: 13)),
+                const SizedBox(height: 4),
+                Wrap(spacing: 8, children: [
+                  for (final (i, t) in const ['Лёгкая', 'Обычная', 'Сложная'].indexed)
+                    ChoiceChip(
+                      label: Text(t),
+                      selected: settings.difficulty == i,
+                      onSelected: (_) => set(() {
+                        settings.difficulty = i;
+                        widget.ctrl.applySettings();
+                      }),
+                    ),
+                ]),
                 if (widget.ctrl.settings.devMenu)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -82,7 +102,7 @@ class _TitleScreenState extends State<TitleScreen> {
                     title: const Text('Пропустить пролог (для тестов)', style: TextStyle(fontSize: 13)),
                   ),
               ],
-            ),
+            )),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
@@ -91,7 +111,7 @@ class _TitleScreenState extends State<TitleScreen> {
         ),
       ),
     );
-    if (go == true) widget.ctrl.newGame(nameCtrl.text, skipPrologue: skip);
+    if (go == true) widget.ctrl.newGame(nameCtrl.text, skipPrologue: skip, look: look);
   }
 
   Future<void> _load() async {

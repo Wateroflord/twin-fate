@@ -79,7 +79,12 @@
   "linia": 75,
   "pursena": 76,
   "talhand": 77,
-  "aisha": 78
+  "aisha": 78,
+  "hero_1": 79,
+  "hero_2": 80,
+  "hero_3": 81,
+  "hero_4": 82,
+  "hero_5": 83
  },
  "mobs": {
   "wolf": 0,
@@ -401,7 +406,12 @@
   "linia": 75,
   "pursena": 76,
   "talhand": 77,
-  "aisha": 78
+  "aisha": 78,
+  "hero_1": 155,
+  "hero_2": 156,
+  "hero_3": 157,
+  "hero_4": 158,
+  "hero_5": 159
  },
  "mobFaces": {
   "wolf": 79,

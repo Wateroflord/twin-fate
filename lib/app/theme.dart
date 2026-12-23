@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../core/items.dart';
+import '../core/looks.dart';
 import '../game/atlas.dart';
 
 export '../game/atlas.dart' show Atlas;
@@ -85,6 +86,31 @@ typedef SpriteSheets = Atlas;
 /// Рисует спрайт из атласа, увеличенный без размытия, вписанным в квадрат size×size (низ по низу).
 /// sprite: 'hero', 'char:bandit', 'mob:wolf', 'boss:boss_slime', 'face:hero', 'icon:herb'.
 /// frame для персонажей: направление*4 + шаг (вниз 0, влево 4, вправо 8, вверх 12), удар 16+направление.
+/// Выбор причёски героя: шесть портретов.
+class LookPicker extends StatelessWidget {
+  const LookPicker({super.key, required this.sheets, required this.value, required this.onPick});
+  final SpriteSheets sheets;
+  final int value;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (var i = 0; i < heroLooks.length; i++)
+            GestureDetector(
+              onTap: () => onPick(i),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(border: Border.all(color: i == value ? Pal.gold : const Color(0xFF3A4060), width: 2)),
+                child: SpriteView(sheets: sheets, sprite: i == 0 ? 'face:hero_0' : 'face:hero_$i', size: 57),
+              ),
+            ),
+        ],
+      );
+}
+
 class SpriteView extends StatelessWidget {
   const SpriteView({
     super.key,

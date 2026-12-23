@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
+import '../core/looks.dart';
 import '../core/world.dart';
 
 /// Направления в листах персонажей и монстров: вниз, влево, вправо, вверх (по 4 кадра шага).
@@ -69,7 +70,7 @@ class Atlas {
 
   /// Персонаж: 20 кадров 16×16 в строке. frame = dir*4 + шаг, удар = 16 + dir.
   Rect charSrc(String name, int frame) {
-    final row = m.chars[name] ?? 0;
+    final row = m.chars[lookOf(name)] ?? 0;
     return Rect.fromLTWH(frame * 16.0, row * 16.0, 16, 16);
   }
 
@@ -86,7 +87,7 @@ class Atlas {
   }
 
   Rect? faceSrc(String name) {
-    final i = m.faces[name] ?? m.mobFaces[name];
+    final i = m.faces[name == 'hero_0' ? 'hero' : lookOf(name)] ?? m.mobFaces[name];
     if (i == null) return null;
     return Rect.fromLTWH((i % 16) * 38.0, (i ~/ 16) * 38.0, 38, 38);
   }

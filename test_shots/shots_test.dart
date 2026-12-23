@@ -188,6 +188,9 @@ void main() {
       await shot(t, 'title_$i');
       await pump(t, frames: 60, ms: 133);
     }
+    await t.tap(find.text('Новая игра'));
+    await pump(t);
+    await shot(t, 'title_new');
   });
 
   screen('hud_buena', (t) async {
@@ -709,6 +712,25 @@ void main() {
       await pump(t, frames: 50);
       await shot(t, 'drama_map_${scene}_1');
     }
+  });
+
+  screen('looks', (t) async {
+    await at(t, 5, 'wasteland', 'entry', party: ['eris', 'ruijerd']);
+    c.setLook(4);
+    c.openMenu('hero');
+    await pump(t);
+    await shot(t, 'look_menu');
+    await t.tap(find.textContaining('Причёска'));
+    await pump(t);
+    await shot(t, 'look_pick');
+    await t.tap(find.text('Готово'));
+    await pump(t);
+    c.closeMenu();
+    c.setLook(2);
+    c.startBattleDev('lizards');
+    await pump(t, frames: 40);
+    await shot(t, 'look_battle');
+    c.setLook(0);
   });
 
   screen('homes', (t) async {

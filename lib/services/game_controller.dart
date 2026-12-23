@@ -38,6 +38,7 @@ import '../core/dialogue.dart';
 import '../core/enemies.dart';
 import '../core/game_state.dart';
 import '../core/items.dart';
+import '../core/looks.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
 import '../core/perks.dart';
@@ -1126,8 +1127,18 @@ class GameController extends ChangeNotifier implements EffectHost {
   @override
   void sfx(String name) => sound.sfx(name);
 
-  void newGame(String name, {bool skipPrologue = false}) {
+  /// Сменить причёску героя.
+  void setLook(int look) {
+    state.setFlag('hero_look', look);
+    heroLook = look;
+    worldVersion++;
+    notifyListeners();
+  }
+
+  void newGame(String name, {bool skipPrologue = false, int look = 0}) {
     final s = GameState(heroName: name.trim().isEmpty ? 'Рейн' : name.trim());
+    s.setFlag('hero_look', look);
+    heroLook = look;
     s.characters['hero'] = makeHero(s.heroName);
     s.characters['rudeus'] = makeRudeus();
     s.languages['human'] = 0;
@@ -1205,7 +1216,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       put(c.accessory);
     }
     final lap = old.flagValue('ng_plus') + 1;
-    const keepFlags = ['ach_', 'medal_', 'hint_', 'tip_', 'treasure_'];
+    const keepFlags = ['hero_look', 'ach_', 'medal_', 'hint_', 'tip_', 'treasure_'];
     final flags = <String, int>{
       for (final e in old.flags.entries)
         if (keepFlags.any(e.key.startsWith) ||
@@ -1269,6 +1280,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       itemPlus = state.upgrades;
       itemEnchant = state.enchants;
       runeFlags = state.flags;
+      heroLook = state.flagValue('hero_look').clamp(0, heroLooks.length - 1);
     } on SaveException catch (e) {
       return e.message;
     } catch (e) {

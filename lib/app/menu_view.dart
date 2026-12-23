@@ -20,6 +20,7 @@ import '../content/story.dart';
 import '../core/character.dart';
 import '../core/enemies.dart';
 import '../core/items.dart';
+import '../core/looks.dart';
 import '../core/languages.dart';
 import '../core/magic.dart';
 import '../core/perks.dart';
@@ -368,6 +369,33 @@ class _MenuViewState extends State<MenuView> {
             if (c.heroClass != null)
               Text('Путь: ${classTitle(c.heroClass!, c.classTier2, c.classTier3)} — ${classDesc(c.heroClass!, c.classTier2, c.classTier3)}',
                   style: const TextStyle(fontSize: 12, color: Pal.gold)),
+            if (c.id == 'hero')
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 2),
+                child: GoldButton('Причёска: ${heroLooks[heroLook]}', dense: true, icon: Icons.content_cut, onTap: () {
+                  showDialog<void>(
+                    context: context,
+                    builder: (d) => StatefulBuilder(
+                      builder: (d, set) => AlertDialog(
+                        backgroundColor: Pal.panel2,
+                        title: const Text('Причёска', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
+                        content: SizedBox(
+                          width: 420,
+                          child: LookPicker(
+                            sheets: widget.sheets,
+                            value: heroLook,
+                            onPick: (v) {
+                              ctrl.setLook(v);
+                              set(() {});
+                            },
+                          ),
+                        ),
+                        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Готово'))],
+                      ),
+                    ),
+                  );
+                }),
+              ),
             if (c.id == 'hero' && c.heroClass == null)
               Text(c.level >= 10 ? 'Путь можно выбрать после ближайшего боя.' : 'На 10-м уровне откроется выбор пути.',
                   style: const TextStyle(fontSize: 12, color: Pal.dim)),

@@ -852,6 +852,7 @@ class _StagePainter extends CustomPainter {
     if (b == null) return;
     final shake = m.screenShake > 0 ? Offset(math.sin(m.time * 70) * 5 * m.screenShake, math.cos(m.time * 55) * 3 * m.screenShake) : Offset.zero;
     c.save();
+    c.clipRect(Offset.zero & size);
     c.translate(shake.dx, shake.dy);
     if (m.zoom > 0.001) {
       // добивание: камера наезжает на цель
