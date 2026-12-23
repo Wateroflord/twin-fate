@@ -630,7 +630,7 @@ void main() {
     final progress = ValueNotifier<double>(0.1);
     final chars = ValueNotifier<ui.Image?>(null);
     await t.runAsync(() async => chars.value = await _image('assets/images/chars.png'));
-    await t.pumpWidget(LoadingApp(key: UniqueKey(), progress: progress, chars: chars));
+    await t.pumpWidget(RepaintBoundary(key: key, child: LoadingApp(progress: progress, chars: chars)));
     await pump(t, frames: 10);
     await shot(t, 'loading_0');
     progress.value = 0.7;
