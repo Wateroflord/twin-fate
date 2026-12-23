@@ -355,7 +355,13 @@ class TwinGame extends FlameGame {
         case 'forge':
           _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 44, const Color(0x55FF8A3A)));
         case 'wall_lamp':
-          _staticLights.add(_Light(o.x.toDouble(), o.y - 9.0, 40, const Color(0x66FFB45A)));
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 9.0, _dark ? 62 : 40, const Color(0x66FFB45A)));
+        case 'glowshroom':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 7.0, 42, const Color(0x5570F0E0)));
+        case 'rune_stone':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 7.0, 30, const Color(0x5570D8FF)));
+        case 'ice_crystal':
+          _staticLights.add(_Light(o.x.toDouble(), o.y - 6.0, 34, const Color(0x55A0E0FF)));
         case 'candle':
           _staticLights.add(_Light(o.x.toDouble(), o.y - 13.0, 22, const Color(0x55FFC878)));
         case 'crystal':
@@ -374,7 +380,8 @@ class TwinGame extends FlameGame {
   }
 
   /// Подземелья: темно, свет только от фонаря героя и кристаллов.
-  bool get _dark => const {'mine', 'ruins', 'slaver_den', 'ice_cave'}.contains(_data.id) || _data.id.startsWith('lab_');
+  bool get _dark =>
+      const {'mine', 'ruins', 'slaver_den', 'ice_cave', 'sokas_cave'}.contains(_data.id) || _data.id.startsWith('lab_') || _data.id.startsWith('catacombs');
 
   /// Снежный север: метель или ясные морозные ночи с северным сиянием.
   bool get _north => const {'north_road', 'rosenberg'}.contains(_data.id);
@@ -1347,7 +1354,15 @@ class TwinGame extends FlameGame {
 
   /// Насколько темно (0 — светлый день) и каким цветом.
   (double, Color) _ambient() {
-    if (_dark) return (0.86, const Color(0xFF05040A));
+    // во льду и у грибов светлее: стены сами отдают свет
+    if (_dark) {
+      return switch (_data.id) {
+        'ice_cave' => (0.62, const Color(0xFF081430)),
+        'sokas_cave' => (0.74, const Color(0xFF04100E)),
+        'lab_hydra' => (0.70, const Color(0xFF060C20)),
+        _ => (0.82, const Color(0xFF05040A)),
+      };
+    }
     final t = ctrl.timeOfDay;
     double night;
     if (t >= 7 && t < 18) {

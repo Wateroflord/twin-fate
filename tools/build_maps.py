@@ -2055,6 +2055,86 @@ def room_theme(mid):
     return THEMES[ROOM_OF.get(mid, "home")]
 
 
+# подземелья: свой камень, свои мелочи (tools/build_caves.py)
+CAVES = {
+    "mine": "mine", "ruins": "moss", "ice_cave": "ice", "catacombs_f1": "crypt", "catacombs_f2": "crypt", "lab_f1": "lab", "lab_f2": "lab",
+    "lab_deep_a": "lab", "lab_deep_b": "lab", "lab_deep_c": "lab", "lab_hydra": "hydra", "tower_f1": "tower", "tower_f2": "tower",
+    "tower_f3": "tower", "tower_top": "tower", "slaver_den": "den", "sokas_cave": "sokas",
+}
+CAVE_SMALL = {  # мелочи на полу и сколько их на 100 клеток у стен
+    "mine": (("gravel", "gravel", "rubble", "pick", "drip"), 16), "den": (("straw", "straw", "bones", "chain", "gravel"), 18),
+    "ice": (("ice_shard", "drip", "ice_shard", "bones"), 16), "moss": (("rubble", "gravel", "bones", "rubble"), 14),
+    "crypt": (("bones", "skull", "rubble", "bones"), 20), "lab": (("rubble", "gravel", "bones"), 9), "hydra": (("bones", "skull", "rubble"), 10),
+    "tower": (("books", "books", "rubble"), 12), "sokas": (("drip", "gravel", "drip"), 14),
+}
+CAVE_GLOW = {"mine": ("wall_lamp", None), "den": ("wall_lamp", None), "ice": (None, "ice_crystal"), "moss": ("wall_lamp", None), "crypt": ("wall_lamp", "urn"),
+             "lab": ("wall_lamp", "rune_stone"), "hydra": (None, "ice_crystal"), "tower": ("wall_lamp", None), "sokas": (None, "glowshroom")}
+
+
+def carve(g, cat, ground, overlay, objects):
+    """Подземелья: камень и пол своей темы, стены в два ряда, кромки скал, лампы и мелочи вдоль стен."""
+    theme = CAVES.get(g.id)
+    if not theme:
+        return
+    rock = lambda x, y: g.get(x, y) in ("V", " ", None)
+    face = lambda x, y: g.get(x, y) == "V" and not rock(x, y + 1)
+    busy = {tuple(p) for p in g.points.values()}
+    small, rate = CAVE_SMALL[theme]
+    lamp, glow = CAVE_GLOW[theme]
+    overlay[:] = [o for o in overlay if g.get(o[0], o[1]) in ("B", '"', "w")]
+    lamps = []
+    ring = {"tower": "tower", "hydra": "hydra"}.get(theme) or ("crypt" if g.id == "catacombs_f2" else None)
+    if ring:
+        opened = [(x, y) for y in range(g.h - 5) for x in range(g.w - 5)
+                  if all(g.get(x + i, y + j) in FREE_FLOOR for i in range(-1, 7) for j in range(-1, 7))]
+        if opened:
+            floor_ = [(x, y) for y in range(g.h) for x in range(g.w) if not rock(x, y)]
+            mx, my = sum(x for x, _ in floor_) / len(floor_), sum(y for _, y in floor_) / len(floor_)
+            ox, oy = min(opened, key=lambda c: abs(c[0] + 2.5 - mx) + abs(c[1] + 2.5 - my))
+            for i in range(36):
+                overlay.append([ox + i % 6, oy + i // 6, GROUND[f"mc_{ring}_{i}"]])
+    for y in range(g.h):
+        for x in range(g.w):
+            ch = g.g[y][x]
+            v = hsh(x, y, 95)
+            if ch in " V":
+                if ch == "V" and face(x, y):
+                    ground[y][x] = GROUND[f"cw_{theme}_{1 + v % 3}"]
+                    if lamp and g.get(x, y + 1) in FREE_FLOOR and all(abs(x - a) + abs(y - b) > 5 for a, b in lamps) and v % 3 == 0:
+                        lamps.append((x, y))
+                        objects.append([lamp, x * T + 8, y * T + T])
+                    continue
+                if face(x, y + 1):
+                    ground[y][x] = GROUND[f"cu_{theme}_{1 + v % 2}"]
+                else:
+                    ground[y][x] = GROUND[f"ct_{theme}_{1 + v % 4}"]
+                for side, dx, dy in SIDES:
+                    if not rock(x + dx, y + dy) or (side in "ew" and face(x + dx, y + dy) and not face(x, y + 1)):
+                        overlay.append([x, y, GROUND[f"cr_{theme}_{side}"]])
+                if not face(x, y + 1) and face(x, y + 2):
+                    overlay.append([x, y, GROUND[f"cr_{theme}_s"]])
+                continue
+            if cat[y][x] in ("water", "ice") and ch in "~BI":
+                continue
+            ground[y][x] = GROUND[f"cf_{theme}_{1 + v % (4 if v % 5 == 0 else 3)}"]
+            if (x, y) in busy or ch not in FREE_FLOOR:
+                continue
+            wall = [s for s, dx, dy in SIDES if rock(x + dx, y + dy)]
+            if not wall:
+                continue
+            r = hsh(x, y, 96) % 100
+            if r < rate:
+                name = small[hsh(x, y, 97) % len(small)]
+                overlay.append([x, y, GROUND["dc_" + name]])
+            elif glow and r < rate + 5 and "n" in wall and (x, y + 1) not in busy:
+                objects.append([glow, x * T + 8, y * T + T])
+            elif theme in ("crypt", "den", "mine", "tower") and "n" in wall and ("w" in wall) and r < 60:
+                overlay.append([x, y, GROUND["dc_web"]])
+
+
+FREE_FLOOR = set("v_%.;,+")
+
+
 def furnish(g, objects):
     """Окна, лампы и картины на стенах, посуда на столах. Без случайности: зависит только от места."""
     if not is_interior(g.id):
@@ -2848,6 +2928,8 @@ def build(g):
                     objects.append([kind, cx + (hsh(x, y, 9) % 3) - 1, by + 4])
             elif ch == "t":
                 objects.append([("bush", "bush2", "bush3", "fern")[hsh(x, y, 4) % 4], cx, by])
+            elif ch == "o" and CAVES.get(g.id) in ("ice", "sokas"):
+                objects.append(["ice_crystal" if g.id == "ice_cave" else "glowshroom", cx, by])
             elif ch == "o":
                 if g.id in DEMON_MAPS:
                     crowd = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if g.get(x + dx, y + dy) == "o")
@@ -2925,6 +3007,7 @@ def build(g):
     for kind, px, py in g.extra:
         objects.append([kind, px, py])
     furnish(g, objects)
+    carve(g, cat, ground, overlay, objects)
     return ground, overlay, objects
 
 

@@ -877,6 +877,32 @@ void main() {
     }
   });
 
+  screen('caves', (t) async {
+    for (final (ch, map, point) in const [
+      (3, 'mine', 'goblins'),
+      (5, 'ruins', 'entry'),
+      (7, 'slaver_den', 'entry'),
+      (9, 'ice_cave', 'entry'),
+      (11, 'lab_f1', 'entry'),
+      (11, 'lab_f2', 'entry'),
+      (11, 'lab_hydra', 'hydra_front'),
+      (13, 'tower_f1', 'entry'),
+      (13, 'tower_top', 'entry'),
+      (14, 'catacombs_f1', 'entry'),
+      (14, 'catacombs_f2', 'entry'),
+      (16, 'sokas_cave', 'entry'),
+    ]) {
+      await at(t, ch, map, point);
+      c.toasts.value = const [];
+      for (var i = 0; i < 12; i++) {
+        final d = 6 * 16.0 / 12;
+        if (!c.assets.solidAt(c.mapData, (c.state.x / 16).floor(), ((c.state.y - d - 4) / 16).floor())) c.state.y -= d;
+      }
+      await pump(t, frames: 50);
+      await shot(t, 'cave_$map');
+    }
+  });
+
   screen('homes', (t) async {
     for (final (ch, id) in const [(3, 'home_buena_house6'), (3, 'home_roa_house1'), (5, 'home_rikarisu_house1'), (7, 'home_millishion_house1'), (9, 'home_rosenberg_house6'), (11, 'home_rapan_house4')]) {
       await at(t, ch, id, 'entry');

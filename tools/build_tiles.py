@@ -14,6 +14,7 @@ import random
 
 from PIL import Image
 
+import build_caves
 import build_rooms
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -210,7 +211,7 @@ art("ember", ["..b.....", ".brb..b.", "..b..brb", "......b."], ST, 4, 6)
 
 # ------------------------------------------------------------------ комнаты: полы, стены, ковры (build_rooms.py)
 
-for _name, _img in build_rooms.tiles():
+for _name, _img in build_rooms.tiles() + build_caves.tiles():
     add(_name, _img)
 
 # ------------------------------------------------------------------ листы
@@ -261,7 +262,7 @@ for name in ("bigtree", "blossom"):
     x, y, w, h = MAN["objects"][name]
     objects.paste(Image.new("RGBA", (w, 8)), (x, y))
 # настенное и посуда — отдельными рядами снизу листа
-_th = build_rooms.things()
+_th = {**build_rooms.things(), **build_caves.things()}
 MAN["objects"] = {k: v for k, v in MAN["objects"].items() if k not in _th}
 _per = objects.width // T
 _top = objects.height
