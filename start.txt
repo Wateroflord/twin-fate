@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.winter.twin_fate/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.winter.twin_fate/.MainActivity
+TotalTime: 3951
+WaitTime: 3963
+Complete
