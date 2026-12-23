@@ -24,6 +24,7 @@ import '../content/forge.dart';
 import '../content/help.dart';
 import '../content/home_rooms.dart';
 import '../content/goals.dart';
+import '../content/stagecraft.dart';
 import '../content/story.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
@@ -1940,7 +1941,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   String _autoKey = '';
 
   /// Фон подобран по карте — значит, время суток и сезон настоящие.
-  bool get stageAuto => _autoBg != null && (_node?.bg ?? _scene?.bg) == null;
+  bool get stageAuto => _autoBg != null && (_node?.bg ?? _scene?.bg ?? backdropFor(_scene?.id ?? '', _node?.id ?? '')) == null;
 
   /// Какой пейзаж подходит карте для сцены.
   static String backdropOf(String mapId, MapDef def) => switch (mapId) {
@@ -1991,7 +1992,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void _setStage(Scene sc, Node node) {
-    final bg = node.bg ?? sc.bg ?? _pickBackdrop(sc) ?? 'map';
+    final bg = node.bg ?? sc.bg ?? backdropFor(sc.id, node.id) ?? _pickBackdrop(sc) ?? 'map';
     if (bg == 'map' || bg == 'black' || bg == 'birth') {
       stage = const [];
       _stageKey = '';
@@ -2009,6 +2010,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
 
     node.cast.forEach(put);
+    castFor(sc.id, node.id).forEach(put);
     for (final l in node.lines) {
       if (l.who != null) put(l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null));
     }
@@ -2197,7 +2199,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final sc = _scene;
     final node = _node;
     if (sc == null || node == null) return null;
-    final bg = node.bg ?? sc.bg ?? _autoBg ?? 'map';
+    final bg = node.bg ?? sc.bg ?? backdropFor(sc.id, node.id) ?? _autoBg ?? 'map';
     if (_line < node.lines.length) {
       final l = node.lines[_line];
       final who = l.who == null ? null : _fill(l.who!);

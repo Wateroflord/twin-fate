@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/achievements.dart';
 import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/pets.dart';
+import 'package:twin_fate/content/stagecraft.dart';
 import 'package:twin_fate/content/story.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/content/world_map.dart';
@@ -305,6 +306,14 @@ void main() {
     for (final (a, b, _) in mapRoute) {
       expect(placeById(a), isNotNull, reason: a);
       expect(placeById(b), isNotNull, reason: b);
+    }
+  });
+
+  test('постановка: сцены и узлы существуют', () {
+    for (final k in [...stageBackdrops.keys, ...stageCasts.keys]) {
+      final [scene, node] = k.split('/');
+      expect(allScenes.containsKey(scene), isTrue, reason: k);
+      if (node != '*') expect(allScenes[scene]!.nodes.containsKey(node), isTrue, reason: k);
     }
   });
 }
