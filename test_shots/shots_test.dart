@@ -558,7 +558,7 @@ void main() {
     await t.tapAt(o + const Offset(34, 34));
     await pump(t, frames: 10);
     await shot(t, 'beastbook_2');
-    await t.tap(find.text('Люди и демоны'));
+    await t.tap(find.text('Люди'));
     await pump(t, frames: 10);
     await t.tapAt(o + const Offset(180, 110));
     await pump(t, frames: 10);

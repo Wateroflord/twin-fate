@@ -52,7 +52,7 @@ class _BestiaryViewState extends State<BestiaryView> {
           SizedBox(
             height: 36,
             child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final (id, title) in const [('all', 'Все'), ('mob', 'Звери и чудища'), ('boss', 'Великаны'), ('folk', 'Люди и демоны')])
+              for (final (id, title) in const [('all', 'Все'), ('mob', 'Звери'), ('boss', 'Великаны'), ('folk', 'Люди')])
                 Padding(
                   padding: const EdgeInsets.only(right: 5),
                   child: ChoiceChip(
@@ -100,7 +100,17 @@ class _BestiaryViewState extends State<BestiaryView> {
         alignment: Alignment.center,
         child: !seen && folk
             ? const Text('?', style: TextStyle(fontSize: 26, color: Color(0xFF3A4260), fontWeight: FontWeight.bold, fontFamily: pixelFont))
-            : LayoutBuilder(builder: (context, box) => SpriteView(sheets: widget.sheets, sprite: e.sprite, size: box.maxWidth - 8, tint: seen ? null : const Color(0xFF05070C))),
+            : LayoutBuilder(builder: (context, box) {
+                // у зверей вокруг рисунка пустые поля — берём их вдвое крупнее и прячем края
+                final size = e.sprite.startsWith('mob:') ? 64.0 : box.maxWidth - 8;
+                return ClipRect(
+                  child: OverflowBox(
+                    maxWidth: size,
+                    maxHeight: size,
+                    child: SpriteView(sheets: widget.sheets, sprite: e.sprite, size: size, tint: seen ? null : const Color(0xFF05070C)),
+                  ),
+                );
+              }),
       ),
     );
   }
