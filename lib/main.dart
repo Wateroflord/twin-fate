@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app/game_screen.dart';
+import 'app/perf_pilot.dart';
 import 'app/smoke_pilot.dart';
 import 'app/theme.dart';
 import 'app/title_screen.dart';
@@ -34,13 +35,14 @@ Future<void> main() async {
   final ctrl = GameController(assets, SaveService(), sound: audio);
   await ctrl.init();
   final now = DateTime.now();
-  ctrl.holiday = !SmokePilot.enabled && (now.month == 12 && now.day >= 20 || now.month == 1 && now.day <= 10);
+  ctrl.holiday = !SmokePilot.enabled && !PerfPilot.enabled && (now.month == 12 && now.day >= 20 || now.month == 1 && now.day <= 10);
   progress.value = 0.7;
   final sheets = await Atlas.load(assets.manifest, _loadImage);
   progress.value = 1;
   await Future<void>.delayed(const Duration(milliseconds: 250));
   runApp(TwinFateApp(ctrl: ctrl, sheets: sheets));
   if (SmokePilot.enabled) SmokePilot(ctrl).run();
+  if (PerfPilot.enabled) PerfPilot(ctrl).run();
 }
 
 class TwinFateApp extends StatelessWidget {

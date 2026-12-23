@@ -1,0 +1,59 @@
+# Замер скорости на эмуляторе (lib/app/perf_pilot.dart): сколько миллисекунд уходит на кадр в тяжёлых местах.
+# Запуск: пуш в ветку perf. Лог — в ветке ci-perf.
+name: Perf (emulator)
+
+on:
+  push:
+    branches: [perf]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+      - name: Build profile APK with perf pilot
+        run: |
+          set -o pipefail
+          mkdir -p out
+          flutter create --project-name twin_fate --org com.winter --platforms android . > /dev/null
+          rm -f test/widget_test.dart
+          python3 tools/patch_android.py > /dev/null
+          flutter pub get
+          flutter build apk --profile --target-platform android-x64 --dart-define=PERF=true 2>&1 | tee out/build.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash tools/smoke/perf.sh build/app/outputs/flutter-apk/app-profile.apk
+      - name: Report (ветка ci-perf)
+        if: always()
+        run: |
+          echo "sha=${{ github.sha }} status=${{ job.status }}" > out/status.txt
+          cd out
+          git init -q -b ci-perf
+          git config user.name "twin-fate-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "perf ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-perf

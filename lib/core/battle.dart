@@ -974,7 +974,7 @@ class Battle {
             m.statuses.remove(Status.poisoned);
             m.statuses.remove(Status.burning);
           }
-          log.add('${m.name} +${m.hp - before} здоровья.');
+          if (m.hp > before) log.add('${m.name} +${m.hp - before} здоровья.');
           _fx(log, FxKind.heal, target: m.key, amount: m.hp - before, anim: 'heal');
         }
       case SigKind.guardAll:
@@ -1108,7 +1108,7 @@ class Battle {
           final amount = s.power + a.magicPower ~/ 2 + rank * 4;
           final before = t.hp;
           t.hp = math.min(t.maxHp, t.hp + amount);
-          log.add('${t.name} +${t.hp - before} здоровья.');
+          log.add(t.hp > before ? '${t.name} +${t.hp - before} здоровья.' : '${t.name}: здоровье и так полное.');
           _fx(log, FxKind.heal, target: t.key, amount: t.hp - before, anim: 'heal');
         }
       }
