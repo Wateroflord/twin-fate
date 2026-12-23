@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 
 import '../content/barks.dart';
 import '../content/crowds.dart';
+import '../content/world.dart' show mapDefs;
 import '../core/crowd.dart';
 import '../content/pets.dart';
 import '../core/pathing.dart';
@@ -22,6 +23,7 @@ import '../services/game_controller.dart';
 import 'atlas.dart';
 
 part 'auto_walk.dart';
+part 'labels.dart';
 
 const double _speed = 64; // пикселей в секунду (4 клетки)
 const double _mobSpeed = 22;
@@ -127,6 +129,11 @@ class TwinGame extends FlameGame {
 
   /// Прогулка по нажатию (lib/game/auto_walk.dart).
   final _Walk _walk = _Walk();
+
+  /// Подписи (lib/game/labels.dart): двери и дороги этой карты, готовые надписи, с кем сейчас заговоришь.
+  final List<_DoorSign> _signs = [];
+  final Map<String, TextPainter> _signText = {};
+  _Npc? _focus;
   final Set<String> _hiddenTiles = {};
   final Set<String> _openChests = {};
 
@@ -242,6 +249,8 @@ class TwinGame extends FlameGame {
     _rebuildActors();
     _spawnCrowd();
     _collectLights();
+    _collectSigns();
+    _focus = null;
     _weather = _pickWeather();
     _ambientSound();
     _loadedMap = version;
@@ -871,6 +880,7 @@ class TwinGame extends FlameGame {
         }
       }
     }
+    _focus = npc;
     String? hint;
     if (npc != null) {
       hint = 'Говорить';
@@ -1702,6 +1712,7 @@ class TwinGame extends FlameGame {
     _drawLighting(c, view);
     _drawAurora(c, view);
     _drawFinds(c, view);
+    _drawLabels(c, view);
     _drawBark(c, view);
     _drawGoal(c, view);
     _drawBanner(c, view);

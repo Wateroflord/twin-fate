@@ -944,6 +944,27 @@ void main() {
     c.closePanel();
   });
 
+  screen('names', (t) async {
+    await at(t, 12, 'sharia', 'entry');
+    c.toasts.value = const [];
+    await pump(t, frames: 30);
+    await shot(t, 'names_exit');
+    final m = c.mapData;
+    Future<void> near(String point, String name, {double dy = 14, String look = 'up'}) async {
+      final p = m.points[point]!;
+      c.state
+        ..x = p[0] * 16 + 8
+        ..y = p[1] * 16 + 13 + dy
+        ..facing = look;
+      await pump(t, frames: 14);
+      await shot(t, 'names_$name');
+    }
+
+    await near('library_door', 'door');
+    await near(c.mapDef.npcs.firstWhere((n) => n.id == 'sharia_smith').point, 'npc', dy: 16);
+    await near(c.mapDef.npcs.firstWhere((n) => n.id == 'chronicler').point, 'mark', dy: 16);
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {
