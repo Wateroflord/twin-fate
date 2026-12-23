@@ -1,0 +1,13 @@
+Analyzing twin-fate...                                          
+
+   info • The import of '../game/atlas.dart' is unnecessary because all of the used elements are also provided by the import of 'theme.dart'. Try removing the import directive • lib/app/contest_view.dart:10:8 • unnecessary_import
+   info • The import of '../game/atlas.dart' is unnecessary because all of the used elements are also provided by the import of 'theme.dart'. Try removing the import directive • lib/app/fishing_view.dart:9:8 • unnecessary_import
+   info • The import of '../game/atlas.dart' is unnecessary because all of the used elements are also provided by the import of 'theme.dart'. Try removing the import directive • lib/app/lesson_view.dart:10:8 • unnecessary_import
+warning • Unused import: '../core/perks.dart'. Try removing the import directive • lib/app/menu_view.dart:27:8 • unused_import
+warning • Unused import: '../core/world.dart'. Try removing the import directive • lib/app/plan_view.dart:10:8 • unused_import
+   info • The import of '../game/atlas.dart' is unnecessary because all of the used elements are also provided by the import of 'theme.dart'. Try removing the import directive • lib/app/spar_view.dart:9:8 • unnecessary_import
+   info • The import of '../game/atlas.dart' is unnecessary because all of the used elements are also provided by the import of 'theme.dart'. Try removing the import directive • lib/app/title_screen.dart:9:8 • unnecessary_import
+warning • Unused import: '../game/atlas.dart'. Try removing the import directive • lib/app/world_map_view.dart:8:8 • unused_import
+warning • A value of type 'Null' can't be returned by the 'onError' handler because it must be assignable to 'FutureOr<Image>' • lib/main.dart:32:98 • invalid_return_type_for_catch_error
+
+9 issues found. (ran in 9.3s)
