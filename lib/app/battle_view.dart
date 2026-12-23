@@ -14,6 +14,7 @@ import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'battle_stage.dart';
 import 'hint_card.dart';
+import 'skill_icons.dart';
 import 'theme.dart';
 import 'victory_view.dart';
 
@@ -418,19 +419,31 @@ class _BattleViewState extends State<BattleView> {
                 setState(() {});
               }
             : null;
+    final face = m.sheet == null ? null : widget.sheets.faceFor(m.sheet!.sprite);
     return SizedBox(
       width: 104,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(m.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 14, height: 1.15)),
-          Text(b.group.survive > 0 ? 'Продержись: ${b.round}/${b.group.survive}' : '❤ ${m.hp}  ✦ ${m.mp}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: b.group.survive > 0 ? const Color(0xFFFFB070) : Pal.dim)),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (face != null)
+              Container(
+                margin: const EdgeInsets.only(right: 6, top: 1),
+                decoration: BoxDecoration(border: Border.all(color: Pal.goldDim), color: const Color(0xFF10141F)),
+                child: SpriteView(sheets: widget.sheets, sprite: face, size: 38),
+              ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(m.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 12.5, height: 1.15)),
+                Text('❤ ${m.hp}\n✦ ${m.mp}', maxLines: 2, style: const TextStyle(fontSize: 11, color: Pal.dim, height: 1.2)),
+              ]),
+            ),
+          ]),
+          if (b.group.survive > 0)
+            Text('Продержись: ${b.round}/${b.group.survive}', maxLines: 1, style: const TextStyle(fontSize: 11, color: Color(0xFFFFB070), height: 1.3)),
           const Spacer(),
           if (back != null) GoldButton(_menu != _Menu.main ? '← Назад' : '← Пред.', dense: true, onTap: back),
         ],
@@ -472,6 +485,12 @@ class _BattleViewState extends State<BattleView> {
         ),
       );
 
+  /// На кнопке «Атака» — то, что в руках.
+  static String _weaponIcon(Combatant m) {
+    final w = m.sheet?.weapon;
+    return w == null ? 'act_punch' : 'i_$w';
+  }
+
   Widget _commandMenu(Battle b, Combatant m) {
     final sheet = m.sheet;
     late Widget body;
@@ -481,24 +500,24 @@ class _BattleViewState extends State<BattleView> {
         final techs = sheet?.knownTechniques ?? const <Technique>[];
         final sig = signatures[m.id];
         body = _grid([
-          _Cmd('Атака', Icons.sports_martial_arts, () => _pick(_Pending.attack())),
-          _Cmd('Магия', Icons.auto_fix_high, spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
-          _Cmd('Меч', Icons.content_cut, techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
+          _Cmd('Атака', _weaponIcon(m), () => _pick(_Pending.attack())),
+          _Cmd('Магия', 'sp_explosion', spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
+          _Cmd('Меч', 'sp_counter', techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
           if (m.isTwin && b.partnerOf(m) != null)
-            _Cmd(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', Icons.people,
+            _Cmd(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', 'sp_light2',
                 b.canCombo(m) ? () => setState(() => _menu = _Menu.combo) : null,
                 hot: b.canCombo(m)),
           if (sig != null)
-            _Cmd(b.canSignature(m) ? sig.name : '${sig.name} (${b.signatureWait(m)})', Icons.auto_awesome,
+            _Cmd(b.canSignature(m) ? sig.name : '${sig.name} (${b.signatureWait(m)})', 'sp_luck',
                 b.canSignature(m) ? () => _pickSig(sig) : null,
                 hot: b.canSignature(m)),
           if (b.armorTurns > 0 && (m.sheet?.id == 'hero' || m.sheet?.id == 'rudeus'))
-            _Cmd(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', Icons.precision_manufacturing,
+            _Cmd(m.cooldowns.containsKey('armor') ? 'Доспех ✓' : 'Доспех (${Battle.armorDrain}✦)', 'helmet',
                 b.canArmor(m) ? () => _send(const ArmorCmd()) : null),
-          _Cmd('Защита', Icons.shield, () => _send(const DefendCmd())),
-          _Cmd('Предметы', Icons.backpack, b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
-          _Cmd(m.back ? 'Вперёд' : 'В тыл', Icons.swap_horiz, () => _send(const RowCmd())),
-          _Cmd('Бежать', Icons.directions_run, b.group.canFlee ? () => _send(const FleeCmd()) : null),
+          _Cmd('Защита', 'sp_shield', () => _send(const DefendCmd())),
+          _Cmd('Предметы', 'bag', b.battleItems.isEmpty ? null : () => setState(() => _menu = _Menu.items)),
+          _Cmd(m.back ? 'Вперёд' : 'В тыл', m.back ? 'sp_upgrade' : 'sp_downgrade', () => _send(const RowCmd())),
+          _Cmd('Бежать', 'boot', b.group.canFlee ? () => _send(const FleeCmd()) : null),
         ]);
       case _Menu.combo:
         body = _list([
@@ -539,13 +558,14 @@ class _BattleViewState extends State<BattleView> {
               for (final s in list)
                 _Tile(
                   title: s.name,
+                  icon: IconView(sheets: widget.sheets, icon: spellIcon(s.id), size: 26),
                   cost: '${b.costOf(m, s)}✦',
                   sub: '${_targetText(s)} · ${sheet.canSilent(s) ? '⚡ сразу' : 'в конце хода · ${silentProgress(sheet, s)}'}',
                   color: _elementColor(s.element),
                   hot: weak.contains(s.element) && !s.onAllies,
                   onTap: m.mp >= b.costOf(m, s) ? () => _pick(_Pending.spell(s)) : null,
                 ),
-            ], width: 196),
+            ], width: 214),
           ]),
         );
       case _Menu.sword:
@@ -553,6 +573,7 @@ class _BattleViewState extends State<BattleView> {
           for (final t in sheet!.knownTechniques)
             _Tile(
               title: t.name,
+              icon: IconView(sheets: widget.sheets, icon: techIcon(t.id), size: 26),
               cost: (m.cooldowns[t.id] ?? 0) > 0 ? 'ждать ${m.cooldowns[t.id]! - 1}' : '',
               sub: '${t.styleTitle} · ${t.desc}',
               color: const Color(0xFFE0E4F0),
@@ -576,9 +597,12 @@ class _BattleViewState extends State<BattleView> {
             ),
         ]);
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [_who(b, m), const SizedBox(width: 6), body],
+    return _BattleSheets(
+      sheets: widget.sheets,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_who(b, m), const SizedBox(width: 6), body],
+      ),
     );
   }
 
@@ -623,7 +647,7 @@ class _BattleViewState extends State<BattleView> {
 class _Cmd extends StatelessWidget {
   const _Cmd(this.text, this.icon, this.onTap, {this.hot = false});
   final String text;
-  final IconData icon;
+  final String icon;
   final VoidCallback? onTap;
 
   /// Готовое комбо или умение — подсвечено.
@@ -647,7 +671,7 @@ class _Cmd extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 17, color: on ? Pal.gold : Pal.dim),
+              Opacity(opacity: on ? 1 : 0.4, child: IconView(sheets: _BattleSheets.of(context), icon: icon, size: 26)),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(text,
@@ -721,4 +745,15 @@ class _Tile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Атлас для кнопок команд — чтобы не передавать его в каждую.
+class _BattleSheets extends InheritedWidget {
+  const _BattleSheets({required this.sheets, required super.child});
+  final SpriteSheets sheets;
+
+  static SpriteSheets of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_BattleSheets>()!.sheets;
+
+  @override
+  bool updateShouldNotify(_BattleSheets old) => old.sheets != sheets;
 }

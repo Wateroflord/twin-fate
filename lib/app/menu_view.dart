@@ -42,6 +42,7 @@ import 'perk_tree.dart';
 import 'pet_yard.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
+import 'skill_icons.dart';
 import 'theme.dart';
 import 'world_map_view.dart';
 
@@ -501,19 +502,6 @@ class _MenuViewState extends State<MenuView> {
 
   // ------------------------------------------------------------------ магия
 
-  static const _spellIcons = {
-    MagicElement.fire: ['sp_fire', 'sp_fire3', 'sp_fire2', 'sp_explosion'],
-    MagicElement.water: ['sp_water', 'sp_ice', 'sp_water2', 'sp_mist'],
-    MagicElement.wind: ['sp_wind', 'sp_mist', 'sp_thunder', 'sp_cut'],
-    MagicElement.earth: ['sp_rock', 'sp_rock2', 'sp_shield', 'sp_upgrade'],
-    MagicElement.heal: ['sp_heal', 'sp_light', 'sp_plant', 'sp_light2'],
-  };
-  static const _techIcons = {
-    SwordSchool.swordGod: ['sp_attack_up', 'sp_cut', 'guard', 'sp_weapon'],
-    SwordSchool.waterGod: ['sp_counter', 'sp_shield', 'sp_water', 'sp_light2'],
-    SwordSchool.northGod: ['sp_camo', 'act_punch', 'sp_mist', 'sp_luck'],
-  };
-
   /// Плитка приёма или заклинания: значок, название, цена и ранг, описание, прогресс.
   Widget _skillTile({required String icon, required String name, required String meta, required String desc, required bool on, String note = '', bool good = false}) =>
       Opacity(
@@ -598,9 +586,9 @@ class _MenuViewState extends State<MenuView> {
                         child: Text('Готов к экзамену на Святой ранг — нужен наставник.', style: TextStyle(fontSize: 12, color: Pal.gold)),
                       ),
                     _tiles([
-                      for (final (i, s) in spellsOf(e).indexed)
+                      for (final s in spellsOf(e))
                         _skillTile(
-                          icon: (_spellIcons[e] ?? const ['sp_light'])[i % (_spellIcons[e]?.length ?? 1)],
+                          icon: spellIcon(s.id),
                           name: s.name,
                           meta: '${rankName(s.rank)} · ${s.mp} маны',
                           desc: s.desc,
@@ -636,9 +624,9 @@ class _MenuViewState extends State<MenuView> {
               const SizedBox(height: 6),
               if (c.swordXp.containsKey(s)) _rankBar(c.swordXp[s]!, const Color(0xFFD8B060)),
               _tiles([
-                for (final (i, t) in techniques.where((t) => t.school == s && t.perk == null).indexed)
+                for (final t in techniques.where((t) => t.school == s && t.perk == null))
                   _skillTile(
-                    icon: _techIcons[s]![i % 4],
+                    icon: techIcon(t.id),
                     name: t.name,
                     meta: rankName(t.rank),
                     desc: t.desc,
