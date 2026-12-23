@@ -1377,9 +1377,26 @@ class GameController extends ChangeNotifier implements EffectHost {
     }
   }
 
+  int _stray = 0;
+
   void tickSecond() {
     if (inGame && mode != Mode.title) {
       state.playSeconds++;
+      // страховка: сцена «зависла», а игрок уже ходит по карте — закрыть её, иначе новые сцены не начнутся
+      _stray = mode == Mode.explore && _scene != null ? _stray + 1 : 0;
+      if (_stray >= 3) {
+        _stray = 0;
+        _scene = null;
+        _node = null;
+        _pendingMode = null;
+        final waiting = [..._queue];
+        _queue.clear();
+        if (waiting.isNotEmpty) {
+          playScene(waiting.first);
+        } else {
+          checkBeats();
+        }
+      }
       // одна секунда игры = одна минута в мире (сутки — 24 минуты); в бою и диалогах время стоит
       if (mode == Mode.explore) {
         state.clock = (state.clock + 1) % 1440;
@@ -2157,16 +2174,37 @@ class GameController extends ChangeNotifier implements EffectHost {
       return;
     }
     final key = '${sc.id}/$bg';
-    final list = key == _stageKey ? [...stage] : <String>[if (state.chapter >= 1) 'hero'];
+    final fresh = key != _stageKey;
+    final list = fresh ? <String>[if (state.chapter >= 1) 'hero'] : [...stage];
     _stageKey = key;
     void put(String? sprite) {
-      if (sprite != null && sprite.startsWith('-')) {
-        list.remove(sprite.substring(1)); // ушёл со сцены
+      if (sprite == null || sprite.startsWith('icon')) return;
+      if (sprite.startsWith('-')) {
+        final who = sprite.substring(1); // ушёл со сцены
+        list.removeWhere((x) => x == who || x == 'lie:$who');
         return;
       }
-      if (sprite != null && !sprite.startsWith('icon') && !list.contains(sprite)) list.add(sprite);
+      if (sprite.startsWith('lie:')) {
+        final at = list.indexOf(sprite.substring(4)); // упал: лежит там же, где стоял
+        if (at >= 0) {
+          list[at] = sprite;
+          return;
+        }
+      }
+      if (!list.contains(sprite) && !list.contains('lie:$sprite')) list.add(sprite);
     }
 
+    // спутники, которым есть что сказать в этой сцене, стоят рядом с самого начала
+    if (fresh && partyOverride == null) {
+      final talkers = {
+        for (final n in sc.nodes.values)
+          for (final l in n.lines)
+            if (l.who != null) _spriteOf(l),
+      };
+      for (final m in state.partySheets) {
+        if (talkers.contains(m.sprite)) put(m.sprite);
+      }
+    }
     node.cast.forEach(put);
     castFor(sc.id, node.id).forEach(put);
     for (final l in node.lines) {
@@ -2510,6 +2548,7 @@ class GameController extends ChangeNotifier implements EffectHost {
       };
 
   void startBattleDev(String groupId, {bool elite = false}) {
+    if (_scene != null) abortScene();
     final g = groupById[groupId];
     if (g == null) return;
     _battleSpawn = null;

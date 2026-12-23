@@ -24,7 +24,7 @@ class SceneryPainter {
   /// 0 весна, 1 лето, 2 осень, 3 зима — меняет траву и листву.
   final int season;
 
-  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins', 'birth', 'nursery', 'crystal'};
+  static const indoorKinds = {'manor', 'house', 'cave', 'academy', 'ice', 'ruins', 'birth', 'nursery', 'crystal', 'crystal_broken'};
   bool get _in => indoorKinds.contains(kind);
 
   /// Трава и листва по времени года.
@@ -814,7 +814,7 @@ class SceneryPainter {
           rect(x - bw / 2 - 2, by - h * 0.21, bw + 4, 3, const Color(0xFF7E5A44));
           rect(x - bw / 2 - 2, by - 3, bw + 4, 4, const Color(0xFF4A3228));
         }
-      case 'crystal':
+      case 'crystal' || 'crystal_broken':
         // дно лабиринта: кристалл размером с дом, внутри — спящая
         bands(0, hy + 2, const [Color(0xFF060A1C), Color(0xFF0E1C40), Color(0xFF1C3A6A)]);
         ridge(hy, h * 0.30, const Color(0xFF0C1832), salt: 141, step: 13, jag: 1.4);
@@ -832,25 +832,42 @@ class SceneryPainter {
           }
           return p..close();
         }
-        c.drawPath(poly(const [(0, 0), (0.62, 0.2), (0.86, 0.62), (0.52, 1), (-0.52, 1), (-0.86, 0.62), (-0.62, 0.2)]), fill(const Color(0xFF4A9AE0)));
-        c.drawPath(poly(const [(0, 0), (0.62, 0.2), (0.86, 0.62), (0.52, 1), (0.30, 1), (0.40, 0.55), (0.24, 0.2)]), fill(const Color(0xFF2E6CB4)));
-        c.drawPath(poly(const [(0, 0), (-0.62, 0.2), (-0.86, 0.62), (-0.60, 0.9), (-0.46, 0.5), (-0.30, 0.2)]), fill(const Color(0xFFA8DCFF)));
-        c.drawPath(poly(const [(0, 0.05), (0.22, 0.22), (0.38, 0.56), (0.26, 0.97), (-0.26, 0.97), (-0.42, 0.52), (-0.24, 0.22)]), fill(const Color(0xFF6CB8F0)));
-        // спящая: золотые волосы, белое платье, сложенные руки
-        final fx = cx, fy = top + (bot - top) * 0.34, k = h * 0.010;
-        void dot(double x, double y, double ww, double hh, Color col) => rect((fx + x * k).roundToDouble(), (fy + y * k).roundToDouble(), (ww * k).ceilToDouble(), (hh * k).ceilToDouble(), col);
-        dot(-3.4, -1, 6.8, 9, const Color(0xFFD8B860)); // волосы
-        dot(-2.6, -2, 5.2, 2, const Color(0xFFE8CC78));
-        dot(-1.9, 0.4, 3.8, 3.6, const Color(0xFFF0CFB4)); // лицо
-        dot(-1.4, 2, 1, 0.5, const Color(0xFF7A6070));
-        dot(0.5, 2, 1, 0.5, const Color(0xFF7A6070));
-        dot(-2.8, 4.2, 5.6, 8, const Color(0xFFE8F2FF)); // платье
-        dot(-3.4, 11, 6.8, 9, const Color(0xFFD4E6FA));
-        dot(-2.6, 19, 5.2, 3, const Color(0xFFBCD6F2));
-        dot(-1.8, 7.4, 3.6, 1.4, const Color(0xFFF0CFB4)); // руки
-        // блики граней поверх
-        c.drawPath(poly(const [(-0.20, 0.10), (-0.12, 0.10), (-0.34, 0.60), (-0.42, 0.60)]), fill(const Color(0x66FFFFFF)));
-        c.drawPath(poly(const [(0.30, 0.30), (0.34, 0.30), (0.24, 0.80), (0.20, 0.80)]), fill(const Color(0x44FFFFFF)));
+        if (kind == 'crystal') {
+          c.drawPath(poly(const [(0, 0), (0.62, 0.2), (0.86, 0.62), (0.52, 1), (-0.52, 1), (-0.86, 0.62), (-0.62, 0.2)]), fill(const Color(0xFF4A9AE0)));
+          c.drawPath(poly(const [(0, 0), (0.62, 0.2), (0.86, 0.62), (0.52, 1), (0.30, 1), (0.40, 0.55), (0.24, 0.2)]), fill(const Color(0xFF2E6CB4)));
+          c.drawPath(poly(const [(0, 0), (-0.62, 0.2), (-0.86, 0.62), (-0.60, 0.9), (-0.46, 0.5), (-0.30, 0.2)]), fill(const Color(0xFFA8DCFF)));
+          c.drawPath(poly(const [(0, 0.05), (0.22, 0.22), (0.38, 0.56), (0.26, 0.97), (-0.26, 0.97), (-0.42, 0.52), (-0.24, 0.22)]), fill(const Color(0xFF6CB8F0)));
+          // спящая: золотые волосы, белое платье, сложенные руки
+          final fx = cx, fy = top + (bot - top) * 0.34, k = h * 0.010;
+          void dot(double x, double y, double ww, double hh, Color col) => rect((fx + x * k).roundToDouble(), (fy + y * k).roundToDouble(), (ww * k).ceilToDouble(), (hh * k).ceilToDouble(), col);
+          dot(-3.4, -1, 6.8, 9, const Color(0xFFD8B860)); // волосы
+          dot(-2.6, -2, 5.2, 2, const Color(0xFFE8CC78));
+          dot(-1.9, 0.4, 3.8, 3.6, const Color(0xFFF0CFB4)); // лицо
+          dot(-1.4, 2, 1, 0.5, const Color(0xFF7A6070));
+          dot(0.5, 2, 1, 0.5, const Color(0xFF7A6070));
+          dot(-2.8, 4.2, 5.6, 8, const Color(0xFFE8F2FF)); // платье
+          dot(-3.4, 11, 6.8, 9, const Color(0xFFD4E6FA));
+          dot(-2.6, 19, 5.2, 3, const Color(0xFFBCD6F2));
+          dot(-1.8, 7.4, 3.6, 1.4, const Color(0xFFF0CFB4)); // руки
+          // блики граней поверх
+          c.drawPath(poly(const [(-0.20, 0.10), (-0.12, 0.10), (-0.34, 0.60), (-0.42, 0.60)]), fill(const Color(0x66FFFFFF)));
+          c.drawPath(poly(const [(0.30, 0.30), (0.34, 0.30), (0.24, 0.80), (0.20, 0.80)]), fill(const Color(0x44FFFFFF)));
+        } else {
+          // расколот: зубчатое основание и осколки вокруг
+          c.drawPath(poly(const [(-0.70, 0.80), (-0.50, 0.70), (-0.34, 0.84), (-0.10, 0.74), (0.12, 0.86), (0.36, 0.68), (0.66, 0.82), (0.52, 1), (-0.52, 1)]), fill(const Color(0xFF4A9AE0)));
+          c.drawPath(poly(const [(-0.70, 0.80), (-0.50, 0.70), (-0.34, 0.84), (-0.40, 1), (-0.52, 1)]), fill(const Color(0xFFA8DCFF)));
+          c.drawPath(poly(const [(0.36, 0.68), (0.66, 0.82), (0.52, 1), (0.24, 1)]), fill(const Color(0xFF2E6CB4)));
+          for (var i = 0; i < 18; i++) {
+            final x = cx + (r(i, 195) - 0.5) * cw * 5.4, y = bot + (r(i, 196) - 0.2) * h * 0.10, q = h * (0.012 + 0.03 * r(i, 197));
+            c.drawPath(
+                Path()
+                  ..moveTo(x - q, y)
+                  ..lineTo(x + q * (r(i, 198) - 0.5), y - q * 1.7)
+                  ..lineTo(x + q, y)
+                  ..close(),
+                fill(i.isEven ? const Color(0xFF8CCBF8) : const Color(0xFFC8ECFF)));
+          }
+        }
         ground(const Color(0xFF2C5288), const Color(0xFF142448), tuft: const Color(0xFF6AA8E0), blades: false);
         c.drawOval(Rect.fromCenter(center: Offset(cx, hy + h * 0.10), width: cw * 5, height: h * 0.12), fill(const Color(0x2A9AD8FF)));
       case 'grave':
@@ -860,7 +877,7 @@ class SceneryPainter {
         hills(hy, h * 0.09, leaf(const Color(0xFF8AB06A)), salt: 146, len: 90);
         town(hy + 1, h * 0.09, const Color(0xFFD8C8A8), const Color(0xFF9A4A38), salt: 147, towers: false);
         ground(leaf(const Color(0xFF7CAE50)), leaf(const Color(0xFF527E38)), tuft: leaf(const Color(0xFFB0D878)));
-        final tx = w * 0.62, ty = hy + h * 0.06, trunk = tod(const Color(0xFF5A3E28)), bark = tod(const Color(0xFF7A5638));
+        final tx = w * 0.84, ty = hy + h * 0.06, trunk = tod(const Color(0xFF5A3E28)), bark = tod(const Color(0xFF7A5638));
         c.drawPath(
             Path()
               ..moveTo(tx - h * 0.055, ty)
@@ -882,7 +899,7 @@ class SceneryPainter {
         }
         c.drawOval(Rect.fromCenter(center: Offset(tx, ty + h * 0.03), width: h * 0.72, height: h * 0.10), fill(const Color(0x30102018)));
         // камень, цветы и меч рядом
-        final gx = w * 0.46, gy = hy + h * 0.13, st = tod(const Color(0xFFA8A8B0)), sd = tod(const Color(0xFF7C7C88));
+        final gx = w * 0.70, gy = hy + h * 0.15, st = tod(const Color(0xFFA8A8B0)), sd = tod(const Color(0xFF7C7C88));
         c.drawOval(Rect.fromCenter(center: Offset(gx, gy), width: h * 0.20, height: h * 0.04), fill(const Color(0x40102018)));
         rect(gx - h * 0.055, gy - h * 0.13, h * 0.11, h * 0.13, st);
         c.drawCircle(Offset(gx, gy - h * 0.13), h * 0.055, fill(st));
@@ -1039,7 +1056,7 @@ class SceneryPainter {
                 Color.fromRGBO(255, 190, 90, 0.8 * (1 - k)));
           }
         }
-      case 'crystal':
+      case 'crystal' || 'crystal_broken':
         final cx = w * 0.5, glow = 0.5 + 0.5 * math.sin(t * 1.3);
         c.drawOval(Rect.fromCenter(center: Offset(cx, hy * 0.55), width: h * (0.46 + 0.05 * glow), height: h * (0.62 + 0.05 * glow)), fill(Color.fromRGBO(140, 210, 255, 0.05 + 0.05 * glow)));
         for (var i = 0; i < 28; i++) {
@@ -1060,7 +1077,7 @@ class SceneryPainter {
       case 'grave':
         for (var i = 0; i < 14; i++) {
           final k = (t * 0.09 + r(i, 188)) % 1;
-          final x = w * 0.62 + (r(i, 189) - 0.5) * h * 0.8 - k * h * 0.35 + 6 * math.sin(t * 1.4 + i);
+          final x = w * 0.84 + (r(i, 189) - 0.5) * h * 0.8 - k * h * 0.35 + 6 * math.sin(t * 1.4 + i);
           rect(x.floorToDouble(), (hy - h * 0.32 + k * h * 0.62).floorToDouble(), 2, 1, tod(leaf(const Color(0xFF8AC060), tree: true)).withValues(alpha: math.min(1, 3 * (1 - k))));
         }
       case 'void':

@@ -139,7 +139,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                 key: ValueKey(d.bg),
                 kind: _sceneryFor(d.bg),
                 hour: d.bg == 'night' || d.bg == 'nursery' ? 23 : (ctrl.stageAuto ? ctrl.state.clock / 60 : 12),
-                season: ctrl.stageAuto ? ctrl.sceneSeason : ctrl.state.season,
+                season: ctrl.stageAuto ? ctrl.sceneSeason : (const {'border', 'crater', 'grave'}.contains(d.bg) ? 1 : ctrl.state.season),
                 horizon: 0.5,
               ),
             )

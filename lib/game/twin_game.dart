@@ -3,6 +3,7 @@
 /// Вся логика (что делать при разговоре, бое, переходе) — в GameController.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -727,7 +728,11 @@ class TwinGame extends FlameGame {
         ObjKind.plate || ObjKind.trap || ObjKind.barrier => null,
       };
     }
-    if (ctrl.actionHint.value != hint) ctrl.actionHint.value = hint;
+    if (hint != _hint) {
+      _hint = hint;
+      // не во время перестройки виджетов
+      scheduleMicrotask(() => ctrl.actionHint.value = _hint);
+    }
     if (ctrl.actionRequested) {
       ctrl.actionRequested = false;
       if (npc != null) {
@@ -974,6 +979,8 @@ class TwinGame extends FlameGame {
     }
     return best == null ? hero : Offset.lerp(hero, Offset(best.x, best.y - 8), 0.6)!;
   }
+
+  String? _hint;
 
   /// Куда встают спутники в разговоре: полукругом за плечами героя, лицом к собеседнику.
   final Map<String, Offset> _fan = {};
