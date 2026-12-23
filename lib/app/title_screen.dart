@@ -143,7 +143,11 @@ class _TitleScreenState extends State<TitleScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Pal.panel2,
-        title: const Text('Загрузить'),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        titlePadding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+        contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+        actionsPadding: const EdgeInsets.fromLTRB(0, 0, 10, 2),
+        title: const Text('Загрузить', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold, fontSize: 18)),
         content: SizedBox(
           width: 600,
           child: SingleChildScrollView(
@@ -208,11 +212,15 @@ class _TitleScreenState extends State<TitleScreen> {
                           if (_loaded && _latest != null) ...[
                             GoldButton('Продолжить', icon: Icons.play_arrow, onTap: _continue),
                             Padding(
-                              padding: const EdgeInsets.only(top: 4, bottom: 10),
-                              child: Text(
-                                '${_latest!.summary!.name}, ${_latest!.summary!.age} · ${_latest!.summary!.place}',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Pal.dim, fontSize: 12),
+                              padding: const EdgeInsets.only(top: 4, bottom: 8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: const Color(0xA8101628), borderRadius: BorderRadius.circular(4)),
+                                child: Text(
+                                  '${_latest!.summary!.name}, ${_latest!.summary!.age} · ${_latest!.summary!.place}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Color(0xFFE8DCC0), fontSize: 12),
+                                ),
                               ),
                             ),
                           ],
