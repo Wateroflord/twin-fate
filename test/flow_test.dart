@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/content/cooking.dart';
+import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/abyss.dart';
 import 'package:twin_fate/content/alchemy.dart';
 import 'package:twin_fate/content/bounties.dart';
@@ -3204,5 +3205,49 @@ void main() {
     c.equipBest();
     expect(c.hasBetterGear, isFalse);
     expect(c.equipBest(), isEmpty);
+  });
+
+  test('блёстки: подбираются раз в день, три обрывка складываются в карту, клад выкапывается', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.chapter = 3;
+    c.state.setFlag('visited_roa');
+    c.teleport('buena', 'greyrat_front');
+    c.checkBeats();
+    play(c);
+    c.teleport('buena', 'greyrat_front');
+    final spots = [...c.finds];
+    expect(spots.length, greaterThanOrEqualTo(2));
+    final before = c.state.flagValue('finds');
+    for (final p in spots) {
+      c.stepOnFind(p![0], p[1]);
+      c.stepOnFind(p[0], p[1]);
+    }
+    expect(c.state.flagValue('finds'), before + spots.length, reason: 'каждая — один раз');
+    expect(c.finds.whereType<List<int>>(), isEmpty);
+    c.state.day++;
+    expect(c.finds.whereType<List<int>>(), isNotEmpty, reason: 'утром загораются новые');
+
+    // собираем обрывки по дням
+    for (var d = 0; d < 200 && treasureMapOf(c.state) == null; d++) {
+      c.state.day++;
+      for (final p in [...c.finds]) {
+        if (p != null) c.stepOnFind(p[0], p[1]);
+      }
+    }
+    final where = treasureMapOf(c.state);
+    expect(where, isNotNull);
+    expect(c.state.count('map_scrap'), lessThan(3));
+    expect(c.trackable.any((x) => x.$1 == 't:treasure'), isTrue);
+    c.teleport(where!, mapDefs[where]!.npcs.isEmpty ? 'entry' : (c.assets.maps[where]!.hasPoint('entry') ? 'entry' : 'greyrat_front'));
+    final money = c.state.money;
+    final spot = c.treasureSpot!;
+    c.track('t:treasure');
+    expect(c.goalView!.at, isNotNull);
+    c.stepOnFind(spot[0], spot[1]);
+    expect(treasureMapOf(c.state), isNull);
+    expect(c.state.flagValue('treasures'), 1);
+    expect(c.state.money, greaterThan(money));
+    expect(c.treasureSpot, isNull);
   });
 }

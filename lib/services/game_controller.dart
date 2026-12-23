@@ -26,6 +26,7 @@ import '../content/home_rooms.dart';
 import '../content/goals.dart';
 import '../content/stagecraft.dart';
 import '../content/story.dart';
+import '../content/finds.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
 import '../core/battle_ai.dart';
@@ -383,6 +384,97 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   // ------------------------------------------------------------------ стрелка к цели
 
+  // ------------------------------------------------------------------ находки
+
+  String _findsKey = '';
+  List<List<int>> _finds = const [];
+  List<int>? _treasure;
+
+  /// Клетки с блёстками на этой карте сегодня (подобранные — null).
+  List<List<int>?> get finds {
+    if (!inGame || !hasFinds(state.mapId)) return const [];
+    final key = '${state.mapId}/${state.day}/${state.flagValue('treasure_at')}/${state.flagValue('treasures')}';
+    if (key != _findsKey) {
+      _findsKey = key;
+      final d = mapData;
+      final free = walkable(d, _nearestFree(d), (x, y) => assets.solidAt(d, x, y));
+      _finds = free.length < 80 ? const [] : findSpots(d, free, state.day, count: 2 + (free.length > 700 ? 2 : 1));
+      _treasure = treasureMapOf(state) == state.mapId ? (findSpots(d, free, 5000 + state.flagValue('treasures'), count: 1).firstOrNull) : null;
+    }
+    final v = state.flagValue('spk_${state.mapId}');
+    final mask = v ~/ 16 == state.day ? v % 16 : 0;
+    return [for (var i = 0; i < _finds.length; i++) (mask >> i) & 1 == 1 ? null : _finds[i]];
+  }
+
+  /// Где зарыт клад на этой карте (если карта клада ведёт сюда).
+  List<int>? get treasureSpot {
+    finds;
+    return hasFinds(state.mapId) && treasureMapOf(state) == state.mapId ? _treasure : null;
+  }
+
+  List<int> _nearestFree(MapData d) {
+    final x = (state.x / tileSize).floor(), y = ((state.y - 3) / tileSize).floor();
+    if (!assets.solidAt(d, x, y)) return [x, y];
+    for (final (dx, dy) in const [(0, 1), (0, -1), (1, 0), (-1, 0)]) {
+      if (!assets.solidAt(d, x + dx, y + dy)) return [x + dx, y + dy];
+    }
+    return [x, y];
+  }
+
+  /// Герой наступил на клетку: подобрать блёстку или копать клад.
+  void stepOnFind(int tx, int ty) {
+    if (mode != Mode.explore) return;
+    final list = finds;
+    for (var i = 0; i < list.length; i++) {
+      final p = list[i];
+      if (p == null || p[0] != tx || p[1] != ty) continue;
+      final v = state.flagValue('spk_${state.mapId}');
+      state.setFlag('spk_${state.mapId}', state.day * 16 + ((v ~/ 16 == state.day ? v % 16 : 0) | (1 << i)));
+      state.setFlag('finds', state.flagValue('finds') + 1);
+      final got = rollFind(state, i);
+      sound.sfx('bonus', volume: 0.55);
+      if (got.item case final id?) {
+        giveItem(id);
+      } else {
+        addMoney(got.money);
+      }
+      showHint('finds');
+      if (state.count('map_scrap') >= 3) _assembleMap();
+      notifyListeners();
+      return;
+    }
+    if (treasureSpot case final t? when t[0] == tx && t[1] == ty) _digTreasure();
+  }
+
+  /// Три обрывка сложились: выбрать место среди тех, куда герои сейчас могут дойти.
+  void _assembleMap() {
+    final s = state;
+    final open = [
+      for (final (i, m) in treasurePlaces.indexed)
+        if (s.flag('visited_$m') && m != s.mapId && hasFinds(m) && routeTo(s, s.mapId, m) != null) i,
+    ];
+    final i = open.isEmpty ? treasurePlaces.indexOf(s.mapId) : open[(s.day * 7 + s.flagValue('treasures') * 3) % open.length];
+    if (i < 0) return;
+    s.addItem('map_scrap', -3);
+    s.setFlag('treasure_at', i + 1);
+    sound.sfx('secret');
+    toast('Три обрывка сложились в карту! Клад — ${mapDefs[treasurePlaces[i]]?.name ?? ''}. Веди стрелку из журнала.', item: 'map_scrap');
+    showHint('treasure');
+  }
+
+  void _digTreasure() {
+    final loot = treasureLoot(state);
+    state.flags.remove('treasure_at');
+    state.setFlag('treasures', state.flagValue('treasures') + 1);
+    if (tracked == 't:treasure') track(null);
+    sound.sfx('secret');
+    toast('Земля рыхлая… Под крестиком — окованный сундучок!');
+    addMoney(loot.money);
+    if (loot.gear case final g?) giveItem(g);
+    loot.extra.forEach(giveItem);
+    notifyListeners();
+  }
+
   /// Всё, к чему можно вести стрелку: цели сюжета, потом взятые задания.
   List<(String, Goal)> get trackable {
     if (!inGame) return const [];
@@ -393,6 +485,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         if (e.value.status == 'active')
           if (questById[e.key] case final q?)
             if (questGoal(s, q) case final g?) ('q:${q.id}', g),
+      if (treasureMapOf(s) case final m?) ('t:treasure', Goal.visit(m, 'Клад по карте')),
     ];
   }
 
@@ -443,6 +536,9 @@ class GameController extends ChangeNotifier implements EffectHost {
     final step = stepTo(state, goal);
     if (step == null) return GoalView(key: key, text: goal.text, at: null, here: false, where: mapDefs[goal.map]?.name ?? '', mapId: goal.map);
     Offset? at;
+    if (key == 't:treasure' && step.here) {
+      if (treasureSpot case final p?) at = Offset(p[0] * tileSize + tileSize / 2, p[1] * tileSize + tileSize / 2);
+    }
     final name = step.point;
     if (name != null) {
       final d = mapData;

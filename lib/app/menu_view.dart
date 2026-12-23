@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../content/finds.dart';
+import '../content/world.dart' show mapDefs;
 import '../content/cast.dart';
 import '../content/achievements.dart';
 import '../content/chapters.dart';
@@ -876,6 +878,22 @@ class _MenuViewState extends State<MenuView> {
           for (final e in active)
             if (questById[e.key] != null) _questLine(questById[e.key]!, e.value),
         ]),
+        if (s.count('map_scrap') > 0 || treasureMapOf(s) != null)
+          _section('Клад', [
+            Row(children: [
+              ItemIcon(sheets: widget.sheets, item: itemById['map_scrap']!, size: 32),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  treasureMapOf(s) != null
+                      ? 'Карта сложилась: ${mapDefs[treasureMapOf(s)]?.name ?? ''}. Ищи красный крестик на земле.'
+                      : 'Обрывков карты: ${s.count('map_scrap')} из 3. Ищи блёстки на земле — они загораются каждое утро.',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              if (treasureMapOf(s) != null) _trackButton('t:treasure'),
+            ]),
+          ]),
         _section('Как играть', [
           for (final h in helpTopics.where((h) => s.flag('hint_${h.id}') || _helpAlways.contains(h.id)))
             Theme(

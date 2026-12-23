@@ -657,6 +657,7 @@ class TwinGame extends FlameGame {
     }
     _lastTx = tx;
     _lastTy = ty;
+    ctrl.stepOnFind(tx, ty);
     if (ctrl.mapDef.fog) ctrl.state.reveal(_data.id, tx, ty, _data.w, _data.h, 5);
     for (final p in _plates) {
       if (p.tx == tx && p.ty == ty) ctrl.stepOnObject(p.def);
@@ -1284,9 +1285,49 @@ class TwinGame extends FlameGame {
     _drawSeason(c, view);
     _drawLighting(c, view);
     _drawAurora(c, view);
+    _drawFinds(c, view);
     _drawGoal(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));
+  }
+
+  /// Блёстки на земле и крестик клада.
+  void _drawFinds(Canvas c, Rect view) {
+    if (ctrl.cinematic) return;
+    const t = 16.0;
+    if (ctrl.treasureSpot case final p?) {
+      final o = Offset(p[0] * t + 8, p[1] * t + 9);
+      if (view.inflate(16).contains(o)) {
+        for (final (w, col) in const [(4.6, Color(0xFF3A1410)), (2.6, Color(0xFFD8362C))]) {
+          final pen = Paint()
+            ..color = col
+            ..strokeWidth = w
+            ..strokeCap = StrokeCap.square;
+          c.drawLine(o + const Offset(-4.5, -4), o + const Offset(4.5, 4), pen);
+          c.drawLine(o + const Offset(4.5, -4), o + const Offset(-4.5, 4), pen);
+        }
+      }
+    }
+    for (final (i, p) in ctrl.finds.indexed) {
+      if (p == null) continue;
+      final o = Offset(p[0] * t + 8, p[1] * t + 9);
+      if (!view.inflate(16).contains(o)) continue;
+      // две звёздочки вспыхивают по очереди
+      for (var k = 0; k < 3; k++) {
+        final ph = (_anim * 0.75 + i * 0.37 + k * 0.33) % 1;
+        final a = math.sin(ph * math.pi);
+        final q = o + Offset(const [0.0, -4.0, 4.5][k], const [-1.0, 3.0, 2.0][k]);
+        final r = (k == 0 ? 4.6 : 2.8) * a;
+        final star = Path()
+          ..moveTo(q.dx, q.dy - r)
+          ..quadraticBezierTo(q.dx, q.dy, q.dx + r, q.dy)
+          ..quadraticBezierTo(q.dx, q.dy, q.dx, q.dy + r)
+          ..quadraticBezierTo(q.dx, q.dy, q.dx - r, q.dy)
+          ..quadraticBezierTo(q.dx, q.dy, q.dx, q.dy - r);
+        c.drawPath(star, Paint()..color = Color.fromRGBO(255, 244, 190, a));
+        if (k == 0) c.drawCircle(q, r * 0.9, Paint()..color = Color.fromRGBO(255, 224, 120, 0.22 * a));
+      }
+    }
   }
 
   /// Стрелка к цели: над целью — золотой ромб, а если она далеко — стрелка у ног героя и у края экрана.

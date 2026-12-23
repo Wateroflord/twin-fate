@@ -950,6 +950,16 @@ def scroll(ribbonc="C83838", paper="F0E0BC", text=True):
     return p
 
 
+def map_scrap():
+    p = Pic()
+    p.poly([(3, 4), (17, 2), (20, 8), (18, 13), (20, 19), (12, 17), (6, 21), (4, 14), (5, 9)], "E8D0A0", hi=0.2)
+    p.line([(6, 8), (9, 11), (12, 9), (13, 12)], "8A6A48")
+    p.line([(8, 16), (10, 14)], "8A6A48")
+    p.line([(13, 11), (17, 15)], "D03030", w=2, bevel=0)
+    p.line([(17, 11), (13, 15)], "D03030", w=2, bevel=0)
+    return p
+
+
 def card(c="E8DCC0", stripe="3A6AB0"):
     p = Pic()
     p.rect(2, 5, 21, 18, c)
@@ -1083,6 +1093,7 @@ ITEMS = {
     "figure": doll("4A78B8"), "figure_fine": doll("B83848", hair="E8B840"), "giant_core": core("C89048", "8A8A94", "6A4020"), "kraken_ink": ink(), "bear_pelt": pelt("6A4428", "8A6040"),
     "beast_fang": fang("D0E8B0", tip="58A840"), "holy_fur": tuft(), "dragon_scale": scale("C83030"), "frost_crystal": crystal("A8E8FF", "E8F4FC"), "elite_core": core("9A48E0"),
     # ключевое
+    "map_scrap": map_scrap(),
     "future_diary": book("3A3A48", "E8B840", "clock"), "paul_sword": sword("D0D8E4", "8A6A3A", "3A5A8A", gem="F0E060"), "roxy_staff": staff("3A80E0", "8A5A32", "crook"), "talhand_axe": axe("C8A050"),
     "manatite_breaker": hammer("48A8B8", trim="E0FFFF"), "earth_bottle": pet_bottle(), "fitz_wand": sword("F0F0F8", "8A5A32", "8A5A32", "rapier"), "zanoba_fists": fists(),
     "student_badge": badge("7A2838", GOLD), "arrow_bow": bow(), "arrow_sword": sword("C0C8D4", "3A5A8A", "303848"), "ruijerd_spear": trident(), "ship_ticket": ticket(), "bone_whistle": whistle(),

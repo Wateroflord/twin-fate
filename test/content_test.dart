@@ -8,6 +8,7 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/stagecraft.dart';
 import 'package:twin_fate/content/story.dart';
+import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/content/world_map.dart';
 import 'package:twin_fate/core/game_state.dart';
@@ -314,6 +315,27 @@ void main() {
       final [scene, node] = k.split('/');
       expect(allScenes.containsKey(scene), isTrue, reason: k);
       if (node != '*') expect(allScenes[scene]!.nodes.containsKey(node), isTrue, reason: k);
+    }
+  });
+
+  test('блёстки и клады: на каждой открытой карте есть места, и до них можно дойти', () {
+    for (final id in mapDefs.keys.where(hasFinds)) {
+      final m = maps[id]!;
+      final start = m.point(m.hasPoint('entry') ? 'entry' : (m.hasPoint('greyrat_front') ? 'greyrat_front' : m.points.keys.first));
+      final free = walkable(m, start, (x, y) => solid(m, x, y));
+      expect(free.length, greaterThan(80), reason: '$id: мало места (${free.length})');
+      for (final day in [1, 2, 300]) {
+        final a = findSpots(m, free, day);
+        expect(a.length, greaterThanOrEqualTo(2), reason: '$id, день $day');
+        expect(a.toString(), findSpots(m, free, day).toString(), reason: 'места постоянны в течение дня');
+        for (final p in a) {
+          expect(solid(m, p[0], p[1]), isFalse);
+        }
+      }
+      expect(findSpots(m, free, 5000, count: 1), hasLength(1), reason: id);
+    }
+    for (final m in treasurePlaces) {
+      expect(hasFinds(m), isTrue, reason: m);
     }
   });
 }

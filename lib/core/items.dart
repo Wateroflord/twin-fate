@@ -290,6 +290,8 @@ const List<ItemDef> items = [
       desc: 'Свежая рыба из реки. +18 здоровья.'),
   ItemDef(id: 'fish_big', name: 'Крупный карп', kind: ItemKind.consumable, hp: 35, price: 26, icon: '🐟', sprite: 'fish_big',
       rarity: Rarity.fine, desc: 'Тяжёлый, жирный. +35 здоровья.'),
+  ItemDef(id: 'map_scrap', name: 'Обрывок карты', kind: ItemKind.key, price: 0, icon: '📜', sprite: 'scroll',
+      desc: 'Кусок старой карты с красным крестиком. Соберёшь три — узнаешь, где зарыт клад.'),
   ItemDef(id: 'golden_fish', name: 'Золотая рыбка', kind: ItemKind.material, price: 320, icon: '✨', sprite: 'fish_big',
       rarity: Rarity.epic, desc: 'Говорят, приносит удачу. Коллекционеры в Роа платят серебром.'),
   ItemDef(id: 'meat', name: 'Жареное мясо', kind: ItemKind.consumable, hp: 28, price: 18, icon: '🍖', sprite: 'meat',

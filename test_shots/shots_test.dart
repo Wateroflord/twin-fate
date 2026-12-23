@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/app/game_screen.dart';
+import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/core/save_codec.dart';
@@ -556,6 +557,24 @@ void main() {
     File('ci-out/shots/stages.txt')
       ..createSync(recursive: true)
       ..writeAsStringSync(log.toString());
+  });
+
+  screen('finds', (t) async {
+    for (final (ch, map, point) in const [(2, 'buena', 'square'), (6, 'desert', 'caravan'), (10, 'sharia', 'market')]) {
+      await at(t, ch, map, point);
+      final p = c.finds.whereType<List<int>>().first;
+      c.state.x = p[0] * 16 - 24;
+      c.state.y = p[1] * 16 + 24;
+      await pump(t, frames: 18);
+      await shot(t, 'finds_${map}_a');
+      c.state.setFlag('treasure_at', treasurePlaces.indexOf(map) + 1);
+      final q = c.treasureSpot!;
+      c.state.x = q[0] * 16 - 20;
+      c.state.y = q[1] * 16 + 10;
+      c.track('t:treasure');
+      await pump(t, frames: 18);
+      await shot(t, 'finds_${map}_x');
+    }
   });
 }
 
