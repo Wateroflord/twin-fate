@@ -136,9 +136,6 @@ class SmokePilot {
       await _walk(const Offset(1, 0), 1.2);
       await _walk(const Offset(0, 1), 1.0);
       await _wait(1);
-      await _autoGoal(25);
-      await _playDialogues(pace: 0.6);
-      await _wait(1);
       ctrl.openMenu('hero');
       await _wait(2.5);
       ctrl.menuTab = 'magic';
@@ -1185,6 +1182,15 @@ class SmokePilot {
       final err = await ctrl.loadSlot('slot1');
       _log(err == null ? 'сейв/загрузка ок' : 'ошибка загрузки: $err');
       await _wait(3);
+      // герой сам идёт к цели: по деревне и через большой город
+      for (final (ch, map, at) in const [(2, 'buena', 'spawn'), (3, 'roa', 'entry'), (12, 'sharia', 'entry')]) {
+        ctrl.devSetChapter(ch);
+        ctrl.teleport(map, at);
+        await _wait(2.5);
+        await _playDialogues(max: 40, pace: 0.4);
+        await _autoGoal(30);
+        await _playDialogues(max: 3, pace: 0.6);
+      }
       ctrl.toTitle();
       await _wait(3);
       _log('SMOKE DONE');
