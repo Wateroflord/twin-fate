@@ -18,6 +18,7 @@ import '../content/personal_quests.dart';
 import '../content/pets.dart';
 import '../content/story.dart';
 import '../core/character.dart';
+import '../core/dialogue.dart' show isQuestReady;
 import '../core/enemies.dart';
 import '../core/items.dart';
 import '../core/looks.dart';
@@ -1012,26 +1013,72 @@ class _MenuViewState extends State<MenuView> {
     ]);
   }
 
+  /// Портрет того, кто дал задание: по имени — из списка говорящих или среди жителей карт.
+  String _giverFace(QuestDef q) {
+    if (q.guild) return 'face:${q.id.startsWith('d_') ? 'demon_f' : 'clerk'}';
+    final known = speakerSprites[q.giver];
+    if (known != null) return widget.sheets.faceFor(known);
+    for (final m in mapDefs.values) {
+      for (final n in m.npcs) {
+        if (n.name == q.giver) return widget.sheets.faceFor(n.sprite);
+      }
+    }
+    return 'icon:scroll';
+  }
+
   Widget _questLine(QuestDef q, QuestState st) {
     final s = ctrl.state;
-    final progress = switch (q.type) {
-      QuestType.kill => '${st.progress}/${q.count}',
-      QuestType.collect => '${s.count(q.target).clamp(0, q.count)}/${q.count}',
-      QuestType.talk => s.flag('talked_${q.target}') ? 'готово' : 'в процессе',
+    final ready = isQuestReady(s, q.id);
+    final (have, need) = switch (q.type) {
+      QuestType.kill => (st.progress, q.count),
+      QuestType.collect => (s.count(q.target).clamp(0, q.count), q.count),
+      QuestType.talk => (s.flag('talked_${q.target}') ? 1 : 0, 1),
     };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Expanded(child: Text('${q.title} — $progress', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont))),
-            if (questGoal(s, q) case final g? when stepTo(s, g) != null) _trackButton('q:${q.id}'),
-          ]),
-          Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
-          Text(q.guild ? 'Сдать: в гильдии ${q.id.startsWith('d_') ? 'Рикариса' : 'Роа'}' : 'Сдать: ${q.giver}', style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
-        ],
+    final back = q.guild ? 'в гильдии ${q.id.startsWith('d_') ? 'Рикариса' : 'Роа'}' : q.giver;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(7, 7, 8, 7),
+      decoration: BoxDecoration(
+        color: ready ? const Color(0xFF223A2A) : const Color(0xFF161C2E),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: ready ? const Color(0xFF6AA86A) : const Color(0xFF343C58)),
       ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SpriteView(sheets: widget.sheets, sprite: _giverFace(q), size: 38),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(q.title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+            Text(q.desc, style: const TextStyle(fontSize: 12, color: Pal.dim, height: 1.25)),
+            const SizedBox(height: 5),
+            Row(children: [
+              if (need > 1) ...[
+                SizedBox(width: 110, child: Bar(value: have, max: need, color: ready ? Pal.good : Pal.gold, height: 6)),
+                const SizedBox(width: 7),
+                Text('$have/$need', style: const TextStyle(fontSize: 12, fontFamily: pixelFont)),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(ready ? 'Готово! Сдать: $back' : 'Сдать: $back',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: ready ? Pal.good : Pal.goldDim)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (q.money > 0) Text(formatMoney(q.money), style: const TextStyle(fontSize: 12, color: Pal.gold)),
+              if (q.xp > 0) Text('${q.xp} опыта', style: const TextStyle(fontSize: 12, color: Color(0xFF9AD08A))),
+              if (q.guildPoints > 0) Text('${q.guildPoints} очк. гильдии', style: const TextStyle(fontSize: 12, color: Color(0xFF9AB8F0))),
+              for (final e in q.rewardItems.entries)
+                if (itemById[e.key] case final d?)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconView(sheets: widget.sheets, icon: 'i_${d.id}', size: 24),
+                    Text(' ${d.name}${e.value > 1 ? ' ×${e.value}' : ''}', style: const TextStyle(fontSize: 12)),
+                  ]),
+            ]),
+          ]),
+        ),
+        if (questGoal(s, q) case final g? when stepTo(s, g) != null) _trackButton('q:${q.id}'),
+      ]),
     );
   }
 

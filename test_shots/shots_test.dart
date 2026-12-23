@@ -27,6 +27,7 @@ import 'package:twin_fate/app/title_screen.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/battle_ai.dart';
 import 'package:twin_fate/core/items.dart';
+import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/services/game_controller.dart';
 import 'package:twin_fate/services/save_service.dart';
 import 'package:twin_fate/core/enemies.dart';
@@ -600,6 +601,28 @@ void main() {
     await t.tapAt(o + Offset(z.width * 0.54 - 30, z.height * 0.55 - 22));
     await pump(t, frames: 60);
     await shot(t, 'formation_1');
+  });
+
+  screen('journal', (t) async {
+    await at(t, 3, 'roa', 'square');
+    for (final q in ['early_lullaby', 'herbs_healer', 'rabbits_pelt']) {
+      if (questById.containsKey(q)) c.startQuest(q);
+    }
+    for (final q in questById.values.where((q) => !q.guild).take(3)) {
+      c.startQuest(q.id);
+    }
+    for (final q in questById.values.where((q) => q.guild).take(2)) {
+      c.startQuest(q.id);
+      c.state.quests[q.id]!.progress = q.count;
+      if (q.type == QuestType.collect) c.giveItem(q.target, q.count);
+    }
+    c.openMenu('quests');
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    await shot(t, 'journal_0');
+    await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -260));
+    await pump(t, frames: 20);
+    await shot(t, 'journal_1');
   });
 
   screen('perks', (t) async {

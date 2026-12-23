@@ -64,8 +64,8 @@ class _FormationViewState extends State<FormationView> with SingleTickerProvider
     final y = n == 1 ? 0.84 : 0.55 + 0.32 * i / (n - 1);
     // соседи в одном ряду стоят «ёлочкой», чтобы не закрывать друг друга
     var run = 0;
-    for (var j = i - 1; j >= 0 && ctrl.isBack(ctrl.state.party[j]) == ctrl.isBack(id); j--) {
-      run++;
+    for (var j = 0; j < i; j++) {
+      if (ctrl.isBack(ctrl.state.party[j]) == ctrl.isBack(id)) run++;
     }
     return Offset((_x[id] ?? _want(id)) * z.width + (run.isOdd ? 26 : -30), y * z.height);
   }
