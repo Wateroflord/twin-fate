@@ -240,12 +240,12 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     final res = ctrl.timedHit(e, grade);
     final t = e.target!, enemy = t.startsWith('e:');
     final c = _center(t);
-    _adj[t] = (_adj[t] ?? 0) + (enemy ? -res.change : res.change);
+    _adj[t] = (_adj[t] ?? 0.0) + (enemy ? -res.change : res.change);
     if (res.saved) _saved.add(t);
     if (res.counter > 0 && e.actor != null) {
       final a = _center(e.actor!);
-      _adj[e.actor!] = (_adj[e.actor!] ?? 0) - res.counter;
-      _m.targetHp[e.actor!] = math.max(1, (_m.targetHp[e.actor!] ?? 1) - res.counter);
+      _adj[e.actor!] = (_adj[e.actor!] ?? 0.0) - res.counter;
+      _m.targetHp[e.actor!] = math.max(1.0, (_m.targetHp[e.actor!] ?? 1.0) - res.counter);
       _m.flash[e.actor!] = 1;
       _m.shakeOf[e.actor!] = 1;
       _float('ответ ${res.counter}', const Color(0xFFFFE08A), a.dx, a.dy - 26, size: 15);
@@ -253,8 +253,8 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     }
     if (_hitDone) {
       // нажали чуть позже удара — поправить полоску вслед
-      final now = _m.targetHp[t] ?? 0;
-      _m.targetHp[t] = enemy ? (now <= 0 ? 0 : math.max(1, now - res.change)) : now + res.change;
+      final now = _m.targetHp[t] ?? 0.0;
+      _m.targetHp[t] = enemy ? (now <= 0 ? 0.0 : math.max(1.0, now - res.change)) : now + res.change;
       if (res.change > 0) {
         _float(enemy ? '+${res.change}' : '−${res.change} урона', enemy ? const Color(0xFFFFE08A) : const Color(0xFF9AE0FF), c.dx + 26, c.dy - 6, size: 13);
       }
@@ -273,11 +273,11 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
   /// Здоровье после события с учётом нажатий.
   double _hpAfter(String key, int hp) {
-    final v = hp + (_adj[key] ?? 0);
-    if (key.startsWith('e:')) return hp <= 0 ? 0 : math.max(1, v);
+    final double v = hp + (_adj[key] ?? 0.0);
+    if (key.startsWith('e:')) return hp <= 0 ? 0 : math.max(1.0, v);
     if (hp <= 0 && !_saved.contains(key)) return 0;
     final max = ctrl.battle?.byKey(key)?.maxHp ?? 9999;
-    return v.clamp(0, max).toDouble();
+    return v.clamp(0.0, max.toDouble());
   }
 
   @override
