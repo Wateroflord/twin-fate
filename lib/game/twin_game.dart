@@ -17,6 +17,7 @@ import '../content/crowds.dart';
 import '../content/world.dart' show mapDefs;
 import '../core/crowd.dart';
 import '../content/pets.dart';
+import '../content/touch.dart';
 import '../core/pathing.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
@@ -1291,6 +1292,10 @@ class TwinGame extends FlameGame {
   double _barkT = 0, _barkWait = 2.5;
   final List<String> _barkSaid = [];
 
+  /// Сказанное о вещах — чтобы не повторяться подряд.
+  final List<String> _touchSaid = [];
+  double _touchTalk = -99;
+
   void _updateBarks(double dt) {
     if (ctrl.mode != Mode.explore) {
       _barkAt = null;
@@ -1334,6 +1339,11 @@ class TwinGame extends FlameGame {
     final text = lines[_rnd.nextInt(lines.length)];
     _barkSaid.add(text);
     if (_barkSaid.length > 14) _barkSaid.removeAt(0);
+    _say(text, at);
+  }
+
+  /// Пузырь с репликой над головой.
+  void _say(String text, Offset Function() at) {
     _barkAt = at;
     _barkT = 0;
     _barkText = TextPainter(

@@ -1092,6 +1092,37 @@ void main() {
     }
   });
 
+  screen('touch', (t) async {
+    // потрогать вещи: нажать на них с трёх клеток
+    for (final (ch, map, what, name) in const [
+      (2, 'buena', 'tree', 'tree'), (3, 'roa', 'fountain', 'fountain'), (2, 'greyrat_house', 'shelf', 'shelf'), (9, 'rosenberg', 'pine', 'snow'), (12, 'sharia', 'statue', 'statue'),
+    ]) {
+      await at(t, ch, map, c.assets.maps[map]!.hasPoint('entry') ? 'entry' : 'spawn', party: ['rudeus']);
+      final m = c.mapData;
+      final size = t.view.physicalSize / t.view.devicePixelRatio;
+      var done = false;
+      for (final o in m.objects.where((o) => o.name.startsWith(what))) {
+        final tx = o.x ~/ 16, ty = (o.y - 1) ~/ 16;
+        if (tx < 14 && !c.mapDef.indoor || ty < 7 && !c.mapDef.indoor || tx > m.w - 14 && !c.mapDef.indoor || ty > m.h - 9 && !c.mapDef.indoor) continue;
+        if (ty + 3 >= m.h || [1, 2, 3].any((d) => c.assets.solidAt(m, tx, ty + d))) continue;
+        c.state
+          ..x = tx * 16 + 8
+          ..y = (ty + 3) * 16 + 13;
+        await pump(t, frames: 16);
+        c.toasts.value = const [];
+        final vw = size.width / 2, vh = size.height / 2;
+        final mw = m.w * 16.0, mh = m.h * 16.0;
+        final cx = mw <= vw ? mw / 2 : c.state.x.clamp(vw / 2, mw - vw / 2), cy = mh <= vh ? mh / 2 : (c.state.y - 6).clamp(vh / 2, mh - vh / 2);
+        c.tapWorld = Offset(size.width / 2 + (o.x - cx) * 2, size.height / 2 + (o.y - 6 - cy) * 2);
+        await pump(t, frames: 26);
+        await shot(t, 'touch_$name');
+        done = true;
+        break;
+      }
+      expect(done, isTrue, reason: 'на $map не нашлось $what');
+    }
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

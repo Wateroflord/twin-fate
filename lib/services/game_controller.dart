@@ -28,6 +28,7 @@ import '../content/goals.dart';
 import '../content/scenes_yolka.dart' show festName, yolkaBuena, yolkaHome;
 import '../content/stagecraft.dart';
 import '../content/story.dart';
+import '../content/touch.dart';
 import '../content/finds.dart';
 import '../content/world.dart';
 import '../core/battle.dart';
@@ -699,6 +700,31 @@ class GameController extends ChangeNotifier implements EffectHost {
     toast('${p.name} теперь с тобой! ${p.bonus}');
     worldVersion++;
     notifyListeners();
+  }
+
+  final Set<String> _touchedToday = {};
+
+  /// Потрогали дерево или куст: с каждого раз в день, всего не больше [touchFindsPerDay] находок.
+  void touchLoot(String kind, int x, int y) {
+    final t = touches[kind];
+    if (t == null || t.loot.isEmpty) return;
+    if (state.flagValue('touch_day') != state.day) {
+      state.setFlag('touch_day', state.day);
+      state.setFlag('touch_n', 0);
+      _touchedToday.clear();
+    }
+    if (state.flagValue('touch_n') >= touchFindsPerDay || !_touchedToday.add('${state.mapId}:$x,$y')) return;
+    var roll = (state.day * 7919 + x * 10473 + y * 12983 + state.mapId.length * 331) % 100;
+    for (final e in t.loot.entries) {
+      roll -= e.value;
+      if (roll >= 0) continue;
+      state.setFlag('touch_n', state.flagValue('touch_n') + 1);
+      state.addItem(e.key);
+      sound.sfx('bonus', volume: 0.5);
+      toast('Нашлось: ${itemById[e.key]?.name}', item: e.key);
+      notifyListeners();
+      return;
+    }
   }
 
   /// Погладили зверя в городе или деревне.

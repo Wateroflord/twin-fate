@@ -41,6 +41,13 @@ class _ToCritter extends _Aim {
   final _Critter beast;
 }
 
+/// Вещь на карте: дерево, бочка, фонтан…
+class _ToThing extends _Aim {
+  const _ToThing(this.thing, this.kind);
+  final MapObject thing;
+  final String kind;
+}
+
 /// Текущая прогулка.
 class _Walk {
   _Aim? aim;
@@ -163,8 +170,12 @@ extension _AutoWalk on TwinGame {
         ..chat = null;
       aim = _ToWalker(passer);
     } else {
-      final door = _walkDoor(p);
-      if (door != null) {
+      final thing = _thingUnder(p);
+      final kind = thing == null ? null : touchKind(thing.name);
+      final door = kind == null ? _walkDoor(p) : null;
+      if (thing != null && kind != null) {
+        aim = _ToThing(thing, kind);
+      } else if (door != null) {
         aim = _ToWarp(door.$2);
         _walk.aimed = door.$1;
       } else {
@@ -186,6 +197,20 @@ extension _AutoWalk on TwinGame {
         ..markT = 0.45
         ..bad = true;
     }
+  }
+
+  /// Вещь под пальцем: из перекрывающихся — та, что ближе к зрителю.
+  MapObject? _thingUnder(Offset p) {
+    MapObject? best;
+    for (final o in _data.objects) {
+      if (best != null && o.y <= best.y) continue;
+      final src = atlas.objectSrc(o.name);
+      if (src == null || _hiddenTiles.contains('${(o.x / tileSize).floor()},${((o.y - 1) / tileSize).floor()}')) continue;
+      // у высоких деревьев считается ствол и низ кроны: под макушкой чаще хотят просто пройти
+      final h = src.height > 26 ? src.height * 0.62 : src.height;
+      if (Rect.fromLTWH(o.x - src.width / 2, o.y - h, src.width, h).contains(p)) best = o;
+    }
+    return best;
   }
 
   /// Дверь или выход под пальцем: сама клетка перехода, а если нажали на дом — его дверь.
@@ -354,6 +379,7 @@ extension _AutoWalk on TwinGame {
       _ToObj(:final obj) => (Offset(obj.tx * tileSize + 8.0, obj.ty * tileSize + 8.0), 1.6),
       _ToWalker(:final walker) => (Offset(walker.x, walker.y - 5), 1.6),
       _ToCritter(:final beast) => (Offset(beast.x, beast.y - 5), 1.6),
+      _ToThing(:final thing) => (Offset(thing.x.toDouble(), thing.y - 7.0), 2.7),
       _ToMob(:final mob) => (Offset(mob.x, mob.y - 5), 1.6),
       _ToWarp() => (_walk.aimed, 0.4),
       _ToGround() => (_walk.aimed, 2.6),
@@ -442,11 +468,62 @@ extension _AutoWalk on TwinGame {
         if ((at - me).distance > 34) return;
         s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
         _petCritter(beast);
+      case _ToThing(:final thing, :final kind):
+        final at = Offset(thing.x.toDouble(), thing.y - 3.0);
+        if ((at - me).distance > 48) return;
+        s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
+        _touchThing(thing, kind);
       case _ToMob():
         if (tries < 6 && _walkTo(aim)) _walk.tries = tries + 1;
       case _ToWarp() || _ToGround():
         break;
     }
+  }
+
+  /// Коснулись вещи: слово героя, звук, листья или искры — и, может быть, находка.
+  void _touchThing(MapObject o, String kind) {
+    final t = touches[kind];
+    if (t == null) return;
+    // пока Рудеуса нет рядом, про него не шутим
+    final alone = ctrl.state.party.contains('rudeus') ? const <String>[] : t.lines.where((l) => l.contains('Рудеус')).toList();
+    final line = touchLine(ctrl.state, kind, o.x * 7 + o.y * 13 + (_anim * 10).floor(), skip: [..._touchSaid, ...alone]);
+    // подряд не болтаем: второе дерево за минуту просто зашуршит
+    if (line != null && (_anim - _touchTalk > 9 || !{'pine', 'tree', 'bush', 'rock', 'dead'}.contains(kind))) {
+      _touchTalk = _anim;
+      _touchSaid.add(line);
+      if (_touchSaid.length > 12) _touchSaid.removeAt(0);
+      _say(line, () => Offset(ctrl.state.x, ctrl.state.y));
+    }
+    ctrl.sound.sfx(t.sound, volume: 0.45);
+    final src = atlas.objectSrc(o.name);
+    final h = src?.height ?? 16, w = src?.width ?? 16;
+    double rx(double k) => o.x + (_rnd.nextDouble() - 0.5) * w * k;
+    double ry() => o.y - h * (0.35 + _rnd.nextDouble() * 0.5);
+    switch (t.fx) {
+      case TouchFx.leaves:
+        for (var i = 0; i < 6; i++) {
+          _particles.add(_Particle(_season == 3 ? 2 : 1, rx(0.8), ry(), (_rnd.nextDouble() - 0.5) * 14, 16 + _rnd.nextDouble() * 10, 1.1 + _rnd.nextDouble() * 0.6));
+        }
+      case TouchFx.petals:
+        for (var i = 0; i < 9; i++) {
+          _particles.add(_Particle(1, rx(0.9), ry(), 6 + _rnd.nextDouble() * 10, 12 + _rnd.nextDouble() * 8, 1.6));
+        }
+      case TouchFx.dust:
+        for (var i = 0; i < 4; i++) {
+          _particles.add(_Particle(5, rx(0.7), o.y - 3 - _rnd.nextDouble() * 5, 0, -5, 0.55));
+        }
+      case TouchFx.splash:
+        for (var i = 0; i < 5; i++) {
+          _particles.add(_Particle(6, rx(0.5), o.y - h * 0.4, 0, 0, 0.3 + _rnd.nextDouble() * 0.25));
+        }
+      case TouchFx.spark:
+        for (var i = 0; i < 6; i++) {
+          _particles.add(_Particle(4, rx(0.7), ry(), (_rnd.nextDouble() - 0.5) * 8, -6 - _rnd.nextDouble() * 6, 0.9 + _rnd.nextDouble() * 0.5));
+        }
+      case TouchFx.none:
+        break;
+    }
+    ctrl.touchLoot(kind, o.x, o.y);
   }
 
   /// Метка: золотое колечко там, куда идём; красный крестик — сюда не дойти.
@@ -469,8 +546,8 @@ extension _AutoWalk on TwinGame {
       _ToWalker(:final walker) => Offset(walker.x, walker.y),
       _ToCritter(:final beast) => Offset(beast.x, beast.y),
       _ToObj() => _walk.aimed + const Offset(0, 4),
-      _ToGround() when _walk.steps.isNotEmpty => _walk.steps.last,
-      _ToGround() || _ToWarp() => _walk.aimed,
+      _ToGround() || _ToThing() when _walk.steps.isNotEmpty => _walk.steps.last,
+      _ToGround() || _ToThing() || _ToWarp() => _walk.aimed,
       null => _walk.mark,
     };
     final k = 1 - t / 0.7; // 0 → 1: колечко сжимается к месту

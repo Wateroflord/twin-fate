@@ -8,6 +8,7 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/stagecraft.dart';
 import 'package:twin_fate/content/story.dart';
+import 'package:twin_fate/content/touch.dart';
 import 'package:twin_fate/content/barks.dart';
 import 'package:twin_fate/content/crowds.dart';
 import 'package:twin_fate/core/crowd.dart';
@@ -441,6 +442,27 @@ void main() {
       final main = g.enemies.map((e) => enemyById[e]!).reduce((a, b) => b.hp > a.hp ? b : a);
       if (main.id.startsWith('biheiril')) continue; // армия — без прозвища
       expect(epithets.containsKey(main.id), isTrue, reason: '${g.id}: ${main.id} — ${main.name}');
+    }
+  });
+
+  test('вещи, которые можно потрогать: слова, звуки и находки на месте', () {
+    final names = {
+      for (final f in Directory('assets/maps').listSync().whereType<File>())
+        for (final o in (jsonDecode(f.readAsStringSync()) as Map)['objects'] as List) (o as List).first as String,
+    };
+    final kinds = {for (final n in names) if (touchKind(n) case final k?) k};
+    for (final k in kinds) {
+      expect(touches.containsKey(k), isTrue, reason: 'нет слов для «$k»');
+    }
+    for (final e in touches.entries) {
+      expect(kinds, contains(e.key), reason: '«${e.key}» нигде не стоит');
+      expect(File('assets/audio/sfx/${e.value.sound}.ogg').existsSync(), isTrue, reason: '${e.key}: звук ${e.value.sound}');
+      for (final id in e.value.loot.keys) {
+        expect(itemById.containsKey(id), isTrue, reason: '${e.key}: вещь $id');
+      }
+      for (final l in [...e.value.lines, ...e.value.winter]) {
+        expect(l.length, lessThan(90), reason: l);
+      }
     }
   });
 }
