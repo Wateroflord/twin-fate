@@ -1164,10 +1164,12 @@ void main() {
     c.openMenu('beasts');
     c.toasts.value = const [];
     await pump(t, frames: 14);
+    await t.tap(find.text('Звери'));
+    await pump(t, frames: 6);
     final o = t.getTopLeft(find.byType(GridView));
     // первый, кого можно найти отсюда
     for (var i = 0; i < 30 && find.text('Найти').evaluate().isEmpty; i++) {
-      await t.tapAt(o + Offset(34.0 + (i % 5) * 72, 34.0 + (i ~/ 5) * 72));
+      await t.tapAt(o + Offset(24.0 + (i % 6) * 48, 24.0 + (i ~/ 6) * 48));
       await pump(t, frames: 4);
       if (i == 0) await shot(t, 'hunt_0');
     }

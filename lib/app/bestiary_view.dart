@@ -150,11 +150,14 @@ class _BestiaryViewState extends State<BestiaryView> {
     const small = TextStyle(fontSize: 12, height: 1.25);
     Widget stat(IconData i, String t, int v) => Expanded(
           child: Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(i, size: 12, color: Pal.goldDim),
-              const SizedBox(width: 3),
-              Text('$v', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.1)),
-            ]),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(i, size: 12, color: Pal.goldDim),
+                const SizedBox(width: 3),
+                Text('$v', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.1)),
+              ]),
+            ),
             Text(t, maxLines: 1, style: const TextStyle(fontSize: 9.5, color: Pal.dim, height: 1.1)),
           ]),
         );
