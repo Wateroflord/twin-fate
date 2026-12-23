@@ -7,6 +7,7 @@ import '../content/forge.dart';
 import '../core/items.dart';
 import '../services/game_controller.dart';
 import 'keeper_frame.dart';
+import 'needs.dart';
 import 'shop_view.dart';
 import 'theme.dart';
 
@@ -19,10 +20,12 @@ class ForgeView extends StatefulWidget {
   State<ForgeView> createState() => _ForgeViewState();
 }
 
-class _ForgeViewState extends State<ForgeView> {
+class _ForgeViewState extends State<ForgeView> with SeekState {
   int _tab = 0; // 0 ковка, 1 улучшение, 2 зачарование, 3 руны
 
   GameController get ctrl => widget.ctrl;
+  @override
+  GameController get seekCtrl => widget.ctrl;
 
   String _mats(Map<String, int> mats) => mats.entries
       .map((e) => '${itemById[e.key]?.name ?? e.key} ${ctrl.state.count(e.key)}/${e.value}')
@@ -49,13 +52,14 @@ class _ForgeViewState extends State<ForgeView> {
         ],
       ),
       children: [
+        ...seekBar,
         if (_tab == 0)
           for (final r in recipes)
             if (itemById[r.result] != null)
               ItemRow(
                 sheets: widget.sheets,
                 item: itemById[r.result]!,
-                subtitle: '${_mats(r.mats)}${r.note.isEmpty ? '' : ' · ${r.note}'}',
+                below: needLine(r.mats, note: r.note),
                 right: formatMoney(ctrl.forgePrice(r.money)),
                 action: 'Ковать',
                 enabled: ctrl.canCraft(r),
@@ -76,7 +80,8 @@ class _ForgeViewState extends State<ForgeView> {
               return ItemRow(
                 sheets: widget.sheets,
                 item: d,
-                subtitle: maxed ? 'Лучше уже не сделать.' : '→ +$to ($gain): ${_mats(upgradeMats(to))}',
+                subtitle: maxed ? 'Лучше уже не сделать.' : null,
+                below: maxed ? null : needLine(upgradeMats(to), lead: '→ +$to ($gain):'),
                 right: maxed ? '' : formatMoney(ctrl.forgePrice(upgradeMoney(to))),
                 action: maxed ? 'Готово' : 'Улучшить',
                 enabled: blocker == null,

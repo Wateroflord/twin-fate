@@ -1123,6 +1123,37 @@ void main() {
     }
   });
 
+  screen('seek', (t) async {
+    // чего не хватает для рецепта: нажать — и герой идёт за этим
+    await at(t, 12, 'sharia', 'entry', party: ['eris']);
+    for (final m in ['forest', 'buena', 'mine', 'sharia_woods', 'rosenberg', 'north_road']) {
+      c.state.setFlag('visited_$m');
+    }
+    c.state.items.clear();
+    c.giveItem('ore_iron', 1);
+    c.giveItem('herb', 1);
+    for (final (name, open, mode) in [('forge', c.openForge, Mode.forge), ('cooking', c.openCooking, Mode.cooking), ('alchemy', c.openAlchemy, Mode.alchemy)]) {
+      open();
+      c.mode = mode;
+      c.toasts.value = const [];
+      c.refresh();
+      await pump(t, frames: 12);
+      await t.tap(find.byIcon(Icons.search).first);
+      await pump(t, frames: 8);
+      await shot(t, 'seek_$name');
+      if (name != 'alchemy') c.closePanel();
+      await pump(t, frames: 4);
+    }
+    await t.tap(find.text('Идти').first);
+    await pump(t, frames: 30);
+    await shot(t, 'seek_go');
+    expect(c.mode, Mode.explore);
+    c.openMenu('quests');
+    await pump(t, frames: 10);
+    await shot(t, 'seek_journal');
+    c.closeMenu();
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

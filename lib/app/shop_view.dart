@@ -188,9 +188,13 @@ class ItemRow extends StatelessWidget {
     this.subtitle,
     this.party,
     this.extra,
+    this.below,
   });
   final SpriteSheets sheets;
   final ItemDef item;
+
+  /// Своя строка вместо описания (например, материалы, на которые можно нажать).
+  final Widget? below;
 
   /// Вторая кнопка: «×5» или «Все».
   final (String, VoidCallback?)? extra;
@@ -219,7 +223,7 @@ class ItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title ?? itemTitle(item.id), style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Color(item.rarity.color))),
-                Text(subtitle ?? _withTrait(item), style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                below ?? Text(subtitle ?? _withTrait(item), style: const TextStyle(fontSize: 12, color: Pal.dim)),
                 if (party != null) gearHintText(item, party!),
               ],
             ),

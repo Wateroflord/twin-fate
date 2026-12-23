@@ -530,7 +530,34 @@ class GameController extends ChangeNotifier implements EffectHost {
           if (questById[e.key] case final q?)
             if (questGoal(s, q) case final g?) ('q:${q.id}', g),
       if (treasureMapOf(s) case final m?) ('t:treasure', Goal.visit(m, 'Клад по карте')),
+      if (seeking case (final id, final need)?)
+        if (s.count(id) < need)
+          if (itemSource(s, id, '${itemById[id]?.name ?? id} ${s.count(id)}/$need') case (final g, _)?) ('i:$id', g),
     ];
+  }
+
+  /// Что ищем для кузницы, котла или кухни: вещь и сколько нужно.
+  (String, int)? get seeking {
+    for (final e in state.flags.entries) {
+      if (e.key.startsWith('seek:')) return (e.key.substring(5), e.value);
+    }
+    return null;
+  }
+
+  /// «Где взять?» — поставить стрелку к недостающей вещи. Возвращает, где она и можно ли дойти пешком.
+  (Goal, bool)? seek(String item, int need) {
+    final src = itemSource(state, item, itemById[item]?.name ?? item);
+    if (src == null) return null;
+    state.flags.removeWhere((k, _) => k.startsWith('seek:'));
+    state.setFlag('seek:$item', need);
+    track('i:$item');
+    return src;
+  }
+
+  void stopSeeking() {
+    state.flags.removeWhere((k, _) => k.startsWith('seek:'));
+    if (tracked?.startsWith('i:') ?? false) track(null);
+    notifyListeners();
   }
 
   /// Что игрок выбрал сам (null — вести по сюжету).

@@ -17,6 +17,7 @@ import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/scenes_home.dart' show guestToday, homeEventFor;
 import 'package:twin_fate/content/gallery.dart';
 import 'package:twin_fate/content/goals.dart';
+import 'package:twin_fate/content/story.dart' show shops;
 import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/content/help.dart';
 import 'package:twin_fate/content/interludes.dart';
@@ -3477,5 +3478,45 @@ void main() {
       final g = questGoal(c.state, questById[id]!)!;
       expect(mapDefs[g.map]!.npcs.any((n) => n.id == g.id), isTrue, reason: '$id: ${g.map}/${g.id}');
     }
+  });
+
+  test('«Где взять?»: у каждого материала есть место, стрелка туда ведёт и гаснет, когда хватает', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    final need = <String>{
+      for (final r in recipes) ...r.mats.keys,
+      for (final d in dishes) ...d.ingredients.keys,
+      for (final b in brews) ...b.ingredients.keys,
+      for (var i = 1; i <= maxPlus; i++) ...upgradeMats(i).keys,
+      ...enchantMats.keys,
+    };
+    c.state.chapter = 15;
+    for (final m in mapDefs.keys) {
+      c.state.setFlag('visited_$m');
+    }
+    // то, что делают сами, выигрывают или получают по сюжету
+    final made = {for (final r in recipes) r.result, for (final d in dishes) d.result, for (final b in brews) b.result};
+    final none = [for (final id in need) if (itemSource(c.state, id, id) == null && !made.contains(id) && !sourceHints.containsKey(id)) id];
+    expect(none, isEmpty, reason: 'неизвестно, где взять');
+    for (final (shop, map, npc) in shopKeepers) {
+      expect(shops.containsKey(shop), isTrue, reason: shop);
+      expect(mapDefs[map]!.npcs.any((n) => n.id == npc), isTrue, reason: '$map/$npc');
+    }
+    // стрелка к траве
+    c.state.items.remove('herb');
+    c.teleport('buena', 'spawn');
+    final src = c.seek('herb', 2);
+    expect(src, isNotNull);
+    expect(c.seeking, ('herb', 2));
+    c.staleGoal();
+    expect(c.goalView?.key, 'i:herb');
+    c.giveItem('herb', 2);
+    c.staleGoal();
+    expect(c.goalView?.key, isNot('i:herb'), reason: 'хватает — снова ведём по сюжету');
+    c.seek('herb', 9);
+    c.stopSeeking();
+    expect(c.seeking, isNull);
+    c.staleGoal();
+    expect(c.goalView?.key, isNot('i:herb'));
   });
 }

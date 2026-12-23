@@ -16,6 +16,7 @@ import 'scenes_ch16.dart' show sokasFound;
 import 'scenes_ch5.dart' show deadEndQuests;
 import 'scenes_early.dart' show huntReady, roaReady, roaGuildDone;
 import 'scenes_ranoa_year.dart' show ranoaYearDone;
+import 'story.dart' show shops;
 import 'world.dart';
 
 /// Что нужно сделать в точке цели.
@@ -370,6 +371,68 @@ Goal? _errand(GameState s, QuestDef q) => switch (q.id) {
       'sq_refugees' => s.flag('refugees_ask_ariel') ? Goal.npc('ars_palace', 'ariel_throne', q.title) : Goal.npc('ars', 'lenora_after', q.title),
       _ => null,
     };
+
+/// Кто держит лавку: товар лавки → на какой карте и к кому идти.
+const List<(String, String, String)> shopKeepers = [
+  ('buena_store', 'buena_store', 'anna'),
+  ('road_merchant', 'road', 'road_merchant'),
+  ('roa_market', 'roa', 'market1'),
+  ('rik_market', 'rikarisu', 'rik_market'),
+  ('port_market', 'wind_port', 'port_market'),
+  ('millis_market', 'zant', 'zant_market'),
+  ('millis_market', 'millishion', 'millis_market'),
+  ('doldia_trade', 'doldia', 'doldia_elder'),
+  ('camp_shop', 'fittoa_ruins', 'camp_merchant'),
+  ('rosen_market', 'rosenberg', 'rosen_market'),
+  ('sharia_market', 'sharia', 'sharia_market'),
+  ('sharia_magic', 'sharia', 'sharia_magic'),
+  ('rapan_market', 'rapan', 'rapan_market'),
+  ('rapan_weapons', 'rapan', 'rapan_weapons'),
+  ('ars_market', 'ars', 'ars_smith'),
+  ('irel_market', 'irel', 'irel_market'),
+  ('irel_armory', 'irel', 'irel_herbalist'),
+];
+
+/// Редкие вещи без постоянного места: что подсказать словами.
+const Map<String, String> sourceHints = {
+  'kraken_ink': 'Остаются после боя с кракеном в проливе.',
+  'beast_fang': 'Дарят Дольдиа тем, кто спас Святого Зверя.',
+  'holy_fur': 'Дарят Дольдиа тем, кто спас Святого Зверя.',
+  'frost_crystal': 'Блестит на снегу: ищи блёстки на Северной дороге и в Розенберге.',
+  'carrot': 'Вырасти на грядке во дворе дома в Шарии: семена — у торговки на рынке.',
+  'pumpkin': 'Вырасти на грядке во дворе дома в Шарии: семена — у торговки на рынке.',
+};
+
+/// Где достать вещь для кузницы, котла или кухни: ближайшее из того, куда можно дойти пешком, — лавка, трава,
+/// руда, сундук, зверь или река. Второе значение — можно ли дойти отсюда.
+(Goal, bool)? itemSource(GameState s, String item, String name) {
+  int? far(String map) => s.flag('visited_$map') ? routeTo(s, s.mapId, map)?.length : null;
+  final all = <Goal>[];
+  for (final (shop, map, npc) in shopKeepers) {
+    if (!(shops[shop]?.items.contains(item) ?? false)) continue;
+    final n = mapDefs[map]?.npcs.where((n) => n.id == npc).firstOrNull;
+    if (n == null || (n.when != null && !n.when!(s))) continue;
+    all.add(Goal.npc(map, npc, '$name — купить'));
+  }
+  if (itemGoal(s, item, '$name — собрать') case final g?) all.add(g.kind == GoalKind.spawn ? Goal.fight(g.map, g.id, '$name — добыча') : g);
+  if (item == 'fish' || item == 'fish_big') {
+    for (final m in mapDefs.values) {
+      for (final o in m.objects) {
+        if (o.kind == ObjKind.fishing) all.add(Goal.obj(m.id, o.id, '$name — поймать'));
+      }
+    }
+  }
+  if ((item == 'carrot' || item == 'pumpkin') && s.flag('visited_family_yard')) all.add(Goal.obj('family_yard', 'plot_0', '$name — с грядки'));
+  if (all.isEmpty) return null;
+  Goal? best;
+  var steps = 999;
+  for (final g in all) {
+    final d = far(g.map);
+    if (d != null && d < steps) (best, steps) = (g, d);
+  }
+  if (best != null) return (best, true);
+  return (all.where((g) => s.flag('visited_${g.map}')).firstOrNull ?? all.first, false);
+}
 
 /// Где выполнять задание (для стрелки): место с нужным врагом, предметом или собеседником; готовое — к заказчику.
 Goal? questGoal(GameState s, QuestDef q) {

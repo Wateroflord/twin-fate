@@ -849,6 +849,15 @@ class _MenuViewState extends State<MenuView> {
           if (hint.isNotEmpty) Text(hint, style: const TextStyle(color: Pal.dim, fontSize: 12)),
           const SizedBox(height: 6),
           for (final g in storyGoals(s)) _goalRow('g:${g.map}/${g.id}', g.text),
+          if (ctrl.seeking case (final id, final need)? when s.count(id) < need)
+            Row(children: [
+              Expanded(child: _goalRow('i:$id', 'Ищем: ${itemById[id]?.name ?? id} ${s.count(id)}/$need')),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(ctrl.stopSeeking),
+                child: const Padding(padding: EdgeInsets.fromLTRB(8, 0, 2, 5), child: Icon(Icons.close, size: 16, color: Pal.dim)),
+              ),
+            ]),
           const Text('Стрелка в мире и метка на мини-карте ведут к выбранной цели.', style: TextStyle(fontSize: 11, color: Pal.dim)),
         ]),
         _section('Задания', [
