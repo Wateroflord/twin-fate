@@ -44,6 +44,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   GameController get ctrl => widget.ctrl;
 
+  static const _miniGames = {Mode.lesson, Mode.contest, Mode.spar, Mode.armor, Mode.fishing};
+
   @override
   void initState() {
     super.initState();
@@ -219,8 +221,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   child: SafeArea(child: Center(child: HintCard(ctrl: ctrl))),
                 ),
               ),
-            // в диалогах и бою сообщения — у самого верха, по одному; в мире они в верхней строке
-            if (mode != Mode.explore)
+            // в диалогах и бою сообщения — у самого верха, по одному; в мире они в верхней строке.
+            // В мини-играх там подсказка, как играть, поэтому сообщения ждут конца игры
+            if (mode != Mode.explore && !_miniGames.contains(mode))
               Positioned(
                 top: 8,
                 left: 0,

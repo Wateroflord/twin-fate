@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -227,23 +228,58 @@ class InfoBar extends StatelessWidget {
 }
 
 /// Цель: что делать и где. Нажатие открывает журнал — там можно выбрать, куда вести стрелку.
-class ObjectiveHud extends StatelessWidget {
+class ObjectiveHud extends StatefulWidget {
   const ObjectiveHud({super.key, required this.ctrl});
   final GameController ctrl;
+
+  @override
+  State<ObjectiveHud> createState() => _ObjectiveHudState();
+}
+
+class _ObjectiveHudState extends State<ObjectiveHud> with SingleTickerProviderStateMixin {
+  /// Новая цель: плашка вспыхивает золотом и гаснет.
+  late final AnimationController _news = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200), value: 1);
+
+  GameController get ctrl => widget.ctrl;
+
+  @override
+  void dispose() {
+    _news.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final o = ctrl.state.objective;
     final g = ctrl.goalView;
     if (o.isEmpty && g == null) return const SizedBox.shrink();
+    // под заставкой главы и карточкой-подсказкой вспышку не видно — ждём
+    if (ctrl.goalNews != ctrl.goalSeen && ctrl.chapterCard == null && ctrl.hint == null) {
+      ctrl.goalSeen = ctrl.goalNews;
+      _news.forward(from: 0);
+    }
+    return AnimatedBuilder(animation: _news, builder: (context, _) => _plate(o, g, _news.value));
+  }
+
+  Widget _plate(String o, GoalView? g, double t) {
+    final glow = t >= 1 ? 0.0 : (1 - t) * (0.62 + 0.38 * math.cos(t * 26));
     return GestureDetector(
       onTap: () => ctrl.openMenu('quests'),
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 3, 8, 4),
-        decoration: panelBox(color: const Color(0xAA141A2E), radius: 6, border: const Color(0x66D8B25A)),
+        decoration: panelBox(
+          color: Color.lerp(const Color(0xAA141A2E), const Color(0xF04A3A14), glow)!,
+          radius: 6,
+          border: Color.lerp(const Color(0x66D8B25A), Pal.gold, glow)!,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (t < 0.85)
+              Opacity(
+                opacity: ((0.85 - t) / 0.2).clamp(0.0, 1.0),
+                child: const Text('Новая цель', style: TextStyle(fontSize: 10, height: 1.3, color: Color(0xFFFFE9A8), fontFamily: pixelFont)),
+              ),
             if (g != null)
               Text('➤ ${g.text}${g.where.isEmpty ? '' : '  (${g.where})'}',
                   textAlign: TextAlign.center,

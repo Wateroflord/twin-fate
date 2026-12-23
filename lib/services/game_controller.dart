@@ -180,6 +180,9 @@ class GameController extends ChangeNotifier implements EffectHost {
   final ValueNotifier<String?> actionHint = ValueNotifier(null);
   final ValueNotifier<List<Toast>> toasts = ValueNotifier(const []);
 
+  /// Счётчик новых целей: плашка цели вспыхивает, когда он вырос. [goalSeen] — что игрок уже видел.
+  int goalNews = 0, goalSeen = 0;
+
   /// После побега монстры не нападают несколько секунд.
   DateTime graceUntil = DateTime.fromMillisecondsSinceEpoch(0);
   bool noClip = false;
@@ -3561,7 +3564,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   void setObjective(String text) {
     if (text == state.objective) return; // та же цель — не повторять всплывашку
     state.objective = text;
-    toast('Цель: $text');
+    goalNews++;
   }
 
   @override
