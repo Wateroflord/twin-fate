@@ -94,6 +94,88 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
     ctrl.advance();
   }
 
+  bool _log = false;
+
+  Widget _topButton(String text, IconData icon, VoidCallback onTap, {bool on = false}) => Material(
+        color: on ? Pal.gold.withValues(alpha: 0.9) : const Color(0xAA1A1A2A),
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: on ? const Color(0xFF1A1A2A) : Pal.gold),
+                if (text.isNotEmpty) const SizedBox(width: 4),
+                if (text.isNotEmpty) Text(text, style: TextStyle(fontSize: 12, color: on ? const Color(0xFF1A1A2A) : Pal.text)),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// Прошлые реплики: свежие внизу, прокрутка вверх.
+  Widget _logPanel() => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _log = false),
+        child: Container(
+          color: const Color(0xE60B0A14),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Прошлые реплики', style: TextStyle(color: Pal.gold, fontSize: 16, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+                  _topButton('Закрыть', Icons.close, () => setState(() => _log = false)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  reverse: true,
+                  itemCount: ctrl.said.length,
+                  itemBuilder: (context, i) {
+                    final l = ctrl.said[ctrl.said.length - 1 - i];
+                    final mine = l.text.startsWith('→');
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 40,
+                            height: l.who == null ? 4 : 38,
+                            child: l.who == null || l.sprite == null ? null : SpriteView(sheets: sheets, sprite: sheets.faceFor(l.sprite!), size: 38),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(children: [
+                                if (l.who != null)
+                                  TextSpan(text: '${l.who}  ', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
+                                TextSpan(
+                                    text: l.text,
+                                    style: TextStyle(
+                                        color: mine ? Pal.good : (l.who == null ? Pal.dim : Pal.text),
+                                        fontStyle: l.who == null ? FontStyle.italic : FontStyle.normal)),
+                              ]),
+                              style: const TextStyle(fontSize: 14, height: 1.3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   /// Чужая речь: знакомые слова — светлые, незнакомые — приглушённые курсивом.
   List<TextSpan> _mixed(String visible, String full, String original) {
     final heard = full.split(' '), real = original.split(' ');
@@ -191,30 +273,17 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                 ),
               ),
             ),
-          // перемотка диалога: до ближайшего выбора
+          // перемотка диалога до ближайшего выбора и список прошлых реплик
           Positioned(
             left: 12,
             top: 10,
-            child: Material(
-              color: ctrl.fastForward ? Pal.gold.withValues(alpha: 0.9) : const Color(0xAA1A1A2A),
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => ctrl.setFastForward(!ctrl.fastForward),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.fast_forward, size: 18, color: ctrl.fastForward ? const Color(0xFF1A1A2A) : Pal.gold),
-                      const SizedBox(width: 4),
-                      Text(ctrl.fastForward ? 'Стоп' : 'Перемотка',
-                          style: TextStyle(fontSize: 12, color: ctrl.fastForward ? const Color(0xFF1A1A2A) : Pal.text)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            child: Row(children: [
+              _topButton(ctrl.fastForward ? 'Стоп' : 'Перемотка', Icons.fast_forward, () => ctrl.setFastForward(!ctrl.fastForward), on: ctrl.fastForward),
+              if (ctrl.said.isNotEmpty && !ctrl.fastForward) ...[
+                const SizedBox(width: 6),
+                _topButton('', Icons.history, () => setState(() => _log = true)),
+              ],
+            ]),
           ),
           Positioned(
             left: 12,
@@ -274,6 +343,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
               ),
             ),
           ),
+          if (_log) Positioned.fill(child: _logPanel()),
         ],
       ),
     );

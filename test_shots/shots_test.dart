@@ -714,6 +714,19 @@ void main() {
     }
   });
 
+  screen('saidlog', (t) async {
+    await at(t, 8, 'red_jaw', 'ruijerd_farewell', party: ['eris', 'ruijerd']);
+    c.playScene('ruijerd_farewell');
+    for (var i = 0; i < 40 && c.mode == Mode.dialogue && c.said.length < 9; i++) {
+      final d = c.dialogue!;
+      d.choices.isEmpty ? c.advance() : c.choose(0);
+    }
+    await pump(t);
+    await t.tap(find.byIcon(Icons.history));
+    await pump(t);
+    await shot(t, 'saidlog');
+  });
+
   screen('looks', (t) async {
     await at(t, 5, 'wasteland', 'entry', party: ['eris', 'ruijerd']);
     c.setLook(4);

@@ -3306,4 +3306,18 @@ void main() {
     c.onWarp(c.mapDef.warps.firstWhere((w) => w.at == 'exit_l'));
     expect(c.state.mapId, 'roa');
   });
+
+  test('прошлые реплики: запоминаются и сказанное, и свой выбор', () {
+    c.newGame('Тест');
+    expect(c.said, isEmpty);
+    final first = c.dialogue!.text;
+    for (var i = 0; i < 40 && c.dialogue!.choices.isEmpty; i++) {
+      c.advance();
+    }
+    expect(c.said.first.text, first);
+    c.choose(0);
+    expect(c.said.last.text, startsWith('→ '));
+    play(c);
+    expect(c.said.length, lessThanOrEqualTo(80));
+  });
 }

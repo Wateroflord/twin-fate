@@ -1342,6 +1342,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   void _resetSession() {
+    said.clear();
     _scene = null;
     _node = null;
     _queue.clear();
@@ -2333,10 +2334,21 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// Нажатие на диалог: следующая реплика.
+  /// Последние реплики — для кнопки «Реплики» в окне диалога (кто, портрет, что сказал; свой выбор — с «→»).
+  final List<({String? who, String? sprite, String text})> said = [];
+
+  void _remember(String? who, String? sprite, String text) {
+    if (text.isEmpty) return;
+    said.add((who: who, sprite: sprite, text: text));
+    if (said.length > 80) said.removeAt(0);
+  }
+
   void advance() {
     final node = _node;
     if (node == null || mode != Mode.dialogue) return;
     if (_line < node.lines.length) {
+      final now = dialogue;
+      if (now != null) _remember(now.speaker, now.sprite, now.translator != null ? now.original ?? now.text : now.text);
       _line++;
       if (_line >= node.lines.length) {
         _afterLines();
@@ -2359,6 +2371,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final c = choices[index];
     if (c.when != null && !c.when!(state)) return;
     sound.sfx('accept', volume: 0.6);
+    _remember(state.heroName, 'hero', '→ ${_fill(c.text)}');
     final sc = _scene;
     for (final fx in c.fx) {
       fx(this);
