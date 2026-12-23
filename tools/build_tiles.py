@@ -16,6 +16,7 @@ from PIL import Image
 
 import build_caves
 import build_rooms
+import build_soil
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 IMG = os.path.join(ROOT, "assets", "images")
@@ -209,9 +210,19 @@ ST = {"b": (30, 24, 30, 90), "r": (200, 70, 50, 120)}
 art("ash", [".b..b...", "bbb..b..", ".b.bbb.b", "...b.b.."], ST, 4, 6)
 art("ember", ["..b.....", ".brb..b.", "..b..brb", "......b."], ST, 4, 6)
 
+# вода в тёмном лесу: берега той же травы, что и вокруг
+for _n in range(16):
+    if f"water_{_n}" in G:
+        _img = tile(G[f"water_{_n}"])
+        _p = _img.load()
+        for _y in range(T):
+            for _x in range(T):
+                _p[_x, _y] = {(173, 188, 58, 255): (116, 163, 52, 255), (168, 161, 41, 255): (86, 134, 76, 255)}.get(_p[_x, _y], _p[_x, _y])
+        add(f"watd_{_n}", _img)
+
 # ------------------------------------------------------------------ комнаты: полы, стены, ковры (build_rooms.py)
 
-for _name, _img in build_rooms.tiles() + build_caves.tiles():
+for _name, _img in build_rooms.tiles() + build_caves.tiles() + build_soil.tiles():
     add(_name, _img)
 
 # ------------------------------------------------------------------ листы
@@ -226,12 +237,12 @@ for k, im in enumerate(new):
 _all = dict(G)
 _gp = ground.load()
 for k, i in _all.items():
-    if "snow" not in k:
+    if "snow" not in k and not k.startswith("ice_") and not k.startswith("e_ice"):
         continue
     for yy in range(T):
         for xx in range(T):
             c = _gp[(i % PER) * T + xx, (i // PER) * T + yy]
-            if c[3] and max(c[:3]) - min(c[:3]) < 12:
+            if c[3] and max(c[:3]) - min(c[:3]) < 12 and not k.startswith("so_"):
                 v = c[0]
                 _gp[(i % PER) * T + xx, (i // PER) * T + yy] = (int(v * 0.915), int(v * 0.945), min(255, int(v * 0.98)), c[3])
 ground.save(os.path.join(IMG, "ground.png"))
@@ -264,14 +275,19 @@ for name in ("bigtree", "blossom"):
 # настенное и посуда — отдельными рядами снизу листа
 _th = {**build_rooms.things(), **build_caves.things()}
 MAN["objects"] = {k: v for k, v in MAN["objects"].items() if k not in _th}
-_per = objects.width // T
+_x = _y = _row = 0
 _top = objects.height
-_sheet = Image.new("RGBA", (objects.width, _top + (len(_th) + _per - 1) // _per * T))
+_place = {}
+for _name, _img in sorted(_th.items(), key=lambda q: -q[1].height):  # полками: сначала высокие
+    if _x + _img.width > objects.width:
+        _x, _y, _row = 0, _y + _row, 0
+    _place[_name] = (_x, _top + _y)
+    _x, _row = _x + _img.width, max(_row, _img.height)
+_sheet = Image.new("RGBA", (objects.width, _top + _y + _row))
 _sheet.paste(objects, (0, 0))
-for _i, (_name, _img) in enumerate(_th.items()):
-    _x, _y = _i % _per * T, _top + _i // _per * T
-    _sheet.paste(_img, (_x, _y))
-    MAN["objects"][_name] = [_x, _y, T, T]
+for _name, (_x, _y) in _place.items():
+    _sheet.paste(_th[_name], (_x, _y))
+    MAN["objects"][_name] = [_x, _y, _th[_name].width, _th[_name].height]
 objects = _sheet
 objects.save(os.path.join(IMG, "objects.png"))
 

@@ -278,8 +278,57 @@ def tiles():
     return out
 
 
+def cave_mouth(snow=True):
+    """Вход в пещеру: скала 48×48 с тёмной аркой посередине."""
+    w, h = 48, 48
+    im = Image.new("RGBA", (w, h))
+    px = im.load()
+    r = random.Random("mouth")
+    base, hi, lo, ink = (112, 116, 134), (150, 156, 174), (72, 74, 94), (30, 30, 44)
+    jag = [r.uniform(-2.5, 2.5) for _ in range(9)]
+
+    def top(x):
+        k = (x - 23.5) / 23.5
+        i = x / 6
+        a = jag[int(i)] * (1 - i % 1) + jag[min(8, int(i) + 1)] * (i % 1)
+        return 6 + 30 * abs(k) ** 2.4 + a
+
+    for x in range(w):
+        t = top(x)
+        for y in range(h):
+            if y < t:
+                continue
+            c = base
+            if y < t + 1.2 or x < 1 or x > w - 2 or y > h - 2:
+                c = ink
+            elif y < t + 5 + (x * 7 % 3) and snow:
+                c = (240, 246, 252) if y < t + 4 else (204, 218, 236)
+            else:
+                k = (x + y // 5 * 5) % 13
+                c = lo if y % 7 == 6 or k == 12 else hi if y % 7 == 0 else base
+            px[x, y] = c + (255,)
+    for y in range(20, h):  # арка
+        for x in range(12, 36):
+            dx, dy = (x - 23.5) / 9.5, (y - 32) / 11
+            inside = abs(dx) <= 1 if y >= 32 else dx * dx + dy * dy <= 1
+            rim = abs(x - 23.5) <= 11.5 if y >= 32 else ((x - 23.5) / 11.8) ** 2 + ((y - 32) / 13.4) ** 2 <= 1
+            if inside:
+                k = min(1.0, (h - y) / 26)
+                px[x, y] = mix((40, 44, 74), (10, 10, 20), k) + (255,)
+            elif rim:
+                px[x, y] = (hi if y < 28 else lo) + (255,)
+    if snow:
+        for x0, n in ((17, 6), (21, 4), (26, 7), (30, 4)):  # сосульки
+            for k in range(n):
+                px[x0, 22 + k] = (214, 238, 252, 255)
+                if k < n // 2:
+                    px[x0 + 1, 22 + k] = (170, 208, 238, 255)
+    return im
+
+
 def things():
     return {
+        "cave_mouth": cave_mouth(),
         "glowshroom": art([
             "   ss    ",
             "  sSSs   ",

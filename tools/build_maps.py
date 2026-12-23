@@ -743,11 +743,13 @@ def north_road():
     g.area("bandit_area", 44, 13, 9, 7)
     # вход в ледяную пещеру
     g.blob(52, 30, 2, ".", 1422, on=("Y", "t", "o", "."))
-    g.set(55, 30, "V")
-    g.set(55, 31, "V")
+    g.rect(53, 27, 3, 4, "^")
+    g.prefabs.append(("cave_mouth", 53, 28, 3, 3))
+    g.rect(51, 31, 6, 2, ".")
+    g.set(54, 30, "v")
     g.point("cave_door", 54, 30)
-    g.area("cave_zone", 54, 29, 1, 3)
-    g.point("from_cave", 52, 30)
+    g.area("cave_zone", 54, 30, 1, 1)
+    g.point("from_cave", 52, 31)
     g.point("camp", 26, 36)
     g.point("wolf_cub", 14, 30)
     g.point("ice_fish", 30, 25)
@@ -2833,6 +2835,9 @@ def detail(g, c, ch, x, y, overlay):
     overlay.append([x, y, GROUND["d_" + name]])
 
 
+SOIL = {"grass", "dgrass", "snow", "stone", "cave", "dirt_flat"}
+
+
 def build(g):
     cat = categories(g)
     dark_path = g.id in FOREST_MAPS
@@ -2847,7 +2852,7 @@ def build(g):
             if c == "void":
                 t = "void"
             elif c == "water":
-                t = "water_15" if g.id in SEA_MAPS else autotile(cat, g, x, y, "water", "water")
+                t = "water_15" if g.id in SEA_MAPS else autotile(cat, g, x, y, "watd" if g.id in FOREST_MAPS else "water", "water")
             elif c == "dirt":
                 t = "dirt_snow_15" if g.id in SNOW_MAPS else autotile(cat, g, x, y, "dirt_dark" if dark_path else "dirt", "dirt")
             elif c == "ice":
@@ -2894,6 +2899,9 @@ def build(g):
                         overlay.append([x, y, GROUND[f"rg_{rug1 if c == 'rug' else rug2}_{m}"]])
                     elif c == "mat":
                         overlay.append([x, y, GROUND["o_mat"]])
+            # живая земля: бесшовный узор вместо ровного цвета (tools/build_soil.py)
+            if c in SOIL and not is_interior(g.id):
+                t = f"so_{c}_{x % 6 + y % 6 * 6}"
             ground[y][x] = GROUND[t]
             # --- поверх земли
             edges(g, cat, x, y, overlay)

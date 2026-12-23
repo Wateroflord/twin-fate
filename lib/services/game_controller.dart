@@ -2462,10 +2462,11 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   DialogueView _lineView(Line l, String bg, List<ChoiceView> choices) {
     final text = _fill(l.text);
-    final foreign = l.lang != null && state.lang(l.lang!) < fluent;
+    final heard = l.lang != null && state.lang(l.lang!) < fluent ? garble(text, l.lang!, state.lang(l.lang!)) : text;
+    final foreign = heard != text; // все слова уже знакомы — переводить нечего
     return DialogueView(
       speaker: l.who == null ? null : _fill(l.who!),
-      text: foreign ? garble(text, l.lang!, state.lang(l.lang!)) : text,
+      text: heard,
       original: foreign ? text : null,
       translator: foreign ? _translator(l.lang!) : null,
       sprite: _spriteOf(l),
