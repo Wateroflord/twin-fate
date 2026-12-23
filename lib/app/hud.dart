@@ -103,7 +103,7 @@ class _ActionButtonState extends State<ActionButton> {
     'Манекен': 'icon:i_wood_sword',
     'Открыть': 'obj:chest',
     'Пусто': 'obj:chest',
-    'Колодец': 'icon:i_potion',
+    'Колодец': 'icon:mana_water',
   };
 
   @override

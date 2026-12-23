@@ -2745,6 +2745,21 @@ def autotile(cat, g, x, y, name, kind):
     return f"{name}_{m}"
 
 
+def inner_corners(g, cat, x, y, t, overlay):
+    """Берег или тропа поворачивает внутрь: соседи по сторонам — свои, а по диагонали — трава. Кладём скруглённый уголок."""
+    kind, _, mask = t.rpartition("_")
+    if kind not in ("water", "watd", "ice", "dirt", "dirt_dark") or not mask.isdigit() or t == "dirt_dark_15" and cat[y][x] == "dirt_flat":
+        return
+    if kind == "water" and g.id in SEA_MAPS:
+        return
+    m = int(mask)
+    for side, bits, dx, dy in (("nw", 9, -1, -1), ("ne", 3, 1, -1), ("sw", 12, -1, 1), ("se", 6, 1, 1)):
+        nx, ny = x + dx, y + dy
+        if m & bits == bits and 0 <= nx < g.w and 0 <= ny < g.h and cat[ny][nx] in ("grass", "dgrass", "snow") \
+                and all(cat[yy][xx] == cat[y][x] for xx, yy in ((nx, y), (x, ny))):
+            overlay.append([x, y, GROUND[f"ic_{kind}_{side}"]])
+
+
 def wheat(g, x, y):
     n = g.get(x, y - 1) == "w"
     s = g.get(x, y + 1) == "w"
@@ -2900,10 +2915,14 @@ def build(g):
                     elif c == "mat":
                         overlay.append([x, y, GROUND["o_mat"]])
             # живая земля: бесшовный узор вместо ровного цвета (tools/build_soil.py)
+            shore = t  # вид берега нужен внутренним углам
+            if t in ("water_15", "watd_15", "ice_15") and not is_interior(g.id):
+                t = f"so_{'ice' if c == 'ice' else 'water'}_{x % 6 + y % 6 * 6}"
             if c in SOIL and not is_interior(g.id):
                 t = f"so_{c}_{x % 6 + y % 6 * 6}"
             ground[y][x] = GROUND[t]
             # --- поверх земли
+            inner_corners(g, cat, x, y, shore, overlay)
             edges(g, cat, x, y, overlay)
             detail(g, c, ch, x, y, overlay)
             if ch == '"':

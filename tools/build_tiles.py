@@ -9,6 +9,7 @@
 """
 import colorsys
 import json
+import math
 import os
 import random
 
@@ -219,6 +220,42 @@ for _n in range(16):
             for _x in range(T):
                 _p[_x, _y] = {(173, 188, 58, 255): (116, 163, 52, 255), (168, 161, 41, 255): (86, 134, 76, 255)}.get(_p[_x, _y], _p[_x, _y])
         add(f"watd_{_n}", _img)
+
+# внутренние углы: где берег или кромка тропы поворачивает «внутрь», — скруглённый кусочек вместо ступеньки
+def _tile_by_name(n):
+    return new[G[n] - BASE_N] if G[n] >= BASE_N else tile(G[n])
+
+
+def inner(name, side):
+    full = {c for c in _tile_by_name(f"{name}_15").getdata()}
+    ew = _tile_by_name(f"{name}_{7 if side[1] == 'w' else 13}").load()
+    ns = _tile_by_name(f"{name}_{14 if side[0] == 'n' else 11}").load()
+    row, col = (T - 1 if side[0] == "n" else 0), (T - 1 if side[1] == "w" else 0)
+    along_x = [ew[i if side[1] == "w" else T - 1 - i, row] for i in range(T)]
+    along_y = [ns[col, i if side[0] == "n" else T - 1 - i] for i in range(T)]
+
+    def depth(line):
+        return next((i for i in range(T - 2) if all(c in full for c in line[i:i + 3])), T - 3)
+
+    rx, ry = max(1, depth(along_x)), max(1, depth(along_y))
+    out = Image.new("RGBA", (T, T))
+    px = out.load()
+    for yy in range(T):
+        for xx in range(T):
+            d = math.hypot(xx + 0.35, yy + 0.35)
+            k = math.atan2(yy + 0.35, xx + 0.35) / (math.pi / 2)
+            r = rx + (ry - rx) * k
+            if d >= r:
+                continue
+            c = along_x[min(rx - 1, int(d / r * rx))] if k < 0.5 else along_y[min(ry - 1, int(d / r * ry))]
+            px[xx if side[1] == "w" else T - 1 - xx, yy if side[0] == "n" else T - 1 - yy] = c
+    return out
+
+
+for _name in ("water", "watd", "ice", "dirt", "dirt_dark"):
+    if f"{_name}_15" in G:
+        for _side in ("nw", "ne", "sw", "se"):
+            add(f"ic_{_name}_{_side}", inner(_name, _side))
 
 # ------------------------------------------------------------------ комнаты: полы, стены, ковры (build_rooms.py)
 

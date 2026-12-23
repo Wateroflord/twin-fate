@@ -44,6 +44,8 @@ def texture(kind):
         "stone": ((238, 207, 155), (229, 196, 143), (244, 216, 168), (214, 180, 128)),
         "cave": ((144, 119, 94), (133, 109, 86), (155, 130, 104), (118, 96, 76)),
         "dirt_flat": ((168, 112, 74), (156, 102, 67), (179, 123, 83), (138, 90, 60)),
+        "water": ((113, 221, 238), (102, 210, 232), (125, 229, 243), (178, 243, 251)),
+        "ice": ((184, 220, 229), (174, 211, 223), (196, 229, 236), (222, 242, 248)),
     }[kind]
     f, g = field(kind + "a", 44, 9, 22), field(kind + "b", 100, 3, 7)
     im = Image.new("RGBA", (N, N))
@@ -71,6 +73,27 @@ def texture(kind):
                 put(x + i, y + (1 if 1 < i < n - 2 else 0), sprig)
         for _ in range(26):
             put(r.randrange(N), r.randrange(N), (255, 255, 255))
+    elif kind == "water":
+        for _ in range(22):  # гребешки волн
+            x, y, n = r.randrange(N), r.randrange(N), r.randrange(4, 8)
+            for i in range(n):
+                put(x + i, y - (1 if 0 < i < n - 1 else 0), sprig)
+            if r.random() < 0.5:
+                for i in range(1, n - 1):
+                    put(x + i, y, lo)
+    elif kind == "ice":
+        for _ in range(9):  # трещины и блики
+            x, y = r.randrange(N), r.randrange(N)
+            dx = r.choice((-1, 1))
+            for i in range(r.randrange(5, 12)):
+                put(x, y, sprig)
+                x += dx if r.random() < 0.8 else 0
+                y += 1 if r.random() < 0.55 else 0
+        for _ in range(10):
+            x, y = r.randrange(N), r.randrange(N)
+            for i in range(r.randrange(3, 6)):
+                put(x + i, y - i, hi)
+                put(x + i + 1, y - i, hi)
     elif kind == "stone":
         for _ in range(18):  # рябь песка
             x, y, n = r.randrange(N), r.randrange(N), r.randrange(6, 13)
@@ -91,7 +114,7 @@ def texture(kind):
     return im
 
 
-KINDS = ("grass", "dgrass", "snow", "stone", "cave", "dirt_flat")
+KINDS = ("grass", "dgrass", "snow", "stone", "cave", "dirt_flat", "water", "ice")
 
 
 def tiles():
@@ -105,10 +128,10 @@ def tiles():
 
 
 if __name__ == "__main__":
-    s = Image.new("RGBA", (N * 2 * 3, N * 2 * 2))
+    s = Image.new("RGBA", (N * 2 * 4, N * 2 * 2))
     for i, k in enumerate(KINDS):
         im = texture(k)
         for dx in (0, N):
             for dy in (0, N):
-                s.paste(im, (i % 3 * N * 2 + dx, i // 3 * N * 2 + dy))
+                s.paste(im, (i % 4 * N * 2 + dx, i // 4 * N * 2 + dy))
     s.resize((s.width * 3, s.height * 3), Image.NEAREST).save(sys.argv[1] if len(sys.argv) > 1 else "/tmp/soil.png")
