@@ -35,6 +35,7 @@ import 'dev_panel.dart';
 import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'hero_doll.dart';
+import 'perk_tree.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
@@ -796,62 +797,10 @@ class _MenuViewState extends State<MenuView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Очков таланта: ${c.perkPoints}  ·  за каждый уровень — одно очко',
-            style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
-        const SizedBox(height: 8),
-        LayoutBuilder(builder: (context, box) {
-          // на узком экране — по две ветки в ряд
-          final cols = box.maxWidth >= 720 ? PerkBranch.values.length : 2;
-          final w = (box.maxWidth - 6 * (cols - 1)) / cols;
-          return Wrap(
-            spacing: 6,
-            runSpacing: 10,
-            children: [
-              for (final br in PerkBranch.values)
-                SizedBox(
-                  width: w,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(br.title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 15)),
-                      Text(br.hint, style: const TextStyle(color: Pal.dim, fontSize: 11)),
-                      const SizedBox(height: 6),
-                      for (final p in perks.where((p) => p.branch == br)) _perkCard(c, p),
-                    ],
-                  ),
-                ),
-            ],
-          );
-        }),
+            style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
+        const SizedBox(height: 2),
+        PerkTree(sheets: widget.sheets, sheet: c, onTake: (p) => setState(() => ctrl.learnPerk(c.id, p.id))),
       ],
-    );
-  }
-
-  Widget _perkCard(CharacterSheet c, PerkDef p) {
-    final taken = c.hasPerk(p.id);
-    final blocker = perkBlocker(c, p);
-    final can = blocker == null;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(8),
-      decoration: panelBox(
-        color: taken ? const Color(0xFF2A3A28) : Pal.panel2,
-        radius: 6,
-        border: taken ? const Color(0xFF7AD07A) : (can ? Pal.gold : const Color(0xFF3A4058)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${p.tier}. ${p.name}', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: taken ? const Color(0xFFB8F0A8) : Pal.text)),
-          Text(p.desc, style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
-          const SizedBox(height: 4),
-          if (taken)
-            const Text('✓ взят', style: TextStyle(fontSize: 11, color: Color(0xFF8AD07A)))
-          else if (can)
-            GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.learnPerk(c.id, p.id)))
-          else
-            Text(blocker, style: const TextStyle(fontSize: 11, color: Pal.dim)),
-        ],
-      ),
     );
   }
 

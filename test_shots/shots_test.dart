@@ -541,6 +541,31 @@ void main() {
     }
   });
 
+  screen('perks', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {
+      c.learnPerk('hero', p);
+    }
+    c.openMenu('perks');
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    await shot(t, 'perks_0');
+    await t.tap(find.text('Взять'));
+    await pump(t, frames: 5);
+    await shot(t, 'perks_1');
+    await pump(t, frames: 20);
+    c.toasts.value = const [];
+    await shot(t, 'perks_2');
+    c.menuTab = 'magic';
+    c.refresh();
+    await pump(t, frames: 10);
+    await shot(t, 'perks_magic');
+    c.menuTab = 'sword';
+    c.refresh();
+    await pump(t, frames: 10);
+    await shot(t, 'perks_sword');
+  });
+
   screen('slots', (t) async {
     saves.showSlots = true;
     await at(t, 3, 'forest', 'entry');
