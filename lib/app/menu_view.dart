@@ -1020,7 +1020,7 @@ class _MenuViewState extends State<MenuView> {
     if (known != null) return widget.sheets.faceFor(known);
     for (final m in mapDefs.values) {
       for (final n in m.npcs) {
-        if (n.name == q.giver) return widget.sheets.faceFor(n.sprite);
+        if (n.name == q.giver || (q.giver.isNotEmpty && (q.giver.contains(n.name) || n.name.contains(q.giver)))) return widget.sheets.faceFor(n.sprite);
       }
     }
     return 'icon:scroll';

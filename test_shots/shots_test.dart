@@ -15,6 +15,7 @@ import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/app/checkers_view.dart';
 import 'package:twin_fate/app/formation_view.dart';
 import 'package:twin_fate/app/hero_doll.dart';
+import 'package:twin_fate/app/loading_screen.dart';
 import 'package:twin_fate/app/pet_yard.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
@@ -623,6 +624,18 @@ void main() {
     await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -260));
     await pump(t, frames: 20);
     await shot(t, 'journal_1');
+  });
+
+  screen('loading', (t) async {
+    final progress = ValueNotifier<double>(0.1);
+    final chars = ValueNotifier<ui.Image?>(null);
+    await t.runAsync(() async => chars.value = await _image('assets/images/chars.png'));
+    await t.pumpWidget(LoadingApp(key: UniqueKey(), progress: progress, chars: chars));
+    await pump(t, frames: 10);
+    await shot(t, 'loading_0');
+    progress.value = 0.7;
+    await pump(t, frames: 40);
+    await shot(t, 'loading_1');
   });
 
   screen('perks', (t) async {

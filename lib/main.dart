@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app/game_screen.dart';
+import 'app/loading_screen.dart';
 import 'app/perf_pilot.dart';
 import 'app/smoke_pilot.dart';
 import 'app/theme.dart';
@@ -26,7 +27,9 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   // экран загрузки, пока читаются карты, звуки и спрайты
   final progress = ValueNotifier<double>(0.05);
-  runApp(LoadingApp(progress: progress));
+  final chars = ValueNotifier<ui.Image?>(null);
+  runApp(LoadingApp(progress: progress, chars: chars));
+  unawaited(_loadImage('assets/images/chars.png').then((i) => chars.value = i).catchError((_) => null));
   final assets = await WorldAssets.load();
   progress.value = 0.35;
   final audio = AudioService();
@@ -75,55 +78,3 @@ class TwinFateApp extends StatelessWidget {
   }
 }
 
-/// Экран загрузки: название, полоса прогресса и подсказка.
-class LoadingApp extends StatelessWidget {
-  const LoadingApp({super.key, required this.progress});
-  final ValueNotifier<double> progress;
-
-  static const _tips = [
-    'Разговоры у костра сближают отряд — а дружба помогает в бою.',
-    'Нажми на мини-карту — откроется карта мира с поездками.',
-    'Питомцы растут от побед и с 3-го уровня кусают врагов.',
-    'На досках гильдий висят объявления о розыске — за них щедро платят.',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final tip = _tips[DateTime.now().second % _tips.length];
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: Scaffold(
-        backgroundColor: const Color(0xFF0B0E1A),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('MUSHOKU',
-                    style: TextStyle(color: Pal.gold, fontSize: 40, fontWeight: FontWeight.bold, letterSpacing: 8)),
-                const Text('TWIN FATE', style: TextStyle(color: Color(0xFFE8E0C8), fontSize: 18, letterSpacing: 6)),
-                const SizedBox(height: 24),
-                ValueListenableBuilder<double>(
-                  valueListenable: progress,
-                  builder: (context, v, _) => TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: v),
-                    duration: const Duration(milliseconds: 300),
-                    builder: (context, x, _) => ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                          value: x, minHeight: 8, color: Pal.gold, backgroundColor: const Color(0xFF2A2A3A)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text('Совет: $tip', textAlign: TextAlign.center, style: const TextStyle(color: Pal.dim, fontSize: 13)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -227,7 +227,7 @@ class Bar extends StatelessWidget {
           Text('$label $value/$max', style: const TextStyle(fontSize: 11, color: Pal.dim, height: 1.1)),
         Container(
           height: height,
-          decoration: BoxDecoration(color: const Color(0xFF0A0D18), borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(color: const Color(0xFF262C42), borderRadius: BorderRadius.circular(3)),
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: f,
