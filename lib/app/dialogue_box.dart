@@ -94,6 +94,23 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
     ctrl.advance();
   }
 
+  /// Чужая речь: знакомые слова — светлые, незнакомые — приглушённые курсивом.
+  List<TextSpan> _mixed(String visible, String full, String original) {
+    final heard = full.split(' '), real = original.split(' ');
+    final out = <TextSpan>[];
+    var at = 0;
+    for (var i = 0; i < heard.length && at < visible.length; i++) {
+      final end = math.min(visible.length, at + heard[i].length + 1);
+      final known = i < real.length && heard[i] == real[i];
+      out.add(TextSpan(
+        text: visible.substring(at, end),
+        style: known ? const TextStyle(color: Pal.text) : const TextStyle(color: Color(0xFF9FB4D8), fontStyle: FontStyle.italic),
+      ));
+      at += heard[i].length + 1;
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = ctrl.dialogue;
@@ -202,7 +219,7 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                   if (d.sprite != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 12),
-                      child: Portrait(sheets: sheets, sprite: d.sprite!, text: d.text, foreign: d.foreign, emo: d.emo),
+                      child: Portrait(sheets: sheets, sprite: d.sprite!, text: d.original ?? d.text, foreign: d.foreign && d.translator == null, emo: d.emo),
                     ),
                   Expanded(
                     child: Column(
@@ -212,19 +229,27 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                         if (d.speaker != null)
                           Text(d.speaker!, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 15)),
                         if (d.speaker != null) const SizedBox(height: 3),
-                        Text(
-                          visible,
+                        Text.rich(
+                          TextSpan(children: d.original == null ? [TextSpan(text: visible)] : _mixed(visible, d.text, d.original!)),
                           style: TextStyle(
                             fontSize: 15,
                             height: 1.35,
                             color: d.speaker == null ? const Color(0xFFD8D2C4) : Pal.text,
-                            fontStyle: d.speaker == null || d.foreign ? FontStyle.italic : FontStyle.normal,
+                            fontStyle: d.speaker == null ? FontStyle.italic : FontStyle.normal,
                           ),
                         ),
                         if (d.foreign)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 4),
-                            child: Text('(ты плохо знаешь этот язык)', style: TextStyle(color: Pal.dim, fontSize: 11)),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: d.translator == null
+                                ? const Text('(чужой язык — пока понятны только отдельные слова)', style: TextStyle(color: Pal.dim, fontSize: 11))
+                                : Text.rich(
+                                    TextSpan(children: [
+                                      TextSpan(text: '${d.translator} переводит: ', style: const TextStyle(color: Pal.gold)),
+                                      TextSpan(text: '«${d.original}»'),
+                                    ]),
+                                    style: const TextStyle(color: Color(0xFFCFD8E6), fontSize: 12.5, height: 1.25),
+                                  ),
                           ),
                       ],
                     ),

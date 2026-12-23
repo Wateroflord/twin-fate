@@ -170,6 +170,8 @@ void main() {
     final g1 = garble(phrase, 'beast', 10);
     expect(g1, isNot(phrase));
     expect(garble(phrase, 'beast', 10), g1);
+    // ремарки в скобках понятны всегда
+    expect(garble('(держится за бок) Мы проиграли', 'demon', 0), startsWith('(держится за бок) '));
     expect(garble('Этот — Рудеус. А этот…', 'human', 0), contains('Рудеус.'));
   });
 

@@ -44,8 +44,16 @@ String garble(String text, String langId, int knowledge) {
   final words = text.split(' ');
   final chance = (knowledge * 100 / fluent).round();
   final out = <String>[];
+  var aside = false; // ремарка в скобках — это не речь, её понимаем всегда
   for (var i = 0; i < words.length; i++) {
     final w = words[i];
+    if (w.startsWith('(')) aside = true;
+    final skip = aside;
+    if (w.contains(')')) aside = false;
+    if (skip) {
+      out.add(w);
+      continue;
+    }
     final h = _hash('$w#$i#$langId');
     // Имена (слово с большой буквы не в начале фразы) узнаются на слух даже без знания языка.
     final isName = i > 0 && w.isNotEmpty && w[0] != w[0].toLowerCase();

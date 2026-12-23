@@ -190,6 +190,12 @@ Effect xp(int amount, [String who = 'hero']) => (h) => h.addXp(who, amount);
 Effect magic(MagicElement e, int amount, [String who = 'hero']) => (h) => h.addMagicXp(who, e, amount);
 Effect sword(SwordSchool s, int amount, [String who = 'hero']) => (h) => h.addSwordXp(who, s, amount);
 Effect lang(String id, int points) => (h) => h.learnLanguage(id, points);
+
+/// Язык выучен настолько, что понятно всё.
+Effect fluently(String id) => (h) {
+      final now = h.state.lang(id);
+      if (now < 70) h.learnLanguage(id, 70 - now);
+    };
 Effect goTo(String map, String point) => (h) => h.teleport(map, point);
 Effect quest(String id) => (h) => h.startQuest(id);
 Effect finish(String id) => (h) => h.completeQuest(id);

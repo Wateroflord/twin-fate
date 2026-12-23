@@ -204,6 +204,7 @@ class TwinGame extends FlameGame {
     _npcs.clear();
     _mobList.clear();
     _trail.clear();
+    _fanT = 0;
     _particles.clear();
     _spawnCritters();
     _rebuildActors();
@@ -974,6 +975,50 @@ class TwinGame extends FlameGame {
     return best == null ? hero : Offset.lerp(hero, Offset(best.x, best.y - 8), 0.6)!;
   }
 
+  /// Куда встают спутники в разговоре: полукругом за плечами героя, лицом к собеседнику.
+  final Map<String, Offset> _fan = {};
+  Offset _fanLook = Offset.zero, _fanAt = Offset.zero;
+  double _fanT = 0;
+
+  void _planFan() {
+    _fan.clear();
+    final s = ctrl.state;
+    final hero = Offset(s.x, s.y);
+    _fanAt = hero;
+    _Npc? with_;
+    var bd = 3.2 * tileSize;
+    for (final n in _npcs) {
+      final d = (Offset(n.x, n.y) - hero).distance;
+      if (d < bd) (with_, bd) = (n, d);
+    }
+    final front = with_ != null && bd > 1
+        ? (Offset(with_.x, with_.y) - hero).direction
+        : switch (s.facing) { 'left' => math.pi, 'right' => 0.0, 'up' => -math.pi / 2, _ => math.pi / 2 };
+    _fanLook = with_ != null ? Offset(with_.x, with_.y) : hero + Offset(math.cos(front), math.sin(front)) * 24;
+    final taken = <Offset>[hero];
+    final spots = [
+      for (final r in const [17.0, 29.0])
+        for (final a in const [0.5, -0.5, 0.78, -0.78, 1.0]) hero + Offset(math.cos(front + a * math.pi) * r, math.sin(front + a * math.pi) * r * 0.86),
+    ];
+    for (final id in s.party) {
+      if (id == 'hero') continue;
+      for (final at in spots) {
+        if (_solid(at.dx - 5, at.dy - 3) || _solid(at.dx + 5, at.dy - 3)) continue;
+        if (taken.any((t) => (t - at).distance < 13)) continue;
+        if (_npcs.any((n) => (Offset(n.x, n.y) - at).distance < 13)) continue;
+        _fan[id] = at;
+        taken.add(at);
+        break;
+      }
+    }
+  }
+
+  /// Говорящий чуть подпрыгивает, пока звучит его реплика.
+  double _talkBob(String sprite) {
+    if (_talk < 0.5 || ctrl.dialogue?.sprite != sprite) return 0;
+    return -(math.sin(_anim * 9).abs() * 1.6).roundToDouble();
+  }
+
   // ------------------------------------------------------------------ реплики прохожих
 
   _Npc? _barkNpc;
@@ -1061,6 +1106,10 @@ class TwinGame extends FlameGame {
       _talkAt = _talk < 0.02 ? f : Offset.lerp(_talkAt, f, 1 - math.exp(-dt * 4))!;
     }
     _talk = close ? math.min(1, _talk + dt * 2.4) : math.max(0, _talk - dt * 3.2);
+    // спутники расходятся полукругом; если герой по сцене пошёл дальше — идут следом и встают заново
+    final here = Offset(s.x, s.y);
+    if (close && _fanT == 0) _planFan();
+    _fanT = close && (_fanAt - here).distance < 6 ? math.min(1, _fanT + dt * 2.2) : math.max(0, _fanT - dt * 3);
     final k = Curves.easeInOut.transform(_talk);
     _z = zoom * (1 + 0.55 * k);
     final vw = size.x / _z, vh = size.y / _z;
@@ -1292,14 +1341,24 @@ class TwinGame extends FlameGame {
     // за ночь могло смениться время года — перерисовать землю
     if (_season != ctrl.sceneSeason && !_loading) _reloadMap();
     final step = _moving ? (_anim * 8).floor() % 4 : 0;
-    draws.add((s.y, () => _drawChar(c, s.characters['hero']?.sprite ?? 'hero', s.x, s.y, s.facing, step)));
+    final heroSprite = s.characters['hero']?.sprite ?? 'hero';
+    draws.add((s.y, () => _drawChar(c, heroSprite, s.x, s.y + _talkBob(heroSprite), s.facing, step)));
     final followers = s.party.where((id) => id != 'hero').toList();
+    final fanK = Curves.easeInOut.transform(_fanT);
     for (var i = 0; i < followers.length; i++) {
       final idx = _trail.length - 1 - (i + 1) * 8;
       final pos = idx >= 0 ? _trail[idx] : Offset(s.x - (i + 1) * 3, s.y - 1);
       final next = idx + 1 < _trail.length && idx >= 0 ? _trail[idx + 1] : pos;
       final dir = _faceTowards(pos.dx, pos.dy, next.dx, next.dy);
       final sprite = s.characters[followers[i]]?.sprite ?? 'rudeus';
+      final spot = _fan[followers[i]];
+      if (fanK > 0 && spot != null) {
+        final at = Offset.lerp(pos, spot, fanK)!;
+        final walking = _fanT < 1 && (spot - pos).distance > 4;
+        final look = walking ? _faceTowards(pos.dx, pos.dy, spot.dx, spot.dy) : _faceTowards(at.dx, at.dy, _fanLook.dx, _fanLook.dy);
+        draws.add((at.dy - 0.1, () => _drawChar(c, sprite, at.dx, at.dy + _talkBob(sprite), look, walking ? (_anim * 8).floor() % 4 : 0)));
+        continue;
+      }
       draws.add((pos.dy - 0.1, () => _drawChar(c, sprite, pos.dx, pos.dy, idx >= 0 ? dir : s.facing, step)));
     }
     final pet = s.pet;
@@ -1319,7 +1378,7 @@ class TwinGame extends FlameGame {
           _drawMob(c, n.def.sprite, n.x, n.y, n.facing, n.moving);
         } else {
           final hit = n.worker && n.work < 0.22;
-          _drawChar(c, n.def.sprite, n.x, n.y, n.facing, st, frame: hit ? 16 + dirIndex(n.facing) : null);
+          _drawChar(c, n.def.sprite, n.x, n.y + _talkBob(n.def.sprite), n.facing, st, frame: hit ? 16 + dirIndex(n.facing) : null);
           if (n.worker && n.work < 0.12) _drawSparks(c, n);
         }
         if (ctrl.npcMarked(n.def)) {

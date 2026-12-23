@@ -74,7 +74,15 @@ class DialogueView {
     required this.bg,
     required this.foreign,
     this.emo,
+    this.original,
+    this.translator,
   });
+
+  /// Что было сказано на самом деле (только для чужой речи) — чтобы подсветить знакомые слова.
+  final String? original;
+
+  /// Кто из отряда переводит чужую речь (null — некому).
+  final String? translator;
 
   /// Эмоция портрета, заданная сценой (null — угадывается по тексту).
   final String? emo;
@@ -1270,6 +1278,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
     }
+    // с главы 7 язык демонов уже выучен (год пути с Руйердом)
+    if (state.chapter >= 7 && state.lang('demon') < fluent) state.languages['demon'] = fluent;
     // сейвы из сборки 14: глава 15 пройдена — подсказать, где начнётся финал
     if (state.chapter == 15 && state.flag('ch15_done') && !state.flag('ch16_started') && state.objective.contains('следующем обновлении')) {
       state.objective = 'Финал «Бихейрил» начнётся наутро — переночуй дома в Шарии.';
@@ -2350,21 +2360,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     final node = _node;
     if (sc == null || node == null) return null;
     final bg = node.bg ?? sc.bg ?? backdropFor(sc.id, node.id) ?? _autoBg ?? 'map';
-    if (_line < node.lines.length) {
-      final l = node.lines[_line];
-      final who = l.who == null ? null : _fill(l.who!);
-      var text = _fill(l.text);
-      var foreign = false;
-      if (l.lang != null) {
-        final k = state.lang(l.lang!);
-        if (k < fluent) {
-          text = garble(text, l.lang!, k);
-          foreign = true;
-        }
-      }
-      final sprite = _spriteOf(l);
-      return DialogueView(speaker: who, text: text, sprite: sprite, choices: const [], bg: bg, foreign: foreign, emo: l.emo);
-    }
+    if (_line < node.lines.length) return _lineView(node.lines[_line], bg, const []);
     final last = node.lines.isEmpty ? null : node.lines.last;
     final choices = <ChoiceView>[];
     final vis = _visibleChoices;
@@ -2373,14 +2369,37 @@ class GameController extends ChangeNotifier implements EffectHost {
       final ok = c.when == null || c.when!(state);
       choices.add(ChoiceView(i, _fill(c.text), ok, c.need));
     }
+    if (last != null) return _lineView(last, bg, choices);
+    return DialogueView(speaker: null, text: '', sprite: null, choices: choices, bg: bg, foreign: false);
+  }
+
+  /// Кто в отряде поймёт чужую речь и шепнёт перевод.
+  String? _translator(String lang) {
+    bool has(String id) => state.party.contains(id);
+    if (lang == 'demon') {
+      if (has('rudeus') && state.chapter >= 5) return 'Рудеус'; // учил язык у Рокси
+      if (has('roxy')) return 'Рокси';
+    }
+    if (lang == 'beast') {
+      if (has('ghislaine')) return 'Гислен';
+      if (state.flag('doldia_ok') && state.mapId.startsWith('doldia')) return 'Гюэс';
+    }
+    return null;
+  }
+
+  DialogueView _lineView(Line l, String bg, List<ChoiceView> choices) {
+    final text = _fill(l.text);
+    final foreign = l.lang != null && state.lang(l.lang!) < fluent;
     return DialogueView(
-      speaker: last?.who == null ? null : _fill(last!.who!),
-      text: last == null ? '' : _fill(last.text),
-      sprite: last == null ? null : _spriteOf(last),
+      speaker: l.who == null ? null : _fill(l.who!),
+      text: foreign ? garble(text, l.lang!, state.lang(l.lang!)) : text,
+      original: foreign ? text : null,
+      translator: foreign ? _translator(l.lang!) : null,
+      sprite: _spriteOf(l),
       choices: choices,
       bg: bg,
-      foreign: false,
-      emo: last?.emo,
+      foreign: foreign,
+      emo: l.emo,
     );
   }
 
@@ -3942,6 +3961,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         for (final id in const ['voyage_start', 'zant_arrival']) {
           s.setFlag('beat_$id');
         }
+        s.languages['demon'] = math.max(s.lang('demon'), fluent);
         s.languages['beast'] = math.max(s.lang('beast'), 10);
         s.setFlag('visited_zant');
         s.homeMap = 'zant_inn';
