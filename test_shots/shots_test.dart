@@ -14,6 +14,7 @@ import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/app/checkers_view.dart';
 import 'package:twin_fate/app/hero_doll.dart';
+import 'package:twin_fate/app/pet_yard.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
 import 'package:twin_fate/content/world.dart';
@@ -566,6 +567,26 @@ void main() {
     await t.tapAt(o + const Offset(250, 110));
     await pump(t, frames: 10);
     await shot(t, 'beastbook_4');
+  });
+
+  screen('petyard', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    c.openMenu('pet');
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    await shot(t, 'petyard_0');
+    c.state.pets.addAll(['dog', 'cat', 'snow_wolf']);
+    c.choosePet('dog');
+    c.toasts.value = const [];
+    c.refresh();
+    await pump(t, frames: 90);
+    await shot(t, 'petyard_1');
+    final o = t.getTopLeft(find.byType(PetYard)), z = t.getSize(find.byType(PetYard));
+    for (var x = 20.0; x < z.width; x += 60) {
+      await t.tapAt(o + Offset(x, z.height * 0.65));
+    }
+    await pump(t, frames: 12);
+    await shot(t, 'petyard_2');
   });
 
   screen('perks', (t) async {

@@ -37,6 +37,7 @@ import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'hero_doll.dart';
 import 'perk_tree.dart';
+import 'pet_yard.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
@@ -1160,49 +1161,55 @@ class _MenuViewState extends State<MenuView> {
 
   Widget _petTab() {
     final s = ctrl.state;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text('Питомец ходит следом и помогает. С собой можно брать одного. После побед он растёт — до 5-го уровня.',
-            style: TextStyle(color: Pal.dim)),
-        const SizedBox(height: 6),
-        for (final p in pets)
-          Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(8),
-            decoration: panelBox(color: s.pet == p.id ? const Color(0xFF2A3458) : Pal.panel2, radius: 6),
-            child: Row(
-              children: [
-                if (s.pets.contains(p.id))
-                  SpriteView(sheets: widget.sheets, sprite: p.sprite, size: 48)
-                else
-                  const SizedBox(width: 48, height: 48, child: Icon(Icons.help_outline, color: Pal.dim, size: 32)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s.pets.contains(p.id) ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
-                      Text(
-                          s.pets.contains(p.id)
-                              ? 'Уровень ${petLevel(s.flags, p.id)}'
-                                  '${petLevel(s.flags, p.id) < 5 ? ' (опыт ${petXpInLevel(s.flags, p.id)}/20)' : ' — максимум'} · '
-                                  '${petBonusText(p.id, petLevel(s.flags, p.id))}'
-                              : p.bonus,
-                          style: const TextStyle(fontSize: 12)),
-                      if (!s.pets.contains(p.id)) Text('Где найти: ${p.where}', style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
-                    ],
-                  ),
-                ),
-                if (s.pets.contains(p.id))
-                  s.pet == p.id
-                      ? TextButton(onPressed: () => setState(() => ctrl.choosePet(null)), child: const Text('Оставить'))
-                      : GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.choosePet(p.id))),
-              ],
-            ),
+    Widget card(PetDef p) {
+      final own = s.pets.contains(p.id), on = s.pet == p.id, lv = petLevel(s.flags, p.id);
+      return Container(
+        padding: const EdgeInsets.fromLTRB(4, 5, 8, 6),
+        decoration: panelBox(color: on ? const Color(0xFF2A3458) : Pal.panel2, radius: 6),
+        child: Row(children: [
+          SpriteView(sheets: widget.sheets, sprite: p.sprite, size: 64, tint: own ? null : const Color(0xFF05070C)),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(own ? p.name : '???', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13.5)),
+              Text(own ? petBonusText(p.id, lv) : p.bonus, style: const TextStyle(fontSize: 12, height: 1.2)),
+              if (own) ...[
+                const SizedBox(height: 3),
+                Row(children: [
+                  Text(lv < 5 ? 'Уровень $lv' : 'Уровень 5 — максимум', style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+                  if (lv < 5) ...[
+                    const SizedBox(width: 6),
+                    Expanded(child: Bar(value: petXpInLevel(s.flags, p.id), max: 20, color: Pal.xp, height: 5)),
+                  ],
+                ]),
+              ] else
+                Text(p.where, style: const TextStyle(fontSize: 11.5, color: Pal.dim, height: 1.2)),
+            ]),
           ),
-      ],
-    );
+          if (own) ...[
+            const SizedBox(width: 6),
+            on
+                ? GoldButton('Оставить', dense: true, onTap: () => setState(() => ctrl.choosePet(null)))
+                : GoldButton('Взять', dense: true, onTap: () => setState(() => ctrl.choosePet(p.id))),
+          ],
+        ]),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PetYard(ctrl: ctrl, sheets: widget.sheets),
+      const SizedBox(height: 4),
+      Text(
+          s.pets.isEmpty
+              ? 'Здесь будут гулять твои питомцы. Подсказки, где их искать, — ниже.'
+              : 'Нажми на питомца, чтобы погладить. С собой можно взять одного — он растёт после побед.',
+          style: const TextStyle(color: Pal.dim, fontSize: 12.5)),
+      const SizedBox(height: 6),
+      LayoutBuilder(builder: (context, box) {
+        final w = ((box.maxWidth - 6) / 2).floorToDouble();
+        return Wrap(spacing: 6, runSpacing: 6, children: [for (final p in pets) SizedBox(width: w, child: card(p))]);
+      }),
+    ]);
   }
 
   // ------------------------------------------------------------------ языки, расы, отношения
