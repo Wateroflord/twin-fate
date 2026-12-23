@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/app/battle_stage.dart';
 import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
+import 'package:twin_fate/app/hero_doll.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
 import 'package:twin_fate/content/world.dart';
@@ -21,6 +22,7 @@ import 'package:twin_fate/app/theme.dart';
 import 'package:twin_fate/app/title_screen.dart';
 import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/battle_ai.dart';
+import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/services/game_controller.dart';
 import 'package:twin_fate/services/save_service.dart';
 import 'package:twin_fate/core/enemies.dart';
@@ -464,6 +466,25 @@ void main() {
     c.refresh();
     await pump(t, frames: 20);
     await shot(t, 'toasts');
+  });
+
+  screen('doll', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    for (final id in ['katana', 'wood_sword', 'iron_sword', 'mage_staff', 'iron_armor', 'leather_armor']) {
+      if (itemById.containsKey(id)) c.giveItem(id);
+    }
+    c.openMenu('hero');
+    await pump(t);
+    await shot(t, 'doll_0');
+    await t.tapAt(t.getTopRight(find.byType(HeroDoll)) + const Offset(-28, 28));
+    await pump(t, frames: 20);
+    await shot(t, 'doll_pick');
+    await t.tap(find.text('Надеть').first);
+    await pump(t, frames: 40);
+    await shot(t, 'doll_1');
+    await t.tap(find.text('Рудеус •').first, warnIfMissed: false);
+    await pump(t, frames: 20);
+    await shot(t, 'doll_2');
   });
 
   screen('menu', (t) async {

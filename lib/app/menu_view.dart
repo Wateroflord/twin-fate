@@ -34,6 +34,7 @@ import '../services/game_controller.dart';
 import 'dev_panel.dart';
 import 'gallery_view.dart';
 import 'gear_compare.dart';
+import 'hero_doll.dart';
 import 'save_slots.dart';
 import 'settings_dialog.dart';
 import 'theme.dart';
@@ -340,29 +341,36 @@ class _MenuViewState extends State<MenuView> {
       children: [
         SizedBox(
           width: 300,
-          child: _section(c.name, [
-            Row(
-              children: [
-                SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(c.sprite), size: 64),
-                const SizedBox(width: 10),
+          child: _section('${c.name} · уровень ${c.level}', [
+            HeroDoll(ctrl: ctrl, sheets: widget.sheets, sheet: c, onChanged: () => setState(() {})),
+            const SizedBox(height: 7),
+            Row(children: [
+              Expanded(child: Bar(value: c.hp, max: c.maxHp, color: Pal.hp, label: 'Здоровье')),
+              const SizedBox(width: 8),
+              Expanded(child: Bar(value: c.mp, max: c.maxMp, color: Pal.mp, label: 'Мана')),
+            ]),
+            const SizedBox(height: 4),
+            Bar(value: c.xp, max: need, color: Pal.xp, label: 'Опыт'),
+            const SizedBox(height: 7),
+            Row(children: [
+              for (final (icon, title, v) in [
+                (Icons.gavel, 'атака', c.attack),
+                (Icons.shield, 'защита', c.defense),
+                (Icons.auto_fix_high, 'сила магии', c.magicPower),
+                (Icons.blur_on, 'от магии', c.magicDefense),
+              ])
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Уровень ${c.level}'),
-                      Bar(value: c.xp, max: need, color: Pal.xp, label: 'Опыт'),
-                      const SizedBox(height: 3),
-                      Bar(value: c.hp, max: c.maxHp, color: Pal.hp, label: 'Здоровье'),
-                      const SizedBox(height: 3),
-                      Bar(value: c.mp, max: c.maxMp, color: Pal.mp, label: 'Мана'),
-                    ],
-                  ),
+                  child: Column(children: [
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 13, color: Pal.goldDim),
+                      const SizedBox(width: 3),
+                      Text('$v', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.15)),
+                    ]),
+                    Text(title, maxLines: 1, style: const TextStyle(fontSize: 10.5, color: Pal.dim, height: 1.15)),
+                  ]),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text('Атака ${c.attack} · Защита ${c.defense} · Защ. от магии ${c.magicDefense} · Сила магии ${c.magicPower}',
-                style: const TextStyle(fontSize: 12, color: Pal.dim)),
+            ]),
+            const SizedBox(height: 5),
             if (c.aura > 0)
               Text('Боевая аура: −${(c.aura * 100).round()}% урона', style: const TextStyle(fontSize: 12, color: Pal.good)),
             if (c.silentTalent) const Text('Чутьё к магии без слов', style: TextStyle(fontSize: 12, color: Pal.good)),
@@ -437,25 +445,48 @@ class _MenuViewState extends State<MenuView> {
         SizedBox(
           width: 300,
           child: _section('Снаряжение', [
-            _equipRow('Оружие', c.weapon, ItemKind.weapon, c),
-            _equipRow('Броня', c.armor, ItemKind.armor, c),
-            _equipRow('Аксессуар', c.accessory, ItemKind.accessory, c),
-            const Text('Надеть — во вкладке «Предметы».', style: TextStyle(fontSize: 11, color: Pal.dim)),
+            for (final (slot, title) in gearSlots) _equipRow(title, slot, c),
+            if (ctrl.hasBetterGear)
+              GoldButton('Надеть лучшее всему отряду', dense: true, icon: Icons.checkroom, onTap: () => setState(() => ctrl.equipBest())),
           ]),
         ),
       ],
     );
   }
 
-  Widget _equipRow(String slot, String? itemId, ItemKind kind, CharacterSheet c) {
-    final def = itemId == null ? null : itemById[itemId];
-    return Row(
-      children: [
-        SizedBox(width: 90, child: Text(slot, style: const TextStyle(color: Pal.dim))),
-        Expanded(child: Text(def?.name ?? '—')),
-        if (def != null)
-          TextButton(onPressed: () => setState(() => ctrl.unequip(c.id, kind)), child: const Text('Снять')),
-      ],
+  Widget _equipRow(String title, ItemKind slot, CharacterSheet c) {
+    final def = itemById[c.wornIn(slot)];
+    return InkWell(
+      onTap: () async {
+        await showGearPicker(context, ctrl, widget.sheets, c, slot, title);
+        if (mounted) setState(() {});
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          if (def != null)
+            ItemIcon(sheets: widget.sheets, item: def, size: 34)
+          else
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFF10141F),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: const Color(0xFF3A4058), width: 1.5),
+              ),
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(def == null ? '$title: пусто' : itemTitle(def.id),
+                  style: TextStyle(fontSize: 13.5, color: def == null ? Pal.dim : Color(def.rarity.color))),
+              if (def != null) Text(gearStats(def), style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+            ]),
+          ),
+          const Icon(Icons.swap_horiz, size: 18, color: Pal.gold),
+        ]),
+      ),
     );
   }
 
