@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../game/atlas.dart';
 import '../services/game_controller.dart';
 import 'mini_stage.dart';
 import 'theme.dart';
@@ -25,6 +26,9 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
   final math.Random _rnd = math.Random();
   Duration _last = Duration.zero;
   bool _done = false;
+
+  /// Общие часы сцены и когда была последняя удача или промах (для вспышек).
+  double _clock = 0;
   String _msg = '';
 
   String get _kind => widget.ctrl.lessonKind;
@@ -53,10 +57,10 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _msg = switch (_kind) {
-      'mana' => 'Зажми «Держать ману» — метка ползёт вправо, отпусти — уходит влево. Держи её в золотой зоне.',
-      'needle' => 'Стрелка качается. Жми «Стоп», когда она в золотой зоне. 10 попыток.',
-      'catch' => 'Лови голубые сферы маны, уворачивайся от тёмных. Зажимай ◀ и ▶.',
-      'rhythm' => 'Волна исцеления расходится по кругу. Жми «Сейчас!», когда она касается золотого кольца.',
+      'mana' => 'Зажми «Держать» — шар плывёт вправо, отпусти — влево. Держи его внутри золотого кольца.',
+      'needle' => 'Искра бегает по дуге. Жми «Пуск», когда она на золотом. 10 попыток.',
+      'catch' => 'Лови голубые сферы, уворачивайся от тёмных. Зажимай стрелки.',
+      'rhythm' => 'Свет расходится волной. Жми «Сейчас!», когда она касается золотого кольца.',
       _ => 'Запомни руны, которые вспыхнут, и повтори их по порядку. 5 раундов.',
     };
     if (_exam) _msg = 'Экзамен! Сложнее обычного урока, нужно 7 из 10. $_msg';
@@ -97,7 +101,7 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
     if (ok) _hits++;
     _flash = ok ? 0.5 : -0.5;
     widget.ctrl.sound.sfx(ok ? 'bonus' : 'cancel', volume: 0.45, rate: ok ? 1 + _hits * 0.04 : 1);
-    _msg = ok ? 'Пламя ровное! ($_hits из $_tries)' : 'Мимо… ($_hits из $_tries)';
+    _msg = ok ? 'Точно! ($_hits из $_tries)' : 'Мимо… ($_hits из $_tries)';
     _needleZone = 0.15 + _rnd.nextDouble() * 0.7;
     if (_tries >= 10) _finish(_hits);
   }
@@ -134,8 +138,12 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
     var dt = (now - _last).inMicroseconds / 1e6;
     _last = now;
     if (dt <= 0 || dt > 0.1) dt = 0.016;
-    if (_done) return;
+    if (_done) {
+      setState(() => _clock += dt);
+      return;
+    }
     setState(() {
+      _clock += dt;
       if (_flash > 0) {
         _flash = math.max(0, _flash - dt);
       } else if (_flash < 0) {
@@ -251,317 +259,385 @@ class _LessonViewState extends State<LessonView> with SingleTickerProviderStateM
     });
   }
 
+  /// Кто ведёт урок — стоит рядом с героем.
+  String? get _teacher => switch (widget.ctrl.lessonSubject) {
+        'ch1_5' => 'mother',
+        final x when x.startsWith('ch1_') => 'tutor',
+        'barrier' => 'cliff',
+        'norn_study' => 'norn',
+        'fitz_heal' => 'fitz',
+        'carve' => 'zanoba',
+        'research' => 'nanahoshi',
+        _ => 'priest',
+      };
+
+  String get _backdrop => switch (widget.ctrl.lessonSubject) {
+        'ch1_4' => 'yard',
+        final x when x.startsWith('ch1_') || x == 'norn_study' => 'house',
+        _ => 'academy',
+      };
+
+  String get _score10 => switch (_kind) {
+        'mana' => 'В кольце: ${(_inZone / _length * 100).round()}% · осталось ${math.max(0, (_length - _t).ceil())} с',
+        'needle' => 'Попытка ${math.min(_tries + 1, 10)} из 10 · точно $_hits',
+        'catch' => 'Поймано $_caught · тёмных $_bad',
+        'rhythm' => 'Волна ${math.min(_beats + 1, 10)} из 10 · в такт $_good',
+        _ => 'Раунд $_round из 5 · очков $_score',
+      };
+
   @override
   Widget build(BuildContext context) {
-    final title = '${GameController.subjectTitle(widget.ctrl.lessonSubject)}${_exam ? ' — экзамен' : ''}';
+    final ctrl = widget.ctrl;
+    final title = '${GameController.subjectTitle(ctrl.lessonSubject)}${_exam ? ' — экзамен' : ''}';
     return MiniStage(
-      ctrl: widget.ctrl,
-      kind: 'academy',
-      child: SafeArea(
-        child: LayoutBuilder(builder: (context, box) {
-          final field = (box.maxHeight - 200).clamp(70.0, 140.0);
-          return Center(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 640),
-                margin: const EdgeInsets.all(8),
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-                decoration: panelBox(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                          child: Text(title, style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontSize: 17))),
-                      if (!_done)
-                        IconButton(
-                            onPressed: widget.ctrl.closeLesson,
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.close, color: Pal.gold)),
-                    ]),
-                    const SizedBox(height: 4),
-                    SizedBox(
-                        height: field,
-                        child: switch (_kind) {
-                          'mana' => _manaField(),
-                          'needle' => _needleField(),
-                          'catch' => _catchField(),
-                          'rhythm' => _rhythmField(),
-                          _ => _runeField(),
-                        }),
-                    const SizedBox(height: 6),
-                    Text(_msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
-                    const SizedBox(height: 6),
-                    if (!_done && _mana)
-                      Center(
-                        child: GestureDetector(
-                          onTapDown: (_) => _hold = true,
-                          onTapUp: (_) => _hold = false,
-                          onTapCancel: () => _hold = false,
-                          onPanEnd: (_) => _hold = false,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: _hold ? Pal.gold : const Color(0xFF2A2440),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Pal.gold, width: 2),
-                            ),
-                            child: Text('Держать ману',
-                                style: TextStyle(color: _hold ? Colors.black : Pal.gold, fontWeight: FontWeight.bold)),
-                          ),
-                        ),
-                      ),
-                    if (!_done && _kind == 'needle')
-                      Center(child: GoldButton('Стоп!', icon: Icons.local_fire_department, onTap: () => setState(_stopNeedle))),
-                    if (!_done && _kind == 'rhythm')
-                      Center(child: GoldButton('Сейчас!', icon: Icons.favorite, onTap: () => setState(_tapRhythm))),
-                    if (!_done && _kind == 'catch')
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        _holdButton('◀', -1),
-                        const SizedBox(width: 30),
-                        _holdButton('▶', 1),
-                      ]),
-                    if (!_done && _runes)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (var i = 0; i < _symbols.length; i++)
-                            GestureDetector(
-                              onTap: () => setState(() => _tapRune(i)),
-                              child: Container(
-                                width: 52,
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: _show > 0 ? const Color(0xFF1A1828) : const Color(0xFF2A2440),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Pal.goldDim),
-                                ),
-                                child: Text(_symbols[i], style: const TextStyle(fontSize: 22, color: Color(0xFFB8D8FF))),
-                              ),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _holdButton(String label, int dir) => GestureDetector(
-        onTapDown: (_) => _dir = dir,
-        onTapUp: (_) => _dir = 0,
-        onTapCancel: () => _dir = 0,
-        onPanEnd: (_) => _dir = 0,
-        child: Container(
-          width: 76,
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _dir == dir ? Pal.gold : const Color(0xFF2A2440),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Pal.gold, width: 2),
-          ),
-          child: Text(label, style: TextStyle(fontSize: 22, color: _dir == dir ? Colors.black : Pal.gold)),
+      ctrl: ctrl,
+      kind: _backdrop,
+      dim: 0.12,
+      horizon: 0.5,
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _LessonPainter(this))),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: MiniTop(title: title, score: _score10, msg: _msg, done: _done, onClose: ctrl.closeLesson),
         ),
-      );
-
-  BoxDecoration get _fieldBox => BoxDecoration(
-        gradient: LinearGradient(colors: [
-          Color.lerp(const Color(0xFF14203A), _flash > 0 ? const Color(0xFF3A5A2A) : const Color(0xFF5A2020), _flash.abs())!,
-          const Color(0xFF2A1E44),
-        ]),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF4A5A88)),
-      );
-
-  Widget _needleField() => LayoutBuilder(builder: (context, b) {
-        final w = b.maxWidth;
-        final x = (math.sin(_needle) + 1) / 2;
-        return Stack(children: [
-          Positioned.fill(child: Container(decoration: _fieldBox)),
-          Positioned(
-            left: (_needleZone - _needleWidth / 2) * w,
-            width: _needleWidth * w,
-            top: 12,
-            bottom: 12,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Pal.gold.withValues(alpha: 0.35),
-                border: Border.all(color: Pal.gold),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-          Positioned(
-            left: x * w - 3,
-            width: 6,
-            top: 4,
-            bottom: 4,
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF8A3A),
-                borderRadius: BorderRadius.circular(3),
-                boxShadow: const [BoxShadow(color: Color(0xFFFF6A1A), blurRadius: 10)],
-              ),
-            ),
-          ),
-          Positioned(right: 10, top: 6, child: Text('попытка ${_tries + 1 > 10 ? 10 : _tries + 1} из 10 · $_hits',
-              style: const TextStyle(fontSize: 11, color: Pal.dim))),
-        ]);
-      });
-
-  Widget _catchField() => LayoutBuilder(builder: (context, b) {
-        final w = b.maxWidth, h = b.maxHeight;
-        return Stack(children: [
-          Positioned.fill(child: Container(decoration: _fieldBox)),
-          for (final (x, y, dark) in _orbs)
-            Positioned(
-              left: x * w - 7,
-              top: y * h - 7,
-              width: 14,
-              height: 14,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dark ? const Color(0xFF3A1A4A) : const Color(0xFF8AD0FF),
-                  boxShadow: [BoxShadow(color: dark ? const Color(0xFF8A2AAA) : const Color(0xFF8AD0FF), blurRadius: 8)],
-                ),
-              ),
-            ),
-          Positioned(
-            left: _catcher * w - 0.09 * w,
-            width: 0.18 * w,
-            top: h * 0.86,
-            height: 8,
-            child: Container(
-              decoration: BoxDecoration(color: Pal.gold, borderRadius: BorderRadius.circular(4)),
-            ),
-          ),
-          Positioned(right: 10, top: 6, child: Text('поймано $_caught · тёмных $_bad',
-              style: const TextStyle(fontSize: 11, color: Pal.dim))),
-        ]);
-      });
-
-  Widget _rhythmField() => LayoutBuilder(builder: (context, b) {
-        final size = math.min(b.maxWidth, b.maxHeight) - 8;
-        final p = _beat / _beatLen;
-        return Stack(alignment: Alignment.center, children: [
-          Positioned.fill(child: Container(decoration: _fieldBox)),
-          Container(
-            width: size * 0.8,
-            height: size * 0.8,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Pal.gold, width: 3)),
-          ),
-          Container(
-            width: size * p,
-            height: size * p,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF6AE08A).withValues(alpha: 0.18 * (1 - p) + 0.05),
-              border: Border.all(color: const Color(0xFF6AE08A), width: 2),
-            ),
-          ),
-          Positioned(right: 10, top: 6, child: Text('удар ${math.min(_beats + 1, 10)} из 10 · в такт $_good',
-              style: const TextStyle(fontSize: 11, color: Pal.dim))),
-        ]);
-      });
-
-  Widget _manaField() {
-    return LayoutBuilder(builder: (context, b) {
-      final w = b.maxWidth;
-      final zw = _zoneWidth * w;
-      final zx = _zone * w - zw / 2;
-      final mx = _pos * w;
-      final progress = (_t / _length).clamp(0.0, 1.0);
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF14203A), Color(0xFF2A1E44)]),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF4A5A88)),
-              ),
-            ),
-          ),
-          Positioned(
-            left: zx,
-            top: 10,
-            bottom: 18,
-            width: zw,
-            child: Container(
-              decoration: BoxDecoration(
-                color: (_inside ? Pal.gold : Pal.goldDim).withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Pal.gold),
-              ),
-            ),
-          ),
-          Positioned(
-            left: mx - 7,
-            top: 4,
-            bottom: 12,
-            width: 14,
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF8AD0FF),
-                borderRadius: BorderRadius.circular(7),
-                boxShadow: [BoxShadow(color: const Color(0xFF8AD0FF).withValues(alpha: 0.8), blurRadius: _inside ? 14 : 4)],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 8,
-            right: 8,
-            bottom: 4,
-            height: 5,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(value: progress, color: Pal.gold, backgroundColor: const Color(0x33FFFFFF)),
-            ),
-          ),
-          Positioned(
-            right: 10,
-            top: 6,
-            child: Text('в зоне: ${(_inZone / _length * 100).round()}%', style: const TextStyle(fontSize: 11, color: Pal.dim)),
-          ),
-        ],
-      );
-    });
-  }
-
-  Widget _runeField() {
-    final shown = _shown;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF14203A), Color(0xFF2A1E44)]),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF4A5A88)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            shown >= 0 ? _symbols[shown] : (_show > 0 ? '' : '?'),
-            style: TextStyle(fontSize: 46, color: shown >= 0 ? const Color(0xFFB8D8FF) : Pal.dim),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _show > 0
-                ? 'Смотри… (раунд $_round из 5)'
-                : 'Повтори: ${_input.length} из ${_seq.length} · очков: $_score',
-            style: const TextStyle(fontSize: 12, color: Pal.dim),
-          ),
-        ],
-      ),
+        if (!_done) ..._controls(),
+      ]),
     );
   }
+
+  List<Widget> _controls() {
+    Widget corner(Widget child) => Positioned(right: 22, bottom: 18, child: SafeArea(child: child));
+    switch (_kind) {
+      case 'mana':
+        return [
+          corner(Listener(
+            onPointerDown: (_) => _hold = true,
+            onPointerUp: (_) => _hold = false,
+            onPointerCancel: (_) => _hold = false,
+            child: RoundAction(icon: Icons.pan_tool, label: 'Держать', onTap: () {}, size: 104),
+          )),
+        ];
+      case 'needle':
+        return [corner(RoundAction(icon: Icons.bolt, label: 'Пуск!', onTap: () => setState(_stopNeedle), size: 104))];
+      case 'rhythm':
+        return [corner(RoundAction(icon: Icons.favorite, label: 'Сейчас!', onTap: () => setState(_tapRhythm), size: 104))];
+      case 'catch':
+        Widget hold(IconData icon, int dir) => Listener(
+              onPointerDown: (_) => _dir = dir,
+              onPointerUp: (_) => _dir = 0,
+              onPointerCancel: (_) => _dir = 0,
+              child: RoundAction(icon: icon, label: '', onTap: () {}, size: 88),
+            );
+        return [
+          Positioned(left: 22, bottom: 18, child: SafeArea(child: hold(Icons.arrow_back, -1))),
+          corner(hold(Icons.arrow_forward, 1)),
+        ];
+      default:
+        return [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 14,
+            child: SafeArea(
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < _symbols.length; i++)
+                  GestureDetector(
+                    onTapDown: (_) => setState(() => _tapRune(i)),
+                    child: Container(
+                      width: 70,
+                      height: 66,
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _show > 0 ? const Color(0xE0303444) : const Color(0xF04A5068),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: _show > 0 ? const Color(0xFF4A5068) : _runeColors[i], width: 2.5),
+                        boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 6, offset: Offset(0, 3))],
+                      ),
+                      child: Text(_symbols[i], style: TextStyle(fontSize: 30, color: _show > 0 ? const Color(0xFF7A8098) : _runeColors[i])),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ];
+    }
+  }
+
+  static const _runeColors = [
+    Color(0xFFFFD86A), Color(0xFF7AC8FF), Color(0xFFFF9A7A), Color(0xFF9AE88A), Color(0xFFD0A0FF), Color(0xFFFFF0B0),
+  ];
+}
+
+/// Рисует урок: герой, учитель и магия между ними.
+class _LessonPainter extends CustomPainter {
+  _LessonPainter(this.st);
+  final _LessonViewState st;
+
+  Atlas get a => st.widget.sheets;
+
+  void _char(Canvas c, String sprite, double x, double foot, double h, {int frame = 0}) {
+    c.drawOval(Rect.fromCenter(center: Offset(x, foot), width: h * 0.72, height: h * 0.15), Paint()..color = const Color(0x50000000));
+    a.draw(c, 'char:$sprite', Rect.fromLTWH((x - h / 2).roundToDouble(), (foot - h).roundToDouble(), h, h), frame: frame);
+  }
+
+  /// Светящийся шар маны.
+  void _orb(Canvas c, Offset o, double r, Color col, {double glow = 1}) {
+    for (var i = 3; i >= 1; i--) {
+      c.drawCircle(o, r * (1 + 0.32 * i), Paint()..color = col.withValues(alpha: 0.10 * glow));
+    }
+    c.drawCircle(o, r, Paint()..color = Color.lerp(col, Colors.black, 0.25)!);
+    c.drawCircle(o - Offset(r * 0.08, r * 0.08), r * 0.86, Paint()..color = col);
+    c.drawCircle(o - Offset(r * 0.32, r * 0.34), r * 0.28, Paint()..color = const Color(0xD0FFFFFF));
+  }
+
+  @override
+  void paint(Canvas c, Size z) {
+    c.clipRect(Offset.zero & z);
+    final w = z.width, h = z.height;
+    // пиксель спрайта — целое число точек
+    final hh = (h * 0.27 / 16).floorToDouble() * 16;
+    switch (st._kind) {
+      case 'mana':
+        _mana(c, w, h, hh);
+      case 'needle':
+        _needle(c, w, h, hh);
+      case 'catch':
+        _catch(c, w, h, hh);
+      case 'rhythm':
+        _rhythm(c, w, h, hh);
+      default:
+        _runes(c, w, h, hh);
+    }
+    if (st._flash != 0 && st._kind != 'runes') {
+      final k = st._flash.abs().clamp(0.0, 0.5);
+      c.drawRect(Offset.zero & z, Paint()..color = (st._flash > 0 ? const Color(0xFFFFE890) : const Color(0xFFC03020)).withValues(alpha: k * 0.28));
+    }
+  }
+
+  void _mana(Canvas c, double w, double h, double hh) {
+    final foot = h * 0.93, x0 = w * 0.12, x1 = w * 0.82, y = h * 0.42;
+    double px(double p) => x0 + (x1 - x0) * p;
+    if (st._teacher case final t?) _char(c, t, w * 0.13, foot, hh, frame: 8);
+    // нить маны от ладоней к шару
+    final hero = Offset(w * 0.47, foot - hh * 0.9), orb = Offset(px(st._pos), y + math.sin(st._clock * 3) * 3);
+    final col = st._inside ? const Color(0xFF7AC8FF) : const Color(0xFF5A8AC0);
+    for (var i = 0; i < 9; i++) {
+      final k = ((st._clock * 1.1 + i / 9) % 1);
+      final p = Offset.lerp(hero, orb, k)! + Offset(math.sin(k * 9 + st._clock * 5) * 7, 0);
+      c.drawCircle(p, 2.6 * (1 - k * 0.4), Paint()..color = col.withValues(alpha: 0.75 * (1 - k * 0.5)));
+    }
+    _char(c, st.widget.ctrl.state.hero.sprite, w * 0.47, foot, hh, frame: 12);
+    // золотое кольцо
+    final zr = st._zoneWidth * (x1 - x0) / 2, zc = Offset(px(st._zone), y);
+    final box = Rect.fromCenter(center: zc, width: zr * 2, height: h * 0.34);
+    c.drawOval(box, Paint()..color = const Color(0xFFFFD86A).withValues(alpha: st._inside ? 0.26 : 0.12));
+    c.drawOval(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = st._inside ? 5 : 3
+          ..color = st._inside ? const Color(0xFFFFE890) : const Color(0xFFD0A850));
+    for (var i = 0; i < 8; i++) {
+      final ang = i * math.pi / 4 + st._clock * 0.8;
+      c.drawCircle(zc + Offset(math.cos(ang) * zr, math.sin(ang) * h * 0.17), 3, Paint()..color = const Color(0xFFFFF4C0));
+    }
+    _orb(c, orb, h * 0.062, col, glow: st._inside ? 2 : 0.8);
+    // не удержал — капает вода
+    if (!st._inside && !st._done) {
+      for (var i = 0; i < 4; i++) {
+        final k = (st._clock * 1.6 + i * 0.25) % 1;
+        c.drawCircle(orb + Offset((i - 1.5) * 7, h * 0.06 + k * h * 0.30), 3 * (1 - k * 0.6), Paint()..color = const Color(0xFF8AD0FF).withValues(alpha: 1 - k));
+      }
+    }
+    final bar = Rect.fromLTWH(w * 0.25, h * 0.965, w * 0.45, 5);
+    c.drawRRect(RRect.fromRectAndRadius(bar, const Radius.circular(3)), Paint()..color = const Color(0x80101420));
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(bar.left, bar.top, bar.width * (st._t / _LessonViewState._length).clamp(0.0, 1.0), 5), const Radius.circular(3)),
+        Paint()..color = const Color(0xFFFFD86A));
+  }
+
+  void _needle(Canvas c, double w, double h, double hh) {
+    final foot = h * 0.93;
+    final subj = st.widget.ctrl.lessonSubject;
+    final stone = subj == 'ch1_4' || subj == 'earth';
+    final col = stone ? const Color(0xFFC09868) : const Color(0xFFFF8A3A);
+    if (st._teacher case final t?) _char(c, t, w * 0.10, foot, hh, frame: 8);
+    final heroX = w * 0.27;
+    _char(c, st.widget.ctrl.state.hero.sprite, heroX, foot, hh, frame: 8);
+    // мишень
+    final hit = st._flash > 0 ? st._flash / 0.5 : 0.0;
+    final tx = w * 0.74 + math.sin(hit * 20) * hit * 9, th = hh * 1.05;
+    c.drawOval(Rect.fromCenter(center: Offset(tx, foot), width: th * 0.7, height: th * 0.14), Paint()..color = const Color(0x50000000));
+    a.draw(c, 'mob:dummy', Rect.fromLTWH(tx - th, foot - th * 1.62, th * 2, th * 2));
+    // дуга с золотым отрезком
+    final o = Offset(w * 0.47, h * 0.66), r = h * 0.36;
+    double ang(double x) => math.pi + math.pi * x;
+    final arc = Rect.fromCircle(center: o, radius: r);
+    Paint pen(Color col, double sw) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = sw
+      ..strokeCap = StrokeCap.round
+      ..color = col;
+    c.drawArc(arc, math.pi, math.pi, false, pen(const Color(0xD0141A2C), 22));
+    c.drawArc(arc, math.pi, math.pi, false, pen(const Color(0xFF3A4568), 14));
+    c.drawArc(arc, ang(st._needleZone - st._needleWidth / 2), math.pi * st._needleWidth, false, pen(const Color(0xFFFFD24A), 16));
+    final x = (math.sin(st._needle) + 1) / 2, at = o + Offset(math.cos(ang(x)), math.sin(ang(x))) * r;
+    _orb(c, at, h * 0.036, col, glow: 1.6);
+    // снаряд: над ладонью крутится, при удаче летит в мишень
+    final hand = Offset(heroX + hh * 0.42, foot - hh * 0.95);
+    if (st._flash > 0.12) {
+      final k = 1 - (st._flash - 0.12) / 0.38;
+      _orb(c, Offset.lerp(hand, Offset(tx - th * 0.2, foot - th * 0.7), k)!, h * 0.034, col, glow: 2);
+    } else {
+      _orb(c, hand + Offset(math.cos(st._clock * 11) * 3, math.sin(st._clock * 11) * 3), h * 0.030, col);
+    }
+    if (hit > 0 && hit < 0.35) {
+      for (var i = 0; i < 9; i++) {
+        final d = Offset(math.cos(i * 0.7), math.sin(i * 0.7)) * (34 * (1 - hit) + 12);
+        c.drawCircle(Offset(tx - th * 0.2, foot - th * 0.7) + d, 4, Paint()..color = col.withValues(alpha: hit * 2.6));
+      }
+    }
+    for (var i = 0; i < 10; i++) {
+      c.drawCircle(o + Offset((i - 4.5) * 17, -h * 0.07), 5, Paint()..color = i < st._tries ? (i < st._hits ? const Color(0xFFFFD24A) : const Color(0xFF8A3A30)) : const Color(0x90303850));
+    }
+  }
+
+  void _catch(Canvas c, double w, double h, double hh) {
+    final foot = h * 0.93;
+    // ветер
+    for (var i = 0; i < 16; i++) {
+      final k = (st._clock * 0.5 + i / 16) % 1;
+      final y = h * (0.2 + 0.6 * ((i * 37 % 16) / 16));
+      final p = Path()
+        ..moveTo(w * (k * 1.3 - 0.2), y)
+        ..relativeQuadraticBezierTo(26, -9, 52, 0);
+      c.drawPath(
+          p,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = const Color(0x40E0F8FF));
+    }
+    for (final (x, y, dark) in st._orbs) {
+      final o = Offset(x * w + math.sin(y * 8 + x * 20) * 6, h * (0.16 + 0.77 * y));
+      _orb(c, o, h * 0.034, dark ? const Color(0xFF7A2AA8) : const Color(0xFF7AD0FF), glow: dark ? 1.4 : 1);
+      if (dark) {
+        for (var i = 0; i < 5; i++) {
+          final ang = i * 1.257 + st._clock * 3;
+          c.drawLine(o + Offset(math.cos(ang), math.sin(ang)) * h * 0.036, o + Offset(math.cos(ang), math.sin(ang)) * h * 0.056, Paint()
+            ..color = const Color(0xFF3A1050)
+            ..strokeWidth = 3);
+        }
+      }
+    }
+    final x = st._catcher * w;
+    final step = st._dir == 0 ? 0 : (st._clock * 9).floor() % 4;
+    _char(c, st.widget.ctrl.state.hero.sprite, x, foot, hh, frame: (st._dir < 0 ? 4 : st._dir > 0 ? 8 : 0) + step);
+    // чаша маны над головой — её ширина и есть зона ловли
+    final bowl = Rect.fromCenter(center: Offset(x, foot - hh * 1.02), width: w * 0.18, height: h * 0.10);
+    c.drawArc(bowl, 0, math.pi, true, Paint()..color = const Color(0xB05AB0F0));
+    c.drawArc(
+        bowl,
+        0,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..color = const Color(0xFFFFE08A));
+    c.drawLine(bowl.centerLeft, bowl.centerRight, Paint()
+      ..color = const Color(0xFFBFE8FF)
+      ..strokeWidth = 3);
+  }
+
+  void _rhythm(Canvas c, double w, double h, double hh) {
+    final foot = h * 0.93;
+    final o = Offset(w * 0.46, h * 0.55), ring = h * 0.31;
+    final p = st._beat / st._beatLen;
+    c.drawCircle(o, ring / 0.8, Paint()..color = const Color(0x30102018));
+    // волна касается кольца, когда p = 0.8
+    final r = ring * p / 0.8;
+    c.drawCircle(o, r, Paint()..color = const Color(0xFF8AF0A8).withValues(alpha: 0.20 * (1 - p) + 0.05));
+    c.drawCircle(
+        o,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..color = const Color(0xFF9AF8B8));
+    final near = (p - 0.8).abs() < 0.1;
+    c.drawCircle(
+        o,
+        ring,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = near ? 8 : 4
+          ..color = near ? const Color(0xFFFFF0A0) : const Color(0xFFD8B050));
+    // тот, кого лечат, — в центре
+    final patient = switch (st.widget.ctrl.lessonSubject) { 'ch1_5' => 'maid', 'fitz_heal' => 'rudeus', _ => 'villager_m' };
+    _char(c, patient, o.dx, o.dy + hh * 0.52, hh);
+    _char(c, st.widget.ctrl.state.hero.sprite, w * 0.17, foot, hh, frame: 8);
+    if (st._teacher case final t?) _char(c, t, w * 0.07, foot - h * 0.03, hh, frame: 8);
+    // сердечки за каждый точный удар
+    for (var i = 0; i < 10; i++) {
+      final q = Offset(w * 0.46 + (i - 4.5) * 19, h * 0.955);
+      final on = i < st._good;
+      final heart = Path()
+        ..moveTo(q.dx, q.dy + 6)
+        ..cubicTo(q.dx - 13, q.dy - 3, q.dx - 6, q.dy - 11, q.dx, q.dy - 4)
+        ..cubicTo(q.dx + 6, q.dy - 11, q.dx + 13, q.dy - 3, q.dx, q.dy + 6);
+      c.drawPath(heart, Paint()..color = on ? const Color(0xFFFF6A7A) : const Color(0x80303850));
+    }
+    if (st._flash > 0) {
+      final k = 1 - st._flash / 0.5;
+      for (var i = 0; i < 12; i++) {
+        final d = Offset(math.cos(i * 0.524), math.sin(i * 0.524)) * (ring * (0.4 + 0.7 * k));
+        c.drawCircle(o + d, 5 * (1 - k) + 1, Paint()..color = const Color(0xFFD0FFD8).withValues(alpha: 1 - k));
+      }
+    }
+  }
+
+  void _runes(Canvas c, double w, double h, double hh) {
+    final foot = h * 0.74;
+    _char(c, st.widget.ctrl.state.hero.sprite, w * 0.20, foot, hh, frame: 8);
+    if (st._teacher case final t?) _char(c, t, w * 0.80, foot, hh, frame: 4);
+    // каменная плита с руной
+    final o = Offset(w / 2, h * 0.45);
+    final slab = RRect.fromRectAndRadius(Rect.fromCenter(center: o, width: h * 0.46, height: h * 0.46), const Radius.circular(12));
+    c.drawRRect(slab.shift(const Offset(0, 7)), Paint()..color = const Color(0x80000000));
+    c.drawRRect(slab, Paint()..color = const Color(0xFF4A4E62));
+    c.drawRRect(slab.deflate(7), Paint()..color = const Color(0xFF30344A));
+    final shown = st._shown;
+    if (shown >= 0) {
+      final col = _LessonViewState._runeColors[shown];
+      for (var i = 4; i >= 1; i--) {
+        c.drawCircle(o, h * 0.055 * i, Paint()..color = col.withValues(alpha: 0.08));
+      }
+      _glyph(c, _LessonViewState._symbols[shown], o, h * 0.24, col);
+    } else if (st._show <= 0) {
+      _glyph(c, '?', o, h * 0.18, const Color(0xFF7A80A0));
+    }
+    // введённые руны
+    final n = st._seq.length;
+    for (var i = 0; i < n; i++) {
+      final q = Offset(w / 2 + (i - (n - 1) / 2) * 30, h * 0.745);
+      c.drawCircle(q, 12, Paint()..color = const Color(0xC0141A2C));
+      if (st._show <= 0 && i < st._input.length) {
+        final s = st._input[i];
+        _glyph(c, _LessonViewState._symbols[s], q, 17, _LessonViewState._runeColors[s]);
+      } else {
+        c.drawCircle(q, 3, Paint()..color = const Color(0xFF5A6080));
+      }
+    }
+  }
+
+  void _glyph(Canvas c, String text, Offset at, double size, Color color) {
+    final tp = TextPainter(text: TextSpan(text: text, style: TextStyle(fontSize: size, color: color, height: 1)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(c, at - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _LessonPainter old) => true;
 }
