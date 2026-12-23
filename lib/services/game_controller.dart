@@ -25,7 +25,7 @@ import '../content/forge.dart';
 import '../content/help.dart';
 import '../content/home_rooms.dart';
 import '../content/goals.dart';
-import '../content/scenes_yolka.dart' show festName;
+import '../content/scenes_yolka.dart' show festName, yolkaBuena, yolkaHome;
 import '../content/stagecraft.dart';
 import '../content/story.dart';
 import '../content/finds.dart';
@@ -289,7 +289,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   };
 
   String? get currentTrack {
-    if (!inGame || mode == Mode.title) return 'title';
+    if (!inGame || mode == Mode.title) return holiday ? 'holiday' : 'title';
     if (mode == Mode.battle) {
       final b = battle;
       if (b == null) return 'battle';
@@ -302,7 +302,11 @@ class GameController extends ChangeNotifier implements EffectHost {
       return state.chapter >= 9 ? 'battle_steel' : 'battle';
     }
     if (musicOverride != null) return musicOverride;
+    final sc = _scene?.id;
+    if (sc != null && (sc.startsWith('yolka_') || sc == 'hev_yolka' || sc == 'holiday_gift')) return 'holiday';
     final id = state.mapId;
+    // дома, пока стоит ёлка, играет праздничный вальс
+    if ((id == 'greyrat_house' && yolkaBuena(state)) || (id == 'family_home' && yolkaHome(state))) return 'holiday';
     if (isNight && const {'greyrat_house', 'family_home'}.contains(id)) return 'home_night';
     if (isNight && const {'buena', 'roa', 'road', 'rosenberg', 'sharia'}.contains(id)) return 'night';
     return _mapMusic[id] ?? (homeById.containsKey(id) ? 'home' : 'village');

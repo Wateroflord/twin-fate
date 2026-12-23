@@ -357,6 +357,44 @@ def lullaby():
     return s.render(2.8)
 
 
+HOL_A = ("B4:1 D5:1 G5:1 | F#5:2 D5:1 | E5:1 G5:1 B5:1 | A5:3 | G5:1 F#5:1 E5:1 | D5:2 B4:1 | C5:1 E5:1 G5:1 | F#5:3 | "
+         "B4:1 D5:1 G5:1 | F#5:1 G5:1 A5:1 | B5:2 G5:1 | E5:3 | C5:1 E5:1 A5:1 | G5:1 F#5:1 E5:1 | D5:1 E5:1 F#5:1 | G5:3")
+HOL_B = ("D6:1 B5:1 G5:1 | C6:2 A5:1 | B5:1 G5:1 E5:1 | A5:3 | G5:1 A5:1 B5:1 | C6:1 B5:1 A5:1 | G5:2 E5:1 | D5:3 | "
+         "D6:1 B5:1 G5:1 | C6:2 A5:1 | B5:1 A5:1 G5:1 | E5:3 | C5:1 E5:1 G5:1 | B5:1 A5:1 F#5:1 | G5:3 | G5:2 R:1")
+HOL_ACH = "G D Em D C G Am D G D Em C Am C D G".split()
+HOL_BCH = "G Am Em D C Am Em G G Am Em C Am D G G".split()
+
+
+def holiday():
+    """Праздник из прошлой жизни: вальс колокольчиков. Начинается той же мелодией, что и детство в Буэне."""
+    s = Song(132, 192)
+    box = lambda m, d, v: kalimba(m, d, v)
+    gtr = lambda m, d, v: pluck(m, d, v, 0.4, 1.8)
+    # первый круг: шкатулка и гитара
+    s.melody(bell, HOL_A, 0, vol=0.5, pan=0.1, send=0.6)
+    s.arp(gtr, HOL_ACH, [0, 2, 3, 4, 3, 2], 0.5, 3, vol=0.34, pan=-0.25)
+    s.pad(strings, HOL_ACH, 3, vol=0.12, octave=4, send=0.6)
+    s.melody(flute, HOL_B, 48, vol=0.5, pan=0.15)
+    s.melody(box, HOL_B, 48, vol=0.24, pan=-0.3, shift=-12)
+    s.arp(gtr, HOL_BCH, [0, 2, 3, 4, 3, 2], 0.5, 3, at=48, vol=0.36, pan=-0.25)
+    s.pad(strings, HOL_BCH, 3, at=48, vol=0.18, octave=4, send=0.6)
+    s.bassline(HOL_BCH, [(0, 0, 1.6)], 3, at=48, vol=0.42)
+    # второй круг: вся семья за столом
+    s.melody(voice, HOL_A, 96, vol=0.5, pan=-0.12, send=0.6)
+    s.melody(bell, HOL_A, 96, vol=0.34, pan=0.3, shift=12, send=0.65)
+    s.arp(gtr, HOL_ACH, [0, 2, 3, 4, 5, 4], 0.5, 3, at=96, vol=0.38, pan=-0.25)
+    s.pad(strings, HOL_ACH, 3, at=96, vol=0.24, octave=4, send=0.6)
+    s.bassline(HOL_ACH, [(0, 0, 0.9), (1, 5, 0.8), (2, 8, 0.8)], 3, at=96, vol=0.42)
+    s.melody(flute, HOL_B, 144, vol=0.42, pan=0.2)
+    s.melody(voice, HOL_B, 144, vol=0.4, pan=-0.2, shift=-12, send=0.6)
+    s.melody(bell, HOL_B, 144, vol=0.26, pan=0.4, send=0.65)
+    s.arp(gtr, HOL_BCH, [0, 2, 3, 4, 5, 4], 0.5, 3, at=144, vol=0.36, pan=-0.25)
+    s.pad(strings, HOL_BCH, 3, at=144, vol=0.24, octave=4, send=0.6)
+    s.bassline(HOL_BCH, [(0, 0, 0.9), (1, 5, 0.8), (2, 8, 0.8)], 3, at=144, vol=0.42)
+    s.drums([("h", "xooxoo"), ("t", "o.....")], 0.5, 32, 3, at=96, vol=0.3)
+    return s.render(2.2)
+
+
 def city_dance():
     """Рынок большого города: лютня, дудочка и бубен, 6/8."""
     s = Song(126, 96)
@@ -597,7 +635,7 @@ def chapter_sting():
     return m / np.max(np.abs(m)) * 0.8
 
 
-TRACKS = {f.__name__: f for f in (childhood, home_night, lullaby, city_dance, wastes, rainwood, battle_wild, battle_steel, boss_dread, journey)}
+TRACKS = {f.__name__: f for f in (childhood, home_night, lullaby, holiday, city_dance, wastes, rainwood, battle_wild, battle_steel, boss_dread, journey)}
 NATURE = {f.__name__: f for f in (crickets, campfire, blizzard, cave_drip, crowd, chapter_sting)}
 
 if __name__ == "__main__":

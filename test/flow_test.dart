@@ -1,5 +1,6 @@
 // Прохождение сюжета целиком через GameController: пролог → Рокси → экзамен → меч → Сильфи →
 // Лилия → сёстры → Роа → гильдия → сейв/загрузка. Ловит «застревания» в сюжете.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -3374,5 +3375,20 @@ void main() {
     expect(c.said.last.text, startsWith('→ '));
     play(c);
     expect(c.said.length, lessThanOrEqualTo(80));
+  });
+
+  test('музыка: у каждой карты есть своя запись, под ёлкой — праздничный вальс', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    for (final id in mapDefs.keys) {
+      c.state.mapId = id;
+      for (final hour in [12, 23]) {
+        c.state.clock = hour * 60;
+        final t = c.currentTrack;
+        expect(File('assets/audio/music/$t.ogg').existsSync(), isTrue, reason: '$id → $t');
+      }
+    }
+    c.playScene('yolka_first');
+    expect(c.currentTrack, 'holiday');
   });
 }
