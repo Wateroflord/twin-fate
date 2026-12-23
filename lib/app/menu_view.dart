@@ -77,7 +77,7 @@ class _MenuViewState extends State<MenuView> {
     ('pet', 'Питомец', 'face:dog'),
     ('', 'Путь', ''),
     ('quests', 'Журнал', 'icon:book'),
-    ('map', 'Карта мира', 'icon:i_map_scrap'),
+    ('map', 'Карта', 'icon:i_map_scrap'),
     ('rel', 'Отношения', 'icon:sp_heal'),
     ('story', 'История', 'icon:scroll'),
     ('', 'Мир', ''),
@@ -946,7 +946,9 @@ class _MenuViewState extends State<MenuView> {
   /// Кнопка «Вести»: куда показывает стрелка.
   Widget _trackButton(String key) {
     final on = ctrl.goalView?.key == key;
-    return GestureDetector(
+    final go = on && ctrl.goalView?.at != null;
+    final button = GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => ctrl.track(on ? null : key)),
       child: Container(
         margin: const EdgeInsets.only(left: 6),
@@ -959,6 +961,28 @@ class _MenuViewState extends State<MenuView> {
         child: Text(on ? '➤ веду' : 'Вести', style: TextStyle(fontSize: 11.5, color: on ? Pal.gold : Pal.text)),
       ),
     );
+    if (!go) return button;
+    // цель выбрана — можно сразу отправить туда героя
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      button,
+      const SizedBox(width: 5),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          ctrl.autoGoal.value = true;
+          ctrl.closeMenu();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2E3A64),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: Pal.gold),
+          ),
+          child: const Text('Идти', style: TextStyle(fontSize: 11.5, color: Color(0xFFFFE6B0))),
+        ),
+      ),
+    ]);
   }
 
   Widget _goalRow(String key, String text) => Padding(
