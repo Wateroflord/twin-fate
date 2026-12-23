@@ -3584,4 +3584,33 @@ void main() {
     expect(c.state.has('kalman_belt'), isTrue);
     expect(c.state.has('hot_soup'), isFalse);
   });
+
+  test('«Отношения»: где знакомый, стрелка к нему и конец поиска после разговора', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(12);
+    while (c.mode == Mode.dialogue) {
+      play(c, prefer: ['Пока']);
+    }
+    for (final m in mapDefs.keys) {
+      c.state.setFlag('visited_$m');
+    }
+    c.teleport('sharia', 'entry');
+    while (c.mode == Mode.dialogue) {
+      play(c, prefer: ['Пока']);
+    }
+    final src = whereIs(c.state, 'Нанахоси');
+    expect(src, isNotNull);
+    expect(src!.$2, isTrue, reason: 'в университет можно дойти');
+    c.meet('Нанахоси');
+    c.staleGoal();
+    expect(c.goalView?.key, 'p:Нанахоси');
+    c.teleport(src.$1.map, src.$1.point!);
+    while (c.mode == Mode.dialogue) {
+      play(c, prefer: ['Пока']);
+    }
+    c.interactNpc(mapDefs[src.$1.map]!.npcs.firstWhere((n) => n.id == src.$1.id));
+    expect(c.meeting, isNull);
+    expect(whereIs(c.state, 'Никто такой'), isNull);
+  });
 }

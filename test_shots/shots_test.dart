@@ -1184,6 +1184,28 @@ void main() {
     }
   });
 
+  screen('people', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['eris']);
+    for (final m in ['uni_hall', 'uni_library', 'dorm', 'family_home', 'roa', 'orsted_office']) {
+      c.state.setFlag('visited_$m');
+    }
+    for (final (id, v) in const [('eris', 45), ('norn', 20), ('nanahoshi', 12), ('linia', 25), ('cliff', 8), ('ariel', 10), ('ghislaine', 30), ('zanoba', 40)]) {
+      c.state.affinity[id] = v;
+    }
+    c.openMenu('rel');
+    c.toasts.value = const [];
+    await pump(t, frames: 12);
+    await shot(t, 'people_0');
+    final go = find.text('Идти');
+    expect(go, findsWidgets);
+    await t.ensureVisible(go.first);
+    await pump(t, frames: 4);
+    await t.tap(go.first);
+    await pump(t, frames: 40);
+    await shot(t, 'people_1');
+    expect(c.meeting, isNotNull);
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

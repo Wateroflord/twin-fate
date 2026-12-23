@@ -572,6 +572,25 @@ List<({String map, String point, bool portal})>? routeTo(GameState s, String fro
   return null;
 }
 
+/// Где сейчас знакомый [name] (по картам, где уже были) и можно ли дойти до него пешком.
+(Goal, bool)? whereIs(GameState s, String name) {
+  final dist = _distances(s);
+  Goal? best, known;
+  var steps = 999;
+  for (final m in mapDefs.values) {
+    if (!s.flag('visited_${m.id}')) continue;
+    for (final n in m.npcs) {
+      if (n.name != name || (n.when != null && !n.when!(s))) continue;
+      final g = Goal.npc(m.id, n.id, 'Найти: $name');
+      known ??= g;
+      final far = dist[m.id];
+      if (far != null && far < steps) (best, steps) = (g, far);
+    }
+  }
+  if (best != null) return (best, true);
+  return known == null ? null : (known, false);
+}
+
 /// На каких картах водится монстр (без тех, что появляются только в сценах).
 List<String> enemyMaps(String enemy) => [
       for (final m in mapDefs.values)

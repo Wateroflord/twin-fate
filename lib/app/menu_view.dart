@@ -1502,6 +1502,15 @@ class _MenuViewState extends State<MenuView> {
             1 => '+2 к атаке и защите. С 60 — «плечом к плечу»',
             _ => 'с 30 — бонус в бою',
           };
+    final s = ctrl.state;
+    final spot = s.party.contains(id) || s.reserve.contains(id) ? null : whereIs(s, name);
+    final place = s.party.contains(id)
+        ? 'в отряде'
+        : s.reserve.contains(id)
+            ? 'в резерве'
+            : spot == null
+                ? ''
+                : mapDefs[spot.$1.map]!.name.split(' · ').first;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: panelBox(color: Pal.panel2, radius: 6),
@@ -1529,6 +1538,31 @@ class _MenuViewState extends State<MenuView> {
                 Expanded(child: Text(perk, maxLines: 2, style: const TextStyle(fontSize: 10.5, height: 1.1, color: Color(0xFFB0E0FF)))),
               ],
             ]),
+            if (place.isNotEmpty)
+              Row(children: [
+                const Icon(Icons.place, size: 12, color: Color(0xFF9AD8FF)),
+                const SizedBox(width: 2),
+                Expanded(child: Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFD8F0)))),
+                if (spot != null && spot.$2)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      ctrl.meet(name);
+                      ctrl.closeMenu();
+                      ctrl.autoGoal.value = true;
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 6, top: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2E3A64),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: Pal.gold),
+                      ),
+                      child: const Text('Идти', style: TextStyle(fontSize: 11.5, color: Color(0xFFFFE6B0))),
+                    ),
+                  ),
+              ]),
           ]),
         ),
       ]),

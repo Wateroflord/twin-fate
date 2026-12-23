@@ -536,6 +536,8 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (hunting case (final id, final was)?)
         if ((s.bestiary[id] ?? 0) <= was)
           if (enemySource(s, id, s.bestiary.containsKey(id) ? enemyById[id]?.name ?? id : 'неизвестный зверь') case (final g, _)?) ('m:$id', g),
+      if (meeting case final name?)
+        if (whereIs(s, name) case (final g, _)?) ('p:$name', g),
     ];
   }
 
@@ -572,6 +574,20 @@ class GameController extends ChangeNotifier implements EffectHost {
     state.flags['hunt:$enemy'] = state.bestiary[enemy] ?? 0;
     track('m:$enemy');
     return src;
+  }
+
+  /// К кому идём из вкладки «Отношения». Заговорили — встреча состоялась.
+  String? get meeting {
+    for (final k in state.flags.keys) {
+      if (k.startsWith('meet:')) return k.substring(5);
+    }
+    return null;
+  }
+
+  void meet(String name) {
+    state.flags.removeWhere((k, _) => k.startsWith('meet:'));
+    state.setFlag('meet:$name');
+    track('p:$name');
   }
 
   void stopSeeking() {
@@ -2093,6 +2109,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     for (final t in npc.talk) {
       if (t.when == null || t.when!(state)) {
         _talkNpc = npc;
+        if (meeting == npc.name) state.flags.remove('meet:${npc.name}');
         playScene(t.scene);
         return;
       }
