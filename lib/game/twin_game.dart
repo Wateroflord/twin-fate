@@ -10,6 +10,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import '../content/barks.dart';
 import '../content/pets.dart';
 import '../core/world.dart';
 import '../services/game_controller.dart';
@@ -417,6 +418,7 @@ class TwinGame extends FlameGame {
     _updateNpcs(dt);
     _updateMobs(dt, exploring);
     _updateCritters(dt);
+    _updateBarks(dt);
     if (exploring) {
       _checkTile();
       _checkTraps(dt);
@@ -972,6 +974,84 @@ class TwinGame extends FlameGame {
     return best == null ? hero : Offset.lerp(hero, Offset(best.x, best.y - 8), 0.6)!;
   }
 
+  // ------------------------------------------------------------------ реплики прохожих
+
+  _Npc? _barkNpc;
+  TextPainter? _barkText;
+  double _barkT = 0, _barkWait = 2.5;
+  final List<String> _barkSaid = [];
+
+  void _updateBarks(double dt) {
+    if (ctrl.mode != Mode.explore) {
+      _barkNpc = null;
+      return;
+    }
+    if (_barkNpc != null) {
+      _barkT += dt;
+      if (_barkT > 3.4) {
+        _barkNpc = null;
+        _barkWait = 2.0 + _rnd.nextDouble() * 4;
+      }
+      return;
+    }
+    _barkWait -= dt;
+    if (_barkWait > 0) return;
+    _barkWait = 1;
+    final me = Offset(ctrl.state.x, ctrl.state.y);
+    final near = [
+      for (final n in _npcs)
+        if (!ctrl.npcMarked(n.def) && (Offset(n.x, n.y) - me).distance < 84 && (Offset(n.x, n.y) - me).distance > 20) n,
+    ];
+    if (near.isEmpty) return;
+    final n = near[_rnd.nextInt(near.length)];
+    final lines = barksFor(ctrl.state, n.def.id, n.def.name).where((t) => !_barkSaid.contains(t)).toList();
+    if (lines.isEmpty) return;
+    final text = lines[_rnd.nextInt(lines.length)];
+    _barkSaid.add(text);
+    if (_barkSaid.length > 14) _barkSaid.removeAt(0);
+    _barkNpc = n;
+    _barkT = 0;
+    _barkText = TextPainter(
+      text: TextSpan(text: text, style: TextStyle(fontSize: 13.5 / zoom, height: 1.15, color: const Color(0xFF2A2230), fontWeight: FontWeight.w600)),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: 3,
+    )..layout(maxWidth: 190 / zoom);
+  }
+
+  void _drawBark(Canvas c, Rect view) {
+    final n = _barkNpc, tp = _barkText;
+    if (n == null || tp == null) return;
+    final k = math.min(1.0, math.min(_barkT / 0.18, (3.4 - _barkT) / 0.3)).clamp(0.0, 1.0);
+    if (k <= 0) return;
+    final pad = 6 / zoom;
+    final w = tp.width + pad * 2, h = tp.height + pad * 1.4;
+    final top = n.y - 21 - h - 4 / zoom;
+    final x = n.x.clamp(view.left + w / 2 + 3, math.max(view.left + w / 2 + 3, view.right - w / 2 - 3)).toDouble();
+    c.save();
+    // выскакивает из головы говорящего
+    c.translate(n.x, n.y - 20);
+    c.scale(0.7 + 0.3 * k);
+    c.translate(-n.x, -(n.y - 20));
+    final r = RRect.fromRectAndRadius(Rect.fromLTWH(x - w / 2, top, w, h), Radius.circular(5 / zoom));
+    final tail = Path()
+      ..moveTo(n.x - 5 / zoom, r.bottom - 0.5)
+      ..lineTo(n.x, r.bottom + 6 / zoom)
+      ..lineTo(n.x + 5 / zoom, r.bottom - 0.5)
+      ..close();
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3 / zoom
+      ..color = Color.fromRGBO(42, 34, 48, k);
+    final fill = Paint()..color = Color.fromRGBO(255, 250, 236, k);
+    c.drawRRect(r, edge);
+    c.drawPath(tail, edge);
+    c.drawRRect(r, fill);
+    c.drawPath(tail, fill);
+    if (k > 0.6) tp.paint(c, Offset(x - tp.width / 2, top + pad * 0.7));
+    c.restore();
+  }
+
   void _updateCamera([double dt = 0]) {
     if (size.x <= 0 || size.y <= 0) return;
     final s = ctrl.state;
@@ -1286,6 +1366,7 @@ class TwinGame extends FlameGame {
     _drawLighting(c, view);
     _drawAurora(c, view);
     _drawFinds(c, view);
+    _drawBark(c, view);
     _drawGoal(c, view);
     _drawBanner(c, view);
     if (_fade > 0) c.drawRect(view.inflate(2), Paint()..color = Color.fromRGBO(0, 0, 0, _fade.clamp(0.0, 1.0)));

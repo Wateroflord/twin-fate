@@ -8,6 +8,7 @@ import 'package:twin_fate/content/daily.dart';
 import 'package:twin_fate/content/pets.dart';
 import 'package:twin_fate/content/stagecraft.dart';
 import 'package:twin_fate/content/story.dart';
+import 'package:twin_fate/content/barks.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/world.dart';
 import 'package:twin_fate/content/world_map.dart';
@@ -337,5 +338,22 @@ void main() {
     for (final m in treasurePlaces) {
       expect(hasFinds(m), isTrue, reason: m);
     }
+  });
+
+  test('реплики прохожих: ключи — настоящие жители и карты, тексты короткие', () {
+    final ids = {for (final m in mapDefs.values) for (final n in m.npcs) n.id};
+    for (final e in barks.entries) {
+      if (e.key.startsWith('@')) {
+        expect(mapDefs.containsKey(e.key.substring(1)), isTrue, reason: e.key);
+      } else if (e.key != '*') {
+        expect(ids.contains(e.key), isTrue, reason: e.key);
+      }
+      for (final b in e.value) {
+        expect(b.text.length, lessThanOrEqualTo(72), reason: b.text);
+      }
+    }
+    final s = GameState(heroName: 'Т')..mapId = 'roa';
+    expect(barksFor(s, 'market1', 'Торговец'), isNotEmpty);
+    expect(barksFor(s, 'eris_yard', 'Эрис'), isNotEmpty);
   });
 }

@@ -576,6 +576,14 @@ void main() {
       await shot(t, 'finds_${map}_x');
     }
   });
+
+  screen('barks', (t) async {
+    for (final (ch, map, point) in const [(2, 'greyrat_house', 'entry'), (3, 'roa', 'market'), (10, 'uni_hall', 'entry')]) {
+      await at(t, ch, map, point);
+      await pump(t, frames: 90);
+      await shot(t, 'bark_$map');
+    }
+  });
 }
 
 String _film = '';
