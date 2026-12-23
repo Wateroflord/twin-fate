@@ -971,9 +971,16 @@ void main() {
       ..x = cow[0] * 16 + 8
       ..y = cow[1] * 16 + 27
       ..facing = 'up';
-    await pump(t, frames: 6);
-    c.actionRequested = true;
-    await pump(t, frames: 12);
+    await pump(t, frames: 18);
+    // коровы бродят у забора: нажать на одну из них — герой подойдёт и погладит
+    for (final p in const [Offset(620, 141), Offset(592, 124), Offset(610, 135)]) {
+      await t.tapAt(p);
+      for (var i = 0; i < 12 && c.state.flagValue('petted') == 0; i++) {
+        await pump(t, frames: 5);
+      }
+      if (c.state.flagValue('petted') > 0) break;
+    }
+    await pump(t, frames: 8);
     await shot(t, 'names_pet');
     expect(c.state.flagValue('petted'), 1);
   });
