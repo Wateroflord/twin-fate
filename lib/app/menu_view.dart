@@ -1086,36 +1086,44 @@ class _MenuViewState extends State<MenuView> {
 
   Widget _achTab() {
     final s = ctrl.state;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Открыто: ${ctrl.achievementsDone} из ${achievements.length}', style: const TextStyle(color: Pal.dim)),
-        const SizedBox(height: 6),
-        for (final a in achievements)
-          Container(
-            margin: const EdgeInsets.only(bottom: 5),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: panelBox(color: s.flag('ach_${a.id}') ? const Color(0xFF243A2A) : Pal.panel2, radius: 6),
-            child: Row(
-              children: [
-                Icon(s.flag('ach_${a.id}') ? Icons.emoji_events : Icons.lock_outline,
-                    color: s.flag('ach_${a.id}') ? Pal.gold : Pal.dim, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(a.title, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
-                      Text(a.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
-                    ],
-                  ),
-                ),
-                if (a.money > 0) Text(formatMoney(a.money), style: const TextStyle(fontSize: 12, color: Pal.goldDim)),
-              ],
-            ),
+    final n = ctrl.achievementsDone;
+    // открытые — сверху, дальше по порядку
+    final list = [...achievements.where((a) => s.flag('ach_${a.id}')), ...achievements.where((a) => !s.flag('ach_${a.id}'))];
+    Widget card(Achievement a) {
+      final on = s.flag('ach_${a.id}');
+      return Container(
+        padding: const EdgeInsets.fromLTRB(7, 6, 9, 7),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFF33301E) : const Color(0xFF141A2A),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: on ? Pal.goldDim : const Color(0xFF2A3148)),
+        ),
+        child: Row(children: [
+          IconView(sheets: widget.sheets, icon: 'cup', size: 48, dim: !on),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(a.title, style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13, color: on ? const Color(0xFFFFE2A0) : Pal.text)),
+              Text(a.desc, style: const TextStyle(fontSize: 12, color: Pal.dim, height: 1.2)),
+              if (a.money > 0) Text(on ? 'получено: ${formatMoney(a.money)}' : 'награда: ${formatMoney(a.money)}', style: const TextStyle(fontSize: 11.5, color: Pal.goldDim)),
+            ]),
           ),
-      ],
-    );
+        ]),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Text('Открыто: $n из ${achievements.length}', style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
+        const SizedBox(width: 12),
+        Expanded(child: Bar(value: n, max: achievements.length, color: Pal.gold, height: 8)),
+      ]),
+      const SizedBox(height: 8),
+      LayoutBuilder(builder: (context, box) {
+        final w = ((box.maxWidth - 6) / 2).floorToDouble();
+        return Wrap(spacing: 6, runSpacing: 6, children: [for (final a in list) SizedBox(width: w, child: card(a))]);
+      }),
+    ]);
   }
 
   // ------------------------------------------------------------------ коллекции
