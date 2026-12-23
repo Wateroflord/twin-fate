@@ -114,7 +114,7 @@ class _ActorsPainter extends CustomPainter {
       final x = a.x * z.width;
       final fade = a.show.clamp(0.0, 1.0);
       c.drawOval(Rect.fromCenter(center: Offset(x, foot), width: ww * 0.74, height: ww * 0.16), Paint()..color = Color.fromRGBO(0, 0, 0, 0.32 * fade));
-      final shade = (w.night ? 0.22 : 0.0) + 0.34 * (1 - a.lit);
+      final shade = (w.night ? 0.22 : 0.0) + 0.24 * (1 - a.lit);
       final paint = Paint()
         ..filterQuality = FilterQuality.none
         ..isAntiAlias = false

@@ -1950,6 +1950,8 @@ class GameController extends ChangeNotifier implements EffectHost {
         'rikarisu' || 'necross' => 'demon',
         'doldia' || 'superd_forest' => 'deepforest',
         'dorm' || 'orsted_office' => 'academy',
+        'doldia_jail' || 'sokas_cave' => 'cave',
+        'warehouse' => 'house',
         'family_yard' => 'yard',
         _ => def.indoor && def.battleBg == 'field' ? 'house' : def.battleBg,
       };

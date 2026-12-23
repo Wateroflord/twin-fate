@@ -431,6 +431,85 @@ class _MenuViewState extends State<MenuView> {
 
   // ------------------------------------------------------------------ магия
 
+  static const _spellIcons = {
+    MagicElement.fire: ['sp_fire', 'sp_fire3', 'sp_fire2', 'sp_explosion'],
+    MagicElement.water: ['sp_water', 'sp_ice', 'sp_water2', 'sp_mist'],
+    MagicElement.wind: ['sp_wind', 'sp_mist', 'sp_thunder', 'sp_cut'],
+    MagicElement.earth: ['sp_rock', 'sp_rock2', 'sp_shield', 'sp_upgrade'],
+    MagicElement.heal: ['sp_heal', 'sp_light', 'sp_plant', 'sp_light2'],
+  };
+  static const _techIcons = {
+    SwordSchool.swordGod: ['sp_attack_up', 'sp_cut', 'guard', 'sp_weapon'],
+    SwordSchool.waterGod: ['sp_counter', 'sp_shield', 'sp_water', 'sp_light2'],
+    SwordSchool.northGod: ['sp_camo', 'act_punch', 'sp_mist', 'sp_luck'],
+  };
+
+  /// Плитка приёма или заклинания: значок, название, цена и ранг, описание, прогресс.
+  Widget _skillTile({required String icon, required String name, required String meta, required String desc, required bool on, String note = '', bool good = false}) =>
+      Opacity(
+        opacity: on ? 1 : 0.5,
+        child: Container(
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161C2E),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: on ? const Color(0xFF4A5478) : const Color(0xFF262C42)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Stack(children: [
+              IconView(sheets: widget.sheets, icon: icon, size: 48, dim: !on),
+              if (!on) const Positioned.fill(child: Icon(Icons.lock, size: 20, color: Color(0xFFB8BCC8))),
+            ]),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                Text(meta, style: const TextStyle(fontSize: 11, color: Pal.goldDim)),
+                Text(desc, style: const TextStyle(fontSize: 12, height: 1.2)),
+                if (note.isNotEmpty) Text(note, style: TextStyle(fontSize: 11, color: good ? Pal.good : const Color(0xFF8AB8E8))),
+              ]),
+            ),
+          ]),
+        ),
+      );
+
+  /// Плитки в две колонки (на узком экране — в одну).
+  Widget _tiles(List<Widget> tiles) => LayoutBuilder(builder: (context, box) {
+        final cols = box.maxWidth >= 520 ? 2 : 1;
+        final w = (box.maxWidth - 6 * (cols - 1)) / cols;
+        return Wrap(spacing: 6, runSpacing: 6, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
+      });
+
+  /// Полоска до следующего ранга.
+  Widget _rankBar(int xp, Color color) {
+    final left = xpToNextRank(xp);
+    if (left <= 0) return const SizedBox.shrink();
+    final r = rawRankForXp(xp);
+    final from = rankXp[r], to = rankXp[r + 1];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+                value: ((xp - from) / (to - from)).clamp(0.0, 1.0), minHeight: 7, color: color, backgroundColor: const Color(0xFF0A0D18)),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text('до ранга «${rankName(r + 1)}» — $left', style: const TextStyle(fontSize: 11.5, color: Pal.dim)),
+      ]),
+    );
+  }
+
+  static const _elementColors = {
+    MagicElement.fire: Color(0xFFE8703A),
+    MagicElement.water: Color(0xFF4A98E8),
+    MagicElement.wind: Color(0xFF7AD0A8),
+    MagicElement.earth: Color(0xFFC09050),
+    MagicElement.heal: Color(0xFFE8788A),
+  };
+
   Widget _magicTab() {
     final c = _sheet;
     return Column(
@@ -439,27 +518,27 @@ class _MenuViewState extends State<MenuView> {
         if (c.allSilent) const Text('Колдует всё без слов.', style: TextStyle(color: Pal.good)),
         for (final e in MagicElement.values)
           _section(
-            '${e.title}: ${c.knows(e) ? rankName(c.magicRank(e)) : 'не изучено'}',
+            '${e.icon} ${e.title}: ${c.knows(e) ? rankName(c.magicRank(e)) : 'не изучено'}',
             c.knows(e)
                 ? [
-                    if (xpToNextRank(c.magicXp[e]!) > 0)
-                      Text('До следующего ранга: ${xpToNextRank(c.magicXp[e]!)} опыта',
-                          style: const TextStyle(fontSize: 12, color: Pal.dim)),
+                    _rankBar(c.magicXp[e]!, _elementColors[e] ?? Pal.gold),
                     if (rawRankForXp(c.magicXp[e]!) > c.magicRank(e))
-                      const Text('Готов к экзамену на Святой ранг — нужен наставник.',
-                          style: TextStyle(fontSize: 12, color: Pal.gold)),
-                    for (final s in spellsOf(e))
-                      Opacity(
-                        opacity: s.rank <= c.magicRank(e) ? 1 : 0.45,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            '${s.name} (${rankName(s.rank)}, ${s.mp}✦) — ${s.desc}'
-                            '${s.rank <= c.magicRank(e) ? '\n   ${silentProgress(c, s)}' : ''}',
-                            style: const TextStyle(fontSize: 13, height: 1.3),
-                          ),
-                        ),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 6),
+                        child: Text('Готов к экзамену на Святой ранг — нужен наставник.', style: TextStyle(fontSize: 12, color: Pal.gold)),
                       ),
+                    _tiles([
+                      for (final (i, s) in spellsOf(e).indexed)
+                        _skillTile(
+                          icon: (_spellIcons[e] ?? const ['sp_light'])[i % (_spellIcons[e]?.length ?? 1)],
+                          name: s.name,
+                          meta: '${rankName(s.rank)} · ${s.mp} маны',
+                          desc: s.desc,
+                          on: s.rank <= c.magicRank(e),
+                          note: s.rank <= c.magicRank(e) ? silentProgress(c, s) : '',
+                          good: c.canSilent(s),
+                        ),
+                    ]),
                   ]
                 : [const Text('Учителя: Рокси (вода, огонь, ветер, земля), Зенит (исцеление).', style: TextStyle(fontSize: 12, color: Pal.dim))],
           ),
@@ -484,25 +563,26 @@ class _MenuViewState extends State<MenuView> {
             '${s.style}: ${c.swordXp.containsKey(s) ? rankName(c.swordRank(s)) : 'не изучено'}',
             [
               Text(s.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
-              if (c.swordXp.containsKey(s) && xpToNextRank(c.swordXp[s]!) > 0)
-                Text('До следующего ранга: ${xpToNextRank(c.swordXp[s]!)}', style: const TextStyle(fontSize: 12)),
-              for (final t in techniques.where((t) => t.school == s && t.perk == null))
-                Opacity(
-                  opacity: c.swordXp.containsKey(s) && t.rank <= c.swordRank(s) ? 1 : 0.45,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('${t.name} (${rankName(t.rank)}) — ${t.desc}', style: const TextStyle(fontSize: 13)),
+              const SizedBox(height: 6),
+              if (c.swordXp.containsKey(s)) _rankBar(c.swordXp[s]!, const Color(0xFFD8B060)),
+              _tiles([
+                for (final (i, t) in techniques.where((t) => t.school == s && t.perk == null).indexed)
+                  _skillTile(
+                    icon: _techIcons[s]![i % 4],
+                    name: t.name,
+                    meta: rankName(t.rank),
+                    desc: t.desc,
+                    on: c.swordXp.containsKey(s) && t.rank <= c.swordRank(s),
                   ),
-                ),
+              ]),
             ],
           ),
         if (techniques.any((t) => t.perk != null && c.hasPerk(t.perk!)))
           _section('Уроки Орстеда', [
-            for (final t in techniques.where((t) => t.perk != null && c.hasPerk(t.perk!)))
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('${t.name} — ${t.desc}', style: const TextStyle(fontSize: 13)),
-              ),
+            _tiles([
+              for (final t in techniques.where((t) => t.perk != null && c.hasPerk(t.perk!)))
+                _skillTile(icon: 'sp_weapon', name: t.name, meta: 'особый приём', desc: t.desc, on: true),
+            ]),
           ]),
         if (ctrl.state.flag('armor_done') && (c.id == 'hero' || c.id == 'rudeus'))
           _section('Магический доспех', [
@@ -981,8 +1061,6 @@ class _MenuViewState extends State<MenuView> {
       ),
     );
   }
-
-  // ------------------------------------------------------------------ карта мира
 
   // ------------------------------------------------------------------ достижения
 
