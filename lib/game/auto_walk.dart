@@ -407,8 +407,8 @@ extension _AutoWalk on TwinGame {
     final s = ctrl.state;
     final me = Offset(s.x, s.y);
     final tries = _walk.tries;
-    // собираем траву или руду по заданию — после одной идём к следующей
-    final gather = aim is _ToObj && ctrl.autoGoal.value && (aim.obj.def.kind == ObjKind.herb || aim.obj.def.kind == ObjKind.ore);
+    // собираем по заданию: после одной травы, руды или сундука идём к следующему
+    final gather = aim is _ToObj && ctrl.autoGoal.value && const {ObjKind.herb, ObjKind.ore, ObjKind.chest}.contains(aim.obj.def.kind);
     _walkStop(goal: !gather);
     switch (aim) {
       case _ToNpc(:final npc):
@@ -431,7 +431,7 @@ extension _AutoWalk on TwinGame {
         if ((at - me).distance > 6) s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
         ctrl.interactObject(obj.def);
         // не взялось (нет кирки) — не топчемся на месте
-        if (gather && ctrl.objectAvailable(obj.def)) _walkStop();
+        if (gather && (obj.def.kind == ObjKind.chest ? !ctrl.chestOpened(obj.def) : ctrl.objectAvailable(obj.def))) _walkStop();
       case _ToWalker(:final walker):
         final at = Offset(walker.x, walker.y);
         if ((at - me).distance > 34) return;

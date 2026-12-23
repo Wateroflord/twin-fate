@@ -1395,6 +1395,10 @@ class GameController extends ChangeNotifier implements EffectHost {
     _battleSpawn = null;
     shopId = null;
     joystick = Offset.zero;
+    tapWorld = null;
+    walkWish = null;
+    mapHere = false;
+    autoGoal.value = false;
   }
 
   void toTitle() {

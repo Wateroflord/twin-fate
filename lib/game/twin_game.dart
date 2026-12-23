@@ -523,6 +523,11 @@ class TwinGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
+    // Flame зовёт update(0) прямо во время перестройки экрана: думать и сообщать что-то в этот момент нельзя
+    if (dt <= 0) {
+      if (ctrl.inGame && _loadedMap == ctrl.mapVersion) _updateCamera();
+      return;
+    }
     try {
       _update(dt);
     } catch (e, st) {
