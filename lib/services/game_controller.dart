@@ -533,6 +533,9 @@ class GameController extends ChangeNotifier implements EffectHost {
       if (seeking case (final id, final need)?)
         if (s.count(id) < need)
           if (itemSource(s, id, '${itemById[id]?.name ?? id} ${s.count(id)}/$need') case (final g, _)?) ('i:$id', g),
+      if (hunting case (final id, final was)?)
+        if ((s.bestiary[id] ?? 0) <= was)
+          if (enemySource(s, id, s.bestiary.containsKey(id) ? enemyById[id]?.name ?? id : 'неизвестный зверь') case (final g, _)?) ('m:$id', g),
     ];
   }
 
@@ -551,6 +554,23 @@ class GameController extends ChangeNotifier implements EffectHost {
     state.flags.removeWhere((k, _) => k.startsWith('seek:'));
     state.setFlag('seek:$item', need);
     track('i:$item');
+    return src;
+  }
+
+  /// Охота из бестиария: монстр и сколько раз он был побеждён, когда начали. Победили ещё раз — охота кончилась.
+  (String, int)? get hunting {
+    for (final e in state.flags.entries) {
+      if (e.key.startsWith('hunt:')) return (e.key.substring(5), e.value);
+    }
+    return null;
+  }
+
+  (Goal, bool)? hunt(String enemy) {
+    final src = enemySource(state, enemy, state.bestiary.containsKey(enemy) ? enemyById[enemy]?.name ?? enemy : 'неизвестный зверь');
+    if (src == null) return null;
+    state.flags.removeWhere((k, _) => k.startsWith('hunt:'));
+    state.flags['hunt:$enemy'] = state.bestiary[enemy] ?? 0;
+    track('m:$enemy');
     return src;
   }
 

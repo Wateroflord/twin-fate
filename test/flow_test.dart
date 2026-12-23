@@ -3521,4 +3521,27 @@ void main() {
     c.staleGoal();
     expect(c.goalView?.key, isNot('i:herb'));
   });
+
+  test('охота из бестиария: стрелка к монстру, после победы гаснет', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.chapter = 3;
+    expect(enemyMaps('wolf'), contains('forest'));
+    expect(enemySource(c.state, 'wolf', 'Волк'), isNull, reason: 'в лесу ещё не были');
+    c.state.setFlag('visited_forest');
+    c.teleport('buena', 'spawn');
+    final src = c.hunt('wolf');
+    expect(src, isNotNull);
+    expect(src!.$1.map, 'forest');
+    c.staleGoal();
+    expect(c.goalView?.key, 'm:wolf');
+    c.state.bestiary['wolf'] = (c.state.bestiary['wolf'] ?? 0) + 1;
+    c.staleGoal();
+    expect(c.goalView?.key, isNot('m:wolf'));
+    // сейв хранит охоту и поиски
+    c.seek('herb', 5);
+    c.hunt('wolf');
+    final back = GameState.fromJson(c.state.toJson());
+    expect(back.flags.keys.where((k) => k.startsWith('hunt:') || k.startsWith('seek:')).length, 2);
+  });
 }

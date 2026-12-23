@@ -1154,6 +1154,34 @@ void main() {
     c.closeMenu();
   });
 
+  screen('hunt', (t) async {
+    await at(t, 9, 'rosenberg', 'entry');
+    c.state.setFlag('visited_north_road');
+    c.state.setFlag('visited_forest');
+    for (final e in enemies.take(60)) {
+      c.state.bestiary[e.id] = 2;
+    }
+    c.openMenu('beasts');
+    c.toasts.value = const [];
+    await pump(t, frames: 14);
+    final o = t.getTopLeft(find.byType(GridView));
+    // первый, кого можно найти отсюда
+    for (var i = 0; i < 30 && find.text('Найти').evaluate().isEmpty; i++) {
+      await t.tapAt(o + Offset(34.0 + (i % 5) * 72, 34.0 + (i ~/ 5) * 72));
+      await pump(t, frames: 4);
+      if (i == 0) await shot(t, 'hunt_0');
+    }
+    await shot(t, 'hunt_1');
+    if (find.text('Найти').evaluate().isNotEmpty) {
+      await t.ensureVisible(find.text('Найти'));
+      await pump(t, frames: 4);
+      await t.tap(find.text('Найти'));
+      await pump(t, frames: 40);
+      await shot(t, 'hunt_2');
+      expect(c.hunting, isNotNull);
+    }
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

@@ -6,6 +6,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../content/goals.dart';
+import '../content/world.dart' show mapDefs;
 import '../core/enemies.dart';
 import '../core/items.dart';
 import '../services/game_controller.dart';
@@ -115,6 +117,34 @@ class _BestiaryViewState extends State<BestiaryView> {
     );
   }
 
+  /// Где водится — и кнопка «Найти», если дотуда можно дойти.
+  List<Widget> _where(EnemyDef e) {
+    final ctrl = widget.ctrl, s = ctrl.state;
+    final maps = enemyMaps(e.id);
+    if (maps.isEmpty) return const [];
+    final known = [for (final m in maps) if (s.flag('visited_$m')) mapDefs[m]!.name.split(' · ').first].toSet().toList();
+    final src = enemySource(s, e.id, e.name);
+    return [
+      const SizedBox(height: 4),
+      Text(
+        known.isEmpty ? 'Водится там, где ты ещё не был.' : 'Водится: ${known.take(4).join(', ')}${known.length > 4 ? ' и ещё ${known.length - 4}' : ''}.',
+        style: const TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFBFD8F0)),
+      ),
+      if (src != null && src.$2)
+        Padding(
+          padding: const EdgeInsets.only(top: 5, bottom: 4),
+          child: GoldButton('Найти', dense: true, icon: Icons.search, onTap: () {
+            ctrl.hunt(e.id);
+            ctrl.closeMenu();
+            ctrl.autoGoal.value = true;
+          }),
+        )
+      else if (known.isNotEmpty)
+        Text(src == null ? 'Сейчас никого: монстры вернутся через день-другой.' : 'Пешком отсюда не дойти: загляни в карту мира.',
+            style: const TextStyle(fontSize: 11.5, height: 1.3, color: Pal.dim)),
+    ];
+  }
+
   Widget _details(EnemyDef e) {
     final n = _seen[e.id] ?? 0;
     const small = TextStyle(fontSize: 12, height: 1.25);
@@ -172,6 +202,7 @@ class _BestiaryViewState extends State<BestiaryView> {
                   ),
                 Text('Побеждено: $n', style: const TextStyle(fontSize: 11.5, color: Pal.dim, height: 1.6)),
               ],
+              ..._where(e),
             ]),
           ),
         ),

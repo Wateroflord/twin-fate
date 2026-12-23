@@ -572,6 +572,34 @@ List<({String map, String point, bool portal})>? routeTo(GameState s, String fro
   return null;
 }
 
+/// На каких картах водится монстр (без тех, что появляются только в сценах).
+List<String> enemyMaps(String enemy) => [
+      for (final m in mapDefs.values)
+        if (m.spawns.any((sp) => groupById[sp.group]?.enemies.contains(enemy) ?? false)) m.id,
+    ];
+
+/// Где сейчас ждёт монстр [enemy] и можно ли дойти до него пешком.
+(Goal, bool)? enemySource(GameState s, String enemy, String name) {
+  final dist = _distances(s);
+  Goal? best, known;
+  var steps = 999;
+  for (final m in mapDefs.values) {
+    for (final sp in m.spawns) {
+      if (sp.when != null && !sp.when!(s)) continue;
+      final d = s.defeated[sp.id];
+      if (d != null && (d < 0 || s.day < d)) continue;
+      if (!(groupById[sp.group]?.enemies.contains(enemy) ?? false)) continue;
+      final g = Goal.fight(m.id, sp.id, 'Охота: $name');
+      if (!s.flag('visited_${m.id}')) continue;
+      known ??= g;
+      final far = dist[m.id];
+      if (far != null && far < steps) (best, steps) = (g, far);
+    }
+  }
+  if (best != null) return (best, true);
+  return known == null ? null : (known, false);
+}
+
 /// Сколько переходов пешком от героя до каждой карты (один обход вместо сотни поисков).
 Map<String, int> _distances(GameState s) {
   final out = {s.mapId: 0};
