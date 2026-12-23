@@ -44,6 +44,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   GameController get ctrl => widget.ctrl;
 
+  static const _keepers = {Mode.shop, Mode.forge, Mode.cooking, Mode.alchemy, Mode.board};
   static const _miniGames = {Mode.lesson, Mode.contest, Mode.spar, Mode.armor, Mode.fishing, Mode.cards, Mode.checkers};
 
   @override
@@ -223,7 +224,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               ),
             // в диалогах и бою сообщения — у самого верха, по одному; в мире они в верхней строке.
             // В мини-играх там подсказка, как играть, поэтому сообщения ждут конца игры
-            if (mode != Mode.explore && !_miniGames.contains(mode))
+            if (_keepers.contains(mode))
+              // в лавках — под словами хозяина, чтобы не закрывать цены
+              Positioned(
+                top: 82,
+                left: 8,
+                child: SafeArea(
+                  child: SizedBox(
+                    width: (MediaQuery.sizeOf(context).width * 0.30).clamp(150.0, 270.0) - 8,
+                    child: Center(child: ToastLayer(ctrl: ctrl, sheets: widget.sheets, max: 2)),
+                  ),
+                ),
+              ),
+            if (mode != Mode.explore && !_miniGames.contains(mode) && !_keepers.contains(mode))
               Positioned(
                 top: 8,
                 left: 0,

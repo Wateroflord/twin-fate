@@ -75,7 +75,7 @@ class _KeeperFrameState extends State<KeeperFrame> with SingleTickerProviderStat
   final ValueNotifier<double> _t = ValueNotifier(0);
   final math.Random _rnd = math.Random();
   double _joyAt = -9;
-  late int _money = ctrl.state.money, _bag = _count();
+  int _money = 0, _bag = 0;
   late String _say = _pick(_lines[widget.kind]!.$1);
 
   GameController get ctrl => widget.ctrl;
@@ -95,6 +95,8 @@ class _KeeperFrameState extends State<KeeperFrame> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    _money = ctrl.state.money;
+    _bag = _count();
     _ticker.start();
   }
 
@@ -119,7 +121,14 @@ class _KeeperFrameState extends State<KeeperFrame> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final k = ctrl.keeper;
+    var k = ctrl.keeper;
+    if (widget.kind == KeeperKind.board) {
+      // у доски — регистратор этой гильдии, если он тут есть
+      k = null;
+      for (final n in ctrl.mapDef.npcs) {
+        if (n.id.contains('clerk') || n.sprite == 'clerk') k = (n.name, n.sprite);
+      }
+    }
     final self = widget.kind == KeeperKind.stove || widget.kind == KeeperKind.cauldron;
     final (name, sprite) = self
         ? (ctrl.state.heroName, ctrl.state.hero.sprite)
@@ -275,17 +284,17 @@ class _KeeperPainter extends CustomPainter {
           }
         }
       case KeeperKind.stove:
-        object('oven', w * 0.32, h * 0.90, 3);
-        glow(Offset(w * 0.32, h * 0.80), w * 0.34 * fl, const Color(0x55FF9A40));
-        puff(w * 0.32, h * 0.62, const Color(0xFFF0F0F4));
+        object('oven', w * 0.30, h * 0.92, 6);
+        glow(Offset(w * 0.30, h * 0.80), w * 0.34 * fl, const Color(0x55FF9A40));
+        puff(w * 0.30, h * 0.66, const Color(0xFFF0F0F4));
         actor(w * 0.70, h * 0.93, frame: 4);
       case KeeperKind.cauldron:
-        object('cauldron', w * 0.36, h * 0.92, 4);
-        glow(Offset(w * 0.36, h * 0.74), w * 0.36 * fl, joy < 1.4 ? const Color(0x88C8FF90) : const Color(0x558AF0C0));
-        puff(w * 0.36, h * 0.70, joy < 1.4 ? const Color(0xFFE8FFB0) : const Color(0xFF9AF0C8), n: 9, rise: 0.36);
+        object('cauldron', w * 0.32, h * 0.93, 6);
+        glow(Offset(w * 0.32, h * 0.72), w * 0.36 * fl, joy < 1.4 ? const Color(0x88C8FF90) : const Color(0x558AF0C0));
+        puff(w * 0.32, h * 0.68, joy < 1.4 ? const Color(0xFFE8FFB0) : const Color(0xFF9AF0C8), n: 9, rise: 0.36);
         actor(w * 0.74, h * 0.93, frame: 4);
       case KeeperKind.board:
-        object('board', w * 0.34, h * 0.86, 4);
+        object('board', w * 0.28, h * 0.88, 6);
         actor(w * 0.72, h * 0.93);
     }
     if (joy < 0.8) {
