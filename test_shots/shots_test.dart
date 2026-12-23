@@ -888,6 +888,29 @@ void main() {
     }
   }
 
+  screen('settings', (t) async {
+    await at(t, 3, 'roa', 'entry');
+    c.openMenu('hero');
+    await pump(t, frames: 10);
+    await t.ensureVisible(find.text('Настройки'));
+    await pump(t, frames: 4);
+    await t.tap(find.text('Настройки'));
+    await pump(t, frames: 12);
+    for (final (i, name) in const ['Управление', 'Бой', 'Разговоры', 'Звук', 'Картинка', 'Для тестов'].indexed) {
+      await t.tap(find.text(name).last);
+      await pump(t, frames: 6);
+      await shot(t, 'settings_$i');
+    }
+    await t.tap(find.text('Бой').last);
+    await pump(t, frames: 4);
+    await t.tap(find.text('Сложная'));
+    await pump(t, frames: 4);
+    expect(c.settings.difficulty, 2);
+    await t.tap(find.text('Готово'));
+    await pump(t, frames: 10);
+    c.closeMenu();
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {
