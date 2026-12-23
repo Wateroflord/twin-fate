@@ -849,6 +849,16 @@ def bone():
     return p
 
 
+def rattle():
+    p = Pic()
+    p.line([(5, 20), (12, 12)], "8A5A32", w=3)
+    p.oval(9, 3, 20, 14, "EFE6D0", hi=0.6)
+    p.line([(11, 9), (18, 8)], "4A9A78")
+    p.dot([(13, 5), (16, 5), (14, 11), (17, 11)], "B07838")
+    p.line([(3, 19), (7, 22)], "4A9A78")
+    return p
+
+
 def scale(c, n=1):
     p = Pic()
     if n > 1:
@@ -1107,7 +1117,7 @@ ITEMS = {
     "gauntlet_ribbon": ribbon("E8A030"), "gauntlet_crown": wreath(), "mirror_shard": shard("D8E8F4"), "frost_antler": antlers(), "stag_crown": antlers("D8A848"),
     "lich_phylactery": potion("68E098", "vial", "3A3048", True), "eris_ribbon": ribbon("D82838"), "miko_gloves": glove("F0E8F4", "D888B0"), "fitz_glasses": glasses(),
     "roxy_hat": hat(), "greyrat_crest": badge("4A5A7A", SILVER, "bar"), "hitogami_charm": amulet("F4F4FC", "D8D0F0", "eye", "FFFFFF"), "orsted_bracelet": bracelet("C0C8D8", "3A80E0"),
-    "zenith_scarf": scarf(), "snow_scarf": scarf("D84848", "F4F0E8"), "wooden_star": wood_star(), "holiday_cap": santa_cap(),
+    "zenith_scarf": scarf(), "ruijerd_rattle": rattle(), "kalman_belt": belt("5A4A3A", "C0C8D8"), "snow_scarf": scarf("D84848", "F4F0E8"), "wooden_star": wood_star(), "holiday_cap": santa_cap(),
     # материалы
     "wolf_pelt": pelt("7A7F8C"), "rabbit_horn": horn("F0E8D8", "C8B898"), "boar_tusk": fang("F0E0B8", 2), "slime_gel": gel("58B8D8"), "treant_bark": bark(), "leader_fang": fang("F8F4E8", tip="C83838"),
     "golden_fish": fish("F8C830", "E09018"), "ore_iron": ore("C0C8D4"), "ore_copper": ore("E08848"), "ore_silver": ore("F0F6FF", "585A70"), "crystal_shard": crystal("B878E8", n=1),

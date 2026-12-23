@@ -3544,4 +3544,44 @@ void main() {
     final back = GameState.fromJson(c.state.toJson());
     expect(back.flags.keys.where((k) => k.startsWith('hunt:') || k.startsWith('seek:')).length, 2);
   });
+
+  test('личные задания Руйерда и Сандора', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.devSetChapter(5);
+    while (c.mode == Mode.dialogue) {
+      play(c);
+    }
+    c.joinParty('ruijerd');
+    void talk(String who) {
+      c.playScene('party_talk');
+      play(c, prefer: ['$who (личное)']);
+    }
+
+    talk('Руйерд');
+    expect(c.state.flagValue('pq_ruijerd'), 1);
+    c.state.addItem('old_bone', 2);
+    c.state.addItem('nut', 3);
+    talk('Руйерд');
+    expect(c.state.flagValue('pq_ruijerd'), 2);
+    expect(c.state.count('nut') + c.state.count('old_bone'), 0);
+    talk('Руйерд');
+    expect(c.state.flagValue('pq_ruijerd'), 2, reason: 'погремушка ещё не готова');
+    c.state.day += 1;
+    talk('Руйерд');
+    expect(c.state.has('ruijerd_rattle'), isTrue);
+    expect(c.state.flag('sig2_ruijerd'), isTrue);
+
+    c.state.setFlag('ch16_done');
+    c.joinParty('sandor');
+    talk('Сандор');
+    expect(c.state.flagValue('pq_sandor'), 1);
+    c.state.setFlag('elite_kills', c.state.flagValue('elite_kills') + 3);
+    talk('Сандор');
+    expect(c.state.flagValue('pq_sandor'), 2);
+    c.state.addItem('hot_soup');
+    talk('Сандор');
+    expect(c.state.has('kalman_belt'), isTrue);
+    expect(c.state.has('hot_soup'), isFalse);
+  });
 }

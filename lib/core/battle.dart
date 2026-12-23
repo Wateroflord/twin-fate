@@ -989,7 +989,7 @@ class Battle {
         }
       case SigKind.mark:
         for (final t in enemies.where((e) => e.alive)) {
-          t.statuses[Status.defDown] = 2;
+          t.statuses[Status.defDown] = sigUpgraded.contains(a.id) ? 3 : 2;
           for (final el in t.weakSet) {
             _reveal(t, el);
           }

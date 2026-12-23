@@ -657,6 +657,10 @@ const List<ItemDef> items = [
       sprite: 'amulet', rarity: Rarity.legendary, desc: 'Пустой кристалл, в котором тысячу лет пряталась чужая жизнь. Теперь — сила магии.'),
 
   // награды личных заданий
+  ItemDef(id: 'ruijerd_rattle', name: 'Погремушка Руйерда', kind: ItemKind.accessory, def: 3, mres: 3, hp: 20, price: 0, icon: '🪇',
+      sprite: 'amulet', rarity: Rarity.epic, desc: 'Орехи в старой кости. Тот, кто её вырезал, бережёт чужих детей.'),
+  ItemDef(id: 'kalman_belt', name: 'Пояс Кальмана', kind: ItemKind.accessory, atk: 8, def: 6, hp: 40, price: 0, icon: '🥋',
+      sprite: 'amulet', rarity: Rarity.legendary, desc: 'В нём Северный бог перестал быть богом — и начал ждать сына.'),
   ItemDef(id: 'eris_ribbon', name: 'Лента Святилища Меча', kind: ItemKind.accessory, atk: 6, hp: 25, price: 0, icon: '🎀',
       sprite: 'amulet', rarity: Rarity.legendary, desc: 'Её носят Короли Меча. Эрис отдала свою — тебе.'),
   ItemDef(id: 'miko_gloves', name: 'Перчатки Мико', kind: ItemKind.accessory, atk: 5, def: 3, price: 0, icon: '🧤',
