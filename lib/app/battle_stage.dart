@@ -783,10 +783,13 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
       [0.60, 0.77, 0.94],
       [0.54, 0.68, 0.82, 0.96],
     ];
+    var run = 0; // соседи в одном ряду встают «ёлочкой», чтобы не закрывать друг друга
     for (var i = 0; i < pt.length; i++) {
       final s = Size(16 * k, 16 * k);
       final feet = h * feetOf[(pt.length - 1).clamp(0, 3)][i.clamp(0, 3)];
-      final x = field * (pt[i].back ? 0.90 : 0.76) + (i.isOdd ? 8 : -4);
+      run = i > 0 && pt[i].back == pt[i - 1].back ? run + 1 : 0;
+      final side = run.isOdd && pt.length > 2 ? s.width * 0.62 * (pt[i].back ? -1 : 1) : 0.0;
+      final x = field * (pt[i].back ? 0.90 : 0.76) + (i.isOdd ? 8 : -4) + side;
       out[pt[i].key] = Rect.fromLTWH(x - s.width / 2, feet - s.height, s.width, s.height);
     }
     return out;
