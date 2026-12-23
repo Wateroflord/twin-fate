@@ -1884,10 +1884,47 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   // ------------------------------------------------------------------ взаимодействие
 
+  /// С кем заговорили: безымянный собеседник («Горожанин», «Кузнец») показывается с лицом этого жителя.
+  NpcDef? _talkNpc;
+  String? _talkWho;
+  String _talkScene = '';
+
+  /// Имена, под которыми говорят разные люди.
+  static const _anyone = {
+    'Горожанин', 'Горожанка', 'Житель', 'Жительница', 'Торговец', 'Торговка', 'Демон', 'Демоница', 'Кузнец', 'Хозяин таверны', 'Старик', 'Рыцарь храма',
+    'Мальчишка', 'Контрабандист', 'Картёжник Зак', 'Горожанин Иреля', 'Стражник', 'Студент', 'Студентка', 'Священник', 'Матрос',
+  };
+
+  String? _spriteOf(Line l) {
+    if (l.sprite != null) return l.sprite;
+    final who = l.who;
+    if (who == null) return null;
+    if (who == '{name}') return 'hero';
+    final known = speakerSprites[who];
+    final npc = _talkNpc, sc = _scene;
+    if (npc != null && sc != null && (known == null || _anyone.contains(who))) {
+      if (_talkScene != sc.id) {
+        // первый «ничейный» голос сцены и есть собеседник
+        _talkScene = sc.id;
+        _talkWho = null;
+        for (final n in sc.nodes.values) {
+          for (final x in n.lines) {
+            final w = x.who;
+            if (w == null || w == '{name}' || x.sprite != null) continue;
+            if (speakerSprites[w] == null || _anyone.contains(w)) _talkWho ??= w;
+          }
+        }
+      }
+      if (who == _talkWho || who == npc.name) return npc.sprite.startsWith('mob:') ? known : npc.sprite;
+    }
+    return known;
+  }
+
   void interactNpc(NpcDef npc) {
     if (_scene != null || mode != Mode.explore) return;
     for (final t in npc.talk) {
       if (t.when == null || t.when!(state)) {
+        _talkNpc = npc;
         playScene(t.scene);
         return;
       }
@@ -1995,6 +2032,17 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   String? get sceneId => _scene?.id;
 
+  /// Оборвать сцену без последствий (тесты и меню разработчика).
+  void abortScene() {
+    battle = null;
+    _queue.clear();
+    _pendingMode = null;
+    if (_scene != null) _endScene();
+    _queue.clear();
+    battle = null;
+    mode = Mode.explore;
+  }
+
   /// Сюжетная сцена — показываем «киношные» чёрные полосы.
   bool get cinematic => mode == Mode.dialogue && _scene != null && _cinematicScenes.contains(_scene!.id);
 
@@ -2078,7 +2126,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     for (final n in sc.nodes.values) {
       if ((n.bg ?? sc.bg) != null) continue;
       for (final l in n.lines) {
-        final sprite = l.sprite ?? speakerSprites[l.who];
+        final sprite = _spriteOf(l);
         if (l.who == null || sprite == null || sprite.startsWith('icon')) continue;
         all++;
         if (!(here[sprite] ??= _nearby(sprite))) away++;
@@ -2108,7 +2156,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     node.cast.forEach(put);
     castFor(sc.id, node.id).forEach(put);
     for (final l in node.lines) {
-      if (l.who != null) put(l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null));
+      if (l.who != null) put(_spriteOf(l));
     }
     // на сцене помещаются пятеро: лишние — те, кто дольше молчал
     while (list.length > 5) {
@@ -2272,6 +2320,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     _node = null;
     _autoBg = null;
     _autoKey = '';
+    _talkScene = '';
+    if (_queue.isEmpty) _talkNpc = null;
     if (_queue.isEmpty) fastForward = false;
     partyOverride = null; // рассказ за другого героя живёт только внутри своей сцены
     if (_queue.isEmpty) musicOverride = null;
@@ -2308,7 +2358,7 @@ class GameController extends ChangeNotifier implements EffectHost {
           foreign = true;
         }
       }
-      final sprite = l.sprite ?? speakerSprites[l.who] ?? (l.who == '{name}' ? 'hero' : null);
+      final sprite = _spriteOf(l);
       return DialogueView(speaker: who, text: text, sprite: sprite, choices: const [], bg: bg, foreign: foreign, emo: l.emo);
     }
     final last = node.lines.isEmpty ? null : node.lines.last;
@@ -2322,7 +2372,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     return DialogueView(
       speaker: last?.who == null ? null : _fill(last!.who!),
       text: last == null ? '' : _fill(last.text),
-      sprite: last == null ? null : (last.sprite ?? speakerSprites[last.who]),
+      sprite: last == null ? null : _spriteOf(last),
       choices: choices,
       bg: bg,
       foreign: false,

@@ -470,7 +470,7 @@ class _LessonPainter extends CustomPainter {
     final hit = st._flash > 0 ? st._flash / 0.5 : 0.0;
     final tx = w * 0.74 + math.sin(hit * 20) * hit * 9, th = hh * 1.05;
     c.drawOval(Rect.fromCenter(center: Offset(tx, foot), width: th * 0.7, height: th * 0.14), Paint()..color = const Color(0x50000000));
-    a.draw(c, 'mob:dummy', Rect.fromLTWH(tx - th, foot - th * 1.62, th * 2, th * 2));
+    a.draw(c, 'mob:dummy', Rect.fromLTWH(tx - th, foot - th * 1.86, th * 2, th * 2));
     // дуга с золотым отрезком
     final o = Offset(w * 0.47, h * 0.66), r = h * 0.36;
     double ang(double x) => math.pi + math.pi * x;
@@ -489,14 +489,14 @@ class _LessonPainter extends CustomPainter {
     final hand = Offset(heroX + hh * 0.42, foot - hh * 0.95);
     if (st._flash > 0.12) {
       final k = 1 - (st._flash - 0.12) / 0.38;
-      _orb(c, Offset.lerp(hand, Offset(tx - th * 0.2, foot - th * 0.7), k)!, h * 0.034, col, glow: 2);
+      _orb(c, Offset.lerp(hand, Offset(tx - th * 0.2, foot - th * 0.95), k)!, h * 0.034, col, glow: 2);
     } else {
       _orb(c, hand + Offset(math.cos(st._clock * 11) * 3, math.sin(st._clock * 11) * 3), h * 0.030, col);
     }
     if (hit > 0 && hit < 0.35) {
       for (var i = 0; i < 9; i++) {
         final d = Offset(math.cos(i * 0.7), math.sin(i * 0.7)) * (34 * (1 - hit) + 12);
-        c.drawCircle(Offset(tx - th * 0.2, foot - th * 0.7) + d, 4, Paint()..color = col.withValues(alpha: hit * 2.6));
+        c.drawCircle(Offset(tx - th * 0.2, foot - th * 0.95) + d, 4, Paint()..color = col.withValues(alpha: hit * 2.6));
       }
     }
     for (var i = 0; i < 10; i++) {

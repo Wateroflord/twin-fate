@@ -3250,4 +3250,26 @@ void main() {
     expect(c.state.money, greaterThan(money));
     expect(c.treasureSpot, isNull);
   });
+
+  test('у каждого, с кем заговорили, есть портрет', () async {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.chapter = 10;
+    final faceless = <String>{};
+    for (final m in mapDefs.values) {
+      for (final n in m.npcs) {
+        if (n.sprite.startsWith('mob:') || !c.npcVisible(n)) continue;
+        c.teleport(m.id, n.point);
+        c.interactNpc(n);
+        for (var i = 0; i < 12 && c.mode == Mode.dialogue; i++) {
+          final d = c.dialogue!;
+          if (d.speaker != null && d.sprite == null) faceless.add('${m.id}/${n.id}: ${d.speaker}');
+          if (d.choices.isNotEmpty) break;
+          c.advance();
+        }
+        c.abortScene();
+      }
+    }
+    expect(faceless, isEmpty);
+  });
 }

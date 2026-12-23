@@ -416,7 +416,7 @@ void main() {
     final log = StringBuffer();
     var last = '';
     Future<void> snap(String what) async {
-      if (what == last || n >= 70) return;
+      if (what == last || n >= _filmMax || (_filmShort && what.startsWith('диалог') && what.contains('/false:') && n.isOdd && _skip++ % 3 != 0)) return;
       last = what;
       log.writeln('$n: $what');
       await shot(t, 'film${part}_${n.toString().padLeft(2, '0')}');
@@ -424,7 +424,7 @@ void main() {
     }
 
     final ai = AutoBattle(useItems: true, thriftyMana: false);
-    for (var i = 0; i < 1400 && n < 70; i++) {
+    for (var i = 0; i < 1400 && n < _filmMax; i++) {
       final s = c.state;
       switch (c.mode) {
         case Mode.dialogue:
@@ -524,8 +524,8 @@ void main() {
       ..writeAsStringSync(log.toString());
   }
 
-  for (final part in const [1, 2, 3]) {
-    screen('film$part', (t) => film(t, part));
+  for (final part in const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
+    screen('film${part}_', (t) => film(t, part));
   }
 
   // Постановка сцен по всей игре: бот проходит сюжет, сцены на нарисованном фоне — снимаются.
@@ -593,3 +593,6 @@ void main() {
 }
 
 String _film = '';
+int _skip = 0;
+int get _filmMax => _filmShort ? 36 : 70;
+const _filmShort = bool.fromEnvironment('SHORT', defaultValue: true);
