@@ -145,9 +145,9 @@ class _TitleScreenState extends State<TitleScreen> {
         backgroundColor: Pal.panel2,
         title: const Text('Загрузить'),
         content: SizedBox(
-          width: 520,
+          width: 600,
           child: SingleChildScrollView(
-            child: SaveSlotsPanel(ctrl: widget.ctrl, saving: false, onLoaded: () => Navigator.pop(c)),
+            child: SaveSlotsPanel(ctrl: widget.ctrl, sheets: widget.sheets, saving: false, onLoaded: () => Navigator.pop(c)),
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Закрыть'))],

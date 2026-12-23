@@ -1483,6 +1483,7 @@ class _MenuViewState extends State<MenuView> {
         SaveSlotsPanel(
           key: ValueKey(_saving),
           ctrl: ctrl,
+          sheets: widget.sheets,
           saving: _saving,
           onLoaded: () {},
         ),

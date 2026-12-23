@@ -20,6 +20,10 @@ class SaveSummary {
     required this.playSeconds,
     required this.savedAt,
     required this.level,
+    this.scene = '',
+    this.hour = 12,
+    this.season = 1,
+    this.party = const [],
   });
 
   final String name;
@@ -30,6 +34,11 @@ class SaveSummary {
   final DateTime savedAt;
   final int level;
 
+  /// Для картинки в окне сейвов: пейзаж места, час, время года и спрайты отряда.
+  final String scene;
+  final int hour, season;
+  final List<String> party;
+
   Map<String, dynamic> toJson() => {
         'name': name,
         'age': age,
@@ -38,6 +47,10 @@ class SaveSummary {
         'playSeconds': playSeconds,
         'savedAt': savedAt.toIso8601String(),
         'level': level,
+        'scene': scene,
+        'hour': hour,
+        'season': season,
+        'party': party,
       };
 
   static SaveSummary fromJson(Map<String, dynamic> j) => SaveSummary(
@@ -48,6 +61,10 @@ class SaveSummary {
         playSeconds: (j['playSeconds'] as num?)?.toInt() ?? 0,
         savedAt: DateTime.tryParse(j['savedAt'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
         level: (j['level'] as num?)?.toInt() ?? 1,
+        scene: j['scene'] as String? ?? '',
+        hour: (j['hour'] as num?)?.toInt() ?? 12,
+        season: (j['season'] as num?)?.toInt() ?? 1,
+        party: [for (final x in (j['party'] as List? ?? const [])) '$x'],
       );
 }
 
@@ -58,7 +75,7 @@ class SaveException implements Exception {
   String toString() => message;
 }
 
-String encodeSave(GameState s, {required String place, int build = 0}) {
+String encodeSave(GameState s, {required String place, int build = 0, String scene = '', int? season}) {
   final summary = SaveSummary(
     name: s.heroName,
     age: s.ageText,
@@ -67,6 +84,13 @@ String encodeSave(GameState s, {required String place, int build = 0}) {
     playSeconds: s.playSeconds,
     savedAt: DateTime.now(),
     level: s.hero.level,
+    scene: scene,
+    hour: s.clock ~/ 60,
+    season: season ?? s.season,
+    party: [
+      for (final id in s.party)
+        if (s.characters[id] case final c?) id == 'hero' ? 'hero_${s.flagValue('hero_look')}' : c.sprite,
+    ],
   );
   return const JsonEncoder.withIndent(' ').convert({
     'format': saveFormat,

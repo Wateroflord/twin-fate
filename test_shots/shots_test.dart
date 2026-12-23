@@ -1,5 +1,6 @@
 // Снимки экранов без эмулятора: рисует настоящие виджеты игры и кладёт PNG в ci-out/shots.
 // Запускается в check.yml; можно выбрать экраны: --dart-define=ONLY=battle,hud
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -40,7 +41,13 @@ class _NoSaves extends SaveService {
   @override
   Future<void> delete(String slot) async {}
   @override
-  Future<List<SlotInfo>> list() async => const [];
+  Future<List<SlotInfo>> list() async => !showSlots
+      ? const []
+      : [
+          for (final s in ['auto', 'slot1', 'slot2', 'slot3'])
+            SlotInfo(s, mem[s] == null ? null : SaveSummary.fromJson((jsonDecode(mem[s]!) as Map)['summary'] as Map<String, dynamic>)),
+        ];
+  bool showSlots = false;
   @override
   Future<Settings> loadSettings() async => Settings(tips: false);
   @override
@@ -532,6 +539,27 @@ void main() {
       await pump(t);
       await shot(t, 'tab_$tab');
     }
+  });
+
+  screen('slots', (t) async {
+    saves.showSlots = true;
+    await at(t, 3, 'forest', 'entry');
+    await c.saveTo('slot2');
+    await at(t, 7, 'zant', 'entry', party: ['eris', 'ruijerd'], hour: 18);
+    await c.saveTo('slot1');
+    await at(t, 11, 'lab_f1', 'entry', party: ['fitz', 'zanoba']);
+    await c.saveTo('auto');
+    c.openMenu('save');
+    await pump(t, frames: 20);
+    await shot(t, 'slots_menu');
+    c.closeMenu();
+    c.toTitle();
+    await pump(t, frames: 30);
+    await shot(t, 'slots_title');
+    await t.tap(find.text('Загрузить'));
+    await pump(t, frames: 20);
+    await shot(t, 'slots_load');
+    saves.showSlots = false;
   });
 
   screen('keepers', (t) async {

@@ -1376,7 +1376,7 @@ class GameController extends ChangeNotifier implements EffectHost {
 
   Future<void> saveTo(String slot) async {
     if (!inGame) return;
-    await saves.write(slot, encodeSave(state, place: placeName, build: buildNumber));
+    await saves.write(slot, encodeSave(state, place: placeName, build: buildNumber, scene: backdropOf(state.mapId, mapDef), season: sceneSeason));
   }
 
   void autosave() {
@@ -1385,7 +1385,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     unawaited(saveTo('auto'));
   }
 
-  Future<String> exportCurrent() async => exportSave(encodeSave(state, place: placeName, build: buildNumber));
+  Future<String> exportCurrent() async => exportSave(encodeSave(state, place: placeName, build: buildNumber, scene: backdropOf(state.mapId, mapDef), season: sceneSeason));
 
   Future<String?> importToSlot(String text, String slot) async {
     try {

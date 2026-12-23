@@ -1,11 +1,16 @@
 /// Окно сейвов: загрузить, сохранить, перенести.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../content/chapters.dart';
+import '../core/save_codec.dart';
 import '../services/game_controller.dart';
 import '../services/save_service.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
 String formatPlayTime(int seconds) {
@@ -20,7 +25,8 @@ String formatDate(DateTime d) {
 }
 
 class SaveSlotsPanel extends StatefulWidget {
-  const SaveSlotsPanel({super.key, required this.ctrl, required this.saving, this.onLoaded});
+  const SaveSlotsPanel({super.key, required this.ctrl, required this.sheets, required this.saving, this.onLoaded});
+  final SpriteSheets sheets;
   final GameController ctrl;
   final bool saving;
   final VoidCallback? onLoaded;
@@ -103,6 +109,62 @@ class _SaveSlotsPanelState extends State<SaveSlotsPanel> {
     setState(() => _message = 'Сейв скопирован в буфер обмена. Вставь его на другом телефоне: «Перенести сейв».');
   }
 
+  Widget _card(SlotInfo s) {
+    final sum = s.summary;
+    Widget tag(String t, {Color color = Pal.gold}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: const Color(0xC0101628), borderRadius: BorderRadius.circular(3)),
+          child: Text(t, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold, fontFamily: pixelFont, height: 1.15)),
+        );
+    return Material(
+      color: Pal.panel2,
+      borderRadius: BorderRadius.circular(4),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _tap(s),
+        onLongPress: s.empty ? null : () => _delete(s),
+        child: Container(
+          foregroundDecoration: BoxDecoration(border: Border.all(color: s.empty ? const Color(0xFF3A4060) : Pal.goldDim, width: 1.5), borderRadius: BorderRadius.circular(4)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              height: 84,
+              child: Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _SlotPainter(s.slot, sum, widget.sheets))),
+                Positioned(left: 5, top: 5, child: tag(slotTitle(s.slot))),
+                if (sum != null) Positioned(right: 5, top: 5, child: tag('Глава ${sum.chapter}', color: Pal.text)),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(9, 5, 2, 6),
+              child: Row(children: [
+                Expanded(
+                  child: s.empty
+                      ? const Text('— пусто —\n ', style: TextStyle(color: Pal.dim, fontSize: 12.5, height: 1.3))
+                      : sum == null || s.broken
+                          ? const Text('повреждён\n ', style: TextStyle(color: Pal.danger, fontSize: 12.5, height: 1.3))
+                          : Text.rich(
+                              TextSpan(children: [
+                                TextSpan(text: '${sum.name}, ${sum.age} · ур. ${sum.level}\n', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                TextSpan(text: '${sum.place} · ${formatPlayTime(sum.playSeconds)} · ${formatDate(sum.savedAt)}', style: const TextStyle(color: Pal.dim, fontSize: 11.5)),
+                              ]),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13, height: 1.3),
+                            ),
+                ),
+                if (!s.empty)
+                  InkWell(
+                    onTap: () => _delete(s),
+                    child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.delete_outline, size: 18, color: Pal.dim)),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final slots = _slots;
@@ -111,44 +173,11 @@ class _SaveSlotsPanelState extends State<SaveSlotsPanel> {
       children: [
         if (slots == null) const Center(child: CircularProgressIndicator()),
         if (slots != null)
-          for (final s in slots)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Material(
-                color: Pal.panel2,
-                borderRadius: BorderRadius.circular(6),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => _tap(s),
-                  onLongPress: s.empty ? null : () => _delete(s),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                        border: Border.all(color: Pal.goldDim.withValues(alpha: 0.6)),
-                        borderRadius: BorderRadius.circular(6)),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 86,
-                          child: Text(slotTitle(s.slot), style: const TextStyle(color: Pal.gold, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
-                        ),
-                        Expanded(
-                          child: s.empty
-                              ? const Text('— пусто —', style: TextStyle(color: Pal.dim))
-                              : s.broken
-                                  ? const Text('повреждён', style: TextStyle(color: Pal.danger))
-                                  : Text(
-                                      '${s.summary!.name}, ${s.summary!.age} · ур. ${s.summary!.level} · ${s.summary!.place}\n'
-                                      'в игре ${formatPlayTime(s.summary!.playSeconds)} · ${formatDate(s.summary!.savedAt)}',
-                                      style: const TextStyle(fontSize: 13, height: 1.3),
-                                    ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          LayoutBuilder(builder: (context, box) {
+            final w = ((box.maxWidth - 8) / 2).floorToDouble();
+            return Wrap(spacing: 8, runSpacing: 8, children: [for (final s in slots) SizedBox(width: w, child: _card(s))]);
+          }),
+        const SizedBox(height: 6),
         if (widget.saving && widget.ctrl.inGame)
           Align(
             alignment: Alignment.centerLeft,
@@ -161,12 +190,44 @@ class _SaveSlotsPanelState extends State<SaveSlotsPanel> {
           ),
         const Padding(
           padding: EdgeInsets.only(top: 6),
-          child: Text('Удержи слот, чтобы удалить. Сейвы не стираются при обновлении игры.',
+          child: Text('Сейвы не стираются при обновлении игры.',
               style: TextStyle(color: Pal.dim, fontSize: 11)),
         ),
       ],
     );
   }
+}
+
+/// Картинка сейва: место, где остановились, и весь отряд.
+class _SlotPainter extends CustomPainter {
+  _SlotPainter(this.slot, this.sum, this.atlas);
+  final String slot;
+  final SaveSummary? sum;
+  final SpriteSheets atlas;
+  static final Map<String, Scenery> _cache = {};
+
+  @override
+  void paint(Canvas c, Size z) {
+    final s = sum;
+    if (s == null) {
+      c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF12141E));
+      return;
+    }
+    // в старых сейвах места на картинке нет — берём пейзаж главы
+    final kind = s.scene.isNotEmpty ? s.scene : (chapterInfo(s.chapter)?.scenery ?? 'field');
+    (_cache[slot] ??= Scenery()).paint(c, z, kind, hour: s.hour.toDouble(), season: s.season, horizon: 0.5, animate: false);
+    final team = s.party.isEmpty ? const ['hero_0', 'rudeus'] : s.party;
+    final k = math.max(2.0, (z.height * 0.58 / 16).floorToDouble());
+    for (final (i, sp) in team.indexed) {
+      final x = z.width / 2 + (i - (team.length - 1) / 2) * k * 15, foot = z.height * 0.92 - (i.isOdd ? k * 1.2 : 0);
+      c.drawOval(Rect.fromCenter(center: Offset(x, foot), width: k * 12, height: k * 3), Paint()..color = const Color(0x55000000));
+      atlas.draw(c, sp, Rect.fromLTWH((x - 8 * k).roundToDouble(), (foot - 16 * k).roundToDouble(), 16 * k, 16 * k), frame: 0);
+    }
+    if (s.hour < 6 || s.hour >= 21) c.drawRect(Offset.zero & z, Paint()..color = const Color(0x44101840));
+  }
+
+  @override
+  bool shouldRepaint(_SlotPainter old) => old.sum?.savedAt != sum?.savedAt || old.slot != slot;
 }
 
 Future<void> showImportDialog(BuildContext context, GameController ctrl) async {
