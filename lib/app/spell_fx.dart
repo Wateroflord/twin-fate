@@ -75,9 +75,10 @@ class SpellFx {
   static bool heavy(String fx) => const {'sun', 'whiteflame', 'firestorm', 'lightning', 'storm', 'icefield', 'skystorm', 'bigcannon', 'mountain', 'hail', 'explosion', 'blades'}.contains(fx);
 
   static double r(int n, [int salt = 0]) {
-    var x = (n * 374761393 + salt * 668265263) & 0x7fffffff;
-    x = ((x ^ (x >> 13)) * 1274126177) & 0x7fffffff;
-    return ((x ^ (x >> 16)) & 0xffff) / 65535.0;
+    var x = (n * 73856093 ^ salt * 19349663 ^ 0x5bd1e995) & 0x7fffffff;
+    x = ((x ^ (x >> 15)) * 0x45d9f3b) & 0x7fffffff;
+    x = ((x ^ (x >> 13)) * 0x45d9f3b) & 0x7fffffff;
+    return ((x ^ (x >> 15)) & 0xffff) / 65535.0;
   }
 
   double _s(double v) => (v / g).roundToDouble() * g;
@@ -375,7 +376,7 @@ class SpellFx {
         for (var i = 0; i < (8 * s).round(); i++) {
           final ang = i * 2.4 + 0.3, d = out(k) * (14 + 16 * r(i, 1)) * s;
           final rad = (13 - 7 * k) * s * (0.6 + 0.5 * r(i, 2));
-          final col = k < 0.18 ? _fire[0] : k < 0.38 ? _fire[1] : k < 0.58 ? _fire[2] : k < 0.76 ? _fire[4] : const Color(0xFF4A3C44);
+          final col = k < 0.18 ? _fire[0] : k < 0.38 ? _fire[1] : k < 0.58 ? _fire[2] : k < 0.72 ? _fire[3] : const Color(0xFF4A3C44);
           disc(x + math.cos(ang) * d, y + math.sin(ang) * d * 0.8 - 14 * k * s, rad, col.withValues(alpha: k < 0.7 ? 1 : a * 3));
         }
         ring(x, y, out(k) * 46 * s, _fire[1].withValues(alpha: a * 0.9), k: a > 0.5 ? 1.6 : 1);
