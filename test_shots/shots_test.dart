@@ -541,6 +541,33 @@ void main() {
     }
   });
 
+  screen('beastbook', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    var i = 0;
+    for (final e in enemies) {
+      if (i++ % 5 < 3) c.state.bestiary[e.id] = 1 + i % 4;
+    }
+    c.openMenu('beasts');
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    await shot(t, 'beastbook_0');
+    await t.tap(find.text('Великаны'));
+    await pump(t, frames: 10);
+    await shot(t, 'beastbook_1');
+    final o = t.getTopLeft(find.byType(GridView));
+    await t.tapAt(o + const Offset(34, 34));
+    await pump(t, frames: 10);
+    await shot(t, 'beastbook_2');
+    await t.tap(find.text('Люди и демоны'));
+    await pump(t, frames: 10);
+    await t.tapAt(o + const Offset(180, 110));
+    await pump(t, frames: 10);
+    await shot(t, 'beastbook_3');
+    await t.tapAt(o + const Offset(250, 110));
+    await pump(t, frames: 10);
+    await shot(t, 'beastbook_4');
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

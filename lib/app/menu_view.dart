@@ -31,6 +31,7 @@ import '../core/ranks.dart';
 import '../core/signatures.dart';
 import '../core/sword.dart';
 import '../services/game_controller.dart';
+import 'bestiary_view.dart';
 import 'dev_panel.dart';
 import 'gallery_view.dart';
 import 'gear_compare.dart';
@@ -184,6 +185,11 @@ class _MenuViewState extends State<MenuView> {
                             padding: const EdgeInsets.fromLTRB(4, 0, 8, 6),
                             child: WorldMapView(ctrl: ctrl, sheets: widget.sheets),
                           )
+                        : tab == 'beasts'
+                            ? Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 2, 10, 6),
+                                child: BestiaryView(ctrl: ctrl, sheets: widget.sheets),
+                              )
                         : SingleChildScrollView(
                             key: PageStorageKey('tab_$tab'),
                             padding: const EdgeInsets.fromLTRB(8, 4, 12, 16),
@@ -236,7 +242,6 @@ class _MenuViewState extends State<MenuView> {
         'sword' => _swordTab(),
         'items' => _itemsTab(),
         'perks' => _perksTab(),
-        'beasts' => _beastsTab(),
         'quests' => _questsTab(),
         'story' => _storyTab(),
         'codex' => _codexTab(),
@@ -800,63 +805,6 @@ class _MenuViewState extends State<MenuView> {
             style: TextStyle(color: c.perkPoints > 0 ? Pal.gold : Pal.dim, fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 13)),
         const SizedBox(height: 2),
         PerkTree(sheets: widget.sheets, sheet: c, onTake: (p) => setState(() => ctrl.learnPerk(c.id, p.id))),
-      ],
-    );
-  }
-
-  // ------------------------------------------------------------------ бестиарий
-
-  Widget _beastsTab() {
-    final seen = ctrl.state.bestiary;
-    if (seen.isEmpty) {
-      return const Text('Пока никого. Побеждённые враги появятся здесь.', style: TextStyle(color: Pal.dim));
-    }
-    final list = enemies.where((e) => seen.containsKey(e.id)).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Изучено: ${list.length} из ${enemies.length}', style: const TextStyle(color: Pal.dim)),
-        const SizedBox(height: 6),
-        for (final e in list)
-          Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(8),
-            decoration: panelBox(color: Pal.panel2, radius: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SpriteView(sheets: widget.sheets, sprite: widget.sheets.faceFor(e.sprite), size: 48),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${e.name}  ·  побеждено ${seen[e.id]}', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont)),
-                      Text(e.desc, style: const TextStyle(fontSize: 12, color: Pal.dim)),
-                      Text(
-                        'Здоровье ${e.hp} · атака ${e.atk} · защита ${e.def} · от магии ${e.mres} · ловкость ${e.agi}',
-                        style: const TextStyle(fontSize: 11.5),
-                      ),
-                      if ((seen[e.id] ?? 0) >= 2) ...[
-                        Text('Ходы: ${e.pattern.map((m) => m.name).join(' → ')}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFFFE0A0))),
-                        if (e.weak.isNotEmpty || e.resist.isNotEmpty)
-                          Text(
-                            [
-                              if (e.weak.isNotEmpty) 'слаб к: ${e.weak.map((w) => w.title.toLowerCase()).join(', ')}',
-                              if (e.resist.isNotEmpty) 'стоек к: ${e.resist.map((w) => w.title.toLowerCase()).join(', ')}',
-                            ].join(' · '),
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFB0E0FF)),
-                          ),
-                      ] else
-                        const Text('Победи ещё раз, чтобы узнать его ходы и слабости.',
-                            style: TextStyle(fontSize: 11, color: Pal.dim)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

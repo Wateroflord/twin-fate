@@ -73,7 +73,7 @@ class _PerkTreeState extends State<PerkTree> with SingleTickerProviderStateMixin
     final col = _colors[shown.branch]!;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LayoutBuilder(builder: (context, box) {
-        const head = 92.0, node = 40.0, row = 52.0;
+        const head = 100.0, node = 40.0, row = 52.0;
         final step = (box.maxWidth - head - node - 6) / 7;
         Offset at(PerkDef p) => Offset(head + node / 2 + (p.tier - 1) * step, p.branch.index * row + row / 2);
         return SizedBox(
@@ -87,7 +87,7 @@ class _PerkTreeState extends State<PerkTree> with SingleTickerProviderStateMixin
                 width: head - 6,
                 height: row,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _colors[b], fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 12.5)),
+                  Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _colors[b], fontWeight: FontWeight.bold, fontFamily: pixelFont, fontSize: 11.5)),
                   Text('${perks.where((p) => p.branch == b && c.hasPerk(p.id)).length} из ${perks.where((p) => p.branch == b).length}',
                       style: const TextStyle(color: Pal.dim, fontSize: 11)),
                 ]),
