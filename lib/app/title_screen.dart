@@ -61,48 +61,71 @@ class _TitleScreenState extends State<TitleScreen> {
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
           backgroundColor: Pal.panel2,
+          titlePadding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+          contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
           title: const Text('Новая жизнь', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
           insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           content: SizedBox(
-            width: 460,
-            child: SingleChildScrollView(child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Как будут звать брата-близнеца Рудеуса Грейрата?'),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: nameCtrl,
-                  autofocus: false,
-                  maxLength: 16,
-                  decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Имя'),
-                ),
-                const Text('Волосы', style: TextStyle(color: Pal.dim, fontSize: 13)),
-                const SizedBox(height: 4),
-                LookPicker(sheets: widget.sheets, value: look, onPick: (v) => set(() => look = v)),
-                const SizedBox(height: 10),
-                const Text('Сложность боёв (можно сменить в настройках)', style: TextStyle(color: Pal.dim, fontSize: 13)),
-                const SizedBox(height: 4),
-                Wrap(spacing: 8, children: [
-                  for (final (i, t) in const ['Лёгкая', 'Обычная', 'Сложная'].indexed)
-                    ChoiceChip(
-                      label: Text(t),
-                      selected: settings.difficulty == i,
-                      onSelected: (_) => set(() {
-                        settings.difficulty = i;
-                        widget.ctrl.applySettings();
-                      }),
+            width: 600,
+            child: SingleChildScrollView(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Как будут звать брата-близнеца Рудеуса Грейрата?', style: TextStyle(fontSize: 14)),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: nameCtrl,
+                          autofocus: false,
+                          maxLength: 16,
+                          decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Имя', isDense: true, counterText: ''),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text('Сложность боёв', style: TextStyle(color: Pal.dim, fontSize: 13)),
+                        const SizedBox(height: 4),
+                        Wrap(spacing: 6, children: [
+                          for (final (i, t) in const ['Лёгкая', 'Обычная', 'Сложная'].indexed)
+                            ChoiceChip(
+                              label: Text(t, style: const TextStyle(fontSize: 13)),
+                              showCheckmark: false,
+                              visualDensity: VisualDensity.compact,
+                              selected: settings.difficulty == i,
+                              onSelected: (_) => set(() {
+                                settings.difficulty = i;
+                                widget.ctrl.applySettings();
+                              }),
+                            ),
+                        ]),
+                        if (settings.devMenu)
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            value: skip,
+                            onChanged: (v) => set(() => skip = v ?? false),
+                            title: const Text('Пропустить пролог (для тестов)', style: TextStyle(fontSize: 13)),
+                          ),
+                      ],
                     ),
-                ]),
-                if (widget.ctrl.settings.devMenu)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: skip,
-                    onChanged: (v) => set(() => skip = v ?? false),
-                    title: const Text('Пропустить пролог (для тестов)', style: TextStyle(fontSize: 13)),
                   ),
-              ],
-            )),
+                  const SizedBox(width: 18),
+                  SizedBox(
+                    width: 264,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Причёска', style: TextStyle(color: Pal.dim, fontSize: 13)),
+                        const SizedBox(height: 4),
+                        LookPicker(sheets: widget.sheets, value: look, onPick: (v) => set(() => look = v)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),

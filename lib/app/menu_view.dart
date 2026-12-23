@@ -380,7 +380,7 @@ class _MenuViewState extends State<MenuView> {
                         backgroundColor: Pal.panel2,
                         title: const Text('Причёска', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
                         content: SizedBox(
-                          width: 420,
+                          width: 270,
                           child: LookPicker(
                             sheets: widget.sheets,
                             value: heroLook,

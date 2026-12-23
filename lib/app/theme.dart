@@ -104,7 +104,7 @@ class LookPicker extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(border: Border.all(color: i == value ? Pal.gold : const Color(0xFF3A4060), width: 2)),
-                child: SpriteView(sheets: sheets, sprite: i == 0 ? 'face:hero_0' : 'face:hero_$i', size: 57),
+                child: SpriteView(sheets: sheets, sprite: i == 0 ? 'face:hero_0' : 'face:hero_$i', size: 76),
               ),
             ),
         ],
