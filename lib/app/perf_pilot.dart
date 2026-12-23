@@ -38,7 +38,7 @@ class PerfPilot {
     ctrl.joystick = walk;
     await _wait(s);
     ctrl.joystick = Offset.zero;
-    debugPrint('SMOKE PERF $what | кадров ${_ui.length} за $s с | логика ${_sum(_ui)} | картинка ${_sum(_gpu)} | вход ${first.toStringAsFixed(1)}');
+    debugPrint('SMOKE PERF $what | кадров ${_ui.length} за $s с | логика ${_sum(_ui)} | картинка ${_sum(_gpu)} | вход ${first.toStringAsFixed(1)} | ${ctrl.inGame ? '${ctrl.mode.name} ${ctrl.weatherHere()} карта-главы:${ctrl.chapterCard} подсказка:${ctrl.hint?.id} сообщений:${ctrl.toasts.value.length} время:${ctrl.state.clock ~/ 60}' : ''}');
   }
 
   void _skipTalk() {
