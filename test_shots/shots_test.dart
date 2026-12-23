@@ -638,6 +638,32 @@ void main() {
     await shot(t, 'loading_1');
   });
 
+  screen('action', (t) async {
+    await at(t, 3, 'roa', 'square');
+    c.toasts.value = const [];
+    var i = 0;
+    for (final map in ['buena', 'greyrat_house', 'forest', 'mine', 'roa']) {
+      for (final o in mapDefs[map]!.objects.where((o) => c.objectAvailable(o)).take(4)) {
+        if (!const {ObjKind.chest, ObjKind.herb, ObjKind.ore, ObjKind.bed, ObjKind.sign, ObjKind.shelf, ObjKind.well, ObjKind.board, ObjKind.fishing}.contains(o.kind)) continue;
+        c.teleport(map, o.point);
+        c.closeChapterCard();
+        c.toasts.value = const [];
+        await pump(t, frames: 45);
+        if (c.actionHint.value == null) {
+          c.state.y += 14;
+          await pump(t, frames: 10);
+        }
+        await pump(t, frames: 10);
+        await shot(t, 'action_${i++}');
+      }
+    }
+    c.teleport('buena', 'square');
+    final n = c.mapDef.npcs.firstWhere((n) => n.id == 'hans', orElse: () => c.mapDef.npcs.first);
+    c.teleport('buena', n.point);
+    await pump(t, frames: 60);
+    await shot(t, 'action_npc');
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

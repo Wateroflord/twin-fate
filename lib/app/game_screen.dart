@@ -178,7 +178,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   child: SafeArea(child: Center(child: BanterStrip(ctrl: ctrl, sheets: widget.sheets))),
                 ),
               Positioned(left: 24, bottom: 20, child: Joystick(ctrl: ctrl, scale: scale)),
-              Positioned(right: 28, bottom: 24, child: ActionButton(ctrl: ctrl, scale: scale)),
+              Positioned(right: 28, bottom: 24, child: ActionButton(ctrl: ctrl, sheets: widget.sheets, scale: scale)),
             ],
             // кат-сцены: чёрные полосы сверху и снизу
             IgnorePointer(

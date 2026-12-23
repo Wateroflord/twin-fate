@@ -78,17 +78,55 @@ class _JoystickState extends State<Joystick> {
   }
 }
 
-class ActionButton extends StatelessWidget {
-  const ActionButton({super.key, required this.ctrl, this.scale = 1});
+/// Кнопка действия: показывает, что будет, — поговорить, открыть, собрать… Когда рядом ничего нет — просто «А».
+class ActionButton extends StatefulWidget {
+  const ActionButton({super.key, required this.ctrl, required this.sheets, this.scale = 1});
   final GameController ctrl;
+  final SpriteSheets sheets;
   final double scale;
 
   @override
+  State<ActionButton> createState() => _ActionButtonState();
+}
+
+class _ActionButtonState extends State<ActionButton> {
+  bool _down = false;
+
+  static const _icons = {
+    'Собрать': 'icon:herb',
+    'Добыть': 'icon:i_pickaxe',
+    'Рыбачить': 'icon:i_rod',
+    'Задания': 'icon:scroll',
+    'Читать': 'icon:scroll',
+    'Кровать': 'icon:moon',
+    'Книги': 'icon:book',
+    'Манекен': 'icon:i_wood_sword',
+    'Открыть': 'obj:chest',
+    'Пусто': 'obj:chest',
+    'Колодец': 'icon:i_potion',
+  };
+
+  @override
   Widget build(BuildContext context) {
+    final scale = widget.scale;
     return ValueListenableBuilder<String?>(
-      valueListenable: ctrl.actionHint,
+      valueListenable: widget.ctrl.actionHint,
       builder: (context, hint, _) {
         final active = hint != null;
+        final talk = hint == 'Говорить' || hint == 'Окликнуть';
+        final sprite = _icons[hint];
+        final Widget face;
+        if (talk) {
+          face = Icon(Icons.chat_bubble, key: const ValueKey('talk'), size: 28 * scale, color: Pal.bg);
+        } else if (hint == 'Осмотреть') {
+          face = Icon(Icons.search, key: const ValueKey('look'), size: 32 * scale, color: Pal.bg);
+        } else if (sprite != null) {
+          face = SpriteView(key: ValueKey(sprite), sheets: widget.sheets, sprite: sprite, size: 48 * scale);
+        } else {
+          face = Text('A',
+              key: const ValueKey('a'),
+              style: TextStyle(fontSize: 26 * scale, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: active ? Pal.bg : const Color(0xAA0E1220)));
+        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -103,19 +141,28 @@ class ActionButton extends StatelessWidget {
               ),
             ),
             GestureDetector(
-              onTapDown: (_) => ctrl.actionRequested = true,
-              child: Container(
-                width: 70 * scale,
-                height: 70 * scale,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: active ? const Color(0xCCD8B25A) : const Color(0x55D8B25A),
-                  border: Border.all(color: const Color(0xFFF2D890), width: 2),
+              onTapDown: (_) {
+                widget.ctrl.actionRequested = true;
+                setState(() => _down = true);
+              },
+              onTapUp: (_) => setState(() => _down = false),
+              onTapCancel: () => setState(() => _down = false),
+              child: AnimatedScale(
+                scale: _down ? 0.88 : 1,
+                duration: const Duration(milliseconds: 80),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 70 * scale,
+                  height: 70 * scale,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: active ? const Color(0xE6D8B25A) : const Color(0x55D8B25A),
+                    border: Border.all(color: const Color(0xFFF2D890), width: active ? 3 : 2),
+                    boxShadow: [if (active) const BoxShadow(color: Color(0x66FFD878), blurRadius: 12, spreadRadius: 1)],
+                  ),
+                  alignment: Alignment.center,
+                  child: AnimatedSwitcher(duration: const Duration(milliseconds: 140), child: face),
                 ),
-                alignment: Alignment.center,
-                child: Text('A',
-                    style: TextStyle(
-                        fontSize: 26 * scale, fontWeight: FontWeight.bold, fontFamily: pixelFont, color: active ? Pal.bg : const Color(0xAA0E1220))),
               ),
             ),
           ],
