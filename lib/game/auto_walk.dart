@@ -192,13 +192,15 @@ extension _AutoWalk on TwinGame {
   (Offset, WarpDef)? _walkDoor(Offset p) {
     final tx = (p.dx / tileSize).floor(), ty = (p.dy / tileSize).floor();
     final here = _warpTiles['$tx,$ty'];
-    if (here != null && !_openGate(here)) return (Offset(tx * tileSize + 8.0, ty * tileSize + 8.0), here);
+    if (here != null && !_openGate(here) && !ctrl.assets.solidAt(_data, tx, ty)) return (Offset(tx * tileSize + 8.0, ty * tileSize + 8.0), here);
     if (!ctrl.assets.solidAt(_data, tx, ty)) return null;
     (Offset, WarpDef)? best;
     var bd = 3.3 * tileSize;
     for (final e in _warpTiles.entries) {
       final k = e.key.split(',');
-      final at = Offset(int.parse(k[0]) * tileSize + 8.0, int.parse(k[1]) * tileSize + 8.0);
+      final x = int.parse(k[0]), y = int.parse(k[1]);
+      if (ctrl.assets.solidAt(_data, x, y)) continue;
+      final at = Offset(x * tileSize + 8.0, y * tileSize + 8.0);
       final d = at - p;
       if (d.dy < -tileSize || _openGate(e.value)) continue; // дверь всегда внизу дома
       final dist = math.sqrt(d.dx * d.dx * 1.4 + d.dy * d.dy * 0.6);
@@ -214,24 +216,28 @@ extension _AutoWalk on TwinGame {
       final n = _npcs.where((n) => n.def.id == w.npc).firstOrNull;
       if (n != null) aim = _ToNpc(n);
     } else if (w.warp != null) {
-      // у широкого выхода берём среднюю клетку
-      final tiles = [
-        for (final e in _warpTiles.entries)
-          if (e.value.at == w.warp) e,
-      ];
-      if (tiles.isNotEmpty) {
-        final e = tiles[tiles.length ~/ 2];
+      // у широкого выхода берём проходимую клетку ближе к середине
+      final tiles = <(Offset, WarpDef)>[];
+      for (final e in _warpTiles.entries) {
+        if (e.value.at != w.warp) continue;
         final k = e.key.split(',');
-        _walk.aimed = Offset(int.parse(k[0]) * tileSize + 8.0, int.parse(k[1]) * tileSize + 8.0);
-        aim = _ToWarp(e.value);
+        final x = int.parse(k[0]), y = int.parse(k[1]);
+        if (!ctrl.assets.solidAt(_data, x, y)) tiles.add((Offset(x * tileSize + 8.0, y * tileSize + 8.0), e.value));
+      }
+      if (tiles.isNotEmpty) {
+        final mid = tiles.fold(Offset.zero, (a, t) => a + t.$1) / tiles.length.toDouble();
+        tiles.sort((a, b) => (a.$1 - mid).distance.compareTo((b.$1 - mid).distance));
+        _walk.aimed = tiles.first.$1;
+        aim = _ToWarp(tiles.first.$2);
       }
     } else if (w.spot != null) {
       _walk.aimed = w.spot!;
       aim = const _ToGround();
     }
+    _walk.tries = 0;
     if (aim == null || !_walkTo(aim)) {
       _walkStop();
-      ctrl.toast('Туда сейчас не пройти.');
+      ctrl.toast(ctrl.mapDef.fog ? 'В подземелье дорогу ищи сам: плиты, круги и рычаги.' : 'Туда сейчас не пройти.');
     }
   }
 
@@ -266,7 +272,7 @@ extension _AutoWalk on TwinGame {
     } else if (obj != null) {
       aim = _ToObj(obj);
     } else if (door != null) {
-      aim = _ToWarp(door);
+      return _walkWish(WalkWish(warp: door.at));
     } else {
       aim = const _ToGround();
     }
@@ -274,7 +280,7 @@ extension _AutoWalk on TwinGame {
       ..tries = 0
       ..aimed = at;
     if (!_walkTo(aim)) {
-      ctrl.toast('Прямо отсюда к цели не пройти.');
+      ctrl.toast(ctrl.mapDef.fog ? 'В подземелье дорогу ищи сам: плиты, круги и рычаги.' : 'Прямо отсюда к цели не пройти.');
       _walkStop();
     }
   }

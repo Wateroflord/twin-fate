@@ -1382,7 +1382,7 @@ class GameController extends ChangeNotifier implements EffectHost {
         }
       }
     }
-    _placeAt(state.homeMap, state.homePoint);
+    if (state.mapId != state.homeMap) _placeAt(state.homeMap, state.homePoint);
   }
 
   void _resetSession() {
@@ -1479,6 +1479,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     state.x = p[0] * tileSize + tileSize / 2;
     state.y = p[1] * tileSize + tileSize - 3;
     state.facing = 'down';
+    // точка могла оказаться в кровати или в стене (комнаты перерисованы) — встать рядом
+    _unstick();
   }
 
   @override

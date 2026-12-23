@@ -3428,4 +3428,24 @@ void main() {
     expect(c.state.count('potion'), 3);
     expect(c.state.has('charm'), isTrue);
   });
+
+  test('после поражения и сна герой стоит на свободной клетке, а не в кровати', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    final src = Directory('lib/content').listSync().whereType<File>().map((f) => f.readAsStringSync()).join();
+    final homes = {
+      for (final m in RegExp(r"(?:setHome|home)\('(\w+)', '(\w+)'\)").allMatches(src)) (m.group(1)!, m.group(2)!),
+      for (final d in mapDefs.values)
+        for (final w in d.warps)
+          if (mapDefs.containsKey(w.toMap)) (w.toMap, w.toPoint),
+    };
+    expect(homes.length, greaterThan(60));
+    for (final (map, point) in homes) {
+      expect(c.assets.maps[map]!.hasPoint(point), isTrue, reason: 'нет точки $map/$point');
+      c.teleport(map, point);
+      final x = (c.state.x / 16).floor(), y = ((c.state.y - 3) / 16).floor();
+      expect(c.state.mapId, map);
+      expect(c.assets.solidAt(c.mapData, x, y), isFalse, reason: 'застрял: $map/$point');
+    }
+  });
 }
