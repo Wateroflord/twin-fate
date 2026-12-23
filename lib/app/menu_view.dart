@@ -63,32 +63,33 @@ class _MenuViewState extends State<MenuView> {
   GameController get ctrl => widget.ctrl;
 
   /// Вкладки по разделам: пустой id — заголовок раздела.
+  /// Вкладки: ключ, название, пиксельный значок (спрайт атласа). Пустой ключ — заголовок раздела.
   static const _tabs = [
-    ('', 'Отряд', Icons.person),
-    ('hero', 'Персонаж', Icons.person),
-    ('team', 'Состав', Icons.groups_2),
-    ('items', 'Предметы', Icons.backpack),
-    ('magic', 'Магия', Icons.auto_fix_high),
-    ('sword', 'Меч', Icons.content_cut),
-    ('perks', 'Таланты', Icons.star),
-    ('pet', 'Питомец', Icons.cruelty_free),
-    ('', 'Путь', Icons.map),
-    ('quests', 'Журнал', Icons.menu_book),
-    ('map', 'Карта мира', Icons.map),
-    ('rel', 'Отношения', Icons.favorite),
-    ('story', 'История', Icons.auto_stories),
-    ('', 'Мир', Icons.public),
-    ('codex', 'Кто есть кто', Icons.contact_page),
-    ('beasts', 'Бестиарий', Icons.pets),
-    ('races', 'Расы', Icons.groups),
-    ('langs', 'Языки', Icons.translate),
-    ('', 'Успехи', Icons.emoji_events),
-    ('ach', 'Достижения', Icons.emoji_events),
-    ('col', 'Коллекции', Icons.collections_bookmark),
-    ('gallery', 'Галерея', Icons.photo_library),
-    ('', 'Игра', Icons.save),
-    ('save', 'Сохранение', Icons.save),
-    ('dev', 'Разработчик', Icons.build),
+    ('', 'Отряд', ''),
+    ('hero', 'Персонаж', 'face:hero'),
+    ('team', 'Состав', 'icon:helmet'),
+    ('items', 'Предметы', 'icon:bag'),
+    ('magic', 'Магия', 'icon:sp_fire2'),
+    ('sword', 'Меч', 'icon:sp_counter'),
+    ('perks', 'Таланты', 'icon:sp_luck'),
+    ('pet', 'Питомец', 'mob:dog'),
+    ('', 'Путь', ''),
+    ('quests', 'Журнал', 'icon:book'),
+    ('map', 'Карта мира', 'icon:i_map_scrap'),
+    ('rel', 'Отношения', 'icon:heart'),
+    ('story', 'История', 'icon:scroll'),
+    ('', 'Мир', ''),
+    ('codex', 'Кто есть кто', 'icon:i_book_races'),
+    ('beasts', 'Бестиарий', 'icon:sp_death'),
+    ('races', 'Расы', 'icon:sp_vision'),
+    ('langs', 'Языки', 'icon:letter'),
+    ('', 'Успехи', ''),
+    ('ach', 'Достижения', 'icon:cup'),
+    ('col', 'Коллекции', 'icon:gem_purple'),
+    ('gallery', 'Галерея', 'icon:i_figure_fine'),
+    ('', 'Игра', ''),
+    ('save', 'Сохранение', 'icon:hourglass'),
+    ('dev', 'Разработчик', 'icon:hammer'),
   ];
 
   /// Золотая точка на вкладке: есть что потратить или надеть.
@@ -138,12 +139,20 @@ class _MenuViewState extends State<MenuView> {
                               setState(() => ctrl.menuTab = t.$1);
                             },
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
                               child: Row(
                                 children: [
-                                  Icon(t.$3, size: 18, color: tab == t.$1 ? Pal.gold : Pal.dim),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Text(t.$2, style: const TextStyle(fontSize: 14))),
+                                  SizedBox(
+                                    width: 24,
+                                    height: 22,
+                                    child: OverflowBox(
+                                      maxWidth: t.$3.startsWith('mob') ? 38 : 24,
+                                      maxHeight: t.$3.startsWith('mob') ? 38 : 24,
+                                      child: SpriteView(sheets: widget.sheets, sprite: t.$3, size: t.$3.startsWith('mob') ? 38 : 24),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Expanded(child: Text(t.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: tab == t.$1 ? const Color(0xFFFFE6B0) : Pal.text))),
                                   if (_dot(t.$1))
                                     Container(
                                       width: 7,

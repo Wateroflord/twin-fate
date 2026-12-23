@@ -501,7 +501,7 @@ class _BattleViewState extends State<BattleView> {
         final sig = signatures[m.id];
         body = _grid([
           _Cmd('Атака', _weaponIcon(m), () => _pick(_Pending.attack())),
-          _Cmd('Магия', 'sp_explosion', spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
+          _Cmd('Магия', 'sp_fire2', spells.isEmpty ? null : () => setState(() => _menu = _Menu.magic)),
           _Cmd('Меч', 'sp_counter', techs.isEmpty ? null : () => setState(() => _menu = _Menu.sword)),
           if (m.isTwin && b.partnerOf(m) != null)
             _Cmd(b.canCombo(m) ? 'Комбо!' : 'Комбо ${b.twinLink}%', 'sp_light2',
