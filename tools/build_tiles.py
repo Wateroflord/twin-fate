@@ -214,6 +214,18 @@ ground.paste(base, (0, 0))
 for k, im in enumerate(new):
     i = BASE_N + k
     ground.paste(im, ((i % PER) * T, (i // PER) * T))
+# снег северных карт — чуть голубоватый, чтобы не слепил
+_all = dict(G)
+_gp = ground.load()
+for k, i in _all.items():
+    if "snow" not in k:
+        continue
+    for yy in range(T):
+        for xx in range(T):
+            c = _gp[(i % PER) * T + xx, (i // PER) * T + yy]
+            if c[3] and max(c[:3]) - min(c[:3]) < 12:
+                v = c[0]
+                _gp[(i % PER) * T + xx, (i // PER) * T + yy] = (int(v * 0.915), int(v * 0.945), min(255, int(v * 0.98)), c[3])
 ground.save(os.path.join(IMG, "ground.png"))
 
 objects = Image.open(os.path.join(ART, "objects_base.png")).convert("RGBA")
