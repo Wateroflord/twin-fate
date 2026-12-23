@@ -15,6 +15,8 @@ import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/app/checkers_view.dart';
 import 'package:twin_fate/app/formation_view.dart';
 import 'package:twin_fate/app/hero_doll.dart';
+import 'package:twin_fate/app/hint_art.dart';
+import 'package:twin_fate/content/help.dart';
 import 'package:twin_fate/app/loading_screen.dart';
 import 'package:twin_fate/app/pet_yard.dart';
 import 'package:twin_fate/content/finds.dart';
@@ -963,6 +965,31 @@ void main() {
     await near('library_door', 'door');
     await near(c.mapDef.npcs.firstWhere((n) => n.id == 'sharia_smith').point, 'npc', dy: 16);
     await near(c.mapDef.npcs.firstWhere((n) => n.id == 'chronicler').point, 'mark', dy: 16);
+  });
+
+  screen('hints', (t) async {
+    await at(t, 3, 'roa', 'entry');
+    c.showHint('plan');
+    await pump(t, frames: 20);
+    await shot(t, 'hints_card');
+    c.closeHint();
+    // все картинки справки в четырёх моментах
+    await t.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Material(
+          color: const Color(0xFF0E1220),
+          child: Wrap(spacing: 4, runSpacing: 4, children: [
+            for (final h in helpTopics) HintArt(id: h.id, sheets: atlas, scale: 1.65),
+          ]),
+        ),
+      ),
+    ));
+    for (final (i, ms) in const [400, 900, 800, 900].indexed) {
+      await t.pump(Duration(milliseconds: ms));
+      await shot(t, 'hints_$i');
+    }
   });
 
   screen('perks', (t) async {

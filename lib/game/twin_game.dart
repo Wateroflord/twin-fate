@@ -129,6 +129,7 @@ class TwinGame extends FlameGame {
 
   /// Прогулка по нажатию (lib/game/auto_walk.dart).
   final _Walk _walk = _Walk();
+  String? _resumeOn;
 
   /// Подписи (lib/game/labels.dart): двери и дороги этой карты, готовые надписи, с кем сейчас заговоришь.
   final List<_DoorSign> _signs = [];
@@ -567,9 +568,13 @@ class TwinGame extends FlameGame {
     if (ctrl.mode == Mode.explore) _banner = math.max(0, _banner - dt);
     final exploring = ctrl.mode == Mode.explore;
     if (exploring) {
+      // бой по дороге к цели кончился — идём дальше
+      if (_resumeOn == ctrl.state.mapId) ctrl.autoGoal.value = true;
+      _resumeOn = null;
       _walkUpdate(dt);
     } else {
       ctrl.tapWorld = null;
+      if (ctrl.mode == Mode.battle && ctrl.autoGoal.value) _resumeOn = ctrl.state.mapId;
       _walk.markT = 0;
       if (_walk.on || ctrl.autoGoal.value) _walkStop();
     }

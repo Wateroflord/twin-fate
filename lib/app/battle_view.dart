@@ -231,7 +231,7 @@ class _BattleViewState extends State<BattleView> {
                 },
                   ),
                 ),
-                if (ctrl.hint != null) Positioned(left: 0, right: 0, top: 4, child: HintCard(ctrl: ctrl)),
+                if (ctrl.hint != null) Positioned(left: 0, right: 0, top: 4, child: HintCard(ctrl: ctrl, sheets: widget.sheets)),
               ]),
             ),
             _orderStrip(b),

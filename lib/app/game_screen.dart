@@ -220,7 +220,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               Positioned.fill(
                 child: ColoredBox(
                   color: const Color(0x66000000),
-                  child: SafeArea(child: Center(child: HintCard(ctrl: ctrl))),
+                  child: SafeArea(child: Center(child: HintCard(ctrl: ctrl, sheets: widget.sheets))),
                 ),
               ),
             // в диалогах и бою сообщения — у самого верха, по одному; в мире они в верхней строке.

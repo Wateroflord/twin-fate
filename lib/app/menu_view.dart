@@ -38,6 +38,7 @@ import 'formation_view.dart';
 import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'hero_doll.dart';
+import 'hint_art.dart';
 import 'perk_tree.dart';
 import 'plan_view.dart';
 import 'pet_yard.dart';
@@ -833,7 +834,7 @@ class _MenuViewState extends State<MenuView> {
   // ------------------------------------------------------------------ журнал
 
   /// Темы справки, которые видны сразу, ещё до первой встречи.
-  static const _helpAlways = {'combo', 'break', 'rows', 'signature', 'speed', 'gallery', 'choices', 'legend', 'home'};
+  static const _helpAlways = {'walk', 'plan', 'combo', 'break', 'rows', 'signature', 'speed', 'gallery', 'choices', 'legend', 'home'};
 
   Widget _questsTab() {
     final s = ctrl.state;
@@ -882,7 +883,13 @@ class _MenuViewState extends State<MenuView> {
                 childrenPadding: const EdgeInsets.only(bottom: 6),
                 dense: true,
                 title: Text(h.title, style: const TextStyle(fontSize: 13.5)),
-                children: [Text(h.text, style: const TextStyle(fontSize: 12.5, color: Pal.dim, height: 1.3))],
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    HintArt(id: h.id, sheets: widget.sheets, hero: s.hero.sprite),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(h.text, style: const TextStyle(fontSize: 12.5, color: Pal.dim, height: 1.3))),
+                  ]),
+                ],
                 ),
               ),
             ),
