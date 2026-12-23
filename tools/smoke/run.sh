@@ -8,9 +8,15 @@ adb install -r "$APK" > out/install.txt 2>&1 || { cat out/install.txt; exit 1; }
 # экран как у обычного телефона 20:9 (853×394 в горизонтальном положении)
 adb shell wm size 592x1280
 adb shell wm density 240
-sleep 2
+sleep 10
 adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+# эмулятор бывает медленным: запускаем до трёх раз, пока игра не поднимется
+for n in 1 2 3; do
+  adb shell am start -W -n $PKG/.MainActivity > out/start.txt 2>&1
+  sleep 3
+  [ -n "$(adb shell pidof $PKG)" ] && break
+  sleep 10
+done
 for i in $(seq -w 1 520); do
   sleep 4
   adb exec-out screencap -p > "out/shot_$i.png"

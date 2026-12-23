@@ -1296,7 +1296,7 @@ class _MenuViewState extends State<MenuView> {
 
   static const _raceFaces = {
     'human': 'char:father',
-    'elf': 'char:suzanne',
+    'elf': 'char:kid_quiet',
     'dwarf': 'char:talhand',
     'halfling': 'char:geese',
     'migurd': 'char:tutor',
