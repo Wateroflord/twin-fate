@@ -99,7 +99,14 @@ class RoundAction extends StatelessWidget {
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, color: Pal.gold, size: size * 0.35),
-              if (label.isNotEmpty) Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+              if (label.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, fontFamily: pixelFont)),
+                  ),
+                ),
             ]),
           ),
         ),

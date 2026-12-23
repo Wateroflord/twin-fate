@@ -152,7 +152,13 @@ class _MenuViewState extends State<MenuView> {
                                     ),
                                   ),
                                   const SizedBox(width: 7),
-                                  Expanded(child: Text(t.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: tab == t.$1 ? const Color(0xFFFFE6B0) : Pal.text))),
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(t.$2, maxLines: 1, style: TextStyle(fontSize: 13.5, color: tab == t.$1 ? const Color(0xFFFFE6B0) : Pal.text)),
+                                    ),
+                                  ),
                                   if (_dot(t.$1))
                                     Container(
                                       width: 7,
@@ -417,7 +423,11 @@ class _MenuViewState extends State<MenuView> {
             for (final st in Stat.values)
               Row(
                 children: [
-                  SizedBox(width: 120, child: Text(st.title)),
+                  SizedBox(
+                    width: 116,
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(st.title, maxLines: 1)),
+                  ),
+                  const SizedBox(width: 4),
                   SizedBox(width: 30, child: Text('${c.stat(st)}', style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont))),
                   Expanded(child: Text(st.hint, style: const TextStyle(fontSize: 11, color: Pal.dim))),
                   if (c.statPoints > 0)

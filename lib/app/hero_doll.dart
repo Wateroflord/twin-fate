@@ -166,7 +166,10 @@ class _SlotButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: const Color(0xFF3A4058), width: 1.5),
               ),
-              child: Text(hint == 'Аксессуар' ? 'Аксесс.' : hint, style: const TextStyle(fontSize: 9.5, color: Pal.dim, height: 1)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(hint == 'Аксессуар' ? 'Аксесс.' : hint, maxLines: 1, style: const TextStyle(fontSize: 9.5, color: Pal.dim, height: 1)),
+              ),
             ),
           if (better)
             Positioned(
