@@ -197,11 +197,13 @@ class GameController extends ChangeNotifier implements EffectHost {
   Future<void> init() async {
     settings = await saves.loadSettings();
     sound.setVolumes(settings.musicVolume, settings.sfxVolume);
+    sound.haptics = settings.vibration;
   }
 
   void applySettings() {
     saves.saveSettings(settings);
     sound.setVolumes(settings.musicVolume, settings.sfxVolume);
+    sound.haptics = settings.vibration;
     notifyListeners();
   }
 

@@ -25,11 +25,14 @@ String gearStats(ItemDef d) => [
     ].join(', ');
 
 class HeroDoll extends StatefulWidget {
-  const HeroDoll({super.key, required this.ctrl, required this.sheets, required this.sheet, required this.onChanged, this.height = 150});
+  const HeroDoll({super.key, required this.ctrl, required this.sheets, required this.sheet, required this.onChanged, this.onHair, this.height = 150});
   final GameController ctrl;
   final SpriteSheets sheets;
   final CharacterSheet sheet;
   final VoidCallback onChanged;
+
+  /// Сменить цвет волос (только у героя).
+  final VoidCallback? onHair;
   final double height;
 
   @override
@@ -82,6 +85,24 @@ class _HeroDollState extends State<HeroDoll> with SingleTickerProviderStateMixin
               child: CustomPaint(painter: _DollPainter(this)),
             ),
           ),
+          if (widget.onHair != null)
+            Positioned(
+              left: 5,
+              bottom: 5,
+              child: GestureDetector(
+                key: const ValueKey('hair'),
+                onTap: widget.onHair,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
+                  decoration: BoxDecoration(color: const Color(0xB0101628), borderRadius: BorderRadius.circular(4), border: Border.all(color: Pal.goldDim)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.content_cut, size: 13, color: Pal.gold),
+                    SizedBox(width: 4),
+                    Text('волосы', style: TextStyle(fontSize: 11.5, height: 1.1)),
+                  ]),
+                ),
+              ),
+            ),
           Positioned(
             right: 8,
             top: 0,

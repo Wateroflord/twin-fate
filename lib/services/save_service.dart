@@ -48,6 +48,7 @@ class Settings {
     this.textSpeed = 1,
     this.difficulty = 1,
     this.seenNews = 0,
+    this.vibration = true,
   });
   bool devMenu;
   double joystickScale;
@@ -81,6 +82,9 @@ class Settings {
   /// Номер сборки, для которой уже открывали «Что нового».
   int seenNews;
 
+  /// Лёгкая вибрация с ударами и находками.
+  bool vibration;
+
   Map<String, dynamic> toJson() => {
         'devMenu': devMenu,
         'joystickScale': joystickScale,
@@ -98,6 +102,7 @@ class Settings {
         'textSpeed': textSpeed,
         'difficulty': difficulty,
         'seenNews': seenNews,
+        'vibration': vibration,
       };
 
   static Settings fromJson(Map<String, dynamic> j) => Settings(
@@ -118,6 +123,7 @@ class Settings {
         textSpeed: (j['textSpeed'] as num?)?.toInt() ?? 1,
         difficulty: ((j['difficulty'] as num?)?.toInt() ?? 1).clamp(0, 2),
         seenNews: (j['seenNews'] as num?)?.toInt() ?? 0,
+        vibration: j['vibration'] as bool? ?? true,
       );
 }
 

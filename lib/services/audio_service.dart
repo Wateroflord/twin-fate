@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import 'sound.dart';
 
@@ -90,9 +91,29 @@ class AudioService extends Sound {
     });
   }
 
+  DateTime _buzzed = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Вибрация под звук: удары — коротко, криты и взрывы — сильнее, находки и уровни — мягко.
+  void _buzz(String name) {
+    if (!haptics) return;
+    final kind = switch (name) {
+      'finisher' || 'explosion' || 'thunder' || 'gameover' => 3,
+      'crit' || 'clank' || 'levelup' || 'powerup' || 'secret' || 'victory' => 2,
+      'hit' || 'hit2' || 'slash2' || 'impact' || 'bonus' || 'armor_on' => 1,
+      _ => 0,
+    };
+    if (kind == 0) return;
+    final now = DateTime.now();
+    if (now.difference(_buzzed).inMilliseconds < 90) return;
+    _buzzed = now;
+    (switch (kind) { 3 => HapticFeedback.heavyImpact(), 2 => HapticFeedback.mediumImpact(), _ => HapticFeedback.lightImpact() }).catchError((_) {});
+  }
+
   @override
   void sfx(String name, {double volume = 1, double rate = 1}) {
-    if (_sfxVol <= 0 || _paused) return;
+    if (_paused) return;
+    _buzz(name);
+    if (_sfxVol <= 0) return;
     // один и тот же звук не чаще раза в 60 мс (например, много попаданий подряд)
     final now = DateTime.now();
     final last = _lastPlayed[name];

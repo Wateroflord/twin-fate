@@ -13,6 +13,7 @@ import 'package:twin_fate/app/battle_stage.dart';
 import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
 import 'package:twin_fate/app/checkers_view.dart';
+import 'package:twin_fate/app/formation_view.dart';
 import 'package:twin_fate/app/hero_doll.dart';
 import 'package:twin_fate/app/pet_yard.dart';
 import 'package:twin_fate/content/finds.dart';
@@ -589,6 +590,18 @@ void main() {
     await shot(t, 'petyard_2');
   });
 
+  screen('formation', (t) async {
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    c.openMenu('team');
+    c.toasts.value = const [];
+    await pump(t, frames: 20);
+    await shot(t, 'formation_0');
+    final o = t.getTopLeft(find.byType(FormationView)), z = t.getSize(find.byType(FormationView));
+    await t.tapAt(o + Offset(z.width * 0.54 - 10, z.height * 0.58 - 22));
+    await pump(t, frames: 60);
+    await shot(t, 'formation_1');
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {
@@ -1120,7 +1133,7 @@ void main() {
     c.openMenu('hero');
     await pump(t);
     await shot(t, 'look_menu');
-    await t.tap(find.textContaining('Волосы:'));
+    await t.tap(find.byKey(const ValueKey('hair')));
     await pump(t);
     await shot(t, 'look_pick');
     await t.tap(find.text('Готово'));

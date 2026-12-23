@@ -33,6 +33,7 @@ import '../core/sword.dart';
 import '../services/game_controller.dart';
 import 'bestiary_view.dart';
 import 'dev_panel.dart';
+import 'formation_view.dart';
 import 'gallery_view.dart';
 import 'gear_compare.dart';
 import 'hero_doll.dart';
@@ -297,6 +298,8 @@ class _MenuViewState extends State<MenuView> {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FormationView(ctrl: ctrl, sheets: widget.sheets, onChanged: () => setState(() {})),
+      const SizedBox(height: 6),
       _section('В бою (${s.party.length} из 4)', [
         for (final id in s.party) row(id, true),
         if (ctrl.partyHurt > 0.02 || ctrl.hasBetterGear)
@@ -349,7 +352,7 @@ class _MenuViewState extends State<MenuView> {
         SizedBox(
           width: 300,
           child: _section('${c.name} · уровень ${c.level}', [
-            HeroDoll(ctrl: ctrl, sheets: widget.sheets, sheet: c, onChanged: () => setState(() {})),
+            HeroDoll(ctrl: ctrl, sheets: widget.sheets, sheet: c, onChanged: () => setState(() {}), onHair: c.id == 'hero' ? _pickHair : null),
             const SizedBox(height: 7),
             Row(children: [
               Expanded(child: Bar(value: c.hp, max: c.maxHp, color: Pal.hp, label: 'Здоровье')),
@@ -384,33 +387,6 @@ class _MenuViewState extends State<MenuView> {
             if (c.heroClass != null)
               Text('Путь: ${classTitle(c.heroClass!, c.classTier2, c.classTier3)} — ${classDesc(c.heroClass!, c.classTier2, c.classTier3)}',
                   style: const TextStyle(fontSize: 12, color: Pal.gold)),
-            if (c.id == 'hero')
-              Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 2),
-                child: GoldButton('Волосы: ${heroLooks[heroLook]}', dense: true, icon: Icons.content_cut, onTap: () {
-                  showDialog<void>(
-                    context: context,
-                    builder: (d) => StatefulBuilder(
-                      builder: (d, set) => AlertDialog(
-                        backgroundColor: Pal.panel2,
-                        title: const Text('Цвет волос', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
-                        content: SizedBox(
-                          width: 270,
-                          child: LookPicker(
-                            sheets: widget.sheets,
-                            value: heroLook,
-                            onPick: (v) {
-                              ctrl.setLook(v);
-                              set(() {});
-                            },
-                          ),
-                        ),
-                        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Готово'))],
-                      ),
-                    ),
-                  );
-                }),
-              ),
             if (c.id == 'hero' && c.heroClass == null)
               Text(c.level >= 10 ? 'Путь можно выбрать после ближайшего боя.' : 'На 10-м уровне откроется выбор пути.',
                   style: const TextStyle(fontSize: 12, color: Pal.dim)),
@@ -460,6 +436,28 @@ class _MenuViewState extends State<MenuView> {
       ],
     );
   }
+
+  Future<void> _pickHair() => showDialog<void>(
+        context: context,
+        builder: (d) => StatefulBuilder(
+          builder: (d, set) => AlertDialog(
+            backgroundColor: Pal.panel2,
+            title: const Text('Цвет волос', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: 270,
+              child: LookPicker(
+                sheets: widget.sheets,
+                value: heroLook,
+                onPick: (v) {
+                  ctrl.setLook(v);
+                  set(() {});
+                },
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Готово'))],
+          ),
+        ),
+      );
 
   Widget _equipRow(String title, ItemKind slot, CharacterSheet c) {
     final def = itemById[c.wornIn(slot)];

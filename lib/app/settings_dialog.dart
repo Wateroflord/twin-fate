@@ -60,6 +60,17 @@ Future<void> showSettingsDialog(BuildContext context, GameController ctrl) async
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  value: s.vibration,
+                  onChanged: (v) => set(() {
+                    s.vibration = v;
+                    ctrl.sound.haptics = v;
+                    if (v) ctrl.sound.sfx('clank', volume: 0.5);
+                  }),
+                  title: const Text('Вибрация'),
+                  subtitle: const Text('Лёгкая — с ударами, находками и новыми уровнями', style: TextStyle(fontSize: 12)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   value: s.weather,
                   onChanged: (v) => set(() => s.weather = v),
                   title: const Text('Погода и частицы'),
