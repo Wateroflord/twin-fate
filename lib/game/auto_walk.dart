@@ -175,7 +175,7 @@ extension _AutoWalk on TwinGame {
   (Offset, WarpDef)? _walkDoor(Offset p) {
     final tx = (p.dx / tileSize).floor(), ty = (p.dy / tileSize).floor();
     final here = _warpTiles['$tx,$ty'];
-    if (here != null) return (Offset(tx * tileSize + 8.0, ty * tileSize + 8.0), here);
+    if (here != null && !_openGate(here)) return (Offset(tx * tileSize + 8.0, ty * tileSize + 8.0), here);
     if (!ctrl.assets.solidAt(_data, tx, ty)) return null;
     (Offset, WarpDef)? best;
     var bd = 3.3 * tileSize;
@@ -183,7 +183,7 @@ extension _AutoWalk on TwinGame {
       final k = e.key.split(',');
       final at = Offset(int.parse(k[0]) * tileSize + 8.0, int.parse(k[1]) * tileSize + 8.0);
       final d = at - p;
-      if (d.dy < -tileSize) continue; // дверь всегда внизу дома
+      if (d.dy < -tileSize || _openGate(e.value)) continue; // дверь всегда внизу дома
       final dist = math.sqrt(d.dx * d.dx * 1.4 + d.dy * d.dy * 0.6);
       if (dist < bd) (best, bd) = ((at, e.value), dist);
     }
@@ -199,7 +199,8 @@ extension _AutoWalk on TwinGame {
       return _walkStop();
     }
     final _Aim aim;
-    final door = _warpTiles['${(at.dx / tileSize).floor()},${(at.dy / tileSize).floor()}'];
+    var door = _warpTiles['${(at.dx / tileSize).floor()},${(at.dy / tileSize).floor()}'];
+    if (door != null && _openGate(door)) door = null;
     _Npc? npc;
     if (g.here && door == null) {
       var bd = 22.0;
@@ -223,6 +224,8 @@ extension _AutoWalk on TwinGame {
       _walkStop();
     }
   }
+
+  bool _openGate(WarpDef w) => w.toMap.isEmpty && (w.when == null || w.when!(ctrl.state));
 
   /// Построить дорогу. false — дойти нельзя.
   bool _walkTo(_Aim aim) {
@@ -269,6 +272,8 @@ extension _AutoWalk on TwinGame {
     // чужие двери по пути не открываем
     for (final e in _warpTiles.entries) {
       if (aim is _ToWarp && e.value == aim.warp) continue;
+      // калитка на той же карте — просто проход, если открыта
+      if (_openGate(e.value)) continue;
       setKey(e.key, -1);
     }
     final (hx, hy) = _heroTile;

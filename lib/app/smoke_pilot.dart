@@ -113,6 +113,17 @@ class SmokePilot {
     ctrl.joystick = Offset.zero;
   }
 
+  /// Поход к цели кнопкой «Идти»: сколько дошёл и чем кончилось.
+  Future<void> _autoGoal(double seconds) async {
+    _log('идти: ${ctrl.state.mapId} ${ctrl.state.x.round()},${ctrl.state.y.round()} → ${ctrl.goalView?.text}');
+    ctrl.autoGoal.value = true;
+    for (var t = 0.0; t < seconds && ctrl.autoGoal.value && ctrl.mode == Mode.explore; t += 1) {
+      await _wait(1);
+    }
+    _log('пришёл: ${ctrl.state.mapId} ${ctrl.state.x.round()},${ctrl.state.y.round()} ${ctrl.mode.name} авто=${ctrl.autoGoal.value}');
+    ctrl.autoGoal.value = false;
+  }
+
   Future<void> run() async {
     try {
       _log('старт');
@@ -124,6 +135,9 @@ class SmokePilot {
       await _wait(2);
       await _walk(const Offset(1, 0), 1.2);
       await _walk(const Offset(0, 1), 1.0);
+      await _wait(1);
+      await _autoGoal(25);
+      await _playDialogues(pace: 0.6);
       await _wait(1);
       ctrl.openMenu('hero');
       await _wait(2.5);
