@@ -305,8 +305,11 @@ enum FxKind { cast, chant, hit, miss, heal, status, guard, down, skip, flee }
 
 class BattleFx {
   const BattleFx(this.kind,
-      {required this.line, this.actor, this.target, this.amount = 0, this.anim, this.text, this.hpAfter, this.mpAfter, this.big = false});
+      {required this.line, this.actor, this.target, this.amount = 0, this.anim, this.text, this.hpAfter, this.mpAfter, this.big = false, this.spell});
   final FxKind kind;
+
+  /// Какое заклинание сейчас творится (id) — у каждого своя анимация.
+  final String? spell;
   final int line;
   final String? actor;
   final String? target;
@@ -804,6 +807,8 @@ class Battle {
     }
   }
 
+  String? _spellNow;
+
   void _fx(List<String> log, FxKind k,
       {String? actor, String? target, int amount = 0, String? anim, String? text, bool big = false}) {
     final t = target == null ? null : byKey(target);
@@ -817,6 +822,7 @@ class Battle {
         text: text,
         hpAfter: t?.hp,
         mpAfter: a?.mp,
+        spell: _spellNow,
         big: big));
   }
 
@@ -1057,6 +1063,15 @@ class Battle {
   }
 
   void _castSpell(Combatant a, SpellCmd cmd, List<String> log) {
+    _spellNow = cmd.spellId;
+    try {
+      _castNow(a, cmd, log);
+    } finally {
+      _spellNow = null;
+    }
+  }
+
+  void _castNow(Combatant a, SpellCmd cmd, List<String> log) {
     final s = spellById[cmd.spellId]!;
     final cost = costOf(a, s);
     if (a.mp < cost) {

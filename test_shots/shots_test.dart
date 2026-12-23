@@ -24,6 +24,8 @@ import 'package:twin_fate/core/battle_ai.dart';
 import 'package:twin_fate/services/game_controller.dart';
 import 'package:twin_fate/services/save_service.dart';
 import 'package:twin_fate/core/enemies.dart';
+import 'package:twin_fate/app/spell_fx.dart';
+import 'package:twin_fate/core/magic.dart';
 import 'package:twin_fate/services/world_assets.dart';
 
 class _NoSaves extends SaveService {
@@ -257,6 +259,21 @@ void main() {
         await t.pump(const Duration(milliseconds: 50));
       }
       await shot(t, 'view_$k');
+    }
+  });
+
+  // каждое заклинание: полёт и удар на одном листе
+  screen('spellfx', (t) async {
+    final list = [for (final s in spells) if (s.power > 0 || s.id == 'quagmire') s];
+    for (var page = 0; page < 3; page++) {
+      final part = list.skip(page * 10).take(10).toList();
+      if (part.isEmpty) break;
+      await t.pumpWidget(RepaintBoundary(
+        key: key,
+        child: CustomPaint(size: Size.infinite, painter: _FxSheet([for (final s in part) (s.name, SpellFx.of(s.id, s.element.name == 'heal' ? 'heal' : 'fire'))])),
+      ));
+      await t.pump();
+      await shot(t, 'spellfx_$page');
     }
   });
 
@@ -948,3 +965,39 @@ int _stuck = 0;
 int _skip = 0;
 int get _filmMax => _filmShort ? 36 : 70;
 const _filmShort = bool.fromEnvironment('SHORT', defaultValue: true);
+
+/// Раскадровка магии: строка — заклинание, столбцы — время.
+class _FxSheet extends CustomPainter {
+  _FxSheet(this.list);
+  final List<(String, String)> list;
+
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF3A4A3A));
+    final rows = (list.length / 2).ceil(), h = z.height / rows, w = z.width / 2;
+    for (var i = 0; i < list.length; i++) {
+      final ox = (i % 2) * w, oy = (i ~/ 2) * h;
+      c.save();
+      c.clipRect(Rect.fromLTWH(ox, oy, w - 2, h - 2));
+      c.drawRect(Rect.fromLTWH(ox, oy, w - 2, h - 2), Paint()..color = i.isEven ? const Color(0xFF44563F) : const Color(0xFF3C4C44));
+      final s = h / 190;
+      c.translate(ox, oy);
+      c.scale(s);
+      final fx = SpellFx(c);
+      final ww = w / s;
+      for (var k = 0; k < 6; k++) {
+        final x = ww * (0.10 + 0.165 * k);
+        c.drawRect(Rect.fromLTWH(x - 14, 128, 28, 44), Paint()..color = const Color(0x55202030));
+        if (k < 2) {
+          fx.flight(list[i].$2, Offset(x + 60, 150), Offset(x, 150), 172, const [0.45, 0.9][k]);
+        } else {
+          fx.burst(list[i].$2, Offset(x, 150), 172, SpellFx.life(list[i].$2) * const [0.12, 0.35, 0.6, 0.85][k - 2]);
+        }
+      }
+      c.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FxSheet old) => true;
+}

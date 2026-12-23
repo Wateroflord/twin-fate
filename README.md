@@ -123,6 +123,7 @@ https://pixel-boy.itch.io/ninja-adventure-asset-pack . Скрипт `tools/impor
 | `tools/build_canon.py` | цвета героев истории (волосы, кожа) — по канону |
 | `tools/build_app_icon.py` | иконка приложения |
 | `tools/build_looks.py` | шесть цветов волос героя |
+| `tools/build_rooms.py`, `tools/build_caves.py` | полы, стены, ковры, утварь комнат; камень, руны и мелочи подземелий (входят в `ground.png` и `objects.png`) |
 | `icons.png` | иконки 24×24: набор + своя картинка у каждого предмета (`tools/build_icons.py`) |
 | `worldmap.png` | карта мира 640×360 (`tools/build_worldmap.py`) |
 | `ground_autumn/winter`, `objects_autumn/winter` | времена года (`tools/build_tiles.py`) |

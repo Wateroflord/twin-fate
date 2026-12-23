@@ -1373,9 +1373,9 @@ class SceneryPainter {
           rect(x - 1, top, 2, hy * 0.74, const Color(0xFF8A6A3A));
           rect(x - ww / 2, top + hy * 0.34, ww, 2, const Color(0xFF8A6A3A));
         }
-        for (var i = 0; i < 5; i++) {
-          pillar(w * (0.12 + 0.19 * i) - 5, 10, const Color(0xFF6A5692));
-          rect(w * (0.12 + 0.19 * i) - 8, hy * 0.05, 16, 3, const Color(0xFFD8AE60));
+        for (final k in const [0.12, 0.37, 0.63, 0.88]) {
+          pillar(w * k - 5, 10, const Color(0xFF6A5692));
+          rect(w * k - 8, hy * 0.05, 16, 3, const Color(0xFFD8AE60));
         }
         floor(const Color(0xFF6E5A98), const Color(0xFF3A2C5E));
         // круг призыва в перспективе
