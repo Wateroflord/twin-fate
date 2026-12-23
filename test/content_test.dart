@@ -17,6 +17,7 @@ import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/core/items.dart';
 import 'package:twin_fate/core/quests.dart';
 import 'package:twin_fate/core/world.dart';
+import 'package:twin_fate/content/epithets.dart';
 import 'package:twin_fate/content/homes.dart';
 import 'package:twin_fate/services/world_assets.dart';
 
@@ -380,6 +381,17 @@ void main() {
       for (final p in maps[town]!.points.keys.where((k) => k.endsWith('_door'))) {
         expect(mapDefs[town]!.warps.any((w) => w.at == p) || mapDefs[town]!.objects.any((o) => o.point == p), isTrue, reason: '$town: дверь $p никуда не ведёт');
       }
+    }
+  });
+
+  test('прозвища боссов: каждому главному врагу — своё', () {
+    for (final id in epithets.keys) {
+      expect(enemyById.containsKey(id), isTrue, reason: 'нет врага $id');
+    }
+    for (final g in groupById.values.where((g) => g.boss)) {
+      final main = g.enemies.map((e) => enemyById[e]!).reduce((a, b) => b.hp > a.hp ? b : a);
+      if (main.id.startsWith('biheiril')) continue; // армия — без прозвища
+      expect(epithets.containsKey(main.id), isTrue, reason: '${g.id}: ${main.id} — ${main.name}');
     }
   });
 }

@@ -12,6 +12,7 @@ import '../core/battle.dart';
 import '../core/signatures.dart';
 import '../core/magic.dart';
 import '../core/enemies.dart';
+import '../content/epithets.dart';
 import '../content/stagecraft.dart';
 import '../content/world.dart';
 import '../services/game_controller.dart';
@@ -192,6 +193,12 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
 
   GameController get ctrl => widget.ctrl;
   bool get playing => _i < _events.length;
+
+  /// Заставка босса, секунды.
+  static const double introTime = 2.7;
+
+  /// Главный среди врагов — у кого больше всего здоровья.
+  Combatant mainBoss(Battle b) => b.enemies.reduce((x, y) => y.maxHp > x.maxHp ? y : x);
 
   // ------------------------------------------------------------------ точные нажатия
 
@@ -448,7 +455,9 @@ class BattleStageState extends State<BattleStage> with SingleTickerProviderState
     _m.anims.removeWhere((a) => a.t * a.fps >= widget.atlas.fxFrames(a.name));
     _m.screenShake = math.max(0, _m.screenShake - dt * 3);
     _m.screenFlash = math.max(0, _m.screenFlash - dt * 5);
-    final zoomTo = playing && _i == _finisher ? 1.0 : 0.0;
+    final intro = b.group.boss && b.round <= 1 && !playing && _m.time < introTime - 0.5;
+    if (intro) _m.zoomAt = _center(mainBoss(b).key);
+    final zoomTo = playing && _i == _finisher ? 1.0 : (intro ? 1.5 : 0.0);
     _m.zoom += (zoomTo - _m.zoom) * math.min(1, dt * (zoomTo > _m.zoom ? 6 : 3));
     if (_m.glow != null) _m.glowT += dt;
     if (_m.cutText != null) {
@@ -846,7 +855,7 @@ class _StagePainter extends CustomPainter {
     c.translate(shake.dx, shake.dy);
     if (m.zoom > 0.001) {
       // добивание: камера наезжает на цель
-      final z = 1 + 0.14 * Curves.easeInOut.transform(m.zoom.clamp(0.0, 1.0));
+      final z = 1 + 0.14 * (m.zoom > 1 ? m.zoom : Curves.easeInOut.transform(m.zoom.clamp(0.0, 1.0)));
       final f = Offset.lerp(Offset(size.width / 2, size.height / 2), m.zoomAt, 0.6)!;
       c.translate(f.dx, f.dy);
       c.scale(z);
@@ -1020,26 +1029,42 @@ class _StagePainter extends CustomPainter {
     }
   }
 
-  /// В начале боя с боссом — полоса с его именем.
+  /// В начале боя с боссом: камера наезжает на него, внизу — имя, прозвище и лицо.
   void _bossBanner(Canvas c, Size size, Battle b) {
-    if (!b.group.boss || m.time > 2.2 || b.round > 1) return;
+    if (!b.group.boss || m.time > BattleStageState.introTime || b.round > 1) return;
     final t = m.time;
-    final inK = Curves.easeOut.transform((t / 0.35).clamp(0.0, 1.0));
-    final outK = t > 1.7 ? ((t - 1.7) / 0.5).clamp(0.0, 1.0) : 0.0;
-    final a = (1 - outK);
-    final h = 46.0;
-    final y = size.height * 0.36;
-    final x = -size.width * (1 - inK) + size.width * outK;
-    c.drawRect(Rect.fromLTWH(x, y, size.width, h), Paint()..color = Color.fromRGBO(10, 6, 16, 0.78 * a));
+    final inK = Curves.easeOutCubic.transform((t / 0.4).clamp(0.0, 1.0));
+    final outK = t > BattleStageState.introTime - 0.45 ? ((t - BattleStageState.introTime + 0.45) / 0.45).clamp(0.0, 1.0) : 0.0;
+    final a = 1 - outK;
+    final boss = s.mainBoss(b);
+    final same = b.enemies.where((e) => e.maxHp == boss.maxHp).length;
+    final title = same > 1 ? b.enemies.map((e) => e.enemy?.name ?? e.name).toSet().join(' · ') : boss.enemy?.name ?? boss.name;
+    final note = epithets[boss.enemy?.id] ?? '';
+    // тёмная сцена, свет — на боссе
+    final at = s._center(boss.key);
+    c.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = ui.Gradient.radial(at, size.height * 0.95,
+              [const Color(0x00000000), Color.fromRGBO(6, 4, 14, 0.30 * a), Color.fromRGBO(6, 4, 14, 0.72 * a)], const [0.25, 0.55, 1]));
+    const h = 58.0;
+    final y = size.height - h - 6;
+    final x = -size.width * (1 - inK) + size.width * outK * 0.25;
+    c.drawRect(Rect.fromLTWH(x, y, size.width, h), Paint()..color = Color.fromRGBO(10, 6, 16, 0.86 * a));
     final gold = Paint()..color = Color.fromRGBO(216, 178, 90, a);
     c.drawRect(Rect.fromLTWH(x, y, size.width, 2), gold);
     c.drawRect(Rect.fromLTWH(x, y + h - 2, size.width, 2), gold);
-    // главный — тот, у кого больше всего здоровья
-    final boss = b.enemies.reduce((x, y) => y.maxHp > x.maxHp ? y : x);
-    final same = b.enemies.where((e) => e.maxHp == boss.maxHp).length;
-    final title = same > 1 ? b.enemies.map((e) => e.enemy?.name ?? e.name).toSet().join(' · ') : boss.enemy?.name ?? boss.name;
-    _text(c, '— $title —', Offset(x + size.width / 2, y + 9), 22,
-        Color.fromRGBO(255, 232, 170, a), bold: true, center: true, outline: true);
+    final face = Rect.fromLTWH(x + 14, y - 14, 72, 72);
+    c.drawRect(face.inflate(2), gold);
+    c.drawRect(face, Paint()..color = Color.fromRGBO(20, 27, 27, a));
+    atlas.draw(c, atlas.faceFor(boss.sprite), face, paint: Paint()..filterQuality = FilterQuality.none..color = Color.fromRGBO(255, 255, 255, a));
+    // имя печатается вслед за полосой
+    final left = x + 104;
+    _text(c, title, Offset(left, y + (note.isEmpty ? 16 : 7)), 23, Color.fromRGBO(255, 232, 170, a), bold: true, outline: true, maxWidth: size.width - 120);
+    if (note.isNotEmpty && t > 0.35) {
+      final k = ((t - 0.35) / 0.5).clamp(0.0, 1.0);
+      _text(c, note.substring(0, (note.length * k).round()), Offset(left, y + 35), 13, Color.fromRGBO(214, 206, 190, a), outline: true, maxWidth: size.width - 120);
+    }
   }
 
   // ------------------------------------------------------------------ точное нажатие

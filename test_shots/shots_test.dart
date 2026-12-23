@@ -264,7 +264,9 @@ void main() {
     ]) {
       await at(t, ch, map, point, party: const ['eris', 'roxy']);
       c.startBattleDev(group);
-      await pump(t, frames: 90);
+      await pump(t, frames: 28);
+      await shot(t, 'mon_intro_$group');
+      await pump(t, frames: 120);
       await shot(t, 'mon_$group');
     }
     for (final (ch, map) in const [(10, 'sharia_woods'), (10, 'north_road'), (11, 'begaritt_dunes'), (14, 'asura_road')]) {
