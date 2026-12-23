@@ -184,6 +184,7 @@ void main() {
 
   screen('holiday', (t) async {
     c.holiday = true;
+    c.refresh();
     await pump(t, frames: 30);
     await shot(t, 'holiday_0');
     await t.pump(const Duration(seconds: 11));

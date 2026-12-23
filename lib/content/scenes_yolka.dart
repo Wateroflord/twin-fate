@@ -180,23 +180,23 @@ final List<Scene> yolkaScenes = [
     n('n0', [
       nar('Рудеус не встаёт. Лежит лицом к стене. У двери стынет миска супа — уже вторая за утро.'),
       nar('За окном Розенберг стучит лопатами: ночью опять намело.'),
-    ], cast: ['lie:rudeus'], choices: [
+    ], cast: ['-sara', 'lie:rudeus'], choices: [
       ch('Притащить в комнату ёлку', to: 'tree'),
       ch('Оставить его в покое', to: 'quiet'),
     ]),
     n('quiet', [
       nar('Ты прикрываешь дверь. Иногда оставить в покое — тоже забота.'),
       nar('А иногда нет.'),
-    ], cast: ['lie:rudeus'], choices: [
+    ], cast: ['-sara', 'lie:rudeus'], choices: [
       ch('…Нет. Нужна ёлка', to: 'tree'),
       ch('Дать ему выспаться', to: 'sleep'),
     ]),
-    n('sleep', [nar('К вечеру миска пуста. Это уже что-то.')], cast: ['lie:rudeus'], fx: [flag('yolka_north'), mood(3)]),
+    n('sleep', [nar('К вечеру миска пуста. Это уже что-то.')], cast: ['-sara', 'lie:rudeus'], fx: [flag('yolka_north'), mood(3)]),
     n('tree', [
       nar('В лесу за воротами ёлок больше, чем людей в Асуре. Ты выбираешь самую маленькую и кривобокую.'),
       say('Сара', 'Не спрашиваю зачем. Держу второй конец. Спрошу потом.'),
       nar('Шишки, пара серебряных наконечников, красная тряпка Тимоти. И звезда из лучины — ты резал её полночи.'),
-    ], bg: 'snow', cast: ['-lie:rudeus', 'sara', 'boss:yolka'], next: 'look'),
+    ], bg: 'snow', cast: ['-lie:rudeus', '-rudeus', 'sara', 'boss:yolka'], next: 'look'),
     n('look', [
       nar('Рудеус поворачивается на запах хвои. Смотрит долго.'),
       say('Рудеус', '…Какое сегодня число?'),
@@ -228,16 +228,16 @@ final List<Scene> yolkaScenes = [
       say('Заноба', 'Учитель! Я создал украшения! ДВЕСТИ ФИГУРОК!', emo: 'shout'),
       say('Рудеус', 'Заноба. На ёлку помещается двадцать.'),
       say('Заноба', 'ЗНАЧИТ, НУЖНО ДЕСЯТЬ ЁЛОК!', emo: 'shout'),
-    ], cast: ['rudeus', 'boss:yolka', 'zanoba', 'julie'], next: 'julie'),
+    ], cast: ['-fitz', '-nanahoshi', 'rudeus', 'boss:yolka', 'zanoba', 'julie'], next: 'julie'),
     n('julie', [
       say('Джули', 'Джули… можно? Повесить?'),
       nar('Она вешает глиняного медвежонка — первую вещь, которую вылепила сама. И стоит рядом, готовая ловить.'),
       nar('Медвежонок не падает. Джули улыбается так, что Заноба отворачивается и долго сморкается.'),
-    ], cast: ['rudeus', 'boss:yolka', 'zanoba', 'julie'], next: 'fitz'),
+    ], cast: ['-fitz', '-nanahoshi', 'rudeus', 'boss:yolka', 'zanoba', 'julie'], next: 'fitz'),
     n('fitz', [
       nar('Последним заходит Фитц. Кладёт ладонь на хвою, будто здоровается. Достаёт зелёную ленту.'),
       nar('И завязывает её на нижней ветке. Бантом. С тремя петлями.'),
-    ], cast: ['rudeus', 'boss:yolka', 'fitz'], choices: [
+    ], cast: ['-julie', '-zanoba', 'rudeus', 'boss:yolka', 'fitz'], choices: [
       ch('«Где ты научился так завязывать?»', to: 'ask', fx: [flag('bow_noticed'), aff('fitz', 3)]),
       ch('Промолчать. И запомнить', to: 'mute', fx: [flag('bow_noticed'), aff('fitz', 4)]),
       ch('«Красиво. Спасибо, что пришёл»', to: 'thanks', fx: [aff('fitz', 5)]),
@@ -245,25 +245,25 @@ final List<Scene> yolkaScenes = [
     n('ask', [
       say('Фитц', '…Н-нигде. Просто бант. Все так завязывают.', emo: 'shock'),
       nar('Никто так не завязывает.'),
-    ], cast: ['rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
+    ], cast: ['-julie', '-zanoba', 'rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
     n('mute', [
       nar('Где-то ты уже видел этот бант. Давно. В снегу. Фитц ловит твой взгляд и поспешно поправляет очки.'),
-    ], cast: ['rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
+    ], cast: ['-julie', '-zanoba', 'rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
     n('thanks', [
       say('Фитц', 'Я… давно не был на {fest}. То есть никогда! Никогда не был. Откуда мне знать.'),
       say('Рудеус', '(хмурится) Я разве говорил ему, как он называется?..'),
-    ], cast: ['rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
+    ], cast: ['-julie', '-zanoba', 'rudeus', 'boss:yolka', 'fitz'], alts: [(hasFlag('nanahoshi_japan'), 'nana')], next: 'end'),
     n('nana', [
       nar('Вечером в дверях останавливается Нанахоси. Смотрит на огоньки. Маска не скрывает, как она сжимает рукав.'),
       say('Нанахоси', '…Гирлянда. Вы сделали гирлянду.'),
       say('Рудеус', 'Мандаринов нет. Есть сушёные яблоки. Садись.'),
       say('Нанахоси', '(очень тихо) Я на пять минут.'),
       nar('Она уходит под утро.'),
-    ], cast: ['rudeus', 'boss:yolka', 'nanahoshi'], fx: [aff('nanahoshi', 8)], next: 'end'),
+    ], cast: ['-julie', '-zanoba', '-fitz', 'rudeus', 'boss:yolka', 'nanahoshi'], fx: [aff('nanahoshi', 8)], next: 'end'),
     n('end', [
       nar('Рудеус оглядывает комнату: принц, маленькая мастерица, охранник принцессы. Кто-то поёт. Кто-то уже спит под столом.'),
       say('Рудеус', 'В той жизни у меня в комнате всегда было тихо. …Мне больше нравится так.'),
-    ], cast: ['rudeus', 'boss:yolka', 'zanoba', 'julie', 'fitz'], fx: [
+    ], cast: ['-nanahoshi', 'rudeus', 'boss:yolka', 'zanoba', 'julie'], fx: [
       _day('yolka_dorm'),
       mood(8),
       aff('zanoba', 3),
