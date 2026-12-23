@@ -12,6 +12,7 @@ import '../core/battle.dart';
 import '../core/signatures.dart';
 import '../core/magic.dart';
 import '../core/enemies.dart';
+import '../core/items.dart' show itemById;
 import '../content/epithets.dart';
 import '../content/stagecraft.dart';
 import '../content/world.dart';
