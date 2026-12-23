@@ -210,7 +210,9 @@ class TwinGame extends FlameGame {
     final img = await pic.toImage(data.w * tileSize, data.h * tileSize);
     pic.dispose();
     if (version != ctrl.mapVersion) return;
+    final oldGround = _groundImage;
     _groundImage = img;
+    oldGround?.dispose();
     _indexMap();
     _npcs.clear();
     _mobList.clear();
@@ -241,7 +243,22 @@ class TwinGame extends FlameGame {
     super.lifecycleStateChange(state);
   }
 
+  /// Предметы карты, заранее посчитанные: откуда в атласе, куда, на какой глубине, какая клетка.
+  final List<({Rect src, Rect dst, double depth, String key, bool chest})> _things = [];
+
   void _indexMap() {
+    _things.clear();
+    for (final o in _data.objects) {
+      final src = atlas.objectSrc(o.name);
+      if (src == null) continue;
+      _things.add((
+        src: src,
+        dst: Rect.fromLTWH(o.x - src.width / 2, o.y - src.height, src.width, src.height),
+        depth: o.y - 0.5,
+        key: '${(o.x / tileSize).floor()},${((o.y - 1) / tileSize).floor()}',
+        chest: o.name == 'chest',
+      ));
+    }
     _warpTiles.clear();
     _triggerTiles.clear();
     final data = _data;
@@ -1462,15 +1479,10 @@ class TwinGame extends FlameGame {
       ..filterQuality = FilterQuality.none
       ..colorFilter = const ColorFilter.mode(Color(0x77000000), BlendMode.srcATop);
     final objectSheet = atlas.objectsFor(_season);
-    for (final o in _data.objects) {
-      final src = atlas.objectSrc(o.name);
-      if (src == null) continue;
-      final dst = Rect.fromLTWH(o.x - src.width / 2, o.y - src.height, src.width, src.height);
-      if (!cull.overlaps(dst)) continue;
-      final key = '${(o.x / tileSize).floor()},${((o.y - 1) / tileSize).floor()}';
-      if (_hiddenTiles.contains(key)) continue;
-      final opened = o.name == 'chest' && _openChests.contains(key);
-      draws.add((o.y.toDouble() - 0.5, () => c.drawImageRect(objectSheet, src, dst, opened ? dimChest : atlas.px)));
+    for (final o in _things) {
+      if (!cull.overlaps(o.dst) || _hiddenTiles.contains(o.key)) continue;
+      final opened = o.chest && _openChests.contains(o.key);
+      draws.add((o.depth, () => c.drawImageRect(objectSheet, o.src, o.dst, opened ? dimChest : atlas.px)));
     }
     final s = ctrl.state;
     // за ночь могло смениться время года — перерисовать землю
