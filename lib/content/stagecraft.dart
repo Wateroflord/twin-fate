@@ -132,6 +132,11 @@ String? placeBackdrop(String map) => switch (map) {
       'ars_palace' => 'palace',
       'lab_f1' || 'lab_f2' || 'lab_deep_a' || 'lab_deep_b' || 'lab_deep_c' => 'labyrinth',
       'mine' => 'mine',
+      'tower_f1' || 'tower_f2' || 'tower_f3' || 'tower_top' => 'tower',
+      'catacombs_f1' || 'catacombs_f2' => 'crypt',
+      'sokas_cave' => 'mushroom',
+      'necross_hall' => 'blackhall',
+      'rosenberg' => 'snowtown',
       _ => null,
     };
 

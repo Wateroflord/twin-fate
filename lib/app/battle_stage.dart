@@ -1119,7 +1119,6 @@ class _StagePainter extends CustomPainter {
     if (const {'necross', 'stone_forest'}.contains(map) && bg == 'waste') return 'demon';
     final place = placeBackdrop(map);
     if (place != null && (bg == 'city' || bg == mapDefs[map]?.battleBg)) return place;
-    if (map == 'necross_hall') return 'manor';
     if (map == 'sky_fortress') return 'sky';
     return bg;
   }

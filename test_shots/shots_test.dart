@@ -241,7 +241,7 @@ void main() {
 
   // Пейзажи: сверху — как в сценах, снизу — как в бою.
   screen('views', (t) async {
-    const kinds = ['port', 'bazaar', 'demoncity', 'whitecity', 'tavern', 'guild', 'warehouse', 'palace', 'labyrinth', 'mine', 'city', 'crystal_broken'];
+    const kinds = ['tower', 'crypt', 'mushroom', 'blackhall', 'snowtown', 'port', 'bazaar', 'demoncity', 'whitecity', 'tavern', 'guild', 'warehouse', 'palace', 'labyrinth', 'mine', 'city', 'crystal_broken'];
     for (final k in kinds) {
       await t.pumpWidget(RepaintBoundary(
         key: key,
