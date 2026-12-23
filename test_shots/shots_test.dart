@@ -597,7 +597,7 @@ void main() {
     await pump(t, frames: 20);
     await shot(t, 'formation_0');
     final o = t.getTopLeft(find.byType(FormationView)), z = t.getSize(find.byType(FormationView));
-    await t.tapAt(o + Offset(z.width * 0.54 - 10, z.height * 0.58 - 22));
+    await t.tapAt(o + Offset(z.width * 0.54 - 30, z.height * 0.55 - 22));
     await pump(t, frames: 60);
     await shot(t, 'formation_1');
   });

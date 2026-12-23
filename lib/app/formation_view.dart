@@ -61,8 +61,13 @@ class _FormationViewState extends State<FormationView> with SingleTickerProvider
   /// Где стоит i-й боец (ноги).
   Offset _foot(int i, int n, Size z) {
     final id = ctrl.state.party[i];
-    final y = n == 1 ? 0.86 : 0.58 + 0.36 * i / (n - 1);
-    return Offset((_x[id] ?? _want(id)) * z.width + (i.isOdd ? 16 : -10), y * z.height);
+    final y = n == 1 ? 0.84 : 0.55 + 0.32 * i / (n - 1);
+    // соседи в одном ряду стоят «ёлочкой», чтобы не закрывать друг друга
+    var run = 0;
+    for (var j = i - 1; j >= 0 && ctrl.isBack(ctrl.state.party[j]) == ctrl.isBack(id); j--) {
+      run++;
+    }
+    return Offset((_x[id] ?? _want(id)) * z.width + (run.isOdd ? 26 : -30), y * z.height);
   }
 
   void _tap(Offset at, Size z) {
@@ -115,7 +120,7 @@ class _FormationPainter extends CustomPainter {
     final ctrl = st.ctrl, a = st.widget.sheets, t = st._t.value;
     st._scenery.paint(c, z, GameController.backdropOf(ctrl.state.mapId, ctrl.mapDef), hour: ctrl.state.clock / 60, season: ctrl.sceneSeason, horizon: 0.42, t: t);
     // полосы рядов на земле
-    for (final (x, w, col) in [(0.54, 0.17, const Color(0x38FF9A60)), (0.80, 0.19, const Color(0x3870B0FF))]) {
+    for (final (x, w, col) in [(0.54, 0.21, const Color(0x38FF9A60)), (0.80, 0.22, const Color(0x3870B0FF))]) {
       c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(z.width * (x - w / 2), z.height * 0.50, z.width * (x + w / 2), z.height * 0.985), const Radius.circular(6)), Paint()..color = col);
     }
     _label(c, 'передний ряд', Offset(z.width * 0.54, 5));
@@ -153,7 +158,7 @@ class _FormationPainter extends CustomPainter {
         c.drawImageRect(a.icons, src, Rect.fromLTWH(-size * 4 / 24, -size * 20 / 24, size, size), Paint()..filterQuality = FilterQuality.none);
         c.restore();
       }
-      _label(c, s.name, f.translate(k * 8 + 24, -26), size: 10.5);
+      _label(c, s.name, f.translate(0, 2), size: 10);
     }
   }
 

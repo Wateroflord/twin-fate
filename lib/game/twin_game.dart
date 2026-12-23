@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
@@ -246,6 +247,9 @@ class TwinGame extends FlameGame {
   /// Предметы карты, заранее посчитанные: откуда в атласе, куда, на какой глубине, какая клетка.
   final List<({Rect src, Rect dst, double depth, String key, bool chest})> _things = [];
 
+  /// Буферы для рисования предметов одной командой (drawRawAtlas) вместо сотен.
+  Float32List _rst = Float32List(0), _rects = Float32List(0), _depths = Float32List(0);
+
   void _indexMap() {
     _things.clear();
     for (final o in _data.objects) {
@@ -259,6 +263,11 @@ class TwinGame extends FlameGame {
         chest: o.name == 'chest',
       ));
     }
+    // сразу по глубине — при рисовании останется только вплести между ними людей
+    _things.sort((a, b) => a.depth != b.depth ? a.depth.compareTo(b.depth) : a.dst.left.compareTo(b.dst.left));
+    _rst = Float32List(_things.length * 4);
+    _rects = Float32List(_things.length * 4);
+    _depths = Float32List(_things.length);
     _warpTiles.clear();
     _triggerTiles.clear();
     final data = _data;
@@ -1489,10 +1498,23 @@ class TwinGame extends FlameGame {
       ..filterQuality = FilterQuality.none
       ..colorFilter = const ColorFilter.mode(Color(0x77000000), BlendMode.srcATop);
     final objectSheet = atlas.objectsFor(_season);
+    var stand = 0; // сколько предметов в кадре
     for (final o in _things) {
       if (!cull.overlaps(o.dst) || _hiddenTiles.contains(o.key)) continue;
-      final opened = o.chest && _openChests.contains(o.key);
-      draws.add((o.depth, () => c.drawImageRect(objectSheet, o.src, o.dst, opened ? dimChest : atlas.px)));
+      if (o.chest && _openChests.contains(o.key)) {
+        draws.add((o.depth, () => c.drawImageRect(objectSheet, o.src, o.dst, dimChest)));
+        continue;
+      }
+      final i = stand * 4;
+      _rst[i] = 1;
+      _rst[i + 1] = 0;
+      _rst[i + 2] = o.dst.left;
+      _rst[i + 3] = o.dst.top;
+      _rects[i] = o.src.left;
+      _rects[i + 1] = o.src.top;
+      _rects[i + 2] = o.src.right;
+      _rects[i + 3] = o.src.bottom;
+      _depths[stand++] = o.depth;
     }
     final s = ctrl.state;
     // за ночь могло смениться время года — перерисовать землю
@@ -1593,9 +1615,23 @@ class TwinGame extends FlameGame {
       }));
     }
     draws.sort((a, b) => a.$1.compareTo(b.$1));
+    // предметы между двумя фигурами уходят одной командой
+    var from = 0;
+    void flush(int to) {
+      if (to <= from) return;
+      c.drawRawAtlas(objectSheet, Float32List.sublistView(_rst, from * 4, to * 4), Float32List.sublistView(_rects, from * 4, to * 4), null, null, null, atlas.px);
+      from = to;
+    }
+
     for (final d in draws) {
+      var to = from;
+      while (to < stand && _depths[to] <= d.$1) {
+        to++;
+      }
+      flush(to);
       d.$2();
     }
+    flush(stand);
 
     _drawSecrets(c);
     _drawCloudShadows(c, view);
@@ -1993,21 +2029,45 @@ class TwinGame extends FlameGame {
   }
 
   void _drawParticles(Canvas c, Rect view) {
-    final rain = Paint()
-      ..color = const Color(0x99B4D0F0)
-      ..strokeWidth = 1;
+    // дождь, снег и пыль — одной командой на весь слой, а не по капле
+    final drops = <double>[];
+    final flakes = [<double>[], <double>[], <double>[]], motes = [<double>[], <double>[], <double>[]];
     for (final p in _particles) {
       final k = (p.life / p.max).clamp(0.0, 1.0);
       switch (p.kind) {
         case 0:
-          c.drawLine(Offset(p.x, p.y), Offset(p.x - 1.2, p.y + 6), rain);
+          drops.addAll([p.x, p.y, p.x - 1.2, p.y + 6]);
+        case 2:
+          flakes[(math.min(1.0, k * 3) * 2.99).floor()].addAll([p.x, p.y]);
+        case 3:
+          motes[(math.sin(k * math.pi).clamp(0.0, 1.0) * 2.99).floor()].addAll([p.x, p.y]);
+      }
+    }
+    if (drops.isNotEmpty) {
+      c.drawRawPoints(ui.PointMode.lines, Float32List.fromList(drops), Paint()
+        ..color = const Color(0x99B4D0F0)
+        ..strokeWidth = 1);
+    }
+    for (var i = 0; i < 3; i++) {
+      if (flakes[i].isNotEmpty) {
+        c.drawRawPoints(ui.PointMode.points, Float32List.fromList(flakes[i]), Paint()
+          ..color = Color.fromRGBO(255, 255, 255, 0.28 * (i + 1))
+          ..strokeCap = StrokeCap.square
+          ..strokeWidth = 1.9);
+      }
+      if (motes[i].isNotEmpty) {
+        c.drawRawPoints(ui.PointMode.points, Float32List.fromList(motes[i]), Paint()
+          ..color = Color.fromRGBO(255, 230, 180, 0.17 * (i + 1))
+          ..strokeCap = StrokeCap.square
+          ..strokeWidth = 1.4);
+      }
+    }
+    for (final p in _particles) {
+      final k = (p.life / p.max).clamp(0.0, 1.0);
+      switch (p.kind) {
         case 1:
           final src = atlas.fxSrc('leaf', (p.phase * 6).floor());
           if (src != null) c.drawImageRect(atlas.fx, src, Rect.fromCenter(center: Offset(p.x, p.y), width: src.width, height: src.height), atlas.px);
-        case 2:
-          c.drawCircle(Offset(p.x, p.y), 1.1, Paint()..color = Color.fromRGBO(255, 255, 255, 0.85 * math.min(1, k * 3)));
-        case 3:
-          c.drawCircle(Offset(p.x, p.y), 0.8, Paint()..color = Color.fromRGBO(255, 230, 180, 0.5 * math.sin(k * math.pi)));
         case 4:
           final a = (0.5 + 0.5 * math.sin(p.phase * 4)) * math.sin(k * math.pi);
           c.drawCircle(Offset(p.x, p.y), 2.5, Paint()..color = Color.fromRGBO(200, 255, 120, 0.25 * a));
