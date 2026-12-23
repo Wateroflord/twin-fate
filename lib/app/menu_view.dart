@@ -1285,16 +1285,16 @@ class _MenuViewState extends State<MenuView> {
   }
 
   static const _raceFaces = {
-    'human': 'father',
-    'elf': 'suzanne',
-    'dwarf': 'talhand',
-    'halfling': 'geese',
-    'migurd': 'tutor',
-    'supard': 'ruijerd',
-    'beastfolk': 'gyes',
-    'heavenfolk': 'orsted',
-    'seafolk': 'sailor',
-    'goblin': 'goblin',
+    'human': 'char:father',
+    'elf': 'char:suzanne',
+    'dwarf': 'char:talhand',
+    'halfling': 'char:geese',
+    'migurd': 'char:tutor',
+    'supard': 'char:ruijerd',
+    'beastfolk': 'char:gyes',
+    'heavenfolk': 'char:priest',
+    'seafolk': 'face:kappa',
+    'goblin': 'char:goblin',
   };
 
   Widget _racesTab() {
@@ -1311,7 +1311,7 @@ class _MenuViewState extends State<MenuView> {
           child: Row(children: [
             SpriteView(
                 sheets: widget.sheets,
-                sprite: 'char:${_raceFaces[r.id] ?? 'villager_m'}',
+                sprite: _raceFaces[r.id] ?? 'char:villager_m',
                 size: 48,
                 tint: known.contains(r.id) ? null : const Color(0xFF05070C)),
             const SizedBox(width: 10),

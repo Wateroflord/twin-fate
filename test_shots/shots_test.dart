@@ -664,6 +664,70 @@ void main() {
     await shot(t, 'action_npc');
   });
 
+  screen('bigtext', (t) async {
+    // крупный текст (140%) — ничего не должно вылезать за края
+    t.platformDispatcher.textScaleFactorTestValue = 1.4;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final bad = <String>[];
+    Future<void> look(String name) async {
+      await pump(t, frames: 8);
+      Object? e;
+      while ((e = t.takeException()) != null) {
+        bad.add('$name: ${'$e'.split('\n').first}');
+      }
+      await shot(t, 'bigtext_$name');
+    }
+
+    await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
+    for (final (id, n) in const [('potion', 5), ('katana', 1), ('iron_sword', 1), ('herb', 4), ('fish', 2), ('mage_staff', 1)]) {
+      c.giveItem(id, n);
+    }
+    c.state.pets.addAll(['dog', 'cat']);
+    for (final e in enemies.take(40)) {
+      c.state.bestiary[e.id] = 3;
+    }
+    for (final q in questById.values.take(4)) {
+      c.startQuest(q.id);
+    }
+    c.toasts.value = const [];
+    await look('hud');
+    for (final tab in ['hero', 'team', 'items', 'magic', 'sword', 'perks', 'pet', 'quests', 'map', 'rel', 'story', 'codex', 'beasts', 'races', 'langs', 'ach', 'col', 'gallery', 'save']) {
+      c.openMenu(tab);
+      c.menuTab = tab;
+      c.toasts.value = const [];
+      c.refresh();
+      await look('tab_$tab');
+    }
+    c.closeMenu();
+    for (final (name, md, open) in <(String, Mode, void Function())>[
+      ('shop', Mode.shop, () => c.openShop('sharia_market')),
+      ('board', Mode.board, c.openGuildBoard),
+      ('forge', Mode.forge, c.openForge),
+      ('cooking', Mode.cooking, c.openCooking),
+      ('alchemy', Mode.alchemy, c.openAlchemy),
+      ('cards', Mode.cards, c.openCards),
+      ('checkers', Mode.checkers, () => c.openFamilyGame('checkers', 'zanoba')),
+      ('armor', Mode.armor, c.openArmor),
+      ('archery', Mode.contest, () => c.openContest('archery')),
+      ('spar', Mode.spar, () => c.openFamilyGame('spar', 'paul')),
+      ('fishing', Mode.fishing, () {}),
+    ]) {
+      open();
+      c.mode = md;
+      c.toasts.value = const [];
+      c.refresh();
+      await look(name);
+      c.closePanel();
+      await pump(t, frames: 3);
+    }
+    c.startBattleDev('auber');
+    await pump(t, frames: 90);
+    await look('battle');
+    File('ci-out/shots/bigtext.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(bad.join('\n'));
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {
