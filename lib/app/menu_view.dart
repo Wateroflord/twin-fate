@@ -78,7 +78,7 @@ class _MenuViewState extends State<MenuView> {
     ('', 'Путь', ''),
     ('quests', 'Журнал', 'icon:book'),
     ('map', 'Карта мира', 'icon:i_map_scrap'),
-    ('rel', 'Отношения', 'icon:heart'),
+    ('rel', 'Отношения', 'icon:sp_heal'),
     ('story', 'История', 'icon:scroll'),
     ('', 'Мир', ''),
     ('codex', 'Кто есть кто', 'icon:i_book_races'),

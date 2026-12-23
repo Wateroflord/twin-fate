@@ -247,15 +247,23 @@ extension _AutoWalk on TwinGame {
     var door = _warpTiles['${(at.dx / tileSize).floor()},${(at.dy / tileSize).floor()}'];
     if (door != null && _openGate(door)) door = null;
     _Npc? npc;
+    _Obj? obj;
     if (g.here && door == null) {
       var bd = 22.0;
       for (final n in _npcs) {
         final d = (Offset(n.hx, n.hy - 5) - at).distance;
         if (d < bd) (npc, bd) = (n, d);
       }
+      // цель — вещь: кровать, сундук, доска
+      for (final o in _objs) {
+        if (o.def.kind == ObjKind.plate || o.def.kind == ObjKind.trap || o.def.kind == ObjKind.barrier || !ctrl.objectAvailable(o.def)) continue;
+        if ((Offset(o.tx * tileSize + 8.0, o.ty * tileSize + 8.0) - at).distance < 12) obj = o;
+      }
     }
     if (npc != null) {
       aim = _ToNpc(npc);
+    } else if (obj != null) {
+      aim = _ToObj(obj);
     } else if (door != null) {
       aim = _ToWarp(door);
     } else {

@@ -1188,6 +1188,20 @@ class SmokePilot {
         ctrl.teleport(map, at);
         await _wait(2.5);
         await _playDialogues(max: 40, pace: 0.4);
+        // план города: открыть, посмотреть, пойти в первую лавку
+        ctrl.mapHere = true;
+        ctrl.openMenu('map');
+        await _wait(3);
+        final shop = ctrl.mapDef.npcs.where((n) => ctrl.npcVisible(n) && (n.id.contains('market') || n.id.contains('smith'))).firstOrNull;
+        if (shop != null) ctrl.walkWish = WalkWish(npc: shop.id);
+        ctrl.closeMenu();
+        for (var i = 0; i < 25 && shop != null && ctrl.mode == Mode.explore; i++) {
+          await _wait(1);
+        }
+        _log('план: ${shop?.name} → ${ctrl.mode.name} ${ctrl.state.x.round()},${ctrl.state.y.round()}');
+        await _playDialogues(max: 6, pace: 0.5);
+        if (ctrl.mode != Mode.explore) ctrl.closePanel();
+        await _wait(1);
         await _autoGoal(30);
         await _playDialogues(max: 3, pace: 0.6);
       }
