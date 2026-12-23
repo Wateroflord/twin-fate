@@ -1237,17 +1237,16 @@ class _StagePainter extends CustomPainter {
     }
     final armored = cb.has(Status.armored) && cb.alive;
     if (armored) {
-      // магический доспех: стальной силуэт крупнее бойца и голубое ядро на груди
-      final big = Rect.fromCenter(center: r.center.translate(0, -r.height * 0.06), width: r.width * 1.2, height: r.height * 1.2);
+      // магический доспех: великан из стали, боец — внутри
+      final nat = atlas.naturalSize('boss:magic_armor');
+      final kk = math.max(1.0, (r.height * 1.9 / nat.height * 2).roundToDouble() / 2);
+      final big = Rect.fromLTWH((r.center.dx - nat.width * kk / 2).roundToDouble(), (r.bottom - nat.height * kk + 2).roundToDouble(), nat.width * kk, nat.height * kk);
       final pulse = 0.5 + 0.5 * math.sin(m.time * 6);
-      c.drawCircle(big.center, big.width * 0.62,
-          Paint()..shader = ui.Gradient.radial(big.center, big.width * 0.62, [Color.fromRGBO(120, 200, 255, 0.28 + 0.12 * pulse), const Color(0x00000000)]));
-      paint.colorFilter = fl > 0.5
-          ? const ColorFilter.mode(Color(0xEEFFFFFF), BlendMode.srcATop)
-          : const ColorFilter.mode(Color(0x8A8A96AA), BlendMode.srcATop);
-      atlas.draw(c, cb.sprite, big, frame: frame, paint: paint);
-      c.drawCircle(big.center.translate(0, big.height * 0.05), 3.5,
-          Paint()..color = Color.fromRGBO(140, 220, 255, 0.7 + 0.3 * pulse));
+      final core = big.topLeft + const Offset(38, 36) * kk;
+      c.drawCircle(core, big.width * 0.75,
+          Paint()..shader = ui.Gradient.radial(core, big.width * 0.75, [Color.fromRGBO(120, 200, 255, 0.24 + 0.12 * pulse), const Color(0x00000000)]));
+      if (fl > 0.5) paint.colorFilter = const ColorFilter.mode(Color(0xEEFFFFFF), BlendMode.srcATop);
+      atlas.draw(c, 'boss:magic_armor', big, frame: (m.time * 6).floor(), paint: paint);
     } else if (deadT < 1) {
       final sink = deadT * r.height * 0.15;
       atlas.draw(c, cb.sprite, r.shift(Offset(0, sink)), frame: frame, paint: paint);

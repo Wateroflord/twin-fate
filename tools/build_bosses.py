@@ -750,6 +750,74 @@ def yolka(f, n, star=True, dead=False):
     return a
 
 
+def magic_armor(f, n, parts=6, stand=False):
+    """Магический доспех: великан из стали и манатита. parts — сколько деталей уже собрано (ноги, корпус, руки, шлем, ядро)."""
+    a = Art(76, 86)
+    t = f / n * TAU
+    b = 0 if stand else round(math.sin(t) * 1.1)
+    arm = 0 if stand else round(math.sin(t + .9) * 1.3)
+    cx = 38
+    if stand:  # козлы, на которых его собирают
+        for x in (cx - 26, cx + 24):
+            a.block(x, 12, 4, 70, "wood")
+        a.block(cx - 28, 10, 58, 4, "wood")
+        a.block(cx - 30, 80, 62, 5, "wood")
+        a.line(cx, 14, cx, 26, RAMPS["black"][2])
+        a.poly([(cx - 3, 25), (cx + 3, 25), (cx + 2, 30), (cx - 2, 30)], "steel", 2)
+        if parts < 2:
+            a.block(cx - 2, 30, 4, 50, "wood")
+    if parts >= 1:  # ноги
+        for sx in (-1, 1):
+            x = cx + sx * 9
+            a.tube([(x, 52), (x + sx * 1.5, 62), (x + sx * 2, 74)], 6.6, 6.0, "steel", rings=7)
+            a.ball(x + sx * 1.6, 63, 5.4, 4.6, "gold")
+            a.poly([(x + sx * 2 - 8, 82), (x + sx * 2 - 7, 74), (x + sx * 2 + 7, 74), (x + sx * 2 + 9, 82)], "black", 3, grad=("y", 72, 84))
+            a.dot(x + sx * 2 - 6, 76, 12, 1, RAMPS["gold"][2])
+    if parts >= 2:  # корпус
+        a.poly([(cx - 13, 47 + b), (cx + 13, 47 + b), (cx + 16, 59 + b), (cx + 6, 56 + b), (cx, 62 + b), (cx - 6, 56 + b), (cx - 16, 59 + b)], "black", 3)
+        for q in (-10, 0, 10):
+            a.dot(cx + q - 1, 50 + b, 2, 5, RAMPS["gold"][2])
+        a.ball(cx, 37 + b, 18, 15, "steel")
+        a.poly([(cx - 15, 30 + b), (cx - 3, 26 + b), (cx - 3, 44 + b), (cx - 12, 47 + b)], "steel", 3, edge=False, grad=("y", 26, 48))
+        a.poly([(cx + 15, 30 + b), (cx + 3, 26 + b), (cx + 3, 44 + b), (cx + 12, 47 + b)], "steel", 2, edge=False, grad=("y", 26, 48))
+        a.line(cx, 24 + b, cx, 51 + b, RAMPS["steel"][0])
+        a.dot(cx - 14, 47 + b, 28, 2, RAMPS["gold"][1])
+        a.dot(cx - 14, 47 + b, 28, 1, RAMPS["gold"][3])
+        a.ball(cx, 36 + b, 6.4, 6.4, "black")
+        a.ball(cx, 36 + b, 4.2, 4.2, "steel", bias=-.35, edge=False)
+    for side, need in ((-1, 3), (1, 4)):  # руки
+        if parts < need:
+            continue
+        sh = cx + side * 20
+        yb = b + arm
+        a.tube([(sh, 32 + b), (cx + side * 27, 41 + yb), (cx + side * 26, 52 + yb)], 6.2, 6.8, "steel", rings=6)
+        a.ball(cx + side * 26, 56 + yb, 7.2, 6.4, "black")
+        for q in range(3):
+            a.dot(cx + side * 26 - 4 + q * 3, 57 + yb, 1, 5, INK)
+        a.poly([(cx + side * 26 - 7, 50 + yb), (cx + side * 26 + 7, 50 + yb), (cx + side * 26 + 6, 53 + yb), (cx + side * 26 - 6, 53 + yb)], "gold", 2)
+        a.ball(sh, 28 + b, 10, 8, "steel")
+        a.poly([(sh - 8, 31 + b), (sh + 8, 31 + b), (sh + 7, 34 + b), (sh - 7, 34 + b)], "gold", 2, edge=False)
+        a.dot(sh - 1, 23 + b, 2, 5, RAMPS["gold"][3])
+    lit = (140, 226, 255)
+    if parts >= 5:  # шлем
+        a.ball(cx, 17 + b, 9.4, 9.6, "steel")
+        a.poly([(cx - 9, 18 + b), (cx + 9, 18 + b), (cx + 7, 27 + b), (cx, 29 + b), (cx - 7, 27 + b)], "steel", 2, grad=("x", cx + 12, cx - 12))
+        a.poly([(cx - 1.5, 3 + b), (cx + 1.5, 3 + b), (cx + 2, 16 + b), (cx - 2, 16 + b)], "gold", 3)
+        a.dot(cx - 8, 17 + b, 16, 3, INK)
+        for q in (-3, 0, 3):
+            a.dot(cx + q, 22 + b, 1, 4, RAMPS["steel"][0])
+        if parts >= 6:
+            a.dot(cx - 5, 18 + b, 3, 1, lit)
+            a.dot(cx + 3, 18 + b, 3, 1, lit)
+    if parts >= 6:  # ядро
+        g = 0.8 + 0.2 * math.sin(t)
+        a.ball(cx, 36 + b, 4.6, 4.6, "ice", edge=False, bias=0.12 * g)
+        a.dot(cx - 2, 33 + b, 2, 2, (255, 255, 255))
+        for dx, dy in ((-9, 0), (8, 0), (-7, -6), (6, -6), (-7, 6), (6, 6)):
+            a.dot(cx + dx, 36 + b + dy, 2, 1, tuple(int(c * g) for c in lit))
+    return a
+
+
 BOSSES = {
     "boss_hydra": (hydra, 8, (58, 24, 38)),
     "golem_stone": (lambda f, n: golem(f, n, "stone", (120, 220, 255), "crystal"), 6, (36, 20, 38)),
@@ -769,6 +837,8 @@ BOSSES = {
     "yolka": (yolka, 6, (24, 20, 38)),
     "yolka_bare": (lambda f, n: yolka(f, n, star=False), 6, (24, 30, 38)),
     "yolka_dead": (lambda f, n: yolka(f, n, star=False, dead=True), 6, (24, 30, 38)),
+    "magic_armor": (lambda f, n: magic_armor(f, n), 6, (38, 18, 34)),
+    "armor_build": (lambda f, n: magic_armor(0, 6, parts=f, stand=True), 7, (38, 18, 34)),
 }
 
 

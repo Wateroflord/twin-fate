@@ -44,7 +44,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   GameController get ctrl => widget.ctrl;
 
-  static const _miniGames = {Mode.lesson, Mode.contest, Mode.spar, Mode.armor, Mode.fishing};
+  static const _miniGames = {Mode.lesson, Mode.contest, Mode.spar, Mode.armor, Mode.fishing, Mode.cards, Mode.checkers};
 
   @override
   void initState() {
@@ -211,8 +211,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             if (mode == Mode.alchemy) Appear(child: AlchemyView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.lesson) Appear(child: LessonView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.spar) Appear(child: SparView(ctrl: ctrl, sheets: widget.sheets)),
-            if (mode == Mode.checkers) Appear(child: CheckersView(ctrl: ctrl)),
-            if (mode == Mode.armor) Appear(child: ArmorView(ctrl: ctrl)),
+            if (mode == Mode.checkers) Appear(child: CheckersView(ctrl: ctrl, sheets: widget.sheets)),
+            if (mode == Mode.armor) Appear(child: ArmorView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.board) Appear(child: GuildBoardView(ctrl: ctrl, sheets: widget.sheets)),
             if (mode == Mode.explore && ctrl.hint != null)
               Positioned.fill(

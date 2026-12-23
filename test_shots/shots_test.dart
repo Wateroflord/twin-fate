@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twin_fate/app/battle_stage.dart';
 import 'package:twin_fate/app/chapter_card.dart';
 import 'package:twin_fate/app/game_screen.dart';
+import 'package:twin_fate/app/checkers_view.dart';
 import 'package:twin_fate/app/hero_doll.dart';
 import 'package:twin_fate/content/finds.dart';
 import 'package:twin_fate/content/goals.dart';
@@ -569,6 +570,90 @@ void main() {
       c.closePanel();
       await pump(t, frames: 4);
     }
+  });
+
+  screen('tables', (t) async {
+    await at(t, 5, 'rik_inn', 'entry', party: ['eris', 'ruijerd']);
+    c.addMoney(5000);
+    c.openCards();
+    c.mode = Mode.cards;
+    c.toasts.value = const [];
+    c.refresh();
+    await pump(t, frames: 20);
+    await shot(t, 'tables_cards_0');
+    await t.tap(find.text('Раздать'));
+    await pump(t, frames: 14);
+    await shot(t, 'tables_cards_1');
+    await pump(t, frames: 40);
+    await shot(t, 'tables_cards_2');
+    if (find.text('Ещё').evaluate().isNotEmpty) {
+      await t.tap(find.text('Ещё'));
+      await pump(t, frames: 40);
+      await shot(t, 'tables_cards_3');
+    }
+    if (find.text('Хватит').evaluate().isNotEmpty) await t.tap(find.text('Хватит'), warnIfMissed: false);
+    for (var i = 0; i < 20 && find.text('Раздать').evaluate().isEmpty; i++) {
+      await pump(t, frames: 10);
+    }
+    await pump(t, frames: 12);
+    await shot(t, 'tables_cards_4');
+    c.closePanel();
+    await pump(t, frames: 4);
+
+    await at(t, 13, 'family_home', 'entry', party: ['roxy', 'zanoba']);
+    for (final who in ['aisha', 'roxy']) {
+      c.openFamilyGame('checkers', who);
+      c.mode = Mode.checkers;
+      c.toasts.value = const [];
+      c.refresh();
+      await pump(t, frames: 20);
+      final z = t.getSize(find.byType(CheckersView));
+      final side = (math.min(z.height - 18, z.width * 0.5) / 8).floorToDouble() * 8;
+      final o = Offset((z.width - side) / 2, (z.height - side) / 2);
+      Future<void> tapCell(int x, int y) => t.tapAt(o + Offset((x + 0.5) * side / 8, (y + 0.5) * side / 8));
+      await tapCell(2, 5);
+      await pump(t, frames: 6);
+      await shot(t, 'tables_checkers_${who}_0');
+      await tapCell(3, 4);
+      await pump(t, frames: 6);
+      await shot(t, 'tables_checkers_${who}_1');
+      await pump(t, frames: 60);
+      await shot(t, 'tables_checkers_${who}_2');
+      c.closePanel();
+      await pump(t, frames: 4);
+    }
+    c.openArmor();
+    c.mode = Mode.armor;
+    c.toasts.value = const [];
+    c.refresh();
+    await pump(t, frames: 20);
+    await shot(t, 'tables_armor_0');
+    for (var i = 0; i < 14 && find.text('Закрепить').evaluate().isNotEmpty; i++) {
+      await t.tap(find.text('Закрепить'));
+      await pump(t, frames: 6);
+      if (i.isEven) await shot(t, 'tables_armor_${i + 1}');
+      await pump(t, frames: 14);
+    }
+    await pump(t, frames: 30);
+    await shot(t, 'tables_armor_z');
+    await pump(t, frames: 90);
+    c.state.setFlag('armor_q', 3);
+    for (var i = 0; i < 90 && c.mode == Mode.dialogue; i++) {
+      final d = c.dialogue!;
+      d.choices.isEmpty ? c.advance() : c.choose(d.choices.firstWhere((x) => x.enabled).index);
+    }
+    c.state.setFlag('armor_done');
+    if (!c.state.has('magic_armor')) c.giveItem('magic_armor');
+    c.healParty();
+    c.startBattleDev('orsted_golem');
+    c.toasts.value = const [];
+    await pump(t, frames: 150);
+    if (c.battle!.canArmor(c.currentMember!)) c.command(const ArmorCmd());
+    for (var i = 0; i < 6 && c.battlePhase == BattlePhase.choosing; i++) {
+      c.command(const AutoBattle().choose(c.battle!, c.currentMember!));
+    }
+    await pump(t, frames: 60);
+    await shot(t, 'tables_armor_fight');
   });
 
   screen('map', (t) async {
