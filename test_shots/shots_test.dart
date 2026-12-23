@@ -927,7 +927,9 @@ void main() {
     }
     c.equipBest();
     c.openShop('millis_market');
+    c.mode = Mode.shop;
     c.toasts.value = const [];
+    c.refresh();
     await pump(t, frames: 14);
     await shot(t, 'trade_buy');
     await t.tap(find.text('Купить').at(1));
