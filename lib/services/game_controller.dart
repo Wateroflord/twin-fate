@@ -1291,7 +1291,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (!mapDefs.containsKey(state.mapId) || !assets.maps.containsKey(state.mapId)) {
       _placeAt(state.homeMap, state.homePoint);
     }
-    // с главы 7 язык демонов уже выучен (год пути с Руйердом)
+    // с главы 7 язык демонов уже выучен (долгая дорога с Руйердом)
     if (state.chapter >= 7 && state.lang('demon') < fluent) state.languages['demon'] = fluent;
     // сейвы из сборки 14: глава 15 пройдена — подсказать, где начнётся финал
     if (state.chapter == 15 && state.flag('ch15_done') && !state.flag('ch16_started') && state.objective.contains('следующем обновлении')) {
@@ -2628,7 +2628,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     tip('battle', 'Бой: выбери действие каждому бойцу, потом цель. «Быстрее ▸▸» — промотать ход.');
     final b = battle!;
     if (b.party.any((p) => p.id == 'hero') && b.party.any((p) => p.id == 'rudeus') && state.chapter >= 2) showHint('combo');
-    if (timingOn && state.bestiary.isNotEmpty) showHint('timing');
+    if (timingOn) showHint('timing');
     if (elite) showHint('elite');
     if (b.party.any((p) => p.back) && state.chapter >= 2) showHint('rows');
     if (b.weather != 'clear') showHint('weather');
@@ -2852,8 +2852,8 @@ class GameController extends ChangeNotifier implements EffectHost {
   }
 
   /// После показа лога раунда.
-  /// Сейчас в бою работают точные нажатия.
-  bool get timingOn => settings.timing && settings.battleSpeed == 1 && !autoBattle;
+  /// Сейчас в бою работают точные нажатия (со второго боя: в первом хватает нового и без них).
+  bool get timingOn => settings.timing && settings.battleSpeed == 1 && !autoBattle && state.bestiary.isNotEmpty;
 
   ({int change, int counter, bool saved}) timedHit(BattleFx e, int grade) {
     final b = battle;

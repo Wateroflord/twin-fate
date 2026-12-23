@@ -287,8 +287,13 @@ void main() {
   // Точное нажатие: кольцо сжимается, пора жать, результат.
   screen('timing', (t) async {
     await at(t, 5, 'wasteland', 'entry', party: ['eris', 'ruijerd']);
+    c.state.bestiary['wolf'] = 1;
     c.startBattleDev('lizards');
     await pump(t, frames: 60);
+    await shot(t, 'timing_hint');
+    while (c.hint != null) {
+      c.closeHint();
+    }
     for (var i = 0; i < 6 && c.battlePhase == BattlePhase.choosing; i++) {
       c.command(const AutoBattle().choose(c.battle!, c.currentMember!));
     }
