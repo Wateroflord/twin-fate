@@ -76,6 +76,10 @@ class _Critter {
   String facing = 'down';
   bool moving = false;
   final math.Random rnd;
+
+  /// Погладили: сердечко над головой. Второй раз за прогулку в счёт не идёт.
+  double loveT = 0;
+  bool petted = false;
 }
 
 class _Obj {
@@ -907,6 +911,8 @@ class TwinGame extends FlameGame {
     }
     final passer = npc == null && obj == null ? _walkerNear() : null;
     if (passer != null) hint = 'Окликнуть';
+    final beast = npc == null && obj == null && passer == null ? _critterNear() : null;
+    if (beast != null) hint = 'Погладить';
     if (hint != _hint) {
       _hint = hint;
       // не во время перестройки виджетов
@@ -921,7 +927,47 @@ class TwinGame extends FlameGame {
         ctrl.interactObject(obj.def);
       } else if (passer != null) {
         _hail(passer);
+      } else if (beast != null) {
+        _petCritter(beast);
       }
+    }
+  }
+
+  _Critter? _critterNear() {
+    final at = Offset(ctrl.state.x, ctrl.state.y) + _facingVec * 9;
+    _Critter? best;
+    var bd = 17.0;
+    for (final a in _critters) {
+      final d = (Offset(a.x, a.y) - at).distance;
+      if (d < bd) (best, bd) = (a, d);
+    }
+    return best;
+  }
+
+  /// Погладить зверя: замирает, смотрит на героя, над головой — сердечко.
+  void _petCritter(_Critter a) {
+    if (a.loveT > 0.6) return;
+    a
+      ..wait = 2.6
+      ..moving = false
+      ..loveT = 1.8
+      ..facing = _faceTowards(a.x, a.y, ctrl.state.x, ctrl.state.y);
+    final kind = a.sprite.substring(4);
+    switch (kind) {
+      case 'dog':
+        ctrl.sound.sfx('dog', volume: 0.5);
+      case 'chicken':
+        ctrl.sound.sfx('bird', volume: 0.4, rate: 0.8);
+      case 'cat':
+        ctrl.sound.sfx('voice2', volume: 0.3, rate: 1.8);
+      case 'frog':
+        ctrl.sound.sfx('bounce', volume: 0.3, rate: 0.7);
+      default:
+        ctrl.sound.sfx('voice3', volume: 0.35, rate: 0.55);
+    }
+    if (!a.petted) {
+      a.petted = true;
+      ctrl.pettedAnimal();
     }
   }
 
@@ -1070,6 +1116,7 @@ class TwinGame extends FlameGame {
 
   void _updateCritters(double dt) {
     for (final c in _critters) {
+      c.loveT = math.max(0, c.loveT - dt);
       if (c.wait > 0) {
         c.wait -= dt;
         c.moving = false;
@@ -1639,7 +1686,7 @@ class TwinGame extends FlameGame {
         if (ctrl.npcMarked(n.def)) {
           _drawMark(c, n.x, n.y - 20);
         } else if (n.emote != null) {
-          _drawEmote(c, n);
+          _drawEmote(c, n.emote, n.x, n.y, n.emoteT);
         }
       }));
     }
@@ -1665,7 +1712,10 @@ class TwinGame extends FlameGame {
     }
     for (final cr in _critters) {
       if (!cull.contains(Offset(cr.x, cr.y))) continue;
-      draws.add((cr.y, () => _drawMob(c, cr.sprite, cr.x, cr.y, cr.facing, cr.moving)));
+      draws.add((cr.y, () {
+        _drawMob(c, cr.sprite, cr.x, cr.y, cr.facing, cr.moving);
+        if (cr.loveT > 0) _drawEmote(c, 'love', cr.x, cr.y + 4, cr.loveT);
+      }));
     }
     for (final o in _yolkas) {
       final src = atlas.bossSrc('yolka', 0)!;
@@ -2042,16 +2092,16 @@ class TwinGame extends FlameGame {
   }
 
   /// Пузырь с эмоцией над головой: всплывает и чуть покачивается.
-  void _drawEmote(Canvas c, _Npc n) {
-    final img = _emotes[n.emote];
+  void _drawEmote(Canvas c, String? emote, double x, double y, double left) {
+    final img = _emotes[emote];
     if (img == null) return;
-    final life = 1.8 - n.emoteT;
-    final pop = math.min(1.0, life / 0.18);
-    final fade = math.min(1.0, n.emoteT / 0.3);
+    final life = 1.8 - left;
+    final pop = (life / 0.18).clamp(0.0, 1.0);
+    final fade = math.min(1.0, left / 0.3);
     final bob = math.sin(life * 6) * 1.2;
     final w = img.width * pop, h = img.height * pop;
     c.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
-        Rect.fromLTWH((n.x - w / 2).roundToDouble(), (n.y - 22 - h + bob).roundToDouble(), w, h),
+        Rect.fromLTWH((x - w / 2).roundToDouble(), (y - 22 - h + bob).roundToDouble(), w, h),
         Paint()
           ..filterQuality = FilterQuality.none
           ..color = Color.fromRGBO(255, 255, 255, fade));

@@ -140,6 +140,7 @@ final List<Achievement> achievements = [
   Achievement('magpie', 'Сорока', 'Подобрать 25 блёсток.', (s) => s.flagValue('finds') >= 25, money: 400),
   Achievement('digger', 'Кладоискатель', 'Выкопать первый клад.', (s) => s.flagValue('treasures') >= 1, money: 200),
   Achievement('digger5', 'Золотая лихорадка', 'Выкопать пять кладов.', (s) => s.flagValue('treasures') >= 5, money: 1200),
+  Achievement('animal_friend', 'Друг зверей', 'Погладить 10 животных в городах и деревнях.', (s) => s.flagValue('petted') >= 10, money: 200),
   Achievement('traveler', 'Путешественник', 'Побывать в 15 местах.', (s) => s.flags.keys.where((k) => k.startsWith('visited_') && !k.startsWith('visited_home_')).length >= 15,
       money: 300),
   Achievement('immortal', 'Бессмертную — по-честному', 'Победить Атофе в Некроссе.', (s) => s.flag('atofe_ally'), money: 1500),

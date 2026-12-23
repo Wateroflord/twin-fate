@@ -156,6 +156,7 @@ class _ActionButtonState extends State<ActionButton> {
 
   static const _icons = {
     'Собрать': 'icon:herb',
+    'Погладить': 'icon:heart',
     'Добыть': 'icon:i_pickaxe',
     'Рыбачить': 'icon:i_rod',
     'Задания': 'icon:scroll',

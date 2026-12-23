@@ -36,6 +36,11 @@ class _ToMob extends _Aim {
   final _Mob mob;
 }
 
+class _ToCritter extends _Aim {
+  const _ToCritter(this.beast);
+  final _Critter beast;
+}
+
 /// Текущая прогулка.
 class _Walk {
   _Aim? aim;
@@ -136,11 +141,18 @@ extension _AutoWalk on TwinGame {
     final passer = npc != null || obj != null || mob != null
         ? null
         : near((_crowd?.walkers ?? const <Walker>[]).where((a) => a.alpha >= 1 && !a.leaving), (a) => Offset(a.x, a.y - 7), 11);
+    final beast = npc != null || obj != null || mob != null || passer != null ? null : near(_critters, (a) => Offset(a.x, a.y - 7), 13);
     final _Aim aim;
     if (npc != null) {
       aim = _ToNpc(npc);
     } else if (obj != null) {
       aim = _ToObj(obj);
+    } else if (beast != null) {
+      // зверёк ждёт, пока подойдут
+      beast
+        ..wait = 7
+        ..moving = false;
+      aim = _ToCritter(beast);
     } else if (mob != null) {
       aim = _ToMob(mob);
     } else if (passer != null) {
@@ -314,6 +326,7 @@ extension _AutoWalk on TwinGame {
       _ToNpc(:final npc) => (Offset(npc.x, npc.y - 5), 2.2),
       _ToObj(:final obj) => (Offset(obj.tx * tileSize + 8.0, obj.ty * tileSize + 8.0), 1.6),
       _ToWalker(:final walker) => (Offset(walker.x, walker.y - 5), 1.6),
+      _ToCritter(:final beast) => (Offset(beast.x, beast.y - 5), 1.6),
       _ToMob(:final mob) => (Offset(mob.x, mob.y - 5), 1.6),
       _ToWarp() => (_walk.aimed, 0.4),
       _ToGround() => (_walk.aimed, 2.6),
@@ -326,6 +339,7 @@ extension _AutoWalk on TwinGame {
         _ToNpc(:final npc) => Offset(npc.x, npc.y),
         _ToMob(:final mob) => Offset(mob.x, mob.y),
         _ToWalker(:final walker) => Offset(walker.x, walker.y),
+        _ToCritter(:final beast) => Offset(beast.x, beast.y),
         _ => at,
       }
       ..steps = [for (final (x, y) in path.tiles) Offset(x * tileSize + 8.0, y * tileSize + 13.0)]
@@ -392,6 +406,11 @@ extension _AutoWalk on TwinGame {
         if ((at - me).distance > 34) return;
         s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
         _hail(walker);
+      case _ToCritter(:final beast):
+        final at = Offset(beast.x, beast.y);
+        if ((at - me).distance > 34) return;
+        s.facing = _faceTowards(me.dx, me.dy, at.dx, at.dy);
+        _petCritter(beast);
       case _ToMob():
         if (tries < 6 && _walkTo(aim)) _walk.tries = tries + 1;
       case _ToWarp() || _ToGround():
@@ -417,6 +436,7 @@ extension _AutoWalk on TwinGame {
       _ToNpc(:final npc) => Offset(npc.x, npc.y),
       _ToMob(:final mob) => Offset(mob.x, mob.y),
       _ToWalker(:final walker) => Offset(walker.x, walker.y),
+      _ToCritter(:final beast) => Offset(beast.x, beast.y),
       _ToObj() => _walk.aimed + const Offset(0, 4),
       _ToGround() when _walk.steps.isNotEmpty => _walk.steps.last,
       _ToGround() || _ToWarp() => _walk.aimed,

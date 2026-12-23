@@ -965,6 +965,17 @@ void main() {
     await near('library_door', 'door');
     await near(c.mapDef.npcs.firstWhere((n) => n.id == 'sharia_smith').point, 'npc', dy: 16);
     await near(c.mapDef.npcs.firstWhere((n) => n.id == 'chronicler').point, 'mark', dy: 16);
+    await at(t, 2, 'buena', 'spawn');
+    final cow = c.mapData.points.entries.firstWhere((e) => e.key.startsWith('cow') || e.key.startsWith('chicken')).value;
+    c.state
+      ..x = cow[0] * 16 + 8
+      ..y = cow[1] * 16 + 27
+      ..facing = 'up';
+    await pump(t, frames: 6);
+    c.actionRequested = true;
+    await pump(t, frames: 12);
+    await shot(t, 'names_pet');
+    expect(c.state.flagValue('petted'), 1);
   });
 
   screen('hints', (t) async {

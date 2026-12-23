@@ -698,6 +698,13 @@ class GameController extends ChangeNotifier implements EffectHost {
     notifyListeners();
   }
 
+  /// Погладили зверя в городе или деревне.
+  void pettedAnimal() {
+    state.setFlag('petted', state.flagValue('petted') + 1);
+    if (state.flagValue('petted') == 1) toast('Кажется, вы подружились.');
+    notifyListeners();
+  }
+
   int get _dogBonus => state.pet == 'dog' ? (petLevel(state.flags, 'dog') >= 4 ? 2 : 1) : 0;
 
   // ------------------------------------------------------------------ настрой Рудеуса (глава 9, «Болото»)
