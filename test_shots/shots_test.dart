@@ -23,6 +23,7 @@ import 'package:twin_fate/core/battle.dart';
 import 'package:twin_fate/core/battle_ai.dart';
 import 'package:twin_fate/services/game_controller.dart';
 import 'package:twin_fate/services/save_service.dart';
+import 'package:twin_fate/core/enemies.dart';
 import 'package:twin_fate/services/world_assets.dart';
 
 class _NoSaves extends SaveService {
@@ -256,6 +257,26 @@ void main() {
         await t.pump(const Duration(milliseconds: 50));
       }
       await shot(t, 'view_$k');
+    }
+  });
+
+  screen('foes', (t) async {
+    for (final (ch, map, point, group) in const [
+      (3, 'road', 'entry', 'bandits'),
+      (7, 'slaver_den', 'entry', 'slaver_boss'),
+      (10, 'uni_hall', 'entry', 'cliff_duel'),
+      (7, 'millis_tavern', 'entry', 'paul_fight'),
+      (14, 'ars', 'entry', 'knights_open'),
+      (15, 'necross', 'entry', 'black_knights'),
+      (15, 'necross_hall', 'entry', 'atofe'),
+      (14, 'ars', 'entry', 'reida'),
+      (16, 'superd_forest', 'entry', 'alexander'),
+    ]) {
+      if (!groupById.containsKey(group)) continue;
+      await at(t, ch, map, point, party: const ['eris', 'roxy']);
+      c.startBattleDev(group);
+      await pump(t, frames: 130);
+      await shot(t, 'foe_$group');
     }
   });
 
