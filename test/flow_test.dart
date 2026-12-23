@@ -3391,4 +3391,41 @@ void main() {
     c.playScene('yolka_first');
     expect(c.currentTrack, 'holiday');
   });
+
+  test('лавка: пачками, лишнее снаряжение продаётся, нужное остаётся', () {
+    c.newGame('Тест', skipPrologue: true);
+    play(c);
+    c.state.items.clear();
+    c.state.money = 10000;
+    c.buy('herb', 5);
+    expect(c.state.count('herb'), 5);
+    expect(c.state.money, 10000 - c.priceOf('herb') * 5);
+    // денег хватает только на часть — берём сколько выйдет
+    c.state.money = c.priceOf('herb') * 2 + 1;
+    c.buy('herb', 5);
+    expect(c.state.count('herb'), 7);
+    final before = c.state.money;
+    c.sell('herb', 100);
+    expect(c.state.count('herb'), 0);
+    expect(c.state.money, before + c.sellPrice('herb') * 7);
+    // железный меч надет, детский — лишний, рапира лучше — остаётся
+    for (final m in [...c.state.party, ...c.state.reserve]) {
+      final sh = c.state.characters[m]!;
+      sh
+        ..weapon = 'iron_sword'
+        ..armor = 'leather'
+        ..accessory = null;
+    }
+    c.giveItem('wood_sword', 2);
+    c.giveItem('cloth', 1);
+    c.giveItem('charm', 1);
+    c.giveItem('potion', 3);
+    expect({for (final (d, n) in c.spareGear) d.id: n}, {'wood_sword': 2, 'cloth': 1}, reason: 'оберег нужен: место пусто');
+    final money = c.state.money, sum = c.spareGearMoney;
+    c.sellSpareGear();
+    expect(c.state.money, money + sum);
+    expect(c.spareGear, isEmpty);
+    expect(c.state.count('potion'), 3);
+    expect(c.state.has('charm'), isTrue);
+  });
 }

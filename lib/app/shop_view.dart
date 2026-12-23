@@ -28,14 +28,79 @@ class ShopView extends StatefulWidget {
 class _ShopViewState extends State<ShopView> {
   bool _selling = false;
 
+  /// Что показывать в сумке на продажу: 0 — всё, 1 — снаряжение, 2 — материалы, 3 — еда и зелья.
+  int _kind = 0;
+
+  /// Только что купленная вещь: предложим сразу надеть.
+  String? _fresh;
+
+  GameController get ctrl => widget.ctrl;
+
+  bool _shown(ItemDef d) => switch (_kind) {
+        1 => d.equippable,
+        2 => !d.equippable && d.kind != ItemKind.consumable,
+        3 => d.kind == ItemKind.consumable,
+        _ => true,
+      };
+
+  Widget _freshBar() {
+    final d = itemById[_fresh ?? ''];
+    final s = ctrl.state;
+    if (d == null || !s.has(d.id)) return const SizedBox.shrink();
+    final who = [...s.partySheets.where((c) => c.betterThanWorn(d))]..sort((a, b) => (b.fit(d) - b.fit(itemById[b.wornIn(d.kind) ?? ''])).compareTo(a.fit(d) - a.fit(itemById[a.wornIn(d.kind) ?? ''])));
+    if (who.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+      decoration: panelBox(color: const Color(0xFF22381E), radius: 5, border: const Color(0xFF8AE08A)),
+      child: Row(children: [
+        ItemIcon(sheets: widget.sheets, item: d, size: 28),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('Новая вещь лучше надетой. Кому надеть?', style: TextStyle(fontSize: 12.5))),
+        for (final c in who.take(2)) ...[
+          const SizedBox(width: 6),
+          GoldButton(c.name, dense: true, onTap: () {
+            ctrl.sound.sfx('armor_on', volume: 0.6);
+            setState(() {
+              ctrl.equip(c.id, d.id);
+              _fresh = null;
+            });
+          }),
+        ],
+      ]),
+    );
+  }
+
+  Widget _spareBar() {
+    final spare = ctrl.spareGear;
+    if (spare.isEmpty) return const SizedBox.shrink();
+    final names = [for (final (d, n) in spare) n > 1 ? '${d.name} ×$n' : d.name];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 8, 7),
+      decoration: panelBox(color: const Color(0xFF2A2A1A), radius: 5, border: Pal.gold),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Лишнее снаряжение', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: pixelFont, color: Pal.gold)),
+            Text('${names.take(5).join(', ')}${names.length > 5 ? ' и ещё ${names.length - 5}' : ''}. У всех в отряде надето лучше.',
+                style: const TextStyle(fontSize: 11.5, height: 1.2, color: Pal.dim)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        GoldButton('Продать за ${formatMoney(ctrl.spareGearMoney)}', dense: true, onTap: () => setState(ctrl.sellSpareGear)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ctrl = widget.ctrl;
     final shop = shops[ctrl.shopId];
     final s = ctrl.state;
     final sellable = s.items.entries
         .where((e) => e.value > 0 && (itemById[e.key]?.kind ?? ItemKind.key) != ItemKind.key && (itemById[e.key]?.price ?? 0) > 0)
         .toList();
+    final list = sellable.where((e) => _shown(itemById[e.key]!)).toList();
     return KeeperFrame(
       ctrl: ctrl,
       sheets: widget.sheets,
@@ -43,28 +108,51 @@ class _ShopViewState extends State<ShopView> {
       goods: shop?.items ?? const [],
       title: '${shop?.title ?? 'Магазин'} · у тебя ${s.moneyText}',
       onClose: ctrl.closePanel,
-      tabs: Row(
+      tabs: Wrap(
+        spacing: 6,
+        runSpacing: 4,
         children: [
           ChoiceChip(label: const Text('Купить'), selected: !_selling, onSelected: (_) => setState(() => _selling = false)),
-          const SizedBox(width: 6),
           ChoiceChip(label: const Text('Продать'), selected: _selling, onSelected: (_) => setState(() => _selling = true)),
+          if (_selling && sellable.length > 6)
+            for (final (i, n) in const ['Всё', 'Снаряжение', 'Материалы', 'Еда и зелья'].indexed)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _kind = i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+                  child: Text(n,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          color: _kind == i ? Pal.gold : Pal.dim,
+                          decoration: _kind == i ? TextDecoration.underline : null,
+                          decorationColor: Pal.gold)),
+                ),
+              ),
         ],
       ),
       children: [
-        if (!_selling && shop != null)
+        if (!_selling && shop != null) ...[
+          _freshBar(),
           for (final id in shop.items)
-            if (itemById[id] != null)
+            if (itemById[id] case final d?)
               ItemRow(
                 sheets: widget.sheets,
-                item: itemById[id]!,
+                item: d,
                 right: '${formatMoney(ctrl.priceOf(id))}${s.count(id) > 0 ? '  (есть ${s.count(id)})' : ''}',
                 action: 'Купить',
                 enabled: s.money >= ctrl.priceOf(id),
                 party: s.partySheets,
-                onTap: () => setState(() => ctrl.buy(id)),
+                extra: d.equippable ? null : ('×5', s.money >= ctrl.priceOf(id) * 5 ? () => setState(() => ctrl.buy(id, 5)) : null),
+                onTap: () => setState(() {
+                  ctrl.buy(id);
+                  if (d.equippable) _fresh = id;
+                }),
               ),
-        if (_selling)
-          for (final e in sellable)
+        ],
+        if (_selling) ...[
+          _spareBar(),
+          for (final e in list)
             ItemRow(
               sheets: widget.sheets,
               item: itemById[e.key]!,
@@ -72,9 +160,11 @@ class _ShopViewState extends State<ShopView> {
               action: 'Продать',
               enabled: true,
               party: s.partySheets,
+              extra: e.value > 1 ? ('Все', () => setState(() => ctrl.sell(e.key, e.value))) : null,
               onTap: () => setState(() => ctrl.sell(e.key)),
             ),
-        if (_selling && sellable.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
+        ],
+        if (_selling && list.isEmpty) const Text('Нечего продать.', style: TextStyle(color: Pal.dim)),
         const Padding(
           padding: EdgeInsets.only(top: 6),
           child: Text('Харизма снижает цены (до 20%), талант «Торг» — ещё на 10%. ▲спрос — здесь этот товар ценят дороже.',
@@ -97,9 +187,13 @@ class ItemRow extends StatelessWidget {
     this.title,
     this.subtitle,
     this.party,
+    this.extra,
   });
   final SpriteSheets sheets;
   final ItemDef item;
+
+  /// Вторая кнопка: «×5» или «Все».
+  final (String, VoidCallback?)? extra;
   final String? title;
   final String? subtitle;
 
@@ -133,6 +227,10 @@ class ItemRow extends StatelessWidget {
           Text(right, style: const TextStyle(fontSize: 13)),
           const SizedBox(width: 8),
           GoldButton(action, dense: true, onTap: enabled ? onTap : null),
+          if (extra case (final name, final tap)) ...[
+            const SizedBox(width: 5),
+            GoldButton(name, dense: true, onTap: tap),
+          ],
         ],
       ),
     );

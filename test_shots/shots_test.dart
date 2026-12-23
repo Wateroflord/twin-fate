@@ -919,6 +919,29 @@ void main() {
     c.settings.cameraZoom = 1;
   });
 
+  screen('trade', (t) async {
+    await at(t, 8, 'millishion', 'entry', party: ['eris']);
+    c.state.money = 90000;
+    for (final (id, n) in const [('iron_sword', 1), ('short_sword', 2), ('rapier', 1), ('wood_sword', 1), ('cloth', 2), ('leather', 1), ('wolf_pelt', 7), ('slime_gel', 4), ('herb', 9), ('potion', 3)]) {
+      c.giveItem(id, n);
+    }
+    c.equipBest();
+    c.openShop('millis_market');
+    c.toasts.value = const [];
+    await pump(t, frames: 14);
+    await shot(t, 'trade_buy');
+    await t.tap(find.text('Купить').at(1));
+    await pump(t, frames: 6);
+    await shot(t, 'trade_new');
+    await t.tap(find.text('Продать'));
+    await pump(t, frames: 6);
+    await shot(t, 'trade_sell');
+    await t.tap(find.text('Материалы'));
+    await pump(t, frames: 6);
+    await shot(t, 'trade_mats');
+    c.closePanel();
+  });
+
   screen('perks', (t) async {
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
     for (final p in ['mana_well', 'focus', 'thrift', 'silent_mind', 'grip', 'stance', 'tough', 'frontliner', 'backline']) {

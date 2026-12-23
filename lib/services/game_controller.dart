@@ -3263,25 +3263,66 @@ class GameController extends ChangeNotifier implements EffectHost {
     return base + swing;
   }
 
-  void buy(String itemId) {
+  void buy(String itemId, [int n = 1]) {
     final p = priceOf(itemId);
-    if (state.money < p) {
+    n = p <= 0 ? n : math.min(n, state.money ~/ p);
+    if (n <= 0) {
       toast('Не хватает денег');
       return;
     }
-    state.money -= p;
-    state.addItem(itemId);
+    state.money -= p * n;
+    state.addItem(itemId, n);
     sound.sfx('coin');
-    toast('Куплено: ${itemById[itemId]?.name}');
+    toast('Куплено: ${itemById[itemId]?.name}${n > 1 ? ' ×$n' : ''}');
     notifyListeners();
   }
 
-  void sell(String itemId) {
+  void sell(String itemId, [int n = 1]) {
     final def = itemById[itemId];
     if (def == null || def.kind == ItemKind.key || !state.has(itemId)) return;
-    state.addItem(itemId, -1);
-    state.money += sellPrice(itemId);
+    n = n.clamp(1, state.count(itemId));
+    state.addItem(itemId, -n);
+    state.money += sellPrice(itemId) * n;
     sound.sfx('coin');
+    if (n > 1) toast('Продано: ${def.name} ×$n · +${formatMoney(sellPrice(itemId) * n)}');
+    notifyListeners();
+  }
+
+  /// Снаряжение, которое никому не пригодится: хуже надетого у всех, без рун и закалки, не из сетов.
+  List<(ItemDef, int)> get spareGear {
+    final all = state.characters.values.where((c) => state.party.contains(c.id) || state.reserve.contains(c.id)).toList();
+    final wanted = {
+      for (final e in state.quests.entries)
+        if (e.value.status == 'active') questById[e.key]?.target,
+    };
+    return [
+      for (final e in state.items.entries)
+        if (itemById[e.key] case final d?)
+          if (e.value > 0 &&
+              d.equippable &&
+              d.price > 0 &&
+              d.rarity.index <= Rarity.rare.index &&
+              !wanted.contains(d.id) &&
+              !gearSets.any((g) => g.pieces.contains(d.id)) &&
+              itemTitle(d.id) == d.name &&
+              state.flagValue('rune_${d.id}') == 0 &&
+              all.every((c) => c.wornIn(d.kind) != null && !c.betterThanWorn(d)))
+            (d, e.value),
+    ];
+  }
+
+  int get spareGearMoney => spareGear.fold(0, (a, x) => a + sellPrice(x.$1.id) * x.$2);
+
+  void sellSpareGear() {
+    final list = spareGear;
+    if (list.isEmpty) return;
+    final sum = spareGearMoney;
+    for (final (d, n) in list) {
+      state.addItem(d.id, -n);
+    }
+    state.money += sum;
+    sound.sfx('coin');
+    toast('Лишнее продано: +${formatMoney(sum)}');
     notifyListeners();
   }
 
