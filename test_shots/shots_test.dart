@@ -720,7 +720,7 @@ void main() {
     c.openMenu('hero');
     await pump(t);
     await shot(t, 'look_menu');
-    await t.tap(find.textContaining('Причёска'));
+    await t.tap(find.textContaining('Волосы:'));
     await pump(t);
     await shot(t, 'look_pick');
     await t.tap(find.text('Готово'));

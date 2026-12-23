@@ -117,7 +117,7 @@ class _TitleScreenState extends State<TitleScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Причёска', style: TextStyle(color: Pal.dim, fontSize: 13)),
+                        const Text('Волосы', style: TextStyle(color: Pal.dim, fontSize: 13)),
                         const SizedBox(height: 4),
                         LookPicker(sheets: widget.sheets, value: look, onPick: (v) => set(() => look = v)),
                       ],

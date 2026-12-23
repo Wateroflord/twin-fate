@@ -372,13 +372,13 @@ class _MenuViewState extends State<MenuView> {
             if (c.id == 'hero')
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 2),
-                child: GoldButton('Причёска: ${heroLooks[heroLook]}', dense: true, icon: Icons.content_cut, onTap: () {
+                child: GoldButton('Волосы: ${heroLooks[heroLook]}', dense: true, icon: Icons.content_cut, onTap: () {
                   showDialog<void>(
                     context: context,
                     builder: (d) => StatefulBuilder(
                       builder: (d, set) => AlertDialog(
                         backgroundColor: Pal.panel2,
-                        title: const Text('Причёска', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
+                        title: const Text('Цвет волос', style: TextStyle(fontFamily: pixelFont, fontWeight: FontWeight.bold)),
                         content: SizedBox(
                           width: 270,
                           child: LookPicker(
