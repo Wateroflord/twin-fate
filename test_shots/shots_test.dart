@@ -666,10 +666,14 @@ void main() {
     await shot(t, 'action_npc');
   });
 
-  screen('bigtext', (t) async {
-    // крупный текст (140%) — ничего не должно вылезать за края
-    t.platformDispatcher.textScaleFactorTestValue = 1.4;
-    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  // Все экраны подряд на другом телефоне или с крупным текстом: ничего не должно вылезать за края.
+  Future<void> everyScreen(WidgetTester t, String as, {Size? size, double text = 1}) async {
+    if (text != 1) {
+      t.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+    if (size != null) t.view.physicalSize = size;
+    await pump(t, frames: 4);
     final bad = <String>[];
     Future<void> look(String name) async {
       await pump(t, frames: 8);
@@ -677,7 +681,7 @@ void main() {
       while ((e = t.takeException()) != null) {
         bad.add('$name: ${'$e'.split('\n').first}');
       }
-      await shot(t, 'bigtext_$name');
+      await shot(t, '${as}_$name');
     }
 
     await at(t, 12, 'sharia', 'entry', party: ['roxy', 'eris']);
@@ -725,10 +729,15 @@ void main() {
     c.startBattleDev('auber');
     await pump(t, frames: 90);
     await look('battle');
-    File('ci-out/shots/bigtext.txt')
+    File('ci-out/shots/$as.txt')
       ..createSync(recursive: true)
       ..writeAsStringSync(bad.join('\n'));
-  });
+  }
+
+  screen('bigtext', (t) => everyScreen(t, 'bigtext', text: 1.4));
+  screen('small', (t) => everyScreen(t, 'small', size: const Size(640, 360)));
+  screen('tablet', (t) => everyScreen(t, 'tablet', size: const Size(1180, 820)));
+  screen('longphone', (t) => everyScreen(t, 'longphone', size: const Size(960, 400)));
 
   screen('tapwalk', (t) async {
     // нажатие на землю: герой доходит сам
