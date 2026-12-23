@@ -580,6 +580,48 @@ void main() {
       ..writeAsStringSync(log.toString());
   });
 
+  // Ключевые сцены: каждый узел из списка — отдельный кадр.
+  screen('drama', (t) async {
+    const list = [
+      (8, 'red_jaw', 'ruijerd_farewell', ['eris', 'ruijerd'], 'ruijerd_farewell', ['r0', 'gift']),
+      (8, 'fittoa_ruins', 'from_north', ['eris'], 'fittoa_arrival', ['f0']),
+      (8, 'refugee_hq', 'entry', ['eris'], 'alphonse_news', ['a0', 'night', 'dawn']),
+      (11, 'lab_hydra', 'entry', ['roxy', 'paul'], 'hydra_fight', ['h0', 'after', 'fall', 'zenith']),
+      (12, 'family_yard', 'entry', ['roxy', 'fitz'], 'paul_grave', ['p0', 'quiet']),
+      (13, 'family_home', 'entry', ['eris'], 'interlude_eris', ['e0', 'e2', 'e5']),
+      (12, 'family_home', 'entry', ['paul'], 'interlude_paul', ['p0', 'p1', 'p2']),
+      (12, 'sharia', 'hall_front', ['roxy'], 'realtor', ['*']),
+    ];
+    for (final (ch, map, point, party, scene, nodes) in list) {
+      await at(t, ch, map, point, party: party);
+      for (final n in nodes) {
+        c.abortScene();
+        c.playScene(scene, node: n == '*' ? null : n);
+        if (c.mode != Mode.dialogue) continue;
+        c.toasts.value = const [];
+        await pump(t, frames: 40);
+        await shot(t, 'drama_${scene}_${n == '*' ? 'a' : n}');
+      }
+      c.abortScene();
+    }
+    // разговор на карте: спутники встают вокруг
+    for (final (ch, map, point, party, scene) in const [
+      (5, 'rikarisu', 'inn_front', ['eris', 'ruijerd'], 'rik_arrival'),
+      (13, 'orsted_office', 'entry', ['eris', 'roxy'], 'orsted_mentor'),
+    ]) {
+      await at(t, ch, map, point, party: party);
+      c.state.languages['demon'] = 30;
+      c.abortScene();
+      c.playScene(scene);
+      await pump(t, frames: 70);
+      await shot(t, 'drama_map_${scene}_0');
+      c.advance();
+      c.advance();
+      await pump(t, frames: 50);
+      await shot(t, 'drama_map_${scene}_1');
+    }
+  });
+
   screen('finds', (t) async {
     for (final (ch, map, point) in const [(2, 'buena', 'square'), (6, 'desert', 'caravan'), (10, 'sharia', 'market')]) {
       await at(t, ch, map, point);

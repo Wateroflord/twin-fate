@@ -2074,7 +2074,7 @@ class GameController extends ChangeNotifier implements EffectHost {
   bool get inScene => _scene != null;
 
   @override
-  void playScene(String id) {
+  void playScene(String id, {String? node}) {
     if (_scene != null) {
       _queue.add(id);
       return;
@@ -2087,7 +2087,7 @@ class GameController extends ChangeNotifier implements EffectHost {
     _scene = sc;
     mode = Mode.dialogue;
     joystick = Offset.zero;
-    _enterNode(sc.start);
+    _enterNode(node ?? sc.start);
   }
 
   /// Кто стоит на сцене при нарисованном фоне: спрайты слева направо.
@@ -3761,6 +3761,8 @@ class GameController extends ChangeNotifier implements EffectHost {
     if (c == null) return;
     if (takePerk(c, perkId)) {
       sound.sfx('levelup');
+      // подряд выбранные таланты не копятся стопкой сообщений
+      toasts.value = [for (final t in toasts.value) if (!t.text.contains(': талант «')) t];
       toast('${c.name}: талант «${perkById[perkId]?.name ?? perkId}»');
       notifyListeners();
     }

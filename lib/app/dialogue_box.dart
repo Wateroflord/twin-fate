@@ -156,6 +156,17 @@ class _DialogueBoxState extends State<DialogueBox> with SingleTickerProviderStat
                 childish: ctrl.state.age < 12,
               ),
             ),
+          // воспоминание: тёплая выцветшая картинка с тёмными краями
+          if (fullBg && ctrl.partyOverride != null)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(radius: 0.95, colors: [Color(0x2AE0A850), Color(0x48906030), Color(0xC0201008)], stops: [0.2, 0.7, 1]),
+                  ),
+                ),
+              ),
+            ),
           if (hasChoices)
             Positioned(
               right: 16,
